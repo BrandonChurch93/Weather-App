@@ -61,7 +61,8 @@ export const num = (v: unknown): number | null => (typeof v === 'number' && Numb
  *    where the stage writes them (exact for as long as it holds the object).
  * 2. Else the object's `arrival`: `unform` with `weatherBorn` false stopped `share` of the unform's beats ago;
  *    `form` starts the births at the share where the glass clears and fills the air from there to the form's end: the
- *    time said runs from 0 to `RAIN.births.airShownS`, so the form's last frame holds every drop the rest holds and
+ *    time said runs from 0 to `RAIN.births.airShownS`, or to a boxed fall's own time in the air where that is longer (SEEN
+ *    Dec 13, 2026, the jar on iPad, gap 0.68 m: its lowest drops waited for the rest), so the form's last frame holds every drop the rest holds and
  *    the rest's own words follow it with no step. The arrival says a share and not its length, so a leaving read this
  *    way is exact only for a way played over `RAIN.births`'s beats.
  * 3. A `born` of 0 with nothing said about when (the mover's hand between two kinds that both rain) cannot be
@@ -76,6 +77,8 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
   const beatS = at.loopSeconds / (MOTION.loopBars * MOTION.beatsPerBar);
   const born = Math.min(Math.max(num(rain.values.born) ?? 1, 0), 1), a = rain.arrival;
   const stopSaid = num(rain.values.bornStoppedBeats), startSaid = num(rain.values.bornStartedBeats);
+  // A boxed fall's own time in the air, in beats: its hang and its fall through the gap its box states (none said: an open fall).
+  const gapM = num(rain.values[RAIN.box.states]), hang = RAIN.hangShownS / beatS, fall = gapM == null ? 0 : Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S / beatS;
   let stoppedBeats = 0, startedBeats = Infinity;
   if (stopSaid != null) stoppedBeats = Math.max(stopSaid, 0);
   else if (a && a.way === 'unform' && !a.weatherBorn) {
@@ -89,15 +92,14 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
     // some fifteen frames before its jar). The share is the box's own kind's: a miniature, which states its drops, or a fall of its
     // own drops. Where the hang and the fall are longer than that, the stop is the leave's own start and the beads let go the
     // sooner; from the stop on nothing new is born.
-    const gapM = num(rain.values[RAIN.box.states]);
     if (gapM != null) {
-      const hang = RAIN.hangShownS / beatS, fall = Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S / beatS, out = ((num(rain.values[RAIN.box.drops]) ?? 0) > 0 ? RAIN.births.outShare.miniature : RAIN.births.outShare.box) * RAIN.births.leaveBeats;
+      const out = ((num(rain.values[RAIN.box.drops]) ?? 0) > 0 ? RAIN.births.outShare.miniature : RAIN.births.outShare.box) * RAIN.births.leaveBeats;
       const lets = Math.min(Math.max(out - fall, 0), hang), since = Math.max(stoppedBeats - Math.max(out - hang - fall, 0), 0);
       stoppedBeats = since < lets ? (since * hang) / lets : hang + since - lets;
     }
   }
   if (startSaid != null) startedBeats = Math.max(startSaid, 0);
-  else if (a && a.way === 'form') startedBeats = a.weatherBorn ? (Math.max(a.share - RAIN.births.formFromShare, 0) / (1 - RAIN.births.formFromShare)) * (RAIN.births.airShownS / beatS) : 0;
+  else if (a && a.way === 'form') startedBeats = a.weatherBorn ? (Math.max(a.share - RAIN.births.formFromShare, 0) / (1 - RAIN.births.formFromShare)) * Math.max(RAIN.births.airShownS / beatS, gapM == null ? 0 : hang + fall) : 0;
   const k = rateK(num(rain.values.rateMmH));
   // A `born` of 0 is a stop, drawn by the time above and never by the count: the drops in the air keep theirs.
   const share = born > 0 ? born : 1;

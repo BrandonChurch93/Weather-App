@@ -128,10 +128,25 @@ export const RAIN = {
   // the eased share (the lead's D1142, Dec 13, 2026). The open rain's 1.95 on iPad was MEASURED on Now alone; on the
   // Map it warmed the fall under the cloud (7,271 px, most 13 levels, red over blue 0.95 to 0.96), and the picture's
   // fall there is cool. A boxed rain keeps the share it had.
+  // `spread` (LAB, row 625): where a miniature's drops are born across the oval under what they hang from. The
+  // slots' own places are a seeded scatter, and of the few drops a jar holds two or three hung in one place under the
+  // foot. A drop takes its turn in the order of birth times `by` (across, then deep; the golden share and the root of
+  // two less one: no two turns near each other stand near each other), from `from`, over `wide` of the oval.
+  // `layoutBeads` (LAB, row 625): the share of a miniature's drops drawn as beads, by layout; the rest are streaks.
+  // The approved jars differ: iPhone 16 Places holds thin pale streaks and no bead, iPad 16 and Desktop 16 hold
+  // teardrop beads. Under 0, as under a funnel: none at all. `streak`: the share of a streak's length a miniature's
+  // streak is drawn at (the picture's streaks are short dashes; the whole length drew lines a quarter of the jar long).
+  // `loose`: how far a drop strays from that place, as a share of the oval's width, by a scatter of its turn (`stray`,
+  // the scatter's two numbers), so the fall does not stand in even rows.
+  // `layoutGone` (LAB, row 625, the lead's D1769 of Dec 14, 2026: none low): the shares of a miniature's fall, top to
+  // floor, between which its drop thins to nothing, by layout. Approved iPad 16 and Desktop 16 hold their drops high
+  // under the cloud's foot and none in the lower half or on the floor; ours fell evenly to the floor (MEASURED on iPad:
+  // 27 marks high, 16 low). Approved iPhone 16's streaks reach nearly to the jar's floor: from 1 on, no drop thins.
   // `kept` (LAB; LAND's find of Dec 14, 2026, 7:02 AM MT): the stage's word on a boxed rain for how much of another
   // thing is still kept in its place, 1 whole to 0 gone. The rain is drawn at 1 less it, so it comes as that thing
   // thins and not whole in one frame. Absent: nothing is kept and the rain draws as it did.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 } },
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', layoutBeads: { desktop: 1, ipad: 1, iphone: -1 }, streak: 0.4, layoutGone: { desktop: [0.25, 0.5], ipad: [0.25, 0.5], iphone: [1.0, 1.25] }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+    spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 1.0, loose: 0.1, stray: [12.9898, 43758.5453] } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
   // share of the heavier drops that fall as beads there (under 0: none). `speck`: the light of a mark with no streak
@@ -606,7 +621,10 @@ export const RAIN = {
   // and long ones spend triangles out of flight; this number is where the two meet the fall's share of a frame.
   // `runMarks`: the least marks a run holds (the lead's ruling of Dec 7, 2026, 6:12 AM MT): the crowns, 64 triangles
   // a mark, were cut by `runTriangles` alone into more runs at `low` than the 32 the tree before it made of them.
-  flight: { parts: 64, marginShare: 0.0005, runTriangles: 1800, runMarks: 144 },
+  // `markTriangles` (LAB, row 625): the triangles of the rain's own mark, a card. The strokes read it to know how many
+  // runs their list is cut into (the shaders' jarRuns): a miniature's one run takes its births that many times, once
+  // round the loop and no more, so the drops of the run fall in the order they stand in.
+  flight: { parts: 64, marginShare: 0.0005, runTriangles: 1800, runMarks: 144, markTriangles: 2 },
   // The coats of a mark (fault 185, the lead's ruling of Dec 7, 2026, 8:29 AM MT). The picture behind the glass is
   // the scene's ground and the front pass lays the same marks over it again, so a mark in the open is laid twice,
   // and once, bent, inside a glass. `oneCoat` names the live page (never a capture) that leaves the marks out of

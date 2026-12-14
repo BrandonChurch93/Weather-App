@@ -238,7 +238,7 @@ describe('the births of the rain', () => {
   it('keeps a drop by the age it is drawn at: a miniature\'s one run takes each birth many times over, and a stop must thin it, not cut it', () => {
     // SEEN Dec 13, 2026 (iPhone, Places to Now, the jar's rain): asked at the slot's own age, the one run's slots were all of one age, so the
     // stop hid none of them until the object went and all in that one frame.
-    expect(RAIN_VERT).toContain('float age = fract(uLoop - aSlot.x * uBoxOwn.z) * uLoopSec;');
+    expect(RAIN_VERT).toContain('float age = fract(uLoop - aSlot.x * min(uBoxOwn.z, jarRuns())) * uLoopSec;');
     expect(RAIN_VERT).toContain('float live = slotLiveAt(age) * step(drop, y0);');
     expect(RAIN_VERT).not.toContain('= slotLive()');
     expect(SLOT).toContain('float slotLive(){ return slotLiveAt(slotAge()); }'); // the landings ask at the slot's own age, as before

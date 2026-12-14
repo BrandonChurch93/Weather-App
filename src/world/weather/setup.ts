@@ -144,6 +144,8 @@ export function rainUniforms(o: RainSetup) {
     // The boxed rain's own (RAIN.box.run, RAIN.box.drops): the longer run behind every drop, metres; a miniature's one size of drop, mm (0: the slots' own);
     // and how many times a slot's birth is taken (1: as it is).
     uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
+    // A miniature's form (LAB, row 625; RAIN.box.layoutBeads, RAIN.box.streak): its layout's share of beads, and the share of its length a streak is drawn at.
+    uBoxForm: { value: new THREE.Vector4(o.layout ? RAIN.box.layoutBeads[o.layout] : 1, RAIN.box.streak, ...RAIN.box.layoutGone[o.layout ?? 'desktop']) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
   { const boxK = o.layout ? RAIN.box.layoutSun[o.layout] : 1; BOX_SUN.set(u, [RAIN.lead.sun * boxK, RAIN.sunRim[0] * boxK, RAIN.sunRim[1] * boxK]); }
@@ -253,7 +255,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     // A miniature's fall, boxed whole, is ONE draw of strokes (the lead's order of Dec 9, 2026, 2:22 AM MT): the list's first run alone (./flight.ts), its births
     // taken as many times as a list may be cut into runs, so the one run's births fill the loop.
     u.uBoxOwn.value.set(drop > 0 ? 0 : Math.max(h - RAIN.box.run[0], 0) * RAIN.box.run[1], drop, drop > 0 && held.share >= 1 ? RAIN.flight.parts : 1);
-    if (drop > 0) u.uBeadOwn.value = 1; // every drop of a miniature is a bead
+    if (drop > 0) u.uBeadOwn.value = u.uBoxForm.value.x; // a miniature's drops: its layout's share are beads, the rest streaks (LAB, row 625)
     if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = 0; // and it falls plumb: a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
     // The depth the drops are born across (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's
     // measure of the Map): the fall's own box's where a stage gives it one less deep than the share under what it
@@ -281,7 +283,8 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
     u.uLeanTop.value = 0; // and no gust: a jar holds no wind
     say(undefined); // a boxed rain keeps its own rate: no swing and no burst in a box
     const boxed = rainBirths(held.rain, at);
-    u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
+    // A miniature whole takes its share of its one run by turn (the shaders' jarFalls, RAIN.box.spread): the share is said below 0, so no rank cuts a drop.
+    u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), u.uBoxOwn.value.z > 1 ? -Math.min(boxed.countK, 1) : 1 - boxed.countK, boxed.rateK);
     sayListsFalling(boxed.countK);
     sayBoxedAir(boxedAirShare(held.rain.box[1], at.loopSeconds), u.uBoxOwn.value.z > 1);
     return held.share < 1 ? boxed : { ...boxed, atSea: false }; // through a move the landings at the sea stand until the rain is boxed whole
@@ -361,6 +364,7 @@ export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<t
     u.uLeadLight.value.x = by(u.uLeadLight.value.x, 0); u.uRim.value.set(by(u.uRim.value.x, 1), by(u.uRim.value.y, 2));
   }
   u.uDropPx.value.lerpVectors(from.uDropPx.value, to.uDropPx.value, share); // the body's size on the screen is the layout's (RAIN.drop.layoutBody)
+  u.uBoxForm.value.lerpVectors(from.uBoxForm.value, to.uBoxForm.value, share); // a miniature's share of beads is the layout's (RAIN.box.layoutBeads; LAB, row 625)
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;

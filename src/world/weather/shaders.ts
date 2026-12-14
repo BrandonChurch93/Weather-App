@@ -75,7 +75,7 @@ varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; va
 uniform vec2 uPlace;
 uniform vec2 uDropPx; varying float vBody; uniform float uCoat, uOwn; varying float vCoat;
 uniform vec4 uDrop, uFoot; uniform vec2 uDropSeen; uniform vec2 uCardBare; uniform vec4 uNight, uNightB, uNightC;
-uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn;
+uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn; uniform vec4 uBoxForm;
 // The sheets (RAIN.sheet; MOTION 3.7; ./births.ts, sheetNow): the event's beat, the beats a drop may be born on, the
 // curtain's half width in metres, the draw. A drop born while the event runs is born nearer the curtain's line, by
 // the line's place on the beat of its own birth (back to front across the area's depth), and keeps that place for
@@ -99,8 +99,27 @@ float sweepDraw(float x, float born){
   float wide = ${f(RAIN.areaM[0])};
   return uSweep.x * gathered(x - uAreaMid.x - (fract(born * uSweep.z) - 0.5) * wide, uSweep.y);
 }
+// A miniature's drops stand apart (LAB, row 625; RAIN.box.spread). The list stands in the order of birth, so a drop's
+// number in its run is its turn, and drops near in turn are near in height. A miniature whole takes its rate's share
+// of the run by turn, evenly, and not by the slots' rank (uBirths.z says that share below 0, ./setup.ts; none said, the whole run): jarTurn is
+// a drop's number among those that fall, and jarFalls whether it is one of them. Across the oval's width a drop takes
+// that number times the golden share, so two that fall one after the other hang far apart and no few in a row hang
+// together; its depth, by a second share, stays inside the oval. The open rain, a boxed rain that is no miniature
+// and a miniature through a move never read this.
+// The run's births are taken once round the loop: as many times as the list in use is cut into runs (./flight.ts,
+// runsOf), which is the count setup states at most (uBoxOwn.z, 1 but in a miniature whole).
+float jarRuns(){ return clamp(floor(uCount / ${f(Math.max(RAIN.flight.runTriangles / RAIN.flight.markTriangles, RAIN.flight.runMarks))}), 1.0, ${f(RAIN.flight.parts)}); }
+float jarShare(){ return uBirths.z < 0.0 ? -uBirths.z : 1.0; }
+float jarTurn(){ return floor((float(gl_InstanceID) + 0.5) * jarShare()); }
+float jarFalls(){ return step(1.0 - jarShare(), fract((float(gl_InstanceID) + 0.5) * jarShare())); }
+vec2 jarPlace(float turn){
+  float stray = (fract(sin(turn * ${f(RAIN.box.spread.stray[0])}) * ${f(RAIN.box.spread.stray[1])}) - 0.5) * ${f(RAIN.box.spread.loose)}; // even places fall in even rows: each strays a little, by its turn
+  float across = fract(turn * ${f(RAIN.box.spread.by[0])} + ${f(RAIN.box.spread.from[0])} + stray) * 2.0 - 1.0;
+  float deep = (fract(turn * ${f(RAIN.box.spread.by[1])} + ${f(RAIN.box.spread.from[1])}) * 2.0 - 1.0) * sqrt(max(1.0 - across * across, 0.0));
+  return vec2(across * ${f(RAIN.areaM[0] / 2)}, deep * ${f(RAIN.areaM[1] / 2)}) * ${f(RAIN.box.spread.wide)};
+}
 void main(){
-  float age = fract(uLoop - aSlot.x * uBoxOwn.z) * uLoopSec; float fallAge = age - uHang; // the slot's age, its birth taken uBoxOwn.z times (1 but in a boxed miniature's one run)
+  float age = fract(uLoop - aSlot.x * min(uBoxOwn.z, jarRuns())) * uLoopSec; float fallAge = age - uHang; // the slot's age, its birth taken once (a boxed miniature's one run: as many times as its list has runs)
   float tr = max(fallAge, 0.0) * uS; float drop = 0.5 * uG * tr * tr;
   float y0 = slotY0(); float lean = slotLean();
   // The boxed rain (the lead's ruling of Dec 6, 6:37 AM MT): a rain that states its box is born at the box's top,
@@ -111,7 +130,7 @@ void main(){
   // rain's and the boxed rain's, so each value below is its open one times what is left of the share and its boxed
   // one times the share: at 1 the boxed value to the bit, and at 0 nothing here is read.
   bool boxed = uBox.z > 0.0; float boxedBy = uBox.z, openBy = 1.0 - uBox.z; vec2 born = aSlot.yz; vec2 shadeMid = uAreaMid; vec2 shadeBy = uShade.xy;
-  if (boxed) { y0 = y0 * openBy + uBox.x * boxedBy; lean = lean * openBy + slotLeanAt(uBox.x) * boxedBy; born = born * openBy + (aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy; shadeMid = uAreaMid * openBy; shadeBy = uShade.xy * openBy + uShade.xy * uBoxFoot.xy * boxedBy; }
+  if (boxed) { y0 = y0 * openBy + uBox.x * boxedBy; lean = lean * openBy + slotLeanAt(uBox.x) * boxedBy; born = born * openBy + (uBoxOwn.z > 1.0 ? jarPlace(jarTurn()) : aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy; shadeMid = uAreaMid * openBy; shadeBy = uShade.xy * openBy + uShade.xy * uBoxFoot.xy * boxedBy; }
   // The frame's sheets (above): none in a box.
   float sheetBeats = age / uLoopSec * ${f(MOTION.loopBars * MOTION.beatsPerBar)};
   born.y -= openBy * (sheetIn(uSheet, sheetBeats) > 0.5 ? sheetDraw(uSheet, born.y, sheetBeats) : sheetDraw(uSheetB, born.y, sheetBeats));
@@ -192,6 +211,7 @@ void main(){
   float noBody = 1.0 - step(1e-6, smoothstep(uDropSeen.x, uDropSeen.y, max(max(bodyBright.r, bodyBright.g), bodyBright.b)));
   float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (mm - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
   if (boxed) streak = max(streak, uBoxOwn.x * boxedBy); // the longer runs of a high box (RAIN.box.run)
+  if (boxed && uBoxOwn.y > 0.0) streak *= 1.0 - (1.0 - uBoxForm.y) * boxedBy; // a boxed miniature's streak is a short dash (RAIN.box.streak; LAB, row 625)
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   float headLen = seen * (1.0 + 0.5 * hang) + taper;
   // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
@@ -235,6 +255,7 @@ void main(){
   // A bead on the belly is seen only once it has swollen (the last share of its hang): few hang there at once.
   vLead = vec3(lead, mix(1.0, smoothstep(uSeen, 1.0, age / uHang), hang), wdt / minW);
   float live = slotLiveAt(age) * step(drop, y0);
+  if (boxed && uBoxOwn.z > 1.0) live *= jarFalls(); // a miniature whole: the rate's share of the run, by turn
   if (boxed) live *= step(abs(c.x) * boxedBy, uBox.w); // kept in its box: a drop the wind carries past the box's side is not drawn (the side stands further out the less the rain is boxed)
   // Where the light shows no body the water falls in fewer, wider threads (the lead's order of Dec 6, 10:35 AM MT:
   // the count down by what the width adds): of the marks that draw a streak this share is drawn, by the drop's own
@@ -250,6 +271,8 @@ void main(){
   // By night, where no body shows, the marks that have only begun to fall crowd the belly as one pale band. There a
   // mark comes to sight over its first centimetres of fall, so the rain begins loosely under the cloud as the picture's does.
   vLead.y *= mix(1.0, smoothstep(${f(RAIN.near.seen[0])}, ${f(RAIN.near.seen[1])}, drop), noBody);
+  // None low in a jar (RAIN.box.layoutGone; LAB, row 625): a miniature's drop thins to nothing between two shares of its fall, the layout's.
+  if (boxed && uBoxOwn.y > 0.0) vLead.y *= 1.0 - smoothstep(uBoxForm.z, uBoxForm.w, drop / max(y0, 1e-4)) * boxedBy;
   // A boxed rain is a body of the scene (fault 184, the lead's rulings of Dec 7, 2026, 8:32 AM MT): its marks keep
   // their own depth, so a land under them does not cut them and a cloud before them hides them. Through a move the
   // marks turn one by one, each by its own seed against the share (uBox.z), so no frame turns them all. A mark of

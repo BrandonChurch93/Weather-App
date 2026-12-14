@@ -13,6 +13,7 @@ import { FALL_BOXED, FALL_BOXED_VALUE, FALL_OPEN } from '../src/scenes/map/setti
 import { SCULPTURE_BOXES, SCULPTURE_ID, SLAB_TOP_M } from '../src/scenes/storm/settings';
 import { GLASS } from '../src/world/glass/settings';
 import type { Lobe } from '../src/world/glass/shape';
+import { JARS } from '../src/world/land/settings';
 import { BIRTHS_WHOLE, slotBorn } from '../src/world/weather/births';
 import { flightParts, partInFlight, sayBoxedAir } from '../src/world/weather/flight';
 import { RAIN } from '../src/world/weather/settings';
@@ -120,8 +121,39 @@ describe('the boxed rain', () => {
     // a share past its ends is held to them
     expect(rainHeld([base, mk({ [RAIN.box.share]: -0.2 })])).toBeNull(); expect(rainHeld([base, mk({ [RAIN.box.share]: 1.4 })])?.share).toBe(1);
     // the shader: each value is its open one by what is left of the share and its boxed one by the share, written out, so 1 is the boxed value to the bit
-    for (const text of ['y0 = y0 * openBy + uBox.x * boxedBy;', 'born = born * openBy + (aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy;', 'place = place * openBy + vec3(uBoxFoot.z, uBox.y, uBoxFoot.w) * boxedBy;', 'live *= step(abs(c.x) * boxedBy, uBox.w);']) expect(RAIN_VERT, text).toContain(text);
+    for (const text of ['y0 = y0 * openBy + uBox.x * boxedBy;', 'born = born * openBy + (uBoxOwn.z > 1.0 ? jarPlace(jarTurn()) : aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy;', 'place = place * openBy + vec3(uBoxFoot.z, uBox.y, uBoxFoot.w) * boxedBy;', 'live *= step(abs(c.x) * boxedBy, uBox.w);']) expect(RAIN_VERT, text).toContain(text);
     expect(RAIN_VERT).not.toMatch(/mix\([^;]*boxedBy/); // no mix() by the share: a driver may write it as a + (b - a) * t, which is not b at 1
+    // LAB (row 625): a miniature's drops stand apart. The same arithmetic as the shader's jarShare, jarTurn, jarFalls and jarPlace. A
+    // miniature whole takes its share of the run by turn: the drops that fall are numbered 0, 1, 2 and on with none left out, and of
+    // any ten turns in a row the share's own count falls, give or take one. Of any five that fall one after the other no two stand
+    // nearer than 0.14 of the oval's width, a drop and the next over a third of it (each less the stray, `loose`), and every drop stands inside the oval.
+    const S = RAIN.box.spread, frac = (v: number) => v - Math.floor(v);
+    const stray = (turn: number) => (frac(Math.sin(turn * S.stray[0]) * S.stray[1]) - 0.5) * S.loose;
+    const across = (turn: number) => frac(turn * S.by[0] + S.from[0] + stray(turn)) * 2 - 1, deep = (turn: number) => (frac(turn * S.by[1] + S.from[1]) * 2 - 1) * Math.sqrt(Math.max(1 - across(turn) ** 2, 0));
+    for (const share of [JARS.rain.born, JARS.rain.born * RAIN.reduced.countK, 1]) {
+      const falls = (id: number) => frac((id + 0.5) * share) >= 1 - share, turnOf = (id: number) => Math.floor((id + 0.5) * share);
+      const fallen = Array.from({ length: 400 }, (_, id) => id).filter(falls);
+      expect(fallen.map(turnOf), `share ${share}`).toEqual(fallen.map((_, n) => n));
+      for (let id = 0; id + 10 <= 400; id++) expect(Math.abs(fallen.filter((one) => one >= id && one < id + 10).length - 10 * share), `share ${share} from ${id}`).toBeLessThanOrEqual(1);
+    }
+    for (let turn = 0; turn < 400; turn++) {
+      expect(Math.abs(across(turn) - across(turn + 1)) / 2).toBeGreaterThan(0.33 - S.loose);
+      for (let next = 1; next <= 4; next++) expect(Math.abs(across(turn) - across(turn + next)) / 2, `${turn} and ${turn + next}`).toBeGreaterThan(0.14 - S.loose);
+      expect(across(turn) ** 2 + deep(turn) ** 2).toBeLessThanOrEqual(1 + 1e-9);
+    }
+    expect(S.wide).toBeGreaterThan(0); expect(S.wide).toBeLessThanOrEqual(1); expect(S.loose).toBeGreaterThan(0); expect(S.loose).toBeLessThan(0.14); // a stray under the least gap of five turns: none can change places
+    expect(RAIN_VERT).toContain(' + stray) * 2.0 - 1.0;');
+    expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.z > 1.0) live *= jarFalls();');
+    // The run's births go once round the loop: the strokes count their list's runs as the cut itself does (./flight.ts), from the count in use
+    // and the card's two triangles, so a drop's turn in the run is its turn in the fall.
+    for (const n of [1, 143, 899, 900, 1799, 1800, 5000, 11211, 13250, 57599, 57600, 80000]) {
+      const strokes = Math.min(Math.max(Math.floor(n / Math.max(RAIN.flight.runTriangles / RAIN.flight.markTriangles, RAIN.flight.runMarks)), 1), RAIN.flight.parts);
+      expect(strokes, String(n)).toBe(flightParts(Array.from({ length: n }, (_, i) => i / n), RAIN.flight.parts, RAIN.flight.markTriangles).length);
+    }
+    const pipelineText = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipelineText).toContain('const unit = new THREE.PlaneGeometry(1, 1);'); expect(pipelineText).toContain('const rainGeo = byInUse((inUse) => inst(unit, inUse));');
+    expect(RAIN_VERT).toContain('float jarRuns(){ return clamp(floor(uCount / 900.0), 1.0, 64.0); }');
+    expect(RAIN_VERT).toContain('vec2 jarPlace(float turn){'); expect(RAIN_VERT.match(/jarPlace\(/g)?.length).toBe(2); // made once, read once, by a miniature alone
   });
 
   // The depth of birth (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's measure of the Map).
@@ -224,9 +256,19 @@ describe('the boxed rain', () => {
       expect(u.uBeadOwn.value).toBe(RAIN.bead.apart); expect(u.uLeanK.value.x).not.toBe(0);
     }
     expect(none.uBoxFoot.value.toArray()).toEqual(plain.uBoxFoot.value.toArray());
-    // The size said: no longer run and no finer marks of a far box, born across the whole share under what it hangs from, every drop a bead, plumb.
+    // The size said: no longer run and no finer marks of a far box, born across the whole share under what it hangs from, the miniature's own share of beads (LAB, row 625: none, every drop a streak), plumb.
     expect(row.uBoxOwn.value.toArray()).toEqual([0, 10, RAIN.flight.parts]);
-    expect(row.uBeadOwn.value).toBe(1); expect(row.uLeanK.value.x).toBe(0); expect(row.uLeanK.value.y).toBe(plain.uLeanK.value.y);
+    expect(row.uBeadOwn.value).toBe(1); // no layout said: every drop a bead
+    // LAB (row 625): the share of beads is the layout's (the approved jars differ: streaks alone on iPhone, beads on iPad and Desktop), and a miniature's streak is drawn at a share of its length, eased by the box's share.
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) { const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout }); updateRainUniforms(u, { ...air, objects: said(10) }); expect(u.uBeadOwn.value, layout).toBe(RAIN.box.layoutBeads[layout]); expect(u.uBoxForm.value.toArray(), layout).toEqual([RAIN.box.layoutBeads[layout], RAIN.box.streak, ...RAIN.box.layoutGone[layout]]); }
+    expect(RAIN.box.layoutBeads.iphone).toBeLessThan(0); expect(RAIN.box.layoutBeads.ipad).toBe(1); expect(RAIN.box.layoutBeads.desktop).toBe(1);
+    expect(RAIN.box.streak).toBeGreaterThan(0); expect(RAIN.box.streak).toBeLessThanOrEqual(1);
+    expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.y > 0.0) streak *= 1.0 - (1.0 - uBoxForm.y) * boxedBy;');
+    // LAB (row 625, the lead's D1769: none low): a miniature's drop thins to nothing between two shares of its fall, the layout's: gone before the lower half on iPad and Desktop, never on iPhone (approved iPhone 16's streaks reach the floor); the open rain and a far box never read it.
+    for (const layout of ['ipad', 'desktop'] as const) { const [a, b] = RAIN.box.layoutGone[layout]; expect(a, layout).toBeGreaterThan(0); expect(b, layout).toBeGreaterThan(a); expect(b, layout).toBeLessThanOrEqual(0.5); }
+    expect(RAIN.box.layoutGone.iphone[0]).toBeGreaterThanOrEqual(1); expect(RAIN.box.layoutGone.iphone[1]).toBeGreaterThan(RAIN.box.layoutGone.iphone[0]);
+    expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.y > 0.0) vLead.y *= 1.0 - smoothstep(uBoxForm.z, uBoxForm.w, drop / max(y0, 1e-4)) * boxedBy;');
+    expect(row.uLeanK.value.x).toBe(0); expect(row.uLeanK.value.y).toBe(plain.uLeanK.value.y);
     expect(row.uBoxFoot.value.x).toBeCloseTo(plain.uBoxFoot.value.x / RAIN.box.far.wide, 12);
     // Through a move (the share between) the list's runs stand as they were and the wind's lean with them: only the box whole is the one run.
     expect(moving.uBoxOwn.value.toArray()).toEqual([0, 10, 1]); expect(moving.uLeanK.value.x).toBe(plain.uLeanK.value.x);
@@ -253,7 +295,7 @@ describe('the boxed rain', () => {
     expect(RAIN_VERT).toContain('float mm = aSlot.w; if (boxed && uBoxOwn.y > 0.0) mm = aSlot.w * openBy + uBoxOwn.y * boxedBy;');
     const code = RAIN_VERT.split('\n').map((line) => line.replace(/\/\/.*$/, '')).join('\n');
     expect(code.slice(code.indexOf('float mm = aSlot.w;')).match(/aSlot\.w/g)).toHaveLength(2); // its own line alone
-    expect(RAIN_VERT).toContain('float age = fract(uLoop - aSlot.x * uBoxOwn.z) * uLoopSec;');
+    expect(RAIN_VERT).toContain('float age = fract(uLoop - aSlot.x * min(uBoxOwn.z, jarRuns())) * uLoopSec;');
     expect(SLOT).toContain('float slotAge(){ return fract(uLoop - aSlot.x) * uLoopSec; }'); // the same age where the count is 1
   });
 
