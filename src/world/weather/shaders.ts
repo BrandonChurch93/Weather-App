@@ -223,6 +223,7 @@ void main(){
     * step(aSlot2.z, uTail.z); // only a few drops draw a hair out of the belly; the rest let go clean
   float tLet = sqrt(2.0 * own / uG) / uS; // the shown seconds from let-go to the hair's break
   float back = smoothstep(0.0, uHair.y, fallAge - tLet);
+  if (boxed && uBoxOwn.y > 0.0) back += (1.0 - back) * ${f(RAIN.box.linePlain)} * boxedBy; // a boxed miniature's line has let go of the belly from its first frame: it leaves the foot already falling, so no thread hangs behind it and none is drawn thick at its top (RAIN.box.linePlain; LAB, row 625)
   // Once the hair has thinned away, what is left behind the drop is the way it goes while the shutter is open: a
   // short tail that fades (METHOD part 5).
   float hairLen = min(drop, max(own * (1.0 - back), streak)) * pathK * (1.0 - hang);
