@@ -871,20 +871,26 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
 });
 
 
-// LAB ONLY (the lead's D1618 and D1620, Dec 14, 2026; kit/FAULTS.md row 594; KEEPER's term 2 of 2:35 AM MT): the plates of Now as
-// they go out of sight to This week and come back, on the showcase day through the real `stageFrame`, on the three layouts, both
-// ways, every frame. Written by the stage, read by the keeper of this file.
-describe('row 594, the plates under the rising crowns: Now to This week and back, the showcase day, three layouts', () => {
+// LAB ONLY (the lead's D1618, D1620 and D1653, Dec 14, 2026; kit/FAULTS.md row 594; KEEPER's term 2 of 2:35 AM MT and its four
+// adds of 4:01 AM MT): the plates of Now as they go out of sight to This week and come back, with THE MADE WEEK (`values: null`,
+// the week the stage makes where no forecast is handed it; the week the capture draws under a kind is run by the stage's probe,
+// not here) through the real `stageFrame`, on the three layouts, both ways, every frame. Written by the stage, read by the keeper
+// of this file.
+describe('row 594, the plates under the rising crowns: Now to This week and back, the made week, three layouts', () => {
   /** The most of a plate that one frame may take or give (the lead's D1620: 0.10 at every frame, ends included). */
   const PLATE_STEP_MOST = 0.1;
+  /** The most a plate's drawn width may change in one frame, in times of its own width (the lead's D1653, change three). */
+  const WIDE_STEP_MOST = 0.1;
   /** The fewest frames from a plate's last whole frame to its first gone frame (D1618 term a). */
   const PLATE_LEAVING_FRAMES_LEAST = 16;
+  /** How far a plate that is seen may stand off its crown's axis, metres (the lead's D1653, change one: it keeps its crown's axis). */
+  const OFF_AXIS_MOST_M = 1e-9;
   /**
-   * The least support (D1618 term d, D1620: said per plate and layout, no floor ruled yet). What it counts, on one frame under one
+   * The least support (D1618 term d as the lead put it in D1653 item 3: 0.60 or over). What it counts, on one frame under one
    * icon: the greater of the plate's seen share and the height of its crown's top over the sea as a share of the plate's own
-   * thickness, never over 1. DECIDED BY STAGE until the lead rules a floor: half.
+   * thickness, never over 1.
    */
-  const SUPPORT_LEAST = 0.5;
+  const SUPPORT_LEAST = 0.6;
   const DAYS = [0, 1, 2, 3, 4, 5, 6], START = 3, LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
   const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null });
   const stagedAt = (path: string, bars: number, layout: Layout): Staged => {
@@ -893,10 +899,16 @@ describe('row 594, the plates under the rising crowns: Now to This week and back
   };
   const seenOf = (one: WorldObject | undefined): number => (one ? (one as motion.MovedObject).arrival?.opacity ?? 1 : 0);
   const topOf = (one: WorldObject): number => one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2;
-  /** Every frame of one way on one layout: per day the plate's seen share, its drawn width and its support. */
+  /** How wide a crown is at a height under its top, metres of radius: its own radius under its rounding, a circle's chord in it. */
+  const girthOf = (crown: WorldObject, underTopM: number): number => {
+    const radius = (crown.box[0] * crown.at.scale[0]) / 2, share = crown.values[motion.motionSettings.CROWN_ROUND_KEY], round = radius * (typeof share === 'number' ? share : 0);
+    return underTopM <= 0 ? 0 : underTopM >= round ? radius : radius - round + Math.sqrt(round * round - (round - underTopM) * (round - underTopM));
+  };
+  type PlateFrame = { seen: number; wide: number; support: number; offM: number; ringM: number; under: boolean };
+  /** Every frame of one way on one layout: per day the plate's seen share, its drawn width, its support, how far it stands off its crown's axis, the ring of it round its crown's cap, and whether its top stands over a crown that is through the sea. */
   const run = (from: string, to: string, layout: Layout) => {
     const move = motion.screenMove(address(from).route, address(to).route), end = motion.moveEndBars(move, START);
-    const frames: { seen: number; wide: number; support: number }[][] = [];
+    const frames: PlateFrame[][] = [];
     // A plate's thickness is its own on Now (it is not staged on This week, where the crown alone holds the icon).
     const thick = DAYS.map((d) => { const plate = stagedAt('/', START, layout).objects.find((one) => one.id === `now.plate.${d}`)!; return plate.box[1] * plate.at.scale[1]; });
     for (let bars = START; bars < end + FRAME_BARS / 2; bars += FRAME_BARS) {
@@ -904,33 +916,49 @@ describe('row 594, the plates under the rising crowns: Now to This week and back
       frames.push(DAYS.map((d) => {
         const plate = objects.find((one) => one.id === `now.plate.${d}`), crown = objects.find((one) => one.id === `week.pillar.${d}`);
         const seen = seenOf(plate), wide = plate && typeof plate.values[motion.DRAWN_WIDE] === 'number' ? (plate.values[motion.DRAWN_WIDE] as number) : 1;
-        return { seen, wide, support: Math.max(seen, crown ? Math.min(1, Math.max(0, topOf(crown) / thick[d])) : 0) };
+        const both = plate !== undefined && crown !== undefined && seen > 0;
+        const offM = both ? Math.hypot(plate.at.position[0] - crown.at.position[0], plate.at.position[2] - crown.at.position[2]) : 0;
+        // The ring: the disc as drawn less the crown's cap at the height of the plate's top, where the cap stands through that top.
+        const through = both && topOf(crown) > topOf(plate) && topOf(plate) > 0;
+        const ringM = through ? Math.max(0, (wide * plate.box[0] * plate.at.scale[0]) / 2 - girthOf(crown, topOf(crown) - topOf(plate))) : 0;
+        return { seen, wide, support: Math.max(seen, crown ? Math.min(1, Math.max(0, topOf(crown) / thick[d])) : 0), offM, ringM, under: both && topOf(crown) > 0 && topOf(plate) > topOf(crown) };
       }));
     }
     return frames;
   };
-  for (const [from, to, name] of [['/', '/week', 'Now to This week'], ['/week', '/', 'This week to Now']] as const) it(`${name}: no frame takes a tenth of a plate, the seven go together over 16 frames or more, and something stands under every icon`, () => {
+  for (const [from, to, name] of [['/', '/week', 'Now to This week'], ['/week', '/', 'This week to Now']] as const) it(`${name}: no frame takes a tenth of a plate or of its width, the seven go together over 16 frames or more, each plate keeps its crown's axis, and something stands under every icon`, () => {
     const wrong: string[] = [], said: string[] = [];
     for (const layout of LAYOUTS) {
       const frames = run(from, to, layout), out = from === '/';
       const least: string[] = [];
       for (const d of DAYS) {
         const seen = frames.map((frame) => frame[d].seen);
-        let most = 0, low = Infinity, lowAt = -1;
+        let most = 0, low = Infinity, lowAt = -1, wideStep = 0, wideAt = -1, narrow = 1, off = 0, offAt = -1, ring = 0, ringAt = -1;
+        const under: number[] = [];
         seen.forEach((now, f) => {
-          const was = f === 0 ? (out ? 1 : 0) : seen[f - 1];
+          const was = f === 0 ? (out ? 1 : 0) : seen[f - 1], one = frames[f][d];
           most = Math.max(most, Math.abs(now - was));
           if (out ? now > was + 1e-12 : now < was - 1e-12) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: seen ${out ? 'rises' : 'falls'} (${was} to ${now})`);
-          if (frames[f][d].support < low) { low = frames[f][d].support; lowAt = f; }
-          if (frames[f][d].wide > 1 + 1e-12 || frames[f][d].wide <= 0) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: drawn ${frames[f][d].wide} of its width`);
+          if (one.support < low) { low = one.support; lowAt = f; }
+          if (one.wide > 1 + 1e-12 || one.wide <= 0) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: drawn ${one.wide} of its width`);
           if (now !== frames[f][0].seen) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: seen ${now}, plate 0 ${frames[f][0].seen} (the row leaves together)`);
+          // Its width, where it is seen on this frame or the one before: against a whole width at the first frame.
+          const widened = Math.abs(one.wide - (f === 0 ? 1 : frames[f - 1][d].wide));
+          if ((now > 0 || was > 0) && widened > wideStep) { wideStep = widened; wideAt = f; }
+          if (now > 0) narrow = Math.min(narrow, one.wide);
+          if (one.offM > off) { off = one.offM; offAt = f; }
+          if (one.ringM > ring) { ring = one.ringM; ringAt = f; }
+          if (one.under) under.push(f);
         });
         const whole = seen.map((v, f) => (v === 1 ? f : -1)).filter((f) => f >= 0), gone = seen.map((v, f) => (v === 0 ? f : -1)).filter((f) => f >= 0);
         const span = out ? Math.min(...gone) - Math.max(...whole.filter((f) => f < Math.min(...gone))) : Math.min(...whole) - Math.max(...gone.filter((f) => f < Math.min(...whole)));
         if (!(span >= PLATE_LEAVING_FRAMES_LEAST)) wrong.push(`${name}, ${layout}, plate ${d}: whole to gone in ${span} frames`);
         if (most > PLATE_STEP_MOST) wrong.push(`${name}, ${layout}, plate ${d}: a frame takes ${most} of it`);
+        if (wideStep > WIDE_STEP_MOST) wrong.push(`${name}, ${layout}, plate ${d}: its width changes by ${wideStep} of itself at frame ${wideAt}`);
+        if (off > OFF_AXIS_MOST_M) wrong.push(`${name}, ${layout}, plate ${d}: ${off} m off its crown's axis at frame ${offAt}`);
         if (low < SUPPORT_LEAST) wrong.push(`${name}, ${layout}, plate ${d}: support ${low} at frame ${lowAt}`);
-        least.push(`plate ${d} support ${low.toFixed(2)} at F${lowAt}, step ${most.toFixed(3)}, ${span} frames`);
+        // PRINTED, held by nothing (KEEPER's add b: the figure is the lead's): the widest ring of plate round its crown's cap, and the frames the plate's top stands over a crown that is through the sea.
+        least.push(`plate ${d} support ${low.toFixed(2)} at F${lowAt}, step ${most.toFixed(3)}, ${span} frames, width step ${wideStep.toFixed(3)} at F${wideAt}, least width ${narrow.toFixed(3)}, off axis ${(off * 1000).toFixed(3)} mm, widest ring ${(ring * 1000).toFixed(1)} mm at F${ringAt}, top over a crown that is through F${under.length ? `${under[0]} to F${under[under.length - 1]}` : 'none'}`);
       }
       said.push(`${name}, ${layout}: ${least.join('; ')}`);
     }

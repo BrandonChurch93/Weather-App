@@ -239,22 +239,19 @@ export const DRAWN_WIDE = 'drawnWide';
 /** What of a crown a plate over it is drawn by: the crown's top over the sea, its radius and the height of its rounding, metres, and how far it has come of its way from where it starts to the sea (1 at the sea and over it; the same share for every crown of a row on one frame). */
 export type CrownUnder = { readonly overM: number; readonly radiusM: number; readonly roundM: number; readonly toSea: Share };
 /**
- * LAB ONLY (D1618 term c): the plate's disc draws in to its crown (settings.ts, `PLATE_DRAWS_IN`). `plateTopM`: the plate's top over
- * the sea on this frame; `plateRadiusM`: its own radius. While the crown comes up to the sea the disc draws in, eased at both ends, from
- * its own width (the crown `fromShare` of its way to the sea) to `least` of it (the crown at the sea): the whole row by one share, so
- * the seven draw in together. From the frame the crown's top stands over the plate's top the disc is as wide as the crown is at the
- * plate's top (times `over`), never under `least` nor over its own width: the plate's rim lies on the dome and grows with it, so what
- * is left of the ring is the crown's own foot line.
+ * LAB ONLY (D1618 term c; the next form of D1653): the plate's disc draws in to its crown (settings.ts, `PLATE_DRAWS_IN`).
+ * `plateRadiusM`: its own radius. While the crown comes up to the sea the disc draws in, eased at both ends, from its own width (the
+ * crown `fromShare` of its way to the sea) to `leastOfCrown` of its crown's radius (the crown at the sea): the whole row by one
+ * share, so the seven draw in together. From there it holds that width: the crown's cap comes up through a disc already gathered
+ * to the crown's middle, and the disc is inside the dome once the dome stands a few millimetres over the plate's top.
  */
-export const discWide = (crown: CrownUnder, plateTopM: number, plateRadiusM: number): number => {
-  const proud = crown.overM - plateTopM, round = crown.roundM;
-  if (proud <= 0) return 1 + (PLATE_DRAWS_IN.least - 1) * ease('swell', clamp01((crown.toSea - PLATE_DRAWS_IN.fromShare) / (1 - PLATE_DRAWS_IN.fromShare)));
-  const girth = proud >= round ? crown.radiusM : crown.radiusM - round + Math.sqrt(round * round - (round - proud) * (round - proud));
-  return Math.min(1, Math.max(PLATE_DRAWS_IN.least, (girth * PLATE_DRAWS_IN.over) / plateRadiusM));
+export const discWide = (crown: CrownUnder, plateRadiusM: number): number => {
+  const least = Math.min(1, (crown.radiusM * PLATE_DRAWS_IN.leastOfCrown) / plateRadiusM);
+  return 1 + (least - 1) * ease('swell', clamp01((crown.toSea - PLATE_DRAWS_IN.fromShare) / (1 - PLATE_DRAWS_IN.fromShare)));
 };
 /** A plate as posed, with its drawn width written on it (`DRAWN_WIDE`) by the crown under it, or itself where it is drawn as wide as it is. */
 const widened = (one: MovedObject, crown: CrownUnder | null): MovedObject => {
-  const wide = crown === null ? 1 : discWide(crown, one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2, (one.box[0] * one.at.scale[0]) / 2);
+  const wide = crown === null ? 1 : discWide(crown, (one.box[0] * one.at.scale[0]) / 2);
   return wide === 1 ? one : { ...one, values: { ...one.values, [DRAWN_WIDE]: wide } };
 };
 /** The stage's word for the beats since a fall's births stopped (`BORN_STOPPED_VALUE`, src/scenes/settings.ts; the same word, proved in tests/motion-stage.test.ts). */
@@ -537,11 +534,14 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // A thing that rises beneath another starts a share of its own height under the sea, so every crown breaks the water at one share of the way whatever its height.
       const tall = object.box[1] * object.at.scale[1], deep = thing.beneath === null ? thing.underM ?? UNDER_SEA_M : tall * UNDER_SEA_SHARE;
       // LAB (the lead's D1424, Dec 13, 2026): a thing of the sea that another rises beneath GOES WITH IT across the ground from the
-      // way's first frame, less the share a held thing leaves it by (`acrossOf`), so what is held stands over it and over the crown
-      // both, and the pair and the crown go across by the traveller's whole way (main's places at every frame).
+      // way's first frame, so what is held stands over it and over the crown both, and the pair and the crown go across by the
+      // traveller's whole way (main's places at every frame).
       const above = thing.beneath === null ? OF_THE_SEA.find((one) => one.beneath === thing.id) : undefined, top = above ? other.get(idOf(above.id, number)) : undefined;
-      const topWay = top ? wayOf(above!.traveller) : null, lag = topWay === null ? null : acrossBy(above!.traveller, !rising)!;
-      const goes = (k: 0 | 2): number => (lag === null ? at[k] : rising ? mix(top!.at.position[k], at[k], topWay! + (1 - lag)) : mix(at[k], top!.at.position[k], topWay! - lag));
+      // NEXT FORM (the lead's D1653, Dec 14, 2026): it KEEPS ITS CROWN'S AXIS to its last frame. It had left the crown from the
+      // frame the crown broke the sea, by the share a held thing leaves by (`acrossOf`): MEASURED on 10c4dc40f, iPad, a plate still
+      // 0.55 seen stood 18 mm off its crown's axis at frame 88 and 55 mm at frame 94, a faint disc beside the dome.
+      const topWay = top ? wayOf(above!.traveller) : null;
+      const goes = (k: 0 | 2): number => (topWay === null ? at[k] : rising ? mix(top!.at.position[k], at[k], topWay) : mix(at[k], top!.at.position[k], topWay));
       const x = goes(0), z = goes(2);
       // LAB ONLY (D1618, row 594): what a crown rises beneath is drawn in to that crown's foot (`discWide`), each plate by its own crown,
       // there and back. ONE reading of a sunk thing's height (`sunkY`) for the plate's pose, the crown's pose and the crown's top here
@@ -552,7 +552,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const under = sunkY(object, deep);
       const round = top ? top.values[CROWN_ROUND_KEY] : undefined, topRadius = top ? (top.box[0] * top.at.scale[0]) / 2 : 0;
       const crownUnder: CrownUnder | null = crown === null ? null : { overM: crown, radiusM: topRadius, roundM: topRadius * (typeof round === 'number' ? round : 0), toSea: clamp01(1 + crown / (topTall * UNDER_SEA_SHARE)) };
-      return { way, across: way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, under, z], gone: thing.goneWays ?? null, crown: crownUnder, rest: lag === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
+      return { way, across: way, here: topWay === null ? object.at.position : [x, object.at.position[1], z], under: [x, under, z], gone: thing.goneWays ?? null, crown: crownUnder, rest: topWay === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
     }
     return null;
   };

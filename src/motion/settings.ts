@@ -294,8 +294,14 @@ export const PLATE_GONE_WAYS = [0.18, 0.575] as const; // LAB ONLY (D1618): was 
  * width (9e7f7ad7f, iPhone at 2: a saucer wider than the plate on every frame after the cap); the disc drawn in over the last 8 mm
  * under the plate's top by each plate's own crown (045a07f85, Desktop at 1: in over four frames, and the row's discs of unlike widths
  * before any cap is seen). DECIDED BY STAGE, to be ruled by the lead.
+ * NEXT FORM (the lead's D1653 and D1665 item 4, Dec 14, 2026; refused by frames drawn on 10c4dc40f: a small cap inside a wide ring
+ * of plate like a lid, widest 15.6 mm on Desktop, and the disc's width up by 0.204 of itself in a frame where it followed the dome
+ * out). `leastOfCrown`: the disc's radius at the crown's frame at the sea as a share of ITS CROWN'S radius, so the disc is one size
+ * in metres on the three layouts (their plates are 55, 59 and 80 mm wide over crowns of 100 mm). The disc holds that width from
+ * there until it is out of sight: it does not follow the dome out again (`least` and `over` are gone), so its width changes one
+ * way only on each way of the move.
  */
-export const PLATE_DRAWS_IN = { fromShare: 0.2, least: 0.6, over: 1 } as const;
+export const PLATE_DRAWS_IN = { fromShare: 0, leastOfCrown: 0.3 } as const;
 /** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-rise.test.ts). */
 export const CROWN_ROUND_KEY = 'round';
 /**
