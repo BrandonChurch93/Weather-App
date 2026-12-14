@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { isDay } from '../src/data/astro';
 import { piecesOf } from '../src/world/small';
-import { boxHourCode, hourCode, hourLabelMs, hourOfId, hourSky, ringHourCode } from '../src/world/small/hournight';
-import { HAZE, HAZE_NIGHT, HOUR_NIGHT } from '../src/world/small/settings';
+import { boxHourCode, clockPlaceOf, hourCode, hourLabelMs, hourOfId, hourSky, ringHourCode } from '../src/world/small/hournight';
+import { HAZE, HAZE_NIGHT, HOUR_NIGHT, RING } from '../src/world/small/settings';
 
 const SPAN = 0.02, HOUR = 3600000;
 const NAMPA = { id: 'nampa-id', latDeg: 43.5788, lonDeg: -116.5598, heightM: 760, utcOffsetMinutes: -420 };
@@ -49,7 +49,7 @@ describe('the small things: Haze by the hour\'s own night (LAB ONLY, D1765)', ()
       expect(night.some((piece) => piece.key.startsWith('sun') || piece.key.startsWith('ray'))).toBe(false);
     }
   });
-  it('keeps every mass of the crescent (its lit rim) in the one dress, adds the bars\' frost before it, and lights each bar by night alone (D1784, 4 to 6)', () => {
+  it('keeps every mass of the crescent (its lit rim) in the one dress, adds the bars\' frost before it, and gives the bars no light of their own (D1784, 4 to 6; D1793, 1)', () => {
     for (const where of ['box', 'ring'] as const) for (const scale of ['small', 'medium'] as const) {
       const px = scale === 'small' ? 30 : 64, night = piecesOf(HAZE_NIGHT.code, SPAN, scale, px, where)!, moon = piecesOf('I06', SPAN, scale, px, where)!;
       const worn = night[0].join!.dress, own = moon[0].dress, count = own.milk!.lobes.length;
@@ -63,11 +63,14 @@ describe('the small things: Haze by the hour\'s own night (LAB ONLY, D1765)', ()
       const frost = worn.milk!.lobes.slice(count);
       expect(frost.length).toBeGreaterThan(HAZE.bars.length * 2);
       expect(frost.every((lobe) => Math.abs(lobe[2] - HAZE.before * SPAN) < 1e-12)).toBe(true);
-      const bars = night[night.length - 1], at = (sunDeg: number) => bars.lights!({ loop: 0, px, windMph: 0, reduced: false, sunDeg });
-      expect(at(10).every((light) => light.amount === 0)).toBe(true);
-      expect(at(-40).map((light) => light.amount)).toEqual(HAZE.bars.map(() => HAZE_NIGHT.light.amount));
-      expect(at(-40).every((light) => light.along !== undefined && light.at[2] === HAZE.before * SPAN)).toBe(true);
+      // No light of their own (D1793, 1; METHOD line 73): the bars name none; the crescent's are its own, as I06 has them.
+      expect(night[night.length - 1].lights).toBeUndefined();
+      expect(night.slice(0, -1).map((piece) => piece.lights !== undefined)).toEqual(moon.map((piece) => piece.lights !== undefined));
     }
+  });
+  it('stands on the ring where the clear night\'s crescent stands, by its own word and not by the pinned list (D1793, 2)', () => {
+    expect(HAZE_NIGHT.out).toBe(true);
+    expect(RING.nightOut.codes).toEqual(['I06', 'clear-night', 'I07']);
   });
   it('takes each face\'s icon by its own address\'s instant and place in a move whose sky crosses over (D1784, 2)', () => {
     // Denver at 8:50 PM MDT of June 18, 2026 is past its sunset; Nampa at the same instant is not.
@@ -92,5 +95,15 @@ describe('the small things: Haze by the hour\'s own night (LAB ONLY, D1765)', ()
       expect(ringHourCode(one, 'I28', 0, 'form')).toBe('I28');
     }
     expect(ringHourCode(early, 'I01', 0, 'unform')).toBe('I01');
+    // A change of kind at one place (the way is `cloud`): the hour keeps the sky of the end whose hour[k] reads its own place on the clock face, on both sides of the half.
+    // Haze at 6 PM MDT of June 18, 2026 to a kind at 10 PM: hour[3] of the first is 8 PM (day, place 8 on the face), of the second 12 AM (night, place 0).
+    const six = Date.UTC(2026, 5, 19, 0, 0), ten = Date.UTC(2026, 5, 19, 4, 0), kinds = (share: number) => ({ worldMs: (six + ten) / 2, place: DENVER, skyEnds: { from: { ...end(DENVER), worldMs: six }, to: { ...end(DENVER), worldMs: ten }, share, startBars: 0 } });
+    expect(clockPlaceOf(hourLabelMs(six, 3), DENVER.utcOffsetMinutes)).toBe(8);
+    expect(clockPlaceOf(hourLabelMs(ten, 3), DENVER.utcOffsetMinutes)).toBe(0);
+    for (const share of [0.9, 0.6, 0.4, 0.1]) {
+      expect(ringHourCode(kinds(share), 'I28', 3, 'cloud', 8), `share ${share}`).toBe('I28');
+      expect(ringHourCode(kinds(share), 'I28', 3, 'cloud', 0), `share ${share}`).toBe(HAZE_NIGHT.code);
+      expect(ringHourCode(kinds(share), 'I28', 3, undefined, 8), `share ${share}`).toBe('I28');
+    }
   });
 });

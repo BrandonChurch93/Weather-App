@@ -893,14 +893,15 @@ export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.
 export const ON_SIGHT = ['I28', 'I29', 'I39', 'I04', 'I02', 'I14', 'I15', 'I16', 'I18', 'I19', 'I37', 'I38', 'I10', 'I08'] as const;
 /** LAB ONLY (the lead's ruling D1765, Dec 14, 2026, 7:54 AM MT): Haze by the hour's own night flag is drawn with the Moon in place of the sun: the clear night's own crescent (I06) as it stands, and HAZE's two bars as by day. `of`: the code the data gives, by day and by night (DATA.md line 375 stays as written); `code`: this drawer's own name for the night's recipe, never a code of the data. */
 /**
- * LAB ONLY (D1765, D1784, Dec 14, 2026). Haze by the hour's own night: the clear night's crescent (I06, whole and untouched) with Haze's two bars before it, ONE draw in the crescent's own dress.
+ * LAB ONLY (D1765, D1784, D1793, Dec 14, 2026). Haze by the hour's own night: the clear night's crescent (I06, whole and untouched) with Haze's two bars before it, ONE draw in the crescent's own dress.
  * `frost`: the bars' frost, a row of soft masses along each bar added to the crescent's own (never in place of them: its lit rim is those masses): `mass` their radius in the bar's tube radii,
- * `step` their spacing in tube radii. `light`: the bars' own light, the moon's colour (the dress's `inner.own` of I06), one band along each bar's middle, by how far it is night (`byNight`):
- * `amount`, `radius` in tube radii, `half` the band's half length in the bar's half lengths.
+ * `step` their spacing in tube radii. The bars hold no light of their own (D1793, 1; kit/03-METHOD.md line 73): they take what light() gives the dress at that hour.
+ * `out`: on the ring its body stands outside the tube's line where the clear night's does (D1793, 2: clock places 11, 0 and 1, `RING.nightOut`'s own table). The word stands here and not in `RING.nightOut.codes`
+ * because tests/small-ring.test.ts pins that list to its three codes and no standing test line is edited in the lab.
  */
 /** LAB ONLY (D1784, 2). An hour's own sky in a move whose sky crosses over (./hournight.ts): `half`, the leaving sky's part of the mix over which the interface still stands on the address left (the sky's traveller is `swell` over the whole move, 0.5 at the move's half: src/motion/stageMove.ts `skyFromShare`, src/app/settings.ts `MOVE_HALF`); `other`, what the other face's ids start with (src/ui/frame/cross.ts `OTHER_ID`). */
 export const HOUR_NIGHT = { half: 0.5, other: 'other:' } as const;
-export const HAZE_NIGHT = { of: 'I28', code: 'I28-night', frost: { mass: 1.1, step: 1 }, light: { amount: 0.5, radius: 0.55, half: 0.8 } } as const;
+export const HAZE_NIGHT = { of: 'I28', code: 'I28-night', frost: { mass: 1.1, step: 1 }, out: true } as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
 /**
  * Full moon (I39, Free full-moon; first made Dec 7, 2026, 10:07 PM MT, the eighth of the 24 codes, the first of the eight plate codes). The FAMILY's own make, by its yes of Dec 7, 2026, 8:19 PM MT

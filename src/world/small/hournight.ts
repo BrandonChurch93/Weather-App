@@ -7,7 +7,7 @@ import type { WorldFrame, WorldPlace } from '../../core/frame';
 import { isDay } from '../../data/astro';
 import { HAZE_NIGHT, HOUR_NIGHT } from './settings';
 
-const HOUR_MS = 3600000;
+const HOUR_MS = 3600000, MINUTE_MS = 60000, DAY_MINUTES = 1440, FACE_HOURS = 12;
 
 /** The instant hour[k]'s label names, for a frame at `worldMs`. */
 export function hourLabelMs(worldMs: number, k: number): number {
@@ -48,9 +48,20 @@ export function boxHourCode(frame: Pick<WorldFrame, 'worldMs' | 'place' | 'skyEn
   const sky = hourSky(frame, sideOfId(id));
   return hourCode(code, sky.worldMs, sky.place, hourOfId(id));
 }
-/** The code a ring's hour is drawn by in a frame: `hourCode` at the sky of the end the hour belongs to (`way`: its arrival's, where it has one). */
-export function ringHourCode(frame: Pick<WorldFrame, 'worldMs' | 'place' | 'skyEnds'>, code: string, k: number | null, way: string | undefined): string {
+/** The place on the clock face (0 to 11) the instant reads at a place `utcOffsetMinutes` from UTC. */
+export const clockPlaceOf = (ms: number, utcOffsetMinutes: number): number => { const minutes = ms / MINUTE_MS + utcOffsetMinutes; return Math.floor((((minutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES) / 60) % FACE_HOURS; };
+/**
+ * The code a ring's hour is drawn by in a frame: `hourCode` at the sky of the end the hour was staged for. In a cross-over that end is the one whose hour[k] reads the hour's own
+ * place on the clock face (`position`: the staged hour's `hour`), so an hour keeps its own end's sky for as long as it carries that end's values, wherever in the move they change hands;
+ * where both ends read it, or neither, or no place is told: the end of its arrival's way (`unform` the one left, `form` the one arrived at), and with no such way the face's (`own`).
+ */
+export function ringHourCode(frame: Pick<WorldFrame, 'worldMs' | 'place' | 'skyEnds'>, code: string, k: number | null, way: string | undefined, position: number | null = null): string {
   if (code !== HAZE_NIGHT.of) return code;
+  const ends = frame.skyEnds;
+  if (ends && k !== null && position !== null) {
+    const reads = ([ends.from, ends.to] as const).filter((end) => clockPlaceOf(hourLabelMs(end.worldMs, k), end.place.utcOffsetMinutes) === position);
+    if (reads.length === 1) return hourCode(code, reads[0].worldMs, reads[0].place, k);
+  }
   const sky = hourSky(frame, way === 'unform' ? 'from' : way === 'form' ? 'to' : 'own');
   return hourCode(code, sky.worldMs, sky.place, k);
 }

@@ -488,14 +488,11 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
   }
   if (code === HAZE_NIGHT.code) {
     // LAB ONLY (D1765, D1784): Haze by night (settings: HAZE_NIGHT): the clear night's own crescent as it stands (I06: its body, its place, its masses, its lights), and before it Haze's two frosted bars, sliding as by day.
-    // ONE draw, as Haze by day is, in the crescent's own dress: the bars' frost is a row of masses added to the crescent's (its lit rim is its own masses, so none is taken away), and each bar holds a band of the moon's light by night.
+    // ONE draw, as Haze by day is, in the crescent's own dress: the bars' frost is a row of masses added to the crescent's (its lit rim is its own masses, so none is taken away), and the bars hold no light of their own (D1793, 1): light() alone lights them.
     const H = HAZE, N = HAZE_NIGHT, frost = H.bars.flatMap((bar) => { const count = Math.max(2, Math.round((2 * bar.half) / (bar.tube * N.frost.step)) + 1); return Array.from({ length: count }, (_, k) => [(bar.x - bar.half + (2 * bar.half * k) / (count - 1)) * spanM, bar.y * spanM, H.before * spanM, bar.tube * N.frost.mass * spanM] as const); });
     return joined((pieces) => { const worn = pieces[0].dress; return worn.milk ? { ...worn, milk: { ...worn.milk, lobes: [...worn.milk.lobes, ...frost] } } : worn; }, [
       ...piecesMade('I06', spanM, scale, px, where, ownLight, ringJoined, rays)!,
-      {
-        key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: pale, pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })),
-        lights: (moment) => H.bars.map((bar, index): GlassInnerLight => ({ at: [(bar.x + barSlide(index, moment.loop, moment.reduced)) * spanM, bar.y * spanM, H.before * spanM], radiusM: Math.max(bar.tube * N.light.radius, FINEST_PX / 2 / px) * spanM, amount: N.light.amount * byNight(moment.sunDeg), along: [bar.half * N.light.half * spanM, 0, 0] })),
-      },
+      { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: pale, pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
     ], [J.whole, J.line], 0); // the crescent whole (its pale masses are its lit rim), the bars lines of pale glass
   }
   if (code === 'I29') {
@@ -1229,7 +1226,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];
         const dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, far = Math.hypot(dx, dz), all = Math.hypot(dx, dy, dz) || 1, front = (tubeM * RING.frontTubes) / all;
         // A clear night's body (the moon alone, the stars) stands outside the tube's line, as both pictures have it (settings: RING.nightOut, a table fitted to the pictures).
-        const code = typeof hour.values.code === 'string' ? ringHourCode(frame, hour.values.code, typeof hour.values.k === 'number' ? hour.values.k : null, arrives?.way) : '', away = middle && (RING.nightOut.codes as readonly string[]).includes(code) ? (tubeM * nightOut(x - middle[0], y - middle[1], frame.format.layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(x - middle[0], y - middle[1]) || 1) : 0;
+        const code = typeof hour.values.code === 'string' ? ringHourCode(frame, hour.values.code, typeof hour.values.k === 'number' ? hour.values.k : null, arrives?.way, typeof hour.values.hour === 'number' ? hour.values.hour : null) : '', away = middle && ((RING.nightOut.codes as readonly string[]).includes(code) || (HAZE_NIGHT.out && code === HAZE_NIGHT.code) /* LAB ONLY (D1793, 2) */) ? (tubeM * nightOut(x - middle[0], y - middle[1], frame.format.layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(x - middle[0], y - middle[1]) || 1) : 0;
         base.makeTranslation(x + dx * front + (middle ? (x - middle[0]) * away : 0), y + dy * front + (middle ? (y - middle[1]) * away : 0), z + dz * front);
         const px = hold(`hour|${hour.id}|${code}`, (spanM * frame.camera.focalPx) / far);
         readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1, LAB_ROAD() !== 'none' && !STEPPED_HOUR(code) ? (smooth && arrives && partly(arrives) ? [arrives.glass, arrives.vapour, arrives.opacity] : STANDS /* ONE DRESS AT REST AND IN A MOVE: the hour wears its forming dress always, whole at rest, so the door makes it and the ring's first frame in the opening or in a move makes no dress */) : undefined));
