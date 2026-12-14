@@ -259,6 +259,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     u.uBoxOwn.value.set(drop > 0 ? 0 : Math.max(h - RAIN.box.run[0], 0) * RAIN.box.run[1], drop * u.uBoxLay.value.y, drop > 0 && held.share >= 1 ? RAIN.flight.parts : 1);
     if (drop > 0) u.uBeadOwn.value = u.uBoxForm.value.x; // a miniature's drops: its layout's share are beads, the rest streaks (LAB, row 625)
     u.uJarRim.value.z = drop > 0 ? RAIN.box.rim.dark : 0; // a miniature's bead has a dark rim (RAIN.box.rim; LAB, row 625)
+    u.uFoot.value.x = drop > 0 ? RAIN.box.foot : RAIN.lead.foot.share; // a miniature's streaks end plain (RAIN.box.foot; LAB, row 625)
     if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = 0; // and it falls plumb: a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
     // The depth the drops are born across (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's
     // measure of the Map): the fall's own box's where a stage gives it one less deep than the share under what it
@@ -266,7 +267,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     // nothing over it, is born as it was.
     u.uBoxFoot.value.set((RAIN.box.under * over[0] * (u.uBoxOwn.value.x > 0 ? RAIN.box.far.wide : 1)) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
-  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; }
+  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; u.uFoot.value.x = RAIN.lead.foot.share; }
 }
 
 /**

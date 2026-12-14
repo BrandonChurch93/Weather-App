@@ -150,11 +150,13 @@ export const RAIN = {
   // `kept` (LAB; LAND's find of Dec 14, 2026, 7:02 AM MT): the stage's word on a boxed rain for how much of another
   // thing is still kept in its place, 1 whole to 0 gone. The rain is drawn at 1 less it, so it comes as that thing
   // thins and not whole in one frame. Absent: nothing is kept and the rain draws as it did.
+  // `foot` (LAB, row 625): the share of a miniature's streaks that end in a bead (RAIN.lead.foot.share in the open
+  // rain). The picture's lines in a jar end plain.
   // `rim` (LAB, row 625; the lead's ruling D1774): a miniature's bead has a dark rim. The drop's own dark (the
   // sea's light in its wedge) is drawn along its edge too, from this share of the ball's radius to this one, this
   // much of it, but for the side the sun lights. It adds no light. The open rain's drop keeps none.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', rim: { from: 0.5, to: 0.875, dark: 1.0 }, layoutBeads: { desktop: 0.375, ipad: 0.375, iphone: -1 }, streak: 1.0, layoutGone: { desktop: [0.375, 0.625], ipad: [0.375, 0.625], iphone: [1.0, 1.25] },
-    layoutMore: { desktop: 2.5, ipad: 2.5, iphone: 2.25 }, layoutSize: { desktop: 1.5, ipad: 1.5, iphone: 1.0 }, layoutLine: { desktop: 2.0, ipad: 2.0, iphone: 3.0 }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', rim: { from: 0.5, to: 0.875, dark: 1.0 }, foot: 0.0, layoutBeads: { desktop: 0.375, ipad: 0.375, iphone: -1 }, streak: 1.0, layoutGone: { desktop: [0.375, 0.625], ipad: [0.375, 0.625], iphone: [1.0, 1.25] },
+    layoutMore: { desktop: 2.5, ipad: 2.5, iphone: 2.25 }, layoutSize: { desktop: 1.5, ipad: 1.5, iphone: 1.0 }, layoutLine: { desktop: 3.0, ipad: 3.0, iphone: 3.0 }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
     spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 0.8, loose: 0.1, stray: [12.9898, 43758.5453] } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the

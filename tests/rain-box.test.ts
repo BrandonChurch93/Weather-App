@@ -270,6 +270,7 @@ describe('the boxed rain', () => {
     // LAB (row 625, the lead's D1774): a miniature's bead has a dark rim, but on the sun's side; the open rain's bead keeps none.
     expect(row.uJarRim.value.toArray()).toEqual([RAIN.box.rim.from, RAIN.box.rim.to, RAIN.box.rim.dark]); expect(RAIN.box.rim.dark).toBeGreaterThan(0); expect(RAIN.box.rim.to).toBeGreaterThan(RAIN.box.rim.from); expect(rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 }).uJarRim.value.z).toBe(0);
     expect(RAIN_FRAG).toContain('wedge = max(wedge, uJarRim.z * smoothstep(uJarRim.x, uJarRim.y, dLen) * (1.0 - dropRim) * inBall * vKind.x);');
+    expect(row.uFoot.value.x).toBe(RAIN.box.foot); expect(RAIN.box.foot).toBeLessThan(RAIN.lead.foot.share); expect(rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 }).uFoot.value.x).toBe(RAIN.lead.foot.share); // LAB (row 625): a miniature's streaks end plain; the open rain keeps its share
     expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.y > 0.0) streak *= 1.0 - (1.0 - uBoxForm.y) * boxedBy;');
     // LAB (row 625, the lead's D1769: none low): a miniature's drop thins to nothing between two shares of its fall, the layout's: gone before the lower half on iPad and Desktop, never on iPhone (approved iPhone 16's streaks reach the floor); the open rain and a far box never read it.
     for (const layout of ['ipad', 'desktop'] as const) { const [a, b] = RAIN.box.layoutGone[layout]; expect(a, layout).toBeGreaterThan(0); expect(b, layout).toBeGreaterThan(a); expect(b, layout).toBeLessThanOrEqual(0.65); }
