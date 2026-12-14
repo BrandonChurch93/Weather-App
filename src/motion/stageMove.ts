@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
-import { CELL_HANDED, CARRIED, CARRIED_BY_VALUE, CARRIED_UNDER_VAPOUR, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CELL_HANDED, CARRIED, CARRIED_BY_VALUE, CARRIED_UNDER_VAPOUR, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf, type VapourPair } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -372,7 +372,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     values: { ...object.values, [GROUND_CARRIED.shareKey]: groundEnds!.toward, [GROUND_CARRIED.latKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[0]], [GROUND_CARRIED.lonKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[1]] },
   }, undefined);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
-  const pairs = new Map<string, { next: MovedObject; way: Share; worn?: { toOther: boolean; spanOne: number }; clouds?: boolean }>();
+  const pairs = new Map<string, { next: MovedObject; way: Share; worn?: { toOther: boolean; spanOne: number }; clouds?: VapourPair }>();
   const carriedTo = new Set<string>();
   for (const pair of CARRIED) {
     const way = wayOf(pair.traveller);
@@ -383,7 +383,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         const number = numberIn(here, old.id);
         const next = number === null ? undefined : toById.get(idOf(there, number));
         if (next && !fromIds.has(next.id) && !carriedTo.has(next.id)) {
-          pairs.set(old.id, { next, way, clouds: CARRIED_UNDER_VAPOUR.includes(pair.traveller) });
+          pairs.set(old.id, { next, way, clouds: CARRIED_UNDER_VAPOUR.find((one) => one.traveller === pair.traveller) });
           carriedTo.add(next.id);
           break;
         }
@@ -506,8 +506,18 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       continue;
     }
     if (far && far.clouds && old.part !== far.next.part) {
-      // LAB: a pair carried whose two parts are not alike changes hands under its own vapour at the half of its way (`CARRIED_UNDER_VAPOUR`).
-      objects.push(chosenBetween(old, far.next, far.way, state.share));
+      // LAB: a pair carried whose two parts are not alike (`CARRIED_UNDER_VAPOUR`): the old part whole on most of its way, drawing back to
+      // the new one's drawn size; late and small it changes hands under vapour, both bodies in the one travelling box.
+      const { at, over, cross, spanOther } = far.clouds, way = far.way, to = far.next;
+      if (way <= 0 || way >= 1) { objects.push(way <= 0 ? old : to); continue; }
+      const small = (box: Vec3): Vec3 => [box[0] * spanOther, box[1] * spanOther, box[2] * spanOther], large = (box: Vec3): Vec3 => [box[0] / spanOther, box[1] / spanOther, box[2] / spanOther];
+      const off = (way - at) / over, both = cross;
+      // The old body: whole glass, clouded over by the cross's start, its vapour thinned to nothing by the cross's end.
+      const wasGlass = clamp01((-both - off) / (1 - both)), was = clamp01((both - off) / (2 * both));
+      // The new body: its vapour gathers through the cross, its glass clears from the cross's end to the way's `at + over`.
+      const will = clamp01((off + both) / (2 * both)), willGlass = clamp01((off - both) / (1 - both));
+      if (was > 0) objects.push(withArrival({ ...objectBetween(old, { ...to, box: small(to.box) }, way, false), id: old.id }, off <= -1 ? carriedOn(old.arrival, way) : { way: 'cloud', share: state.share, vapour: was, glass: wasGlass, opacity: 1, weatherBorn: true }));
+      if (will > 0) objects.push(withArrival({ ...objectBetween({ ...old, box: large(old.box) }, to, way, true), id: to.id }, off >= 1 ? undefined : { way: 'cloud', share: state.share, vapour: will, glass: willGlass, opacity: 1, weatherBorn: true }));
       continue;
     }
     if (far) {

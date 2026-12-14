@@ -47,11 +47,22 @@ export const CARRIED: readonly CarriedPair[] = [
  */
 /**
  * LAB (the stage seat's cell). The pairs of `CARRIED`, by their traveller, whose two ends are two parts that are not alike (a large
- * sculpture and a small icon): the thing changes hands under its own vapour at the half of its way, the old part clouding over to
- * there and the new one clearing from there, as a thing of the place chosen does (stageMove.ts, `chosenBetween`). MEASURED on
- * d042aeafb, a phone 320 wide: changed where the words change hands, the showcase was cut to the first hour's icon in one frame.
+ * sculpture and a small icon): 9.4, "The showcase sculpture draws back and becomes the first hour sculpture." It goes most of its
+ * way as the old part, whole glass, drawing back to the new one's size; late on its way, small, it changes hands under vapour with
+ * BOTH bodies in the one travelling box (as a seen pair of kinds does, `KIND_BODIES`): the old glass clouds over, the old vapour
+ * thins while the new one gathers, the new glass clears. `at`: the middle of the change, a share of the way; `over`: from the
+ * first clouding to the middle, and from the middle to whole glass; `cross`: the share of `over`, each side of the middle, in
+ * which the two vapours stand together. `spanOther`: the share of its own box `other`'s part draws it by where `one`'s draws it
+ * by the whole (the small things' TONIGHT_HOURS_SHARE), so the drawn width eases from the one rest to the other.
+ * MEASURED on d042aeafb, a phone 320 wide: changed where the words change hands, the showcase was cut to the first hour's icon in
+ * one frame; on 9e6308aae, changed under vapour at the half of its way while still large, a tan cloud was cut to a dark icon between
+ * frames 119 and 120 (842 px changed by more than 24 of 255 in the stage's rows, beside about 300 on the frames round it).
+ * START values, by no picture.
  */
-export const CARRIED_UNDER_VAPOUR: readonly string[] = ['showcase-to-first-hour'];
+export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number }
+export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
+  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65 },
+];
 export interface ValuePair extends CarriedPair { key: string; spanOne: number }
 export const CARRIED_BY_VALUE: readonly ValuePair[] = [
   { traveller: 'hour-sculptures', one: 'now.ring.hour.#', other: 'tonight.hour.#', key: 'k', spanOne: 0.65 },
