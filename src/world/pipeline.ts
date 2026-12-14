@@ -553,7 +553,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uNearLine: { value: new THREE.Vector2() }, // lightning on the wall's lines: set by the frame, 0 while no flash gives light
     // the large cloud's own sun line where its layout names one (GLASS.wallBy.sun): in place of the shared two
     uSunLine: { value: new THREE.Vector4(wallBy.sun?.gain ?? GLASS.sunLine.gain, wallBy.sun?.tight ?? GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunShares: { value: new THREE.Vector4(wallBy.sun?.first ?? GLASS.sunLine.first, wallBy.sun?.wall ?? GLASS.sunLine.wall, GLASS.sunLine.second, GLASS.sunLine.floor) },
-    uFaceSky: { value: new THREE.Vector4(GLASS.faceSky.lod, GLASS.faceSky.gain, GLASS.faceSky.middle, GLASS.faceSky.tight) }, // the large cloud's own (the lead's D1434): the fog's share is written here, and the shared one stays as built for the small bodies
     uFarHeart: { value: new THREE.Vector4(GLASS.farHeart.gain, 1 / (rad(GLASS.farHeart.halfDeg) * rad(GLASS.farHeart.halfDeg)), GLASS.farHeart.lift, GLASS.farHeart.tight) }, // the far rim's heart (GLASS.farHeart): the large cloud's wall alone
     uSunFar: { value: new THREE.Vector3(GLASS.sunLine.far, GLASS.cloudFar.tight, GLASS.sunLine.farShoulder) }, uSunFarLift: { value: GLASS.cloudFar.lift }, // the large cloud's own far line (GLASS.cloudFar): in place of the shared one
     uWallUnder: { value: new THREE.Vector4(GLASS.wallUnder.floor, 1, GLASS.wallUnder.facing[0], GLASS.wallUnder.facing[1]) }, // the large cloud's lower floor of sky under the body (GLASS.wallUnder)
@@ -1386,8 +1385,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const fogHere = frame.skyEnds ? fogEnd(frame.skyEnds.from) * leaving + fogEnd(frame.skyEnds.to) * (1 - leaving) : fogBetween;
     cloudWallU.uClearBlue.value *= 1 - (1 - GLASS.clearBlue.fog) * fogHere;
     // The same day (the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face (GLASS.faceSky.gain) by the same share of the air: it keeps GLASS.faceSky.fog of itself in fog,
-    // times exactly 1 in clear air. It is the large cloud's own number (the lead's D1434): the small bodies read the shared one, which no frame writes.
-    cloudWallU.uFaceSky.value.y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);
+    // times exactly 1 in clear air. It is the frame's own glass (every body reads this very number), as the air is the frame's own.
+    (glassU.uFaceSky.value as THREE.Vector4).y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg, objects: frame.objects });
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
     const rain = frame.objects.find((object) => object.part === 'rain');

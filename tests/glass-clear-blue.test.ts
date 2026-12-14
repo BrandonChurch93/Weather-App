@@ -59,10 +59,7 @@ describe('the large cloud\'s clear body holds the blue of the sky above', () => 
   it('the face\'s sky light keeps a named share of itself in fog and its whole gain, to the bit, in clear air', () => {
     expect(GLASS.faceSky.fog).toBeGreaterThanOrEqual(0);
     expect(GLASS.faceSky.fog).toBeLessThan(1);
-    // D1434: on the large cloud's own number, so the small bodies that read the shared one do not move: no frame writes the shared one.
-    expect(pipeline).toContain('cloudWallU.uFaceSky.value.y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);');
-    expect(pipeline).not.toContain('glassU.uFaceSky.value');
-    expect(pipeline.split('uFaceSky: { value: new THREE.Vector4(GLASS.faceSky.lod, GLASS.faceSky.gain, GLASS.faceSky.middle, GLASS.faceSky.tight) }').length).toBe(3);
+    expect(pipeline).toContain('(glassU.uFaceSky.value as THREE.Vector4).y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);');
     for (const kind of ['sunny', 'cloudy', 'rain', 'haze', 'smoke', 'dust', 'snow', 'clear_night']) expect(GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * dropShare(farVisibilityKm(kind, null)))).toBe(GLASS.faceSky.gain);
   });
 });
