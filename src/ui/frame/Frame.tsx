@@ -497,7 +497,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // A reduced fade (fade.ts, Q41): both sides are drawn, each as it rests (the screens are handed no move), and the
   // frame lays the fade's share on each: the side left at 1 less the share, the side arrived at at the share.
   const fade = other ? fadeSides(moving, address) : null;
-  const screenMove = fade ? null : moving;
+  // The keeper's line (Dec 14, 2026; D1826, term 3): where the fade's words dip (`fade.dips`) the screens take the move and the frame lays no share on them.
+  const laid = fade !== null && !fade.dips;
+  const screenMove = laid ? null : moving;
   // The change of size as the screen's blocks read it (contract.ts, `Reflow`): one share for every block until the blocks' own clocks stand.
   // LAB (the lead's ruling of Dec 10, 2026, 10:00 AM MT): a visitor's own step from iPhone (no rest arrived at is handed) takes tree 37's road: tree 37's screens read no change of size, so none is handed and every block is drawn as it rests.
   const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? slideNow.from === 'iphone' && typeof slideNow.scaleTo !== 'number' ? null : { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange, seen: (part) => (blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).seen ?? 1), rests: typeof slideNow.scaleLeft === 'number' && typeof slideNow.scaleTo === 'number' ? [slideNow.scaleLeft, slideNow.scaleTo] : undefined } : null;
@@ -737,7 +739,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
               <BackPill s={frame.s} word={copy.tab[otherBack as Tab]} onBack={() => undefined} />
             </div>
           ) : null}
-          <ScreenHost definition={otherDefinition} props={otherProps} share={fade ? fade.otherShare : 1} land={land} />
+          <ScreenHost definition={otherDefinition} props={otherProps} share={laid && fade ? fade.otherShare : 1} land={land} />
           {otherPlaces && otherRoute && otherPlaces.tabPill && pillFade.other !== null ? (
             <div className={`${styles.part}${near}`} style={fading(boxStyle(otherPlaces.tabPill), pillFade.other)} data-other-part="tab-pill">
               <TabPill s={frame.s} tabs={TABS} lit={otherRoute === 'search' ? store.tab() : tabOfRoute(otherRoute)} dimmed={false} onTab={() => undefined} />
@@ -750,7 +752,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={ownShown} saidRow={searching ? litRowNow : undefined} />
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (laid && fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={ownShown} saidRow={searching ? litRowNow : undefined} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow * leaves.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />

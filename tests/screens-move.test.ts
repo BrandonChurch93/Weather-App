@@ -115,7 +115,9 @@ describe('props.move: how much of a part is there', () => {
     near(partShown(moveAt('#/', '#/tonight', 0.25, true), on('#/')), 0.5);
     expect(partShown(moveAt('#/', '#/tonight', 0.25, true), on('#/tonight'))).toBe(0);
     near(partShown(moveAt('#/', '#/tonight', 0.75, true), on('#/tonight')), 0.5);
-    near(partShown(moveAt('#/?place=denver-co', '#/?place=nampa-id', 0.875, true), on('#/?place=nampa-id')), 0.75);
+    // Restated Dec 14, 2026 (D1826, term 3): between two places the dip is asked by a part's name; with none it is 1, as a screen handed no move reads (tests/screens-place-dip.test.ts).
+    near(partShown(moveAt('#/?place=denver-co', '#/?place=nampa-id', 0.875, true), on('#/?place=nampa-id'), 'hero'), 0.75);
+    expect(partShown(moveAt('#/?place=denver-co', '#/?place=nampa-id', 0.875, true), on('#/?place=nampa-id'))).toBe(1);
     near(partShown(moveAt('#/?kind=rain', '#/?kind=snow', 0.25, true), on('#/?kind=rain')), 0.5);
     expect(partShown(moveAt('#/?kind=rain', '#/?kind=snow', 0.5, true), on('#/?kind=snow'))).toBe(0);
     near(partShown(moveAt('#/?kind=rain', '#/?kind=snow', 0.75, true), on('#/?kind=snow')), 0.5);

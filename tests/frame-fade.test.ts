@@ -55,7 +55,12 @@ describe('the two sides of a reduced fade', () => {
       expect(arrived?.otherShare).toBeCloseTo(1 - share, 9);
       // The two sides sum to 1 at every instant, which the screens' own halves do not (out, then in).
       expect(left!.own + left!.otherShare).toBeCloseTo(1, 9);
-      expect(partShown(moving, on(A)) + partShown(moving, on(B))).toBeLessThan(1);
+      // Restated by the keeper, Dec 14, 2026 (the lead's ruling D1826, term 3: "Reduced motion: one fade, no doubled words"): between two
+      // places the screens' halves are the words' own (`dips`: the frame hands the screens the move and lays no share on them), asked by
+      // a part's name; whoever asks with none gets 1, as a screen handed no move does.
+      expect(left!.dips && arrived!.dips).toBe(true);
+      expect(partShown(moving, on(A), 'hero') + partShown(moving, on(B), 'hero')).toBeLessThan(1);
+      expect(partShown(moving, on(A)) + partShown(moving, on(B))).toBe(2);
     }
   });
   it('between two screens too; and there is none at the fade\'s ends, off the move, in full motion, or where the screens draw both ends alike', () => {
@@ -105,13 +110,26 @@ describe('the frame drawn in a reduced fade', () => {
     return found ? Number(found[1]) : 1;
   };
 
-  it('at .25, .5 and .75 both places\' numbers are on the page, the one left at 1 less the share and the one arrived at at the share', () => {
+  /** How much of the part that holds `text` its own screen gives it (src/ui/screens/shared/move.tsx, the box inside the frame's): 1 where it says none. */
+  const dipOf = (page: string, text: string): number => {
+    const before = page.slice(0, page.lastIndexOf(text));
+    const found = /data-shown="([\d.]+)"/.exec(before.slice(before.lastIndexOf('data-part=')));
+    return found ? Number(found[1]) : 1;
+  };
+  const [out, back] = [(share: number) => Math.max(0, 1 - 2 * share), (share: number) => Math.max(0, 2 * share - 1)];
+
+  // Restated by the keeper, Dec 14, 2026 (the lead's ruling D1826, term 3: "Reduced motion: one fade, no doubled words"). These two read
+  // "both places' numbers are on the page, the one left at 1 less the share and the one arrived at at the share": two temperatures one over
+  // the other through the whole fade (MEASURED on the live page, iPhone, Denver to Nampa: frames 5 to 112 of 115).
+  it('at .25, .5 and .75 the two places\' numbers are never seen together: the one left is out over the first half, the one arrived at in over the second; the frame lays no share of its own on them', () => {
     for (const share of SHARES) {
       const page = drawn(A, B, share);
-      expect(page).toContain(TEMP_A);
-      expect(page).toContain(TEMP_B);
-      expect(shareOf(page, TEMP_A)).toBeCloseTo(1 - share, 6);
-      expect(shareOf(page, TEMP_B)).toBeCloseTo(share, 6);
+      expect(dipOf(page, TEMP_A)).toBeCloseTo(out(share), 6);
+      expect(dipOf(page, TEMP_B)).toBeCloseTo(back(share), 6);
+      expect(Math.min(dipOf(page, TEMP_A), dipOf(page, TEMP_B))).toBe(0);
+      // The frame's own boxes are whole: the fade is the words' own.
+      expect(shareOf(page, TEMP_A)).toBe(1);
+      expect(shareOf(page, TEMP_B)).toBe(1);
       expect(page).toContain(`data-fade-own="${(share >= 0.5 ? share : 1 - share).toFixed(3)}"`);
     }
   });
@@ -119,8 +137,8 @@ describe('the frame drawn in a reduced fade', () => {
     for (const share of SHARES) {
       for (const stands of [A, B]) {
         const page = drawn(A, B, share, stands);
-        expect(shareOf(page, TEMP_A)).toBeCloseTo(1 - share, 6);
-        expect(shareOf(page, TEMP_B)).toBeCloseTo(share, 6);
+        expect(dipOf(page, TEMP_A)).toBeCloseTo(out(share), 6);
+        expect(dipOf(page, TEMP_B)).toBeCloseTo(back(share), 6);
         // The other side lies under the one stood on, out of reach.
         expect(page).toContain(`data-move-other="${stands === A ? 'nampa-id' : 'denver-co'}"`);
       }

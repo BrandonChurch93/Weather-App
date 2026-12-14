@@ -139,6 +139,15 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     if (!goes || !comes) return 1;
     return leaving ? 1 - clamp01(2 * goes.share - 1) : clamp01(2 * comes.share);
   }
+  if (fade && placeFades(move) && ofThePlace) {
+    // The lead's ruling D1826, term 3 (Dec 14, 2026, 12:43 PM MT: "Reduced motion: one fade, no doubled words"): a reduced fade between two
+    // places is the same dip on the fade's own share. The words that change go out over its first half and come in over its second; a part
+    // that is no word of the place's keeps the fade's cross; and whoever asks with no part's name gets 1, as a screen handed no move does
+    // (the frame lays the fade on what it draws itself, src/ui/frame/fade.ts). The words that are the same at both places stand: `placeStands`.
+    if (part === undefined) return 1;
+    if (KIND_DIP.test(part)) return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
+    return leaving ? 1 - fade.share : fade.share;
+  }
   if (fade) {
     if (!routes && !ofThePlace) return 1;
     return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
@@ -267,10 +276,19 @@ export function partSame(move: MoveNow | null | undefined, drawn: Ends | null | 
 export function placeStands(move: MoveNow | null | undefined, drawn: Ends | null | undefined): number | null {
   if (!move || move.state.done || !move.state.running || !drawn) return null;
   if (move.from.route !== move.to.route || move.from.place === move.to.place || !OF_THE_PLACE.includes(drawn.route)) return null;
-  const cross = traveller(move, 'numbers');
-  if (!cross || traveller(move, 'fade')) return null;
+  // Under reduced motion the fade's own share carries the dip (`placeFades`).
+  const cross = traveller(move, 'numbers') ?? traveller(move, 'fade');
+  if (!cross) return null;
   const leaving = drawn.place === move.from.place;
   return (cross.share < PLACE_HALF) === leaving ? 1 : 0;
+}
+/**
+ * Whether the move is a reduced fade between two places of one screen whose numbers are the place's: there the screens dip their own words
+ * as in full motion (D1826, term 3), so the frame hands them the move and lays no share on the two sides' words itself (src/ui/frame/fade.ts).
+ */
+export function placeFades(move: MoveNow | null | undefined): boolean {
+  if (!move || move.state.done || !move.state.running || !traveller(move, 'fade')) return false;
+  return move.from.route === move.to.route && move.from.place !== move.to.place && OF_THE_PLACE.includes(move.from.route);
 }
 /** The share of the numbers' beat at which the words that are the same at both places pass from the side left to the side arrived at: the dip's own nothing. */
 export const PLACE_HALF = 0.5;

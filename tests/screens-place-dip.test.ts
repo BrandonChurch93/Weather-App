@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { parseAddress } from '../src/app/address';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
 import type { ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
-import { inMove, partShown, placeEqual, placeStands, PLACE_HALF } from '../src/ui/screens/shared/move';
+import { inMove, partShown, placeEqual, placeFades, placeStands, PLACE_HALF } from '../src/ui/screens/shared/move';
 
 const BEAT = 0.25; // of a bar
 const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8'));
@@ -186,6 +186,59 @@ describe('place to place: a word that is the same at both places stands lit and 
       const sides = [drawn(move, A, 'hour:3'), drawn(move, C, 'hour:3')];
       expect(Math.min(sides[0]!.box, sides[1]!.box), `beat ${beats}`).toBe(0);
       for (const side of sides) expect(side.words).toBe('');
+    }
+  });
+});
+
+// Reduced motion (the lead's ruling D1826, term 3, Dec 14, 2026, 12:43 PM MT: "Reduced motion: one fade, no doubled words"). The frame draws
+// both sides through the fade (src/ui/frame/fade.ts) and, between two places, hands the screens the move: the dip rides the fade's own share.
+describe('place to place under reduced motion: one fade, no doubled words (D1826, term 3)', () => {
+  /** The reduced fade is 1 beat: the beats are its share. */
+  const fadeAt = (from: string, to: string, share: number): MoveNow | null => moveNow(moverOfMove(at(from), at(to), 8, { reducedMotion: true }), 8 + share * BEAT);
+  const SHARES = Array.from({ length: 59 }, (_, i) => (i + 1) / 60);
+
+  it('is told from every other move: a reduced fade between two places of one screen of the place\'s', () => {
+    expect(placeFades(fadeAt(A, B, 0.5))).toBe(true);
+    expect(placeFades(moveAt(A, B, 1.5))).toBe(false); // full motion
+    expect(placeFades(fadeAt('#/', '#/tonight', 0.5))).toBe(false); // two screens
+    expect(placeFades(fadeAt('#/?kind=rain', '#/?kind=snow', 0.5))).toBe(false); // a change of kind
+    expect(placeFades(null)).toBe(false);
+  });
+
+  it.each(OWN)('%s: the side left is out over the fade\'s first half and the side arrived at in over its second; never both', (part) => {
+    for (const share of SHARES) {
+      const move = fadeAt(A, B, share);
+      near(partShown(move, on(A), part), Math.max(0, 1 - 2 * share));
+      near(partShown(move, on(B), part), Math.max(0, 2 * share - 1));
+      expect(Math.min(partShown(move, on(A), part), partShown(move, on(B), part)), `share ${share}`).toBe(0);
+    }
+  });
+
+  it('a part that is no word of the place\'s keeps the fade\'s cross, and whoever asks with no part\'s name gets 1 as a screen handed no move does', () => {
+    for (const share of [0.25, 0.5, 0.75]) {
+      const move = fadeAt(A, B, share);
+      near(partShown(move, on(A), 'own:plate'), 1 - share);
+      near(partShown(move, on(B), 'own:plate'), share);
+      expect(partShown(move, on(A))).toBe(1);
+      expect(partShown(move, on(B))).toBe(1);
+    }
+  });
+
+  const SAME: readonly [string, 'same' | 'value' | 'box'][] = [['hour:3', 'same'], ['day:2', 'same'], ['reading:wind', 'same'], ['reading:sun', 'same'], ['place', 'value'], ['own:now-mark', 'box'], ['hour:4', 'box'], ['day:3', 'box']];
+  it.each(SAME)('%s: its same words are whole on one side and not there on the other at every share of the fade', (part, wears) => {
+    for (const share of SHARES) {
+      const move = fadeAt(A, B, share);
+      const sides = [drawn(move, A, part)[wears], drawn(move, B, part)[wears]];
+      expect(sides[0]! + sides[1]!, `share ${share}`).toBe(1);
+      expect(sides[0]!, `share ${share}`).toBe(share < PLACE_HALF ? 1 : 0);
+    }
+  });
+
+  const DIFFER: readonly [string, 'same' | 'value' | 'box'][] = [['hour:3', 'value'], ['day:2', 'value'], ['reading:wind', 'value'], ['place', 'same'], ['hero', 'box']];
+  it.each(DIFFER)('%s: its words that differ are on one side at a time at every share of the fade', (part, wears) => {
+    for (const share of SHARES) {
+      const move = fadeAt(A, B, share);
+      expect(Math.min(drawn(move, A, part)[wears], drawn(move, B, part)[wears]), `share ${share}`).toBe(0);
     }
   });
 });
