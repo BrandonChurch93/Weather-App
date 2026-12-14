@@ -742,6 +742,9 @@ export const JARS = {
   bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2, under: [0.8, 1] },
   air: {
     rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
+    // `night` (LAB, Dec 14, 2026): the power of the frame's night share (the glass's uNight: 1 by day and at the showcase's dusk) the air's and the beads' light takes. SEEN on iPhone and iPad at
+    // 10 PM: with none the fog's air stood blown white in a night jar; at 1 it was all but gone. Starting number, by eye.
+    night: 0.5,
     mist: { cover: [0.95, 0.85, 0.85], fall: 1.1, lift: 0.2, lump: 1.4, round: 0.5, rise: 0, edge: 1.3, most: 1, bumps: 0 },
     kinds: {
       fog: { top: 0.52, colour: [32, 32.5, 34], most: 1.7, bumps: 2, cover: [0.75, 0.5, 0.5], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.1, rise: 0, edge: 0.8 },
