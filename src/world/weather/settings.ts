@@ -192,7 +192,7 @@ export const RAIN = {
   // The first look, fault 71 (the hour ring's lit rain under the picture's on iPad and iPhone, 4.59 and 9.86 % to
   // 5.75 and 11.87 %, MEASURED on the ring's box at frame 240): the picture's marks there are more and dimmer than
   // ours were (mean lift 33 to our 48 on iPad), so the counts rise to 1.6 and 1.25.
-  layoutCount: { desktop: 1.0, ipad: 1.3, iphone: 1.0 }, // LAB (row 503): iphone 1.1 stands on main
+  layoutCount: { desktop: 1.0, ipad: 1.3, iphone: 1.1 },
   // The floor in device px (the lead's ruling D96): the floor is 1 CSS px (`camera.minDrawPx`), but never more than
   // this many device px of the layout. On the phone a CSS px is 3 device px and the picture's marks are 2 px wide:
   // a mark may be 1.5 device px wide there.
@@ -665,18 +665,19 @@ labPut(RAIN, labSet()); // LAB ONLY, never committed to a head
 /**
  * LAB ONLY (row 503, lab/row-503-sky; never a head as it stands). The iPhone cell P57a with gapLight 0.3: the numbers
  * that are not kept by a layout's name in RAIN, by their paths in it, laid over RAIN for that one layout by
- * rainFor. iPad and Desktop read RAIN as it stands. parts.most 8 breaks the pin of tests/rain-look.test.ts and
+ * rainFor. iPad and Desktop read RAIN as it stands. parts.most 12 breaks the pin of tests/rain-look.test.ts and
  * ringedMostMph is the lead's ruling for every ringed layout: both are why this is no head.
  */
 export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<string, number>>> = {
   iphone: {
     'lead.top.0': 1.0, 'lead.top.1': 1.0, 'lead.fromMm': 0.9, 'lead.fullMm': 1.05, 'lead.sky': 26,
-    'lead.core.floorPx': 0.9, 'lead.core.soft': 0.2,
-    'lead.parts.share.0': 0.2, 'lead.parts.gapLight': 0.3, 'lead.parts.wide.0': 0.6, 'lead.parts.wide.1': 2.6,
-    'lead.parts.softFloors': 0.3, 'lead.parts.cellFloors': 1.4, 'lead.parts.most': 8,
+    'lead.core.floorPx': 1.1, 'lead.core.soft': 0.2,
+    'lead.parts.share.0': 0.2, 'lead.parts.gapLight': 0.3, 'lead.parts.wide.0': 0.6, 'lead.parts.wide.1': 9,
+    'lead.parts.softFloors': 0.3, 'lead.parts.cellFloors': 1.0, 'lead.parts.most': 12,
     'lead.parts.bend.0': 0.4, 'lead.parts.bend.1': 2.4, 'lead.parts.shape.light': 0.3,
     'streak.speckSize.0': 0.45, 'streak.speckSize.1': 0.75, ringedMostMph: 7,
-    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 1.15, // L7b: two threads in three dim, one in ten bright, as the picture's
+    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 0.95, // L7b: two threads in three dim, one in ten bright, as the picture's
+    'lead.parts.tie.few': 1, 'lead.parts.tie.light': 1, // L13a: the few wide parts are the bright ones (white flecks on a thin string)
   },
 };
 const labFor = new Map<string, typeof RAIN>();
