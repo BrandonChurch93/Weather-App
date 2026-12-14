@@ -225,6 +225,38 @@ describe('M10: reduced motion', () => {
     }
     expect(motion.lightningTimetable(config.seed, 'storm', 4, 1)).toEqual(motion.lightningTimetable(config.seed, 'storm', 4, 1));
   });
+  it('a showcase\'s flashes are one timetable (2.1; row 119): its glows and its strikes start at least 3 beats apart, round the schedule, and none is lost', () => {
+    const beats = motion.scheduleBars() * BEATS_PER_BAR;
+    const kinds = Object.keys(motion.KIND_EVENT_LINES).filter((kind) => motion.KIND_EVENT_LINES[kind]!.some((line) => line.name.startsWith('lightning.')));
+    expect(kinds).toEqual(['thunderstorm', 'tornado']);
+    for (const seed of [config.seed, ...Array.from({ length: 200 }, (_, n) => n + 1)]) {
+      for (const kind of kinds) {
+        const lines = motion.KIND_EVENT_LINES[kind]!;
+        const schedule = motion.eventSchedule(seed, `showcase:${kind}`, lines);
+        for (const line of lines) expect(schedule.filter((one) => one.name === line.name), `${seed} ${kind} ${line.name}`).toHaveLength(line.timesPerSchedule);
+        const starts = schedule.filter((one) => one.name.startsWith('lightning.')).map((one) => one.startBeat);
+        const next = [...starts.slice(1), starts[0]! + beats];
+        starts.forEach((start, i) => expect(next[i]! - start, `${seed} ${kind} beat ${start}`).toBeGreaterThanOrEqual(3));
+      }
+    }
+    // The showcase's seed, said whole: six flashes of thunderstorm and three of tornado, each at least 3 beats from the next.
+    const flashes = (kind: string): string[] => motion.eventSchedule(config.seed, `showcase:${kind}`, motion.KIND_EVENT_LINES[kind]!).filter((one) => one.name.startsWith('lightning.')).map((one) => `${one.name.slice('lightning.'.length)} ${one.startBeat}`);
+    expect(flashes('thunderstorm')).toEqual(['glow 0', 'glow 6', 'glow 13', 'glow 17', 'strike 20', 'glow 24']);
+    expect(flashes('tornado')).toEqual(['glow 17', 'glow 23', 'glow 27']);
+    // The flashes do not tick: a flash is drawn again and not walked on to the first beat the gap lets, and of its draws the first a beat clear
+    // of the gap is taken. So of a round's gaps no more than two are exactly 3 beats on any seed (thunderstorm, six flashes), none on tornado (three).
+    const threes = (seed: number, kind: string): number => {
+      const starts = motion.eventSchedule(seed, `showcase:${kind}`, motion.KIND_EVENT_LINES[kind]!).filter((one) => one.name.startsWith('lightning.')).map((one) => one.startBeat);
+      return starts.filter((start, i) => (starts[i + 1] ?? starts[0]! + beats) - start === 3).length;
+    };
+    const seeds = [config.seed, ...Array.from({ length: 200 }, (_, n) => n + 1)];
+    expect(Math.max(...seeds.map((seed) => threes(seed, 'thunderstorm')))).toBe(2);
+    expect(Math.max(...seeds.map((seed) => threes(seed, 'tornado')))).toBe(0);
+    expect(threes(config.seed, 'thunderstorm')).toBe(1);
+    // A line with no such word keeps its own starts alone: a kind with no lightning is scheduled as before.
+    const plain = motion.KIND_EVENT_LINES.clear_night!;
+    expect(plain.every((line) => line.apartWith === undefined)).toBe(true);
+  });
   it('every move becomes a 1-beat fade: nothing travels and the camera does not move', () => {
     for (const from of ROUTES) for (const to of ROUTES) {
       const reduced = motion.reducedMove(motion.screenMove(from, to));

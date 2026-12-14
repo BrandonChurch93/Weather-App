@@ -26,7 +26,10 @@ describe('the hours under a blizzard', () => {
     expect(nearClass('now', 'blizzard', 'day:2', 'ipad')).not.toBe(patch);
   });
   it('no other kind\'s hours change: snow and sunny wear none, cloudy the light patch', () => {
-    for (const kind of ['snow', 'sunny', 'windy', 'tornado', 'hurricane']) expect(nearClass('now', kind, 'hour:3', 'ipad'), kind).toBeUndefined();
+    // Restated Dec 13, 2026: Windy stood in this list with no class; its hours now wear the ring's shadow with one close layer (settings.ts, NEAR_RING_KINDS; tests/type-windy-hours-now.test.ts), and never the patch.
+    for (const kind of ['snow', 'sunny', 'tornado', 'hurricane']) expect(nearClass('now', kind, 'hour:3', 'ipad'), kind).toBeUndefined();
+    expect(nearClass('now', 'windy', 'hour:3', 'ipad')).toBeDefined();
+    expect(nearClass('now', 'windy', 'hour:3', 'ipad')).not.toBe(patch);
     expect(nearClass('now', 'cloudy', 'hour:3', 'ipad')).not.toBe(patch);
     expect(nearClass('now', 'cloudy', 'hour:3', 'ipad')).toBeDefined();
   });
