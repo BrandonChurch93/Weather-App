@@ -50,8 +50,10 @@ describe('a forming small body with no fire reads by night', () => {
     expect(byNight(-90)).toBe(1);
   });
 
-  it('only a small forming body with a milk and no fire asks it', () => {
-    expect(dress).toContain('...(small && opts.arrival && opts.milk && !opts.fire ? { milkMist: true } : {})');
+  // Restated Dec 14, 2026 (the lead's D1718 item 3). Before: 'only a small forming body with a milk and no fire asks it',
+  // '...(small && opts.arrival && opts.milk && !opts.fire ? { milkMist: true } : {})'.
+  it('every small forming body asks it but one that lights its vapour by a fire', () => {
+    expect(dress).toContain('...(small && opts.arrival && !(bodied && opts.fire && opts.arrival.fire) ? { milkMist: true } : {})');
   });
 
   it('the fire\'s light in a forming body\'s vapour goes down as its glass clears (the last number of fireMist)', () => {

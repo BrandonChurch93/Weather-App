@@ -244,7 +244,10 @@ export const GLASS = {
   // night (LAB, Dec 13, 2026, the lead's D1351 item 3): a forming body with no fire by night: the gain of its vapour's light and the share it is paled toward its own brightness, both whole
   // from the small bodies' night line down (../small/ownlight.ts byNight) and nought by day. fireMist's last number stands at 1 by the same order: the fire's light in the vapour goes down as the
   // glass clears. Starting numbers, the eye's on one iPhone sheet.
-  smallArrival: { night: [3, 0.6] as readonly [number, number], fireMist: [1, 1.2, 1, 3, 5, 0.45, 1] as readonly [number, number, number, number, number, number, number], fireGrain: [8.6, 0.35, 0.5, 0.6] as readonly [number, number, number, number], fireThin: 0.5, litShare: 0.6, spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
+  // LAB, Dec 14, 2026 (the lead's D1718 item 3): the gain stands at 4.8 where it stood at 3, and every forming small body that does not light its vapour by a fire takes the line (./dress.ts),
+  // a body with no milk and a body whose fire is held by night too. MEASURED on the small seat's cell (its lab 0e8c8ebd, iPad, hour seat 6 at 10 PM, fully clouded, the sun 4.5 degrees
+  // under the horizon so the night's share is about three quarters): 69,80,118 where the body read 22,39,88 with no line.
+  smallArrival: { night: [4.8, 0.6] as readonly [number, number], fireMist: [1, 1.2, 1, 3, 5, 0.45, 1] as readonly [number, number, number, number, number, number, number], fireGrain: [8.6, 0.35, 0.5, 0.6] as readonly [number, number, number, number], fireThin: 0.5, litShare: 0.6, spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
