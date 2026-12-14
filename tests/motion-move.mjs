@@ -121,8 +121,8 @@ await withApp(async ({ browser, origin }) => {
   // THE NINE INSTANTS LIE ACROSS THE ROOM, the 2 beats in which the frame travels (the lead's D1443 of Dec 13, 2026). On Now a step
   // between the iPad's layout and Desktop's is a move in which the hour ring arrives or leaves (src/motion/mover.ts, `moveBetween`;
   // src/motion/moves.ts, `sizeMove`; src/motion/settings.ts, `SIZE_RING`: 6 beats whatever shorter length is handed, the room 2 of
-  // them, since Dec 9, 2026): the room is the move's first 2 beats where the ring arrives (to the iPad's layout) and its last 2 where
-  // it leaves (to Desktop's). The line was written Dec 5 for a move of 2 beats and read the first 2 beats both ways, so to Desktop it
+  // them, written Dec 10, 2026, in dc3f5333 and on main since Dec 11, f1496c8d): the room is the move's first 2 beats where the ring
+  // arrives (to the iPad's layout) and its last 2 where it leaves (to Desktop's). The line was written Dec 5 for a move of 2 beats and read the first 2 beats both ways, so to Desktop it
   // read nine instants before the frame had begun to travel (1260 px wide and the iPad's layout at every one). `roomFromBeats`: the
   // beat of the move the room begins on. The rule and its line are as they were.
   for (const [left, arrived, at, roomFromBeats] of [['1260x792', '1340x792', 1324, 4], ['1340x792', '1260x792', 1276, 0]]) {
