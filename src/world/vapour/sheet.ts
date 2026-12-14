@@ -25,7 +25,8 @@ import { glassOfFrame } from '../glass/dress';
 import { TYPE_PX_AT } from '../glass/vapour';
 import { GUARD } from '../shared/glsl';
 import { SHADE_GLSL } from '../shared/shade';
-import { bodyModel } from './parts';
+import { bodyModel, goneOf } from './parts';
+import { VAPOUR } from './settings';
 
 /** The sheet's numbers. */
 export const SHEET = {
@@ -830,7 +831,9 @@ export const createLayersSheetDrawer = (context: PartContext): PartDrawer => she
   const sky = skyTone(u), { camera: eye, format } = pass.frame, from = L.levelFrom[format.tier];
   for (const o of pass.frame.objects) {
     if (o.part !== L.of) continue;
-    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1) * (1 - LULL.layers * lullOf(pass.frame));
+    // THE TILT (the lead's ruling D1544, Dec 13): the rows are pieces of the level view as the bank is, and leave with
+    // the camera's tilt by the bank's very share (./parts.ts, goneOf, on the bank's own row), so none stands on the Map.
+    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1) * (1 - LULL.layers * lullOf(pass.frame)) * (1 - goneOf(VAPOUR.bodies[L.of]?.gone, eye.pitchDeg));
     L.rows.forEach(([deep, up, tall, , , seed, share, grey], n) => {
       if (n < from || !(k > 0)) return;
       const z = o.at.position[2] + deep * o.box[2] * o.at.scale[2];

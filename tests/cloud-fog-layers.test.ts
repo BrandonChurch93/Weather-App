@@ -142,6 +142,26 @@ describe("the fog's middle layers", () => {
     expect(drawerText.trimEnd().endsWith('}, true);')).toBe(true);
   });
 
+  it("leaves with the tilt by the bank's very share (the lead's ruling D1544, Dec 13): whole on a level view, less in a line as the camera tilts down, no card at the Map's own tilt; Now as it was", () => {
+    const gone = VAPOUR.bodies[L.of]!.gone!;
+    expect(gone).toBe((config.camera.map as { pitchDeg: number }).pitchDeg);
+    const level = stand(), base = frameOf('fog');
+    level.draw(base);
+    expect(level.asks.length).toBe(total);
+    const tilted = (deg: number): WorldFrame => ({ ...base, camera: { ...base.camera, pitchDeg: deg } });
+    // Now's camera stands level: a frame that says 0 is the frame that says nothing.
+    const zero = stand(); zero.draw(tilted(0));
+    expect(zero.asks).toEqual(level.asks);
+    for (const deg of [15, 30, 45]) {
+      const part = stand(); part.draw(tilted(deg));
+      expect(part.asks.length).toBe(total);
+      part.asks.forEach((ask, i) => { expect(ask.bright).toBeCloseTo(level.asks[i]!.bright * (1 - deg / gone), 12); expect(ask.tone).toBe(level.asks[i]!.tone); });
+    }
+    for (const deg of [gone, gone + 10]) { const none = stand(); none.draw(tilted(deg)); expect(none.asks).toEqual([]); }
+    // The share is the bank's own (one function, one row's number): no second number of the layers'.
+    expect(drawerText).toContain('goneOf(VAPOUR.bodies[L.of]?.gone');
+    expect((L as Record<string, unknown>).gone).toBeUndefined();
+  });
   it('carries no clock, no chance and no lamp of its own, and the same frame gives the same asks', () => {
     expect(L.skyShare).toBe(1);
     expect(drawerText).not.toMatch(/Date\.|performance\.|Math\.random|uSunGain|sunGain/);
