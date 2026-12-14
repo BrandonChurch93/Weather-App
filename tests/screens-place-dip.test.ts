@@ -1,12 +1,17 @@
-// LAB (Dec 14, 2026): place to place dips inside its own beat (kit/spec/MOTION.md 9.3, "Beat 2: ... the numbers cross-fade"; the lead's
-// line of 11:32 AM MT on Denver to Nampa: two temperatures stood one over the other). The words that are a place's own (the hero, the
-// place, the hours, the days, the readings' values) go out over the first half of beat 2 and the new place's come in over its second, so
-// no two numbers stand at one place; a reading's label is the same at both places and keeps the cross. src/ui/screens/shared/move.tsx.
+// Place to place, the words (the lead's ruling D1819, Dec 14, 2026, 11:56 AM MT, on Denver to Nampa, where two temperatures stood one over
+// the other; kit/spec/MOTION.md 9.3, "Beat 2: ... the numbers cross-fade"). src/ui/screens/shared/move.tsx.
+// - Every word whose text differs between the two places dips inside beat 2: the old word is gone before the new one is seen (out over the
+//   beat's first half, in over its second), no step over a thirtieth a frame.
+// - A word whose text is the same at both places (an hour's name, a day's name, a reading's label, the date line when equal) stands lit and
+//   still: it is drawn whole by one side alone on every frame and never changes its own strength.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { parseAddress } from '../src/app/address';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
-import { partSame, partShown } from '../src/ui/screens/shared/move';
+import type { ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
+import { inMove, partShown, placeEqual, placeStands, PLACE_HALF } from '../src/ui/screens/shared/move';
 
 const BEAT = 0.25; // of a bar
 const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8'));
@@ -19,6 +24,36 @@ const [A, B] = ['#/?place=denver-co', '#/?place=nampa-id'];
 const OWN = ['hero', 'place', 'headline', 'hour:3', 'day:2', 'reading:wind', 'fact:sunset', 'own:now-mark'];
 /** Sixtieths of a beat through the bar: every frame of the live rate. */
 const FRAMES = Array.from({ length: 241 }, (_, i) => i / 60);
+
+/** Two places' values by hand: what one place reads, and through `of` what the other does. */
+const DENVER: Record<string, string> = {
+  'place.name': 'Denver', 'place.state': 'Colorado', 'place.date': 'Thursday, June 18', 'place.time': '7:42 PM',
+  'now.temp': '64°', 'now.condition': 'Light rain', 'now.feels': '62°', 'day[0].high': '84°', 'day[0].low': '57°',
+  'hour[3].label': '10 PM', 'hour[3].temp': '60°', 'hour[4].label': '11 PM', 'hour[4].temp': '59°', 'hour[1].label': '8 PM', 'hour[1].temp': '62°', 'hour[1].pop': '40%',
+  'day[2].name': 'SAT', 'day[2].high': '88°', 'day[2].low': '60°', 'day[3].name': 'SUN', 'day[3].high': '91°', 'day[3].low': '62°',
+  'wind.speed': '9 mph', 'wind.dir': 'W', 'hum.value': '71%', 'pres.value': '29.92 in', 'sun.next': 'Sunset', 'sun.next_time': '8:30 PM',
+};
+const NAMPA: Record<string, string> = {
+  ...DENVER, 'place.name': 'Nampa', 'place.state': 'Idaho', 'now.temp': '83°', 'now.condition': 'Sunny', 'now.feels': '83°', 'day[0].high': '91°', 'day[0].low': '60°',
+  'hour[3].temp': '75°', 'hour[1].temp': '80°', 'hour[1].pop': '', 'day[2].high': '95°', 'wind.speed': '8 mph', 'wind.dir': 'NW', 'hum.value': '24%', 'pres.value': '29.87 in', 'sun.next_time': '9:30 PM',
+};
+delete NAMPA['hour[1].pop'];
+/** A place three hours east, on the next day's side of midnight for the sun: its hours' names, its date line and its sun's label are its own. */
+const ATLANTA: Record<string, string> = { ...NAMPA, 'place.name': 'Atlanta', 'place.state': 'Georgia', 'place.time': '9:42 PM', 'hour[3].label': '12 AM', 'hour[4].label': '1 AM', 'hour[1].label': '10 PM', 'sun.next': 'Sunrise', 'sun.next_time': '6:27 AM' };
+const SETS: Record<string, Record<string, string>> = { 'denver-co': DENVER, 'nampa-id': NAMPA, 'atlanta-ga': ATLANTA };
+const valuesOf = (place: string): Values => ({
+  get: (name: string) => (SETS[place]![name] === undefined ? undefined : { text: SETS[place]![name]!, spoken: SETS[place]![name]!, raw: SETS[place]![name]! }),
+  count: () => 0, ids: () => [], of: (id: string) => (SETS[id] ? valuesOf(id) : undefined),
+}) as unknown as Values;
+
+/** A part as the screen hands it to the frame in the move, read off its markup: the box's strength and the strength of its values and of its same words inside it. */
+function drawn(move: MoveNow | null, hash: string, name: string, values: Values | undefined = valuesOf(on(hash).place)): { box: number; value: number; same: number; words: string } {
+  const part = { name, at: { x: 0, y: 0 }, content: createElement('b', null, name) } as unknown as ScreenPart;
+  const markup = renderToStaticMarkup(createElement(Fragment, null, inMove({ move, address: on(hash), values } as unknown as ScreenProps, [part])[0]!.content));
+  const read = (what: RegExp) => Number(what.exec(markup)?.[1] ?? 1);
+  const box = read(/opacity:([\d.]+)/);
+  return { box, value: box * read(/--dip-value:([\d.]+)/), same: box * read(/--dip-same:([\d.]+)/), words: /class="[^"]*?(dipLabel|dipDate)/.exec(markup)?.[1] ?? '' };
+}
 
 describe('place to place: the place\'s own words dip inside beat 2', () => {
   it.each(OWN)('%s: the side left is whole through beat 1, out over the first half of beat 2; the new side comes over the second half and is whole from beat 3', (part) => {
@@ -40,7 +75,7 @@ describe('place to place: the place\'s own words dip inside beat 2', () => {
       const move = moveAt(A, B, beats);
       const now: [number, number] = [partShown(move, on(A), part), partShown(move, on(B), part)];
       if (move) expect(Math.min(now[0], now[1]), `beat ${beats}`).toBe(0);
-      if (before && move) for (const side of [0, 1]) expect(Math.abs(now[side] - before[side]), `beat ${beats}`).toBeLessThanOrEqual(1 / 30 + 1e-9);
+      if (before && move) for (const side of [0, 1]) expect(Math.abs(now[side]! - before[side]!), `beat ${beats}`).toBeLessThanOrEqual(1 / 30 + 1e-9);
       before = move ? now : null;
     }
   });
@@ -52,23 +87,105 @@ describe('place to place: the place\'s own words dip inside beat 2', () => {
     }
   });
 
-  it('a reading\'s label is the same at both places and keeps the cross while its value dips', () => {
-    for (const part of ['reading:wind', 'fact:sunset']) {
-      expect(partSame(moveAt(A, B, 1.5), on(A), part)).toEqual({ words: 'label', shown: 0.5 });
-      expect(partSame(moveAt(A, B, 1.5), on(B), part)).toEqual({ words: 'label', shown: 0.5 });
-      // Outside beat 2 the part is one thing again.
-      expect(partSame(moveAt(A, B, 0.5), on(A), part)).toBeNull();
-      expect(partSame(moveAt(A, B, 2.5), on(B), part)).toBeNull();
-    }
-    // The hero, the place's name and the hours are the place's own: nothing of them keeps the cross.
-    for (const part of ['hero', 'place', 'hour:3', 'day:2']) expect(partSame(moveAt(A, B, 1.5), on(A), part)).toBeNull();
-  });
-
-  it('a title or a drawing (the ring, a chart) is no word of the place and keeps the cross', () => {
-    for (const part of ['title', 'own:ring', 'own:chart']) near(partShown(moveAt(A, B, 1.5), on(A), part), 0.5);
-  });
-
   it('on the Map place to place leaves the chips and the headline where they are, as before', () => {
     expect(partShown(moveAt('#/map?place=denver-co', '#/map?place=nampa-id', 1.5), on('#/map?place=denver-co'), 'headline')).toBe(1);
+    expect(placeStands(moveAt('#/map?place=denver-co', '#/map?place=nampa-id', 1.5), on('#/map?place=denver-co'))).toBeNull();
+  });
+});
+
+describe('place to place: which words are the same at both places (D1819)', () => {
+  const move = moveAt(A, B, 1.25)!;
+  const far = moveAt(A, '#/?place=atlanta-ga', 1.25)!;
+  it('Denver to Nampa, one zone: the hours\' names, the days\' names, the readings\' labels and the date line are the same; the name, the hero and the figures are not', () => {
+    for (const side of [A, B]) {
+      const values = valuesOf(on(side).place);
+      expect(placeEqual(move, on(side), 'hour:3', values)).toBe('label');
+      expect(placeEqual(move, on(side), 'hour:1', values)).toBe('label');
+      expect(placeEqual(move, on(side), 'day:2', values)).toBe('label');
+      for (const name of ['wind', 'humidity', 'pressure', 'sun']) expect(placeEqual(move, on(side), `reading:${name}`, values), name).toBe('label');
+      expect(placeEqual(move, on(side), 'place', values)).toBe('date');
+      expect(placeEqual(move, on(side), 'hero', values)).toBeNull();
+      expect(placeEqual(move, on(side), 'own:now-mark', values)).toBe('all');
+      // An hour and a day that read the same at both places are the same whole.
+      expect(placeEqual(move, on(side), 'hour:4', values)).toBe('all');
+      expect(placeEqual(move, on(side), 'day:3', values)).toBe('all');
+    }
+  });
+  it('Denver to Atlanta, two zones: an hour\'s name, the date line, the word NOW and the sun\'s label are each place\'s own and dip; a day\'s name and the other labels are the same', () => {
+    for (const side of [A, '#/?place=atlanta-ga']) {
+      const values = valuesOf(on(side).place);
+      expect(placeEqual(far, on(side), 'hour:3', values)).toBeNull();
+      expect(placeEqual(far, on(side), 'place', values)).toBeNull();
+      expect(placeEqual(far, on(side), 'own:now-mark', values)).toBeNull();
+      expect(placeEqual(far, on(side), 'reading:sun', values)).toBeNull();
+      expect(placeEqual(far, on(side), 'day:2', values)).toBe('label');
+      expect(placeEqual(far, on(side), 'reading:wind', values)).toBe('label');
+    }
+  });
+  it('with the other place\'s values not to be read, only the copy\'s own labels are known to be the same', () => {
+    expect(placeEqual(move, on(A), 'hour:3', undefined)).toBeNull();
+    expect(placeEqual(move, on(A), 'day:2', undefined)).toBeNull();
+    expect(placeEqual(move, on(A), 'place', undefined)).toBeNull();
+    expect(placeEqual(move, on(A), 'reading:wind', undefined)).toBe('label');
+    expect(placeEqual(move, on(A), 'reading:sun', undefined)).toBeNull();
+  });
+});
+
+describe('place to place: a word that is the same at both places stands lit and still (D1819)', () => {
+  it('one side alone draws it: the side left until the half of beat 2, the side arrived at from it', () => {
+    expect(placeStands(moveAt(A, B, 0.5), on(A))).toBe(1);
+    expect(placeStands(moveAt(A, B, 0.5), on(B))).toBe(0);
+    expect(placeStands(moveAt(A, B, 1 + PLACE_HALF - 1 / 60), on(A))).toBe(1);
+    expect(placeStands(moveAt(A, B, 1 + PLACE_HALF + 1 / 60), on(A))).toBe(0);
+    expect(placeStands(moveAt(A, B, 1 + PLACE_HALF + 1 / 60), on(B))).toBe(1);
+    expect(placeStands(moveAt(A, B, 3.5), on(B))).toBe(1);
+    // No move, a move between two screens, a change of kind: not this.
+    expect(placeStands(null, on(A))).toBeNull();
+    expect(placeStands(moveAt('#/', '#/tonight', 1.5), on('#/'))).toBeNull();
+    expect(placeStands(moveAt('#/?kind=rain', '#/?kind=snow', 1.5), on('#/?kind=rain'))).toBeNull();
+  });
+
+  /** [part, which strength of the drawn part its same words wear] */
+  const SAME: readonly [string, 'same' | 'value' | 'box'][] = [['hour:3', 'same'], ['hour:1', 'same'], ['day:2', 'same'], ['reading:wind', 'same'], ['reading:sun', 'same'], ['place', 'value'], ['own:now-mark', 'box'], ['hour:4', 'box'], ['day:3', 'box']];
+  it.each(SAME)('%s: on every frame of the bar its same words are whole on one side and not there on the other, so their strength never changes', (part, wears) => {
+    for (const beats of FRAMES) {
+      const move = moveAt(A, B, beats);
+      const sides = [drawn(move, A, part)[wears], drawn(move, B, part)[wears]];
+      if (!move) continue; // the move is over: the frame draws the place arrived at alone
+      expect(sides[0]! + sides[1]!, `beat ${beats}`).toBe(1);
+      expect(Math.max(sides[0]!, sides[1]!), `beat ${beats}`).toBe(1);
+    }
+  });
+
+  /** [part, which strength its own words (the ones that differ) wear] */
+  const DIFFER: readonly [string, 'same' | 'value' | 'box'][] = [['hour:3', 'value'], ['hour:1', 'value'], ['day:2', 'value'], ['reading:wind', 'value'], ['reading:sun', 'value'], ['place', 'same'], ['hero', 'box']];
+  it.each(DIFFER)('%s: its words that differ are on one side at a time on every frame, and step by no more than a thirtieth a frame', (part, wears) => {
+    let before: number[] | null = null;
+    for (const beats of FRAMES) {
+      const move = moveAt(A, B, beats);
+      const sides = [drawn(move, A, part)[wears], drawn(move, B, part)[wears]];
+      if (move) expect(Math.min(sides[0]!, sides[1]!), `beat ${beats}`).toBe(0);
+      // The markup says a share to three places.
+      if (before && move) for (const side of [0, 1]) expect(Math.abs(sides[side]! - before[side]!), `beat ${beats}`).toBeLessThanOrEqual(1 / 30 + 2e-3);
+      before = move ? sides : null;
+    }
+  });
+
+  it('the place\'s part wears the sheet\'s `date` turned: the name dips and the line under it stands', () => {
+    const half = drawn(moveAt(A, B, 1.25), A, 'place');
+    expect(half.words).toBe('dipDate');
+    near(half.same, 0.5); // the name
+    expect(half.value).toBe(1); // the line under it
+  });
+
+  it('Denver to Atlanta: an hour\'s name is each place\'s own, so the whole hour dips and no two names stand at one place', () => {
+    const C = '#/?place=atlanta-ga';
+    for (const beats of FRAMES) {
+      const move = moveAt(A, C, beats);
+      if (!move) continue;
+      const sides = [drawn(move, A, 'hour:3'), drawn(move, C, 'hour:3')];
+      expect(Math.min(sides[0]!.box, sides[1]!.box), `beat ${beats}`).toBe(0);
+      for (const side of sides) expect(side.words).toBe('');
+    }
   });
 });
