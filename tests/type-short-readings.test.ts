@@ -57,8 +57,8 @@ describe('the near ground of the readings on a phone on its side', () => {
 
   it('no other layout, part, screen or kind is touched', () => {
     for (const kind of NEAR_SHORT_KINDS) {
-      // Restated Dec 14, 2026: every layout but Short read none; Desktop under Hurricane now wears the week row's rim, as a phone on its side does (settings.ts, NEAR_DESKTOP_KINDS; tests/type-desktop-hurricane-readings.test.ts).
-      for (const layout of [undefined, ...LAYOUTS.filter((name) => name !== 'short')]) for (const part of readings) expect(nearClass('now', kind, part, layout), `${kind} ${part} ${layout}`).toBe(layout === 'desktop' && kind === 'hurricane' ? nearClass('now', 'hurricane', part, 'short') : undefined);
+      // Restated Dec 14, 2026: every layout but Short read none; Desktop under Hurricane now wears the week row's rim with its deep close layers (settings.ts, NEAR_DESKTOP_KINDS; tests/type-desktop-hurricane-readings.test.ts).
+      for (const layout of [undefined, ...LAYOUTS.filter((name) => name !== 'short')]) for (const part of readings) expect(nearClass('now', kind, part, layout), `${kind} ${part} ${layout}`).toBe(layout === 'desktop' && kind === 'hurricane' ? nearClass('now', 'hurricane', 'day:0', 'short') : undefined);
       // Every other part of Now wears on Short what it wears on every layout (an hour under ice its light patch), the hero and the place nothing.
       for (const part of ['place', 'hour:2', 'own:now-mark']) expect(nearClass('now', kind, part, 'short'), `${kind} ${part}`).toBe(nearClass('now', kind, part));
       expect(nearClass('now', kind, 'place', 'short'), `${kind} place`).toBeUndefined();
