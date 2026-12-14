@@ -292,6 +292,27 @@ describe('the settled night met from above (NIGHT_HELD, lab)', () => {
     for (const alt of [0, fallFrom + 1]) expect(nightCourse(alt)).toBe(NIGHT_HELD.course[0]);
   });
 
+  it('gives a layout its own row down the same fall and the one row to every other (D1737)', () => {
+    const one = NIGHT_HELD.course;
+    for (const [layout, row] of Object.entries(NIGHT_HELD.courseByLayout)) {
+      expect(row.length).toBe(one.length);
+      expect(row[0]).toBe(one[0]);
+      expect(row[row.length - 1]).toBe(one[one.length - 1]);
+      row.forEach((v, k) => { if (k > 0) expect(v).toBeGreaterThanOrEqual(1); expect(v).toBeLessThanOrEqual(one[k]!); });
+      let before = nightCourse(fallFrom, false, layout);
+      for (let alt = fallFrom; alt >= fallTo - 1; alt -= 0.05) {
+        const now = nightCourse(alt, false, layout);
+        expect(now).toBeLessThanOrEqual(nightCourse(alt) + 1e-12);
+        expect(Math.abs(now - before)).toBeLessThan(0.02); // no step
+        expect(nightCourse(alt, true, layout)).toBe(nightCourse(alt, true)); // the sea's row is one for all
+        if (alt <= whole) expect(nightFloorHeld('snow', alt, false, layout) * exposureOf(alt)).toBeCloseTo(settled * now, 9);
+        before = now;
+      }
+      for (const alt of [fallTo, -15, -17.99]) expect(nightCourse(alt, false, layout)).toBe(1);
+    }
+    for (const layout of ['desktop', 'showcase', null, undefined]) for (const alt of [-6, -9, -13]) expect(nightCourse(alt, false, layout)).toBe(nightCourse(alt));
+  });
+
   it('keeps the dusk\'s blue down the fall and is the settled night\'s own hue at its end (D1699)', () => {
     let before = nightHue('snow', from);
     expect(before).toEqual([1, 1, 1]);
