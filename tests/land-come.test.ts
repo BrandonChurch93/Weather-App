@@ -97,23 +97,31 @@ describe('how far a cloud of the Map has come', () => {
     expect(cloudGlows([body()], UV, 160, 94)[0]!.share).toBe(MAP_CLOUDS.cloud.glow.share);
   });
 
-  it('the vapour comes to its own light by the share of its way: the sculpture\'s on the frame the part changes, the kind\'s own at rest, with no step at either end or between', () => {
+  it('a handed cloud holds its rest fill on every frame; one that forms by itself comes to its own light by the share of its way, with no step at either end or between', () => {
     expect(cloudLight(undefined)).toBe(1);
-    expect(cloudLight(carried('form', 0))).toBe(0);
+    // LAB ONLY (the lead's D1649, Dec 14, 2026): a handed cloud (the stage carries it whole: vapour 1, glass 1) holds its rest fill on every frame, both ways. Before: 0 on the frame the part changes.
+    expect(cloudLight(carried('form', 0))).toBe(1);
     expect(cloudLight(carried('form', 1))).toBe(1);
-    expect(cloudLight(carried('unform', 1))).toBe(0);
+    expect(cloudLight(carried('unform', 1))).toBe(1);
     expect(cloudLight(carried('unform', 0))).toBe(1);
+    for (let f = 0; f <= FRAMES; f++) { expect(cloudLight(carried('form', f / FRAMES))).toBe(1); expect(cloudLight(carried('unform', f / FRAMES))).toBe(1); }
     expect(cloudLight({ way: 'fade', share: 0.5, vapour: 1, glass: 1, opacity: 0.5, weatherBorn: true })).toBe(1);
+    // A cloud that forms or leaves by itself (a cold open of the Map: its vapour or its glass under 1) comes to its light by the share of its way, as before.
+    const alone = (way: 'form' | 'unform', share: number): Arrival => ({ ...carried(way, share), glass: 0.5 });
+    expect(cloudLight(alone('form', 0))).toBe(0);
+    expect(cloudLight(alone('form', 1))).toBe(1);
+    expect(cloudLight(alone('unform', 1))).toBe(0);
+    expect(cloudLight(alone('unform', 0))).toBe(1);
     for (let f = 1; f <= FRAMES; f++) {
-      const a = cloudLight(carried('form', (f - 1) / FRAMES)), b = cloudLight(carried('form', f / FRAMES));
+      const a = cloudLight(alone('form', (f - 1) / FRAMES)), b = cloudLight(alone('form', f / FRAMES));
       expect(b).toBeGreaterThan(a);
       expect(b - a).toBeLessThan(0.2);
       // Leaving is forming said backward.
-      expect(cloudLight(carried('unform', 1 - f / FRAMES))).toBeCloseTo(b, 12);
+      expect(cloudLight(alone('unform', 1 - f / FRAMES))).toBeCloseTo(b, 12);
     }
     // The first and the last frame of a beat move least: the ends are eased.
-    expect(cloudLight(carried('form', 1 / FRAMES))).toBeLessThan(0.03);
-    expect(cloudLight(carried('form', 1 - 1 / FRAMES))).toBeGreaterThan(0.97);
+    expect(cloudLight(alone('form', 1 / FRAMES))).toBeLessThan(0.03);
+    expect(cloudLight(alone('form', 1 - 1 / FRAMES))).toBeGreaterThan(0.97);
     // What it comes from and to: the cloud names the sculpture's level, under its own; the cell names none.
     const from = MAP_CLOUDS.cloud.milkFrom!, rest = MAP_CLOUDS.cloud.milk;
     expect(from.bright).toBeLessThan(rest.bright);
