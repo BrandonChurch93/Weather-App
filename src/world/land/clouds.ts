@@ -14,7 +14,7 @@ import { CLOUD_LOBES, GLASS } from '../glass/settings';
 import { buildCloudGeometry, fitLobes, stretchLobes, type Lobe } from '../glass/shape';
 import type { WorldObject } from '../../core/frame';
 import type { PartDrawer, PartFactory, PassName } from '../index';
-import type { NightGlow } from './night';
+import { sunOverStage, type NightGlow } from './night';
 import { MAP_CLOUDS } from './settings';
 import { boltShare, createBolt } from '../light/bolt';
 import { LIGHTNING, strokesOf } from '../light/lightning';
@@ -186,11 +186,14 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
         if (pass.name === passes[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; }
         // The night side (LAB, D1455): how far the frame's sun is under the kind's own day, 0 by day (nothing is changed then).
         const sunUp = pass.shared?.light?.sunDirection[1];
-        const night = dark && sunUp !== undefined ? cloudNight((Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI, dark) : 0;
+        const frameNight = dark && sunUp !== undefined ? cloudNight((Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI, dark) : 0;
         for (const object of pass.objects) {
           const come = cloudCome(object.arrival);
           // Not there yet (or gone): nothing of it is drawn.
           if (come.opacity * come.body <= 0) continue;
+          // Its own night (LAB, D1480 b): by the sun over the place it stands over, as the land under it has it; the frame's where no land has laid one.
+          const ownSun = dark ? sunOverStage(context.renderer, object.at.position[0], object.at.position[2]) : Number.NaN;
+          const night = dark && Number.isFinite(ownSun) ? cloudNight(ownSun, dark) : frameNight;
           const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1];
           // One body a size, the same at every level of the device (kit/03-METHOD.md part 16: a change of level makes nothing new).
           const one = bodyOf(widthM, heightM);

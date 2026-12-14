@@ -21,7 +21,7 @@ import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } fr
 import { fieldLight, rainLight, rainOver, rainRates } from './field';
 import { FIELD } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
-import { heldLight, nightPicture, type NightPicture } from './night';
+import { heldLight, landSunOver, nightPicture, type NightPicture } from './night';
 import { linesKeptInFrame } from './reach';
 import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
@@ -385,6 +385,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       if (!given.plain) {
         const pictures: LandPictures = yield* land.picturesSteps(), m = pictures.uvOfModel;
         if (night) night.uvOfStage = [m[0]!, m[1]!, m[2]! - m[0]! * middle[0] - m[1]! * middle[1], m[3]!, m[4]!, m[5]! - m[3]! * middle[0] - m[4]! * middle[1]];
+        // LAB (D1480 b): the clouds over this land read the sun over their own place from it (./night.ts, sunOverStage).
+        if (night) { const N = night, U = N.uvOfStage; landSunOver(context.renderer, (x, z) => N.picture.sunDegAt((U[0]! * x + U[1]! * z + U[2]!) * N.picture.width, (U[3]! * x + U[4]! * z + U[5]!) * N.picture.height)); }
         yield;
         // The country's own body is shown by the two pictures kept for it (its numbers go in when it stands); the small
         // first body, of another size, by two of its own.

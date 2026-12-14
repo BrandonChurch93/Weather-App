@@ -93,6 +93,14 @@ export interface NightPicture {
   sunDegAt(u: number, v: number): number;
 }
 
+// LAB (D1480 b): the sun's height over a place of the stage, by the land that stands on a renderer. The Map's clouds read it
+// for their own night, so a cloud over the day side keeps the day's look though the frame's own sun is down.
+const SUN_OVER = new WeakMap<object, (x: number, z: number) => number>();
+/** The land on a renderer names how its sun stands over a place of the stage (metres along x and z), degrees. */
+export function landSunOver(of: object, at: (x: number, z: number) => number): void { SUN_OVER.set(of, at); }
+/** The sun's height over a place of the stage by the land on that renderer, degrees; NaN where no land has laid one. */
+export function sunOverStage(of: object, x: number, z: number): number { return SUN_OVER.get(of)?.(x, z) ?? Number.NaN; }
+
 /** The picture of the land's light over the rectangle the land's pictures cover on the fields' grid. */
 export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typeof NIGHT = NIGHT): NightPicture {
   const [width, height] = set.picture, most = Math.max(set.thrownMost, ...[set.day, set.pink, set.line, set.night].flatMap((at) => at.slice(0, 3)));

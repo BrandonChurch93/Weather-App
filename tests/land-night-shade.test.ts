@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { glassFrag } from '../src/world/glass/shaders';
 import { cloudNight } from '../src/world/land/clouds';
+import { landSunOver, sunOverStage } from '../src/world/land/night';
 import { CLOUD_NIGHT, CLOUD_NIGHT_FILL, CLOUD_NIGHT_FULL_DEG, CLOUD_NIGHT_RIM, MAP_CLOUDS, NIGHT, NIGHT_RELIEF } from '../src/world/land/settings';
 
 /** A number as the program's text writes it. */
@@ -42,5 +43,18 @@ describe("the night side's faint shade", () => {
     expect(r.least).toBeGreaterThan(0);
     expect(r.least).toBeLessThan(1);
     expect(r.sunUp).toBeGreaterThan(0);
+  });
+
+  it("a cloud's night goes by the sun over its own place: the land on a renderer names it, none where no land has", () => {
+    const one = {}, other = {};
+    expect(Number.isNaN(sunOverStage(one, 0, 0))).toBe(true);
+    // West of the stage's middle the sun is still up, east of it down (a land's own answer stands in).
+    landSunOver(one, (x) => (x < 0 ? 12 : -6));
+    expect(sunOverStage(one, -1, 0)).toBe(12);
+    expect(sunOverStage(one, 1, 0)).toBe(-6);
+    expect(Number.isNaN(sunOverStage(other, -1, 0))).toBe(true);
+    // The same cloud kind is the day's over the day side and the night's over the night side in one frame.
+    expect(cloudNight(sunOverStage(one, -1, 0), CLOUD_NIGHT)).toBe(0);
+    expect(cloudNight(sunOverStage(one, 1, 0), CLOUD_NIGHT)).toBe(1);
   });
 });
