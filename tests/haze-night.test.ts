@@ -9,13 +9,13 @@ import { KIND_SUN_NIGHT, kindSunDay, kindSunFire } from '../src/world/family/set
 import type { PartPass } from '../src/world';
 
 /** One pass of the band with the true sun at a height: each draw's two blend factors and the night's share told. */
-function drawn(sunDeg: number | null, name: 'mirror' | 'behind' | 'front' = 'mirror'): { src: number; dst: number; night: number; depth?: boolean }[] {
-  const made: { src: number; dst: number; night: number; depth?: boolean }[] = [];
-  const renderer = { autoClear: true, render(scene: Scene) { const m = (scene.children[0] as Mesh).material as ShaderMaterial; made.push({ src: m.blendSrc, dst: m.blendDst, night: m.uniforms.uNight!.value as number, ...(name === 'front' ? { depth: m.depthTest } : {}) }); } };
+function drawn(sunDeg: number | null): { src: number; dst: number; night: number }[] {
+  const made: { src: number; dst: number; night: number }[] = [];
+  const renderer = { autoClear: true, render(scene: Scene) { const m = (scene.children[0] as Mesh).material as ShaderMaterial; made.push({ src: m.blendSrc, dst: m.blendDst, night: m.uniforms.uNight!.value as number }); } };
   const drawer = createHazeBandDrawer({ renderer: renderer as unknown as WebGLRenderer } as never);
   const camera = new PerspectiveCamera(40, 16 / 9, 0.1, 1e6); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
   const object = { part: HAZE.part, box: [4000, 300, 1], at: { position: [0, 0, -5000], rotation: [0, 0, 0], scale: [1, 1, 1] }, values: {}, arrival: null };
-  drawer.draw({ name, mirrored: false, shared: { behind: null, mirror: null, light: sunDeg === null ? null : { sunAltitudeDeg: sunDeg } }, frame: { air: null, motionBars: 0, objects: [] }, objects: [object], camera } as unknown as PartPass);
+  drawer.draw({ name: 'behind', mirrored: false, shared: { behind: null, mirror: null, light: sunDeg === null ? null : { sunAltitudeDeg: sunDeg } }, frame: { air: null, motionBars: 0 }, objects: [object], camera } as unknown as PartPass);
   return made;
 }
 
@@ -28,19 +28,12 @@ describe('haze-night', () => {
     expect([nightOf(undefined), nightOf(null), nightOf(NaN)]).toEqual([0, 0, 0]);
   });
 
-  it('in the sea\'s image: by day one draw that takes light away, as it was; by night a second draw of the same card that adds, and the first is left as it was', () => {
+  it('by day one draw that takes light away, as it was; by night a second draw of the same card that adds, and the first is left as it was', () => {
     for (const deg of [30, 0, null]) expect(drawn(deg), String(deg)).toEqual([{ src: ZeroFactor, dst: SrcColorFactor, night: 0 }]);
     expect(drawn(-40)).toEqual([{ src: ZeroFactor, dst: SrcColorFactor, night: 0 }, { src: OneFactor, dst: OneFactor, night: 1 }]);
     const dusk = drawn(-3);
     expect(dusk.length).toBe(2);
     expect(dusk[1]!.night).toBeCloseTo(0.5, 12);
-  });
-
-  it('row 509: behind the glass the band only takes light, by day and by night; its light by night is drawn after the glass with no test of depth, and nothing is drawn there by day', () => {
-    for (const deg of [30, 0, null, -3, -40]) expect(drawn(deg, 'behind'), String(deg)).toEqual([{ src: ZeroFactor, dst: SrcColorFactor, night: 0 }]);
-    for (const deg of [30, 0, null]) expect(drawn(deg, 'front'), String(deg)).toEqual([]);
-    expect(drawn(-40, 'front')).toEqual([{ src: OneFactor, dst: OneFactor, night: 1, depth: false }]);
-    expect(drawn(-3, 'front').map((draw) => [draw.src, draw.depth])).toEqual([[OneFactor, false]]);
   });
 
   it('the light added is little: every share of the glow is over none and under a tenth, and the text adds it by the night and the cover alone, eased so the band is graded', () => {

@@ -140,13 +140,10 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
       // D687 (lab): after the glass, the veil before the Moon alone (./veil.ts); the band itself is not drawn again.
       // Only in a frame with a band of Haze's own: every drawer is called in its passes whatever the frame holds, and
       // without this Haze's pale veil lay over Smoke's Moon as well (SEEN Dec 12, 2026, 8:36 PM MT).
-      // Row 509 (Dec 14, 2026): the band's light by night is drawn here too, after the glass and the veil, and no longer
-      // behind the glass. Behind it, the kind Moon's ball gathered the pale band into one level streak across its unlit
-      // side (MEASURED at 10 PM on Desktop: a row of 14.8 on a side of 8.0, of 255; gone with the night's draw left out).
-      // Here it lies before the ball as the air does, with no test of depth (the ball stands nearer than the card).
-      const late = pass.name === VEIL.pass;
-      if (late && pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze);
+      // Row 509 (Dec 14, 2026): by night the veil also holds the ball's unlit glass under the sky behind it, where the
+      // glass gathered the lit band into one level streak across the unlit side (./veil.ts, `lid`).
       const air = pass.frame.air, night = pass.shared.bySun ? pass.shared.bySun(nightOf) : nightOf(pass.shared.light?.sunAltitudeDeg);
+      if (pass.name === VEIL.pass) { if (pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze, night); return; }
       for (const object of pass.objects) {
         const wide = object.box[0] * object.at.scale[0], high = object.box[1] * object.at.scale[1];
         if (!(wide > 0) || !(high > 0)) continue;
@@ -156,8 +153,8 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
         if (!(distance > 0)) continue;
         material.uniforms.uBand!.value = [wide / frameWidthAt(pass.camera, distance), HAZE.tall, loopOf(pass.frame), windOf(object.values.windMph ?? air?.windMph)];
         material.uniforms.uThick!.value = thickOf(air?.visibilityM) * (object.arrival ? object.arrival.vapour * object.arrival.opacity : 1);
-        if (!late) { takes(); renderer.render(scene, pass.camera); made = true; last.draws += 1; }
-        if (night > 0 && pass.name !== HAZE.passes[1]) { adds(night); material.depthTest = !late; renderer.render(scene, pass.camera); material.depthTest = true; last.draws += 1; takes(); }
+        takes(); renderer.render(scene, pass.camera); made = true; last.draws += 1;
+        if (night > 0) { adds(night); renderer.render(scene, pass.camera); last.draws += 1; takes(); }
       }
     },
     // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is

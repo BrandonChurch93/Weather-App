@@ -65,6 +65,6 @@ export const HAZE = {
    * the frame): the share of the layers' thinner stretches the night's draw keeps. The day's draw keeps them whole.
    */
   night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02, thin: 0.25 },
-  /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon (D687, ./veil.ts) and the band's light by night (row 509, ./index.ts). */
+  /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;
