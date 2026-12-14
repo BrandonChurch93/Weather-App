@@ -241,19 +241,18 @@ describe('M10: reduced motion', () => {
     }
     // The showcase's seed, said whole: six flashes of thunderstorm and three of tornado, each at least 3 beats from the next.
     const flashes = (kind: string): string[] => motion.eventSchedule(config.seed, `showcase:${kind}`, motion.KIND_EVENT_LINES[kind]!).filter((one) => one.name.startsWith('lightning.')).map((one) => `${one.name.slice('lightning.'.length)} ${one.startBeat}`);
-    expect(flashes('thunderstorm')).toEqual(['glow 0', 'glow 13', 'glow 17', 'strike 20', 'glow 24', 'glow 29']);
+    expect(flashes('thunderstorm')).toEqual(['glow 0', 'glow 6', 'glow 13', 'glow 17', 'strike 20', 'glow 24']);
     expect(flashes('tornado')).toEqual(['glow 17', 'glow 23', 'glow 27']);
-    // The flashes do not tick: a flash too near another is drawn again and not walked on to the first beat the gap lets, so two gaps of exactly
-    // 3 beats one after another (three flashes in step) stand on fewer than a quarter of the seeds, and on the showcase's seed nowhere.
-    const inStep = (seed: number): number => {
-      const starts = motion.eventSchedule(seed, 'showcase:thunderstorm', motion.KIND_EVENT_LINES.thunderstorm!).filter((one) => one.name.startsWith('lightning.')).map((one) => one.startBeat);
-      const gaps = starts.map((start, i) => (starts[i + 1] ?? starts[0]! + beats) - start);
-      let run = 0, most = 0;
-      for (const gap of [...gaps, ...gaps]) { run = gap === 3 ? run + 1 : 0; most = Math.max(most, run); }
-      return most;
+    // The flashes do not tick: a flash is drawn again and not walked on to the first beat the gap lets, and of its draws the first a beat clear
+    // of the gap is taken. So of a round's gaps no more than two are exactly 3 beats on any seed (thunderstorm, six flashes), none on tornado (three).
+    const threes = (seed: number, kind: string): number => {
+      const starts = motion.eventSchedule(seed, `showcase:${kind}`, motion.KIND_EVENT_LINES[kind]!).filter((one) => one.name.startsWith('lightning.')).map((one) => one.startBeat);
+      return starts.filter((start, i) => (starts[i + 1] ?? starts[0]! + beats) - start === 3).length;
     };
-    expect(inStep(config.seed)).toBe(1);
-    expect(Array.from({ length: 200 }, (_, n) => n + 1).filter((seed) => inStep(seed) >= 2).length).toBeLessThan(200 / 4);
+    const seeds = [config.seed, ...Array.from({ length: 200 }, (_, n) => n + 1)];
+    expect(Math.max(...seeds.map((seed) => threes(seed, 'thunderstorm')))).toBe(2);
+    expect(Math.max(...seeds.map((seed) => threes(seed, 'tornado')))).toBe(0);
+    expect(threes(config.seed, 'thunderstorm')).toBe(1);
     // A line with no such word keeps its own starts alone: a kind with no lightning is scheduled as before.
     const plain = motion.KIND_EVENT_LINES.clear_night!;
     expect(plain.every((line) => line.apartWith === undefined)).toBe(true);

@@ -231,19 +231,24 @@ export function eventSchedule(seed: number, objectName: string, lines: readonly 
   for (const { line, lineIndex } of order) {
     const slots = startSlots(line.starts ?? 'beat', objectSeed, lineIndex);
     const own: Beats[] = [];
+    // Whether `beat` stands at least `least` beats from every start the line counts as its own (`apartWith`), round the schedule.
+    const kin = line.apartWith;
+    const far = (beat: Beats, least: Beats): boolean => (kin === undefined ? own : events.filter((one) => one.name.startsWith(kin)).map((one) => one.startBeat)).every((one) => Math.min(beatsOn(one, beat, beats), beatsOn(beat, one, beats)) >= least);
     const free = (beat: Beats): boolean => {
       if (taken.has(beat)) return false;
       const out = line.neverInside;
       if (out && events.some((one) => one.name === out.name && (beatsOn(one.startBeat, beat, beats) < one.lengthBeats || beatsOn(beat, one.startBeat, beats) < out.clearBeats))) return false;
-      const apart = line.apartBeats;
-      const kin = line.apartWith;
-      return apart === undefined || (kin === undefined ? own : events.filter((one) => one.name.startsWith(kin)).map((one) => one.startBeat)).every((one) => Math.min(beatsOn(one, beat, beats), beatsOn(beat, one, beats)) >= apart);
+      return line.apartBeats === undefined || far(beat, line.apartBeats);
     };
     for (let n = 0; n < line.timesPerSchedule; n += 1) {
       let slot = Math.floor(hashToUnit(objectSeed, lineIndex, n) * slots.length);
       let tried = 0;
-      // A flash too near another is drawn again, not walked on: walked on, it stands on the first beat the gap lets, and the flashes tick.
-      if (line.apartWith !== undefined) for (let again = 1; again <= APART_REDRAWS && !free(slots[slot]!); again += 1) slot = Math.floor(hashToUnit(objectSeed, lineIndex, n + again * line.timesPerSchedule) * slots.length);
+      // A flash is drawn again, not walked on: walked on, it stands on the first beat the gap lets, and the flashes tick. Of its draws the
+      // first that stands a beat clear of the gap is taken; with none, the first that keeps the gap; with none, it walks on, so none is lost.
+      if (kin !== undefined) {
+        const draws = Array.from({ length: APART_REDRAWS + 1 }, (_, again) => Math.floor(hashToUnit(objectSeed, lineIndex, n + again * line.timesPerSchedule) * slots.length));
+        slot = draws.find((one) => free(slots[one]!) && far(slots[one]!, line.apartBeats! + 1)) ?? draws.find((one) => free(slots[one]!)) ?? slot;
+      }
       while (!free(slots[slot]!)) {
         tried += 1;
         if (tried >= slots.length) throw new Error(`${objectName}: no place on the schedule is left for ${line.name} ${n + 1} of ${line.timesPerSchedule} that keeps its rule.`);
