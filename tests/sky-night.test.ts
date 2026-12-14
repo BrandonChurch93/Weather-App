@@ -219,7 +219,7 @@ describe('the night\'s own light in the fills: overhead, the horizon\'s ring and
 describe('the settled night met from above (NIGHT_HELD, lab)', () => {
   const settled = EXPOSURE_CURVE[0]![1], last = EXPOSURE_CURVE[0]![0];
   const [from, whole] = NIGHT_HELD.meetDeg, [fallFrom, fallTo] = NIGHT_HELD.fallDeg;
-  const KINDS = ['snow', 'sunny', 'stars', 'northern_lights', 'clear_night', 'partly_cloudy_night', 'thunderstorm'];
+  const KINDS = ['rain', 'sunny', 'stars', 'northern_lights', 'clear_night', 'partly_cloudy_night', 'thunderstorm'];
 
   it('changes nothing by day, at Snow\'s hour, over the first height and in the settled night', () => {
     for (const kind of KINDS) {
@@ -244,14 +244,14 @@ describe('the settled night met from above (NIGHT_HELD, lab)', () => {
     }
   });
 
-  it('is one law for every kind: the kinds whose picture stands at 10 PM follow it too (D1700)', () => {
+  it('is one law for every kind with no row of its own: the kinds whose picture stands at 10 PM follow it too (D1700)', () => {
     for (const kind of KINDS) {
       for (let alt = 10; alt >= -40; alt -= 0.25) {
-        expect(nightMeet(kind, alt)).toBe(nightMeet('snow', alt));
-        expect(nightFloorHeld(kind, alt)).toBe(nightFloorHeld('snow', alt));
-        expect(nightShareOf(kind, alt)).toBe(nightShareOf('snow', alt));
-        expect(nightHold(kind, alt)).toBe(nightHold('snow', alt));
-        expect(nightHue(kind, alt)).toEqual(nightHue('snow', alt));
+        expect(nightMeet(kind, alt)).toBe(nightMeet('rain', alt));
+        expect(nightFloorHeld(kind, alt)).toBe(nightFloorHeld('rain', alt));
+        expect(nightShareOf(kind, alt)).toBe(nightShareOf('rain', alt));
+        expect(nightHold(kind, alt)).toBe(nightHold('rain', alt));
+        expect(nightHue(kind, alt)).toEqual(nightHue('rain', alt));
       }
     }
     // The sun of the showcase's 10 PM (13.458 under): the floor is shown at the settled night's level or over it.
@@ -259,14 +259,47 @@ describe('the settled night met from above (NIGHT_HELD, lab)', () => {
     expect(nightFloorHeld('clear_night', -13.458) * exposureOf(-13.458)).toBeLessThan(settled * 1.05);
   });
 
+  it('gives Snow its own row: the settled night is met late and at its own level, the air holds what stands over it (D1744)', () => {
+    const row = NIGHT_HELD.byKind.snow!;
+    expect(Object.keys(NIGHT_HELD.byKind)).toEqual(['snow']);
+    expect(row.meetDeg[0]).toBeLessThan(NIGHT_HELD.meetDeg[1]);
+    for (const v of [...row.course, ...row.sea]) expect(v).toBe(1);
+    for (let alt = 10; alt >= row.meetDeg[0]; alt -= 0.25) {
+      expect(nightMeet('snow', alt)).toBe(0);
+      expect(nightFloorHeld('snow', alt)).toBe(1);
+      expect(nightHold('snow', alt)).toBe(0);
+      expect(nightHue('snow', alt)).toEqual([1, 1, 1]);
+    }
+    let before = 0;
+    for (let alt = row.meetDeg[0]; alt >= row.meetDeg[1]; alt -= 0.05) {
+      const now = nightMeet('snow', alt);
+      expect(now).toBeGreaterThanOrEqual(before);
+      expect(now - before).toBeLessThan(0.05); // no step
+      before = now;
+    }
+    for (let alt = row.meetDeg[1]; alt > last; alt -= 0.25) {
+      expect(nightMeet('snow', alt)).toBe(1);
+      for (const layout of [undefined, 'ipad', 'iphone']) {
+        expect(nightFloorHeld('snow', alt, false, layout) * exposureOf(alt)).toBeCloseTo(settled, 9);
+        expect(nightFloorHeld('snow', alt, true, layout) * exposureOf(alt)).toBeCloseTo(settled, 9);
+      }
+      expect(nightShareOf('snow', alt) * exposureOf(alt)).toBeCloseTo(settled, 9);
+    }
+    for (const alt of [last, last - 0.01, -30, -56]) {
+      expect(nightMeet('snow', alt)).toBe(0);
+      expect(nightFloorHeld('snow', alt)).toBe(1);
+      expect(nightShareOf('snow', alt)).toBe(nightShare(alt));
+    }
+  });
+
   it('shows the ground, the floor and the night\'s share at the course\'s level from the second height down', () => {
     for (let alt = whole; alt > last; alt -= 0.25) {
-      expect(nightMeet('snow', alt)).toBe(1);
-      expect(nightFloorHeld('snow', alt) * exposureOf(alt)).toBeCloseTo(settled * nightCourse(alt), 9);
-      expect(nightFloorHeld('snow', alt, true) * exposureOf(alt)).toBeCloseTo(settled * nightCourse(alt, true), 9);
-      expect(nightShareOf('snow', alt) * exposureOf(alt)).toBeCloseTo(settled * nightCourse(alt, true), 9);
+      expect(nightMeet('rain', alt)).toBe(1);
+      expect(nightFloorHeld('rain', alt) * exposureOf(alt)).toBeCloseTo(settled * nightCourse(alt), 9);
+      expect(nightFloorHeld('rain', alt, true) * exposureOf(alt)).toBeCloseTo(settled * nightCourse(alt, true), 9);
+      expect(nightShareOf('rain', alt) * exposureOf(alt)).toBeCloseTo(settled * nightCourse(alt, true), 9);
       const kept = 1 + Math.min(duskShare(alt) / DUSK.most, 1) * ((DUSK.tint[0] + DUSK.tint[1] + DUSK.tint[2]) / 3 - 1);
-      expect(nightHold('snow', alt) * exposureOf(alt) * kept).toBeCloseTo(settled * nightCourse(alt), 9);
+      expect(nightHold('rain', alt) * exposureOf(alt) * kept).toBeCloseTo(settled * nightCourse(alt), 9);
     }
   });
 
@@ -287,7 +320,7 @@ describe('the settled night met from above (NIGHT_HELD, lab)', () => {
     for (const alt of [fallTo, fallTo - 0.01, -15, -17.99]) {
       expect(nightCourse(alt)).toBe(1);
       expect(nightCourse(alt, true)).toBe(1);
-      expect(nightFloorHeld('snow', alt) * exposureOf(alt)).toBeCloseTo(settled, 9);
+      expect(nightFloorHeld('rain', alt) * exposureOf(alt)).toBeCloseTo(settled, 9);
     }
     for (const alt of [0, fallFrom + 1]) expect(nightCourse(alt)).toBe(NIGHT_HELD.course[0]);
   });
@@ -305,7 +338,7 @@ describe('the settled night met from above (NIGHT_HELD, lab)', () => {
         expect(now).toBeLessThanOrEqual(nightCourse(alt) + 1e-12);
         expect(Math.abs(now - before)).toBeLessThan(0.02); // no step
         expect(nightCourse(alt, true, layout)).toBe(nightCourse(alt, true)); // the sea's row is one for all
-        if (alt <= whole) expect(nightFloorHeld('snow', alt, false, layout) * exposureOf(alt)).toBeCloseTo(settled * now, 9);
+        if (alt <= whole) expect(nightFloorHeld('rain', alt, false, layout) * exposureOf(alt)).toBeCloseTo(settled * now, 9);
         before = now;
       }
       for (const alt of [fallTo, -15, -17.99]) expect(nightCourse(alt, false, layout)).toBe(1);
@@ -314,11 +347,11 @@ describe('the settled night met from above (NIGHT_HELD, lab)', () => {
   });
 
   it('keeps the dusk\'s blue down the fall and is the settled night\'s own hue at its end (D1699)', () => {
-    let before = nightHue('snow', from);
+    let before = nightHue('rain', from);
     expect(before).toEqual([1, 1, 1]);
     let most = 0;
     for (let alt = from; alt >= fallTo; alt -= 0.05) {
-      const hue = nightHue('snow', alt);
+      const hue = nightHue('rain', alt);
       expect(hue[0] + hue[1] + hue[2]).toBeCloseTo(3, 9); // the level is the course's; the hue only turns it
       expect(hue[2]).toBeGreaterThanOrEqual(hue[1]);
       expect(hue[1]).toBeGreaterThanOrEqual(hue[0]);
@@ -328,22 +361,22 @@ describe('the settled night met from above (NIGHT_HELD, lab)', () => {
     }
     expect(most).toBeGreaterThan(1.3);
     // Still the dusk's blue half way down the fall, and gone at its end and under it.
-    const half = nightHue('snow', (fallFrom + fallTo) / 2);
+    const half = nightHue('rain', (fallFrom + fallTo) / 2);
     expect(half[2] / half[0]).toBeGreaterThan(1 + (most - 1) * 0.6);
-    for (const alt of [fallTo, fallTo - 0.5, -17.9]) expect(nightHue('snow', alt)).toEqual([1, 1, 1]);
+    for (const alt of [fallTo, fallTo - 0.5, -17.9]) expect(nightHue('rain', alt)).toEqual([1, 1, 1]);
   });
 
   it('comes in without a step and never takes the ground under its own', () => {
     let before = 0;
     for (let alt = from; alt >= whole; alt -= 0.05) {
-      const meet = nightMeet('snow', alt);
+      const meet = nightMeet('rain', alt);
       expect(meet).toBeGreaterThanOrEqual(before);
       expect(meet - before).toBeLessThan(0.04);
       before = meet;
-      if (meet > 0) expect(nightHold('snow', alt)).toBeGreaterThanOrEqual(Math.max(duskShare(alt), nightShare(alt)));
+      if (meet > 0) expect(nightHold('rain', alt)).toBeGreaterThanOrEqual(Math.max(duskShare(alt), nightShare(alt)));
     }
-    expect(nightMeet('snow', whole)).toBe(1);
-    expect(nightMeet('snow', from)).toBe(0);
+    expect(nightMeet('rain', whole)).toBe(1);
+    expect(nightMeet('rain', from)).toBe(0);
   });
 
   it('holds the ground with no kind falling evenly between its two heights (B1)', () => {

@@ -1,0 +1,105 @@
+// LAB (the lead's D1744): the air's own blue twilight kept through a kind's fall after sunset (AIR_HELD), so the
+// frame goes down evenly in the dusk's blue to the settled night with no cliff, no trough and no climb back.
+// A kind with no row, and every kind outside its row's two heights, has the twilight as it was.
+import { afterEach, describe, expect, it } from 'vitest';
+import { SKY } from '../src/world/sky/shaders';
+import { AIR_HELD } from '../src/world/sky/constants';
+import { airHeld, exposureOf, fills, holdAir, sunDirect, twilight } from '../src/world/sky/air';
+import { setSky, skyUniforms } from '../src/world/sky';
+
+const RAD = Math.PI / 180;
+const sinOf = (deg: number): number => Math.sin(deg * RAD);
+/** The twilight with nothing held, at a height. */
+const own = (deg: number): number => { holdAir(null); return twilight(sinOf(deg)); };
+
+describe('the air held through the fall after sunset (AIR_HELD, lab)', () => {
+  afterEach(() => holdAir(null));
+  const row = AIR_HELD.byKind.snow!;
+  const [from, to] = row.deg;
+  const rows: [string | null, readonly number[]][] = [[null, row.keep], ['ipad', row.keepByLayout.ipad!], ['iphone', row.keepByLayout.iphone!]];
+
+  it('names Snow only, with a share for every named height on every size', () => {
+    expect(Object.keys(AIR_HELD.byKind)).toEqual(['snow']);
+    expect(Object.keys(row.keepByLayout).sort()).toEqual(['ipad', 'iphone']);
+    expect(from).toBeLessThan(-1.776); // under the sun of Snow's own hour: the picture is not touched
+    expect(to).toBeLessThan(from);
+    for (let i = 0; i < row.at.length; i++) {
+      expect(row.at[i]!).toBeLessThan(i ? row.at[i - 1]! : from);
+      expect(row.at[i]!).toBeGreaterThan(to);
+    }
+    for (const [, keep] of rows) {
+      expect(keep.length).toBe(row.at.length);
+      keep.forEach((v, i) => { expect(v).toBeLessThan(i ? keep[i - 1]! : 1); expect(v).toBeGreaterThan(0); });
+    }
+  });
+
+  it('is 1 with no row in hand, in a kind with no row, and outside the two heights', () => {
+    for (let alt = 60; alt >= -60; alt -= 0.25) expect(airHeld(alt)).toBe(1);
+    for (const kind of ['rain', 'sunny', 'clear_night', 'partly_cloudy_night', 'thunderstorm', 'blizzard']) {
+      holdAir(kind, 'ipad');
+      for (let alt = 10; alt >= -40; alt -= 0.25) expect(airHeld(alt)).toBe(1);
+    }
+    for (const [layout] of rows) {
+      holdAir('snow', layout);
+      for (const alt of [60, 7.54, 0, -1.776, from, to, to - 0.01, -30, -56]) expect(airHeld(alt)).toBe(1);
+    }
+  });
+
+  it('keeps the named share of the air\'s light the frame shows at the first height', () => {
+    const first = exposureOf(from) * own(from);
+    for (const [layout, keep] of rows) {
+      row.at.forEach((deg, i) => {
+        const bare = own(deg);
+        holdAir('snow', layout);
+        expect(airHeld(deg) * exposureOf(deg) * bare).toBeCloseTo(keep[i]! * first, 9);
+        expect(twilight(sinOf(deg))).toBeCloseTo(bare * airHeld(deg), 12);
+      });
+    }
+  });
+
+  it('lets the air\'s shown light go without a step and without a climb, from all of it to none', () => {
+    for (const [layout] of rows) {
+      const first = exposureOf(from) * own(from);
+      let before = 1;
+      for (let alt = from - 0.01; alt > to; alt -= 0.01) {
+        const bare = own(alt);
+        holdAir('snow', layout);
+        const share = (airHeld(alt) * exposureOf(alt) * bare) / first;
+        expect(share).toBeLessThanOrEqual(before + 1e-12);
+        expect(before - share).toBeLessThan(0.005);
+        before = share;
+      }
+      expect(before).toBeLessThan(0.001);
+    }
+  });
+
+  it('leaves Snow\'s own hour, the day and the settled night as they were, in the fills and the sun\'s light', () => {
+    for (const alt of [60, 7.54, 0, -1.776, -2.9, -20.28, -30]) {
+      holdAir(null);
+      const fill = fills(alt, 1600), sun = sunDirect(alt, 1600);
+      holdAir('snow', 'iphone');
+      expect(fills(alt, 1600)).toEqual(fill);
+      expect(sunDirect(alt, 1600)).toEqual(sun);
+    }
+  });
+
+  it('the sky writes it for the kind and the layout it draws, and the shader multiplies its twilight by it', () => {
+    expect(SKY).toContain('uniform float uAirHeld;');
+    const body = SKY.slice(SKY.indexOf('float skyTwilight(){'), SKY.indexOf('}', SKY.indexOf('float skyTwilight(){')) + 1);
+    expect(body).toContain('* linger * uAirHeld;');
+    const u = skyUniforms();
+    expect(u.uAirHeld!.value).toBe(1);
+    const sun = (deg: number): [number, number, number] => [0, sinOf(deg), -Math.cos(deg * RAD)];
+    setSky(u, { sunDirection: sun(-8.16), sunAltitudeDeg: -8.16, loop01: 0, kind: 'snow' });
+    holdAir('snow');
+    expect(u.uAirHeld!.value).toBe(airHeld(-8.16));
+    expect(u.uAirHeld!.value as number).toBeGreaterThan(1);
+    setSky(u, { sunDirection: sun(-8.16), sunAltitudeDeg: -8.16, loop01: 0, kind: 'snow', layout: 'ipad' });
+    holdAir('snow', 'ipad');
+    expect(u.uAirHeld!.value).toBe(airHeld(-8.16));
+    setSky(u, { sunDirection: sun(-8.16), sunAltitudeDeg: -8.16, loop01: 0, kind: 'rain' });
+    expect(u.uAirHeld!.value).toBe(1);
+    setSky(u, { sunDirection: sun(-1.776), sunAltitudeDeg: -1.776, loop01: 0, kind: 'snow' });
+    expect(u.uAirHeld!.value).toBe(1);
+  });
+});

@@ -57,6 +57,7 @@ describe('the twilight lingers in the blue hour', () => {
     const sines = [ROW.inDeg[0], ROW.inDeg[1], ROW.outDeg[0], ROW.outDeg[1]].map((deg) => num(Math.sin(-deg * RAD)));
     expect(body).toContain('float d = -min(uSunDir.y, 0.0);');
     expect(body).toContain(`float linger = 1.0 + ${num(ROW.gain - 1)} * smoothstep(${sines[0]}, ${sines[1]}, d) * (1.0 - smoothstep(${sines[2]}, ${sines[3]}, d));`);
-    expect(body).toContain(`return exp(-d * ${num(AIR.twilightFall)}) * linger;`);
+    // The air's hold (AIR_HELD, tests/sky-air-held.test.ts) multiplies the same law: 1.0 in a kind with no row.
+    expect(body).toContain(`return exp(-d * ${num(AIR.twilightFall)}) * linger * uAirHeld;`);
   });
 });
