@@ -247,8 +247,10 @@ function laid(props: ScreenProps): ScreenPart[] {
     const summary = values.get('tonight.summary');
     const out = block.map((part): ScreenPart => {
       if (part.name !== 'headline' || !titled?.block || !part.block || !summary) return part;
-      const x = origin.x + (titled.block.width ?? 0) + SHORT_ASIDE_GAP * frame.s;
-      if (x + (part.block.width ?? 0) > frame.W - frame.margin) return part;
+      // The title block's lines and the sentence's grow with the text size (R44): the sentence begins after them as they stand.
+      const f = textSizeNow();
+      const x = origin.x + (titled.block.width ?? 0) * f + SHORT_ASIDE_GAP * frame.s;
+      if (x + (part.block.width ?? 0) * f > frame.W - frame.margin) return part;
       return { ...part, at: { ...part.at, x, y: origin.y + (TITLE_ROWS.iphone.place - (twoLines(summary.text).length - 1) * TITLE_ROWS.iphone.step) * frame.s } };
     });
     const text = out.map(inkOf).filter((ink): ink is Ink => ink !== null);
