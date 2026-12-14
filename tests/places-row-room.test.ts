@@ -5,7 +5,7 @@
 // (`cellGrow`); a left piece that has no room at the factor 1 either is cut with the mark of a cut line (`cellCut`).
 import { describe, expect, it } from 'vitest';
 import { copy } from '../src/ui/copy';
-import { CELL_ROW_CLEAR, cellCut, cellGrow, cellRows, highLowWide, type CellWords } from '../src/ui/screens/places';
+import { CELL_CUT_OVER, CELL_ROW_CLEAR, cellCut, cellGrow, cellRows, highLowWide, type CellWords } from '../src/ui/screens/places';
 import { TEXT_SIZE_FACTOR } from '../src/ui/type/settings';
 
 const PHONE = 166;
@@ -27,8 +27,25 @@ describe('Places: a cell\'s rows hold their two pieces at every text size', () =
       const grow = cellGrow([{ words: partly, width: PHONE }], 'iphone', f).third;
       expect(grow).toBeLessThan(f);
       expect(grow).toBeGreaterThan(1);
-      expect((left + right) * grow + CELL_ROW_CLEAR).toBeLessThanOrEqual(PHONE + 1e-9);
+      expect((left + right) * grow + CELL_ROW_CLEAR).toBeLessThanOrEqual(PHONE + CELL_CUT_OVER);
     }
+  });
+
+  it('a row held to its room is never cut: the factor fills the room, and its rounding is not a reason to cut (SEEN Dec 13, 2026)', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      for (const condition of Object.values(copy.conditionWord)) {
+        for (const f of FACTORS) {
+          for (const width of [140, 153.5, PHONE, 183.1, 192]) {
+            const words: CellWords = { name: 'Denver', temp: '64°', condition, high: '82°', low: '57°' };
+            const grow = cellGrow([{ words, width }], layout, f).third;
+            const [left, right] = cellRows(words, layout).third;
+            if (grow > 1 || (left + right) + CELL_ROW_CLEAR <= width) expect(cellCut(left, right, width, grow), `${layout} ${condition} ${width} at ${f}`).toBeUndefined();
+          }
+        }
+      }
+    }
+    expect(CELL_CUT_OVER).toBeGreaterThan(0);
+    expect(CELL_CUT_OVER).toBeLessThanOrEqual(1);
   });
 
   it('at the text size 1 no row is held, and a row that fits at f keeps f', () => {
@@ -55,7 +72,7 @@ describe('Places: a cell\'s rows hold their two pieces at every text size', () =
             const [left, right] = cellRows(words, layout).third;
             const cut = cellCut(left, right, cells[layout], grow);
             const taken = (cut ?? left * grow) + right * grow + CELL_ROW_CLEAR;
-            expect(taken, `${layout} ${condition} ${high} ${low} at ${f}`).toBeLessThanOrEqual(cells[layout] + 1e-9);
+            expect(taken, `${layout} ${condition} ${high} ${low} at ${f}`).toBeLessThanOrEqual(cells[layout] + CELL_CUT_OVER);
             expect(grow).toBeGreaterThanOrEqual(TEXT_SIZE_FACTOR.min);
             expect(grow).toBeLessThanOrEqual(f);
           }
@@ -69,7 +86,7 @@ describe('Places: a cell\'s rows hold their two pieces at every text size', () =
     const [left, right] = cellRows(long, 'iphone').name;
     const grow = cellGrow([{ words: long, width: PHONE }], 'iphone', 1.3).name;
     const cut = cellCut(left, right, PHONE, grow);
-    expect((cut ?? left * grow) + right * grow + CELL_ROW_CLEAR).toBeLessThanOrEqual(PHONE + 1e-9);
+    expect((cut ?? left * grow) + right * grow + CELL_ROW_CLEAR).toBeLessThanOrEqual(PHONE + CELL_CUT_OVER);
     const short: CellWords = { name: 'Nampa', temp: '83°' };
     const [a, b] = cellRows(short, 'iphone').name;
     expect(cellCut(a, b, PHONE, 1.3)).toBeUndefined();

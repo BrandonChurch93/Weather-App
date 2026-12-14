@@ -363,12 +363,17 @@ export function cellGrow(cells: readonly { words: CellWords; width: number }[], 
  * The most the left piece of a row may take at the row's factor, reference px, where it would else reach the right
  * piece (a long name beside its temperature at the text size 1, where no factor is left to give): it is cut there
  * with the mark of a cut line. `undefined` where the row holds both pieces, and the row is then drawn as before.
+ * A row held to its room (`cellGrow`) fills it to the last part of a px, so the piece is cut only where it is over
+ * the room by `CELL_CUT_OVER` or more: SEEN Dec 13, 2026, a held row cut by the rounding of its own factor.
  */
 export function cellCut(left: number, right: number, width: number, grow: number): number | undefined {
   if (left <= 0 || right <= 0) return undefined;
   const room = width - CELL_ROW_CLEAR - right * grow;
-  return left * grow > room ? Math.max(0, room) : undefined;
+  return left * grow > room + CELL_CUT_OVER ? Math.max(0, room) : undefined;
 }
+
+/** How far over its room a left piece is before it is cut, reference px: under it the row is one the factor already fits. */
+export const CELL_CUT_OVER = 0.5;
 
 const CUT = { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
