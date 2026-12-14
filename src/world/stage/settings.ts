@@ -123,7 +123,7 @@ export const ROD = {
    * gives `low` times it while the crown is low, eased back to 1 by the same share the rim comes by (`seaRim`): `low` up to
    * `fromShare` of the pillar's own height over the water, 1 from `fullShare` up, the share of the way to `power` between.
    */
-  seaSheen: { low: 6, fromShare: 0.02, fullShare: 0.995, power: 1 },
+  seaSheen: { low: 6, fromShare: 0.02, fullShare: 0.995, power: 3 },
   /**
    * LAB CELL (the lead's D1517 (a), Dec 13, 2026, row 629; lands nowhere): A PILLAR AMONG ITS NEIGHBOURS. The crowns rise
    * while the row is still as close as Now's plates stand, closer than a pillar is wide (MEASURED on the lab base: iPhone's
