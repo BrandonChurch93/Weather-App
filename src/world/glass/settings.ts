@@ -239,8 +239,10 @@ export const GLASS = {
   // frame 135 to 155 of a move of 240; MEASURED on iPhone and Desktop, frames 125 to 150, no frame more than 25 px over the 0 form's.
   // The last three (Dec 14, 2026, the lead's D1840: lumps and no outline read as a fuzzy blob with no ring): the rim's share and its
   // width in the face's turn, and the radius the outside share begins at. So the body is a lit core in a dark shell with a lit rim
-  // and lit rays, its outline whole: no lumps, no thinning of its own.
-  smallArrival: { fireMist: [1, 0.35, 0.7, 3, 7, 0.45, 2.5, 1, 0.6, 0.95] as readonly [number, number, number, number, number, number, number, number, number, number], spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
+  // and lit rays, its outline whole: no lumps.
+  // fireThin: such a body's own thinning where its dress names none (as `arrival.thin`). MEASURED Dec 14, 2026, Desktop at 0.5, the
+  // body's box, px over 24 into its first frame (move frame 90), the leaving cloud thinned too: 1,480 with 0, none with 0.5.
+  smallArrival: { fireMist: [1, 0.35, 0.7, 3, 7, 0.45, 2.5, 1, 0.6, 0.95] as readonly [number, number, number, number, number, number, number, number, number, number], fireThin: 0.5, spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they

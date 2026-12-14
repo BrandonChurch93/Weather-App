@@ -576,6 +576,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSmallThin = { value: opts.arrival?.thin ?? 0 };
     if (bodied && opts.fire && opts.arrival?.fire) {
       const f = opts.arrival.fire; own.uSmallFireMist = { value: new THREE.Vector4(f[0], f[1], f[2], f[3]) }; own.uSmallFireLit = { value: new THREE.Vector3(f[4], f[5], f[6]) }; own.uSmallFireRing = { value: new THREE.Vector3(f[7], f[8], f[9]) };
+      // Its own thinning where the dress names none (GLASS.smallArrival.fireThin): lit by its fire the body is seen whole at a sixtieth of itself.
+      if (opts.arrival.thin === undefined) own.uSmallThin.value = GLASS.smallArrival.fireThin;
     }
     const fillShare = GLASS.milkFill.gain * GLASS.smallArrival.fill;
     own.uSmallArrivalFill = { value: new THREE.Vector3(...(opts.arrival?.fill ?? [GLASS.milkFill.zenith * fillShare, GLASS.milkFill.horizon * fillShare, GLASS.milkFill.sea * fillShare])) };
