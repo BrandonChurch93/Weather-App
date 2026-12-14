@@ -82,7 +82,7 @@ export function Fact({ label, texts, width, gap = 0, grow }: { label: string; te
   // `grow`: the text size factor the row holds its facts at (`factSeats`), where the page's own is larger.
   return (
     <div className={styles.fact} style={grow !== undefined ? ({ width, [TEXT_SIZE_VARIABLE]: grow } as CSSProperties) : { width }} data-fact={label} data-held-f={grow !== undefined ? '' : undefined}>
-      <span className={typeClass('label')}>{label}</span>
+      <span className={`${styles.factLabel} ${typeClass('label')}`}>{label}</span>
       <FactValue texts={texts} gap={gap} />
     </div>
   );
@@ -278,6 +278,29 @@ export const FACT_BY_NEED = { least: 8 } as const;
  * passes a seat, so the next fact may start where it ends (SEEN Dec 13, 2026, iPad and Desktop at 1.15: MOONRISE
  * moved 7.9 px off its seat beside a MOONSET that stood 12.4 px clear of it). Left out, every width is held a label's.
  */
+/**
+ * A row too narrow for its facts with the least room between, shared by their widths (the widest has the most), and
+ * no fact with less than its own label is wide: one whose share would be under its label keeps the label's width and
+ * the others share what is left (FOUND Dec 13, 2026, on a phone 320 px wide with both of the Moon's times wearing a
+ * day, "Wed 12:59 AM" twice: FULL MOON had 69.3 px for a label 70.3 px wide, broke in two, and its date stood a line
+ * lower than its neighbours' values). Where the labels alone do not fit the row, the plain shares stand.
+ */
+export function sharedWidths(needs: readonly number[], labels: readonly number[], span: number): number[] {
+  const total = needs.reduce((sum, need) => sum + need, 0);
+  const plain = needs.map((need) => (need * span) / total);
+  const kept = new Set<number>();
+  for (let pass = 0; pass < needs.length; pass += 1) {
+    const held = [...kept].reduce((sum, i) => sum + labels[i]!, 0);
+    const rest = needs.reduce((sum, need, i) => (kept.has(i) ? sum : sum + need), 0);
+    if (kept.size === needs.length || held >= span) return plain;
+    const widths = needs.map((need, i) => (kept.has(i) ? labels[i]! : (need * (span - held)) / rest));
+    const under = widths.findIndex((width, i) => !kept.has(i) && width < labels[i]!);
+    if (under < 0) return widths;
+    kept.add(under);
+  }
+  return plain;
+}
+
 export function factSeats(needs: readonly number[], seats: readonly { x: number; width: number }[], end: number, f: number, byWidths = false, labels = needs): { seats: readonly { x: number; width: number }[]; grow?: number } {
   if (needs.length === 0) return { seats };
   const left = seats[0]!.x;
@@ -309,9 +332,9 @@ export function factSeats(needs: readonly number[], seats: readonly { x: number;
   let plain = seats;
   if (needs.some((need, i) => need > seats[i]!.width)) {
     let x = left;
-    plain = (byWidths ? null : pushed(1, seats)) ?? (total <= room ? byNeed(1) : needs.map((need) => {
-      const one = { x, width: (need * (end - left)) / total };
-      x += one.width;
+    plain = (byWidths ? null : pushed(1, seats)) ?? (total <= room ? byNeed(1) : sharedWidths(needs, labels, end - left).map((width) => {
+      const one = { x, width };
+      x += width;
       return one;
     }));
   }

@@ -162,12 +162,30 @@ export function halfBallMesh(radiusM: number, turnDeg: number, scale: Scale): Fa
 
 /** Rings in a shouldered ray's round foot. */
 const SHOULDER_STEPS = 5;
-/** The sun's rays in the plane that faces the camera: clear fingers with round tips, of unequal reach, each slightly bent. One mesh. */
+/**
+ * The one reach every ray of a sun takes, as a share of the longest: THE REACH OF THE SUN'S BOX. Of its own list (`reach`: a kind's or a row's own, a ray it leaves out taking the icon's,
+ * `SUN.reach`), on each of the box's four sides (top, right, bottom, left) the longer of the two rays that stand nearest that side at the loop's middle (the showcase's still frame: the ring
+ * half a ray spacing on, so the ray that stood on the side and the next one clockwise stand either side of it); the mean of the four. So the sun stands tip to tip as wide and as tall as it
+ * did with its rays uneven (the lead's D1214 item 2 (b) of Dec 13, 2026: a head that mends motion may not give the suns' width back). The mean of the whole list, which D1188's first head
+ * took, stood 3 to 4 in 100 narrower (MEASURED Desktop 2816x1584, Sunny at frame 240, the box of the rays' bright cores: 553 by 548 px with the rays uneven, 534 by 534 px at the mean).
+ */
+export function sunReach(rays: number = SUN.rays, reach?: Readonly<Record<number, number>>): number {
+  const of = (r: number): number => reach?.[r % rays] ?? SUN.reach[r % rays];
+  let sum = 0;
+  for (let side = 0; side < 4; side++) { const on = Math.round((side * rays) / 4); sum += Math.max(of(on), of(on + 1)); }
+  return sum / 4;
+}
+
+/** The sun's rays in the plane that faces the camera: clear fingers with round tips, built alike and evenly spaced (see `sunReach`). One mesh. */
 export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
   const from = widthM * (shape.rayFromShare ?? SUN.rayFromShare), foot = widthM * (shape.rayFootShare ?? SUN.rayFootShare[scale]), tip = foot * (shape.rayTipShare ?? SUN.rayTipShare);
   const parts: FamilyMesh[] = [], rays = shape.rays ?? SUN.rays;
+  // THE RAYS ARE BUILT ALIKE (the lead's ruling D1188 of Dec 13, 2026, 9:28 AM MT, on fault row 584; kit/spec/MOTION.md line 751: "Rays are built alike and evenly spaced so the turn
+  // closes."): every ray takes the ONE reach of its own list (`sunReach`: the reach of the sun's box) and none is bent, so the ring turned by one ray spacing is the ring it was and the loop's last frame meets its first.
+  // Before it each ray had its own reach and bend, and the ring stepped where the loop began again (MEASURED on main 4b1a69d0, Desktop 1408x792, /?kind=sunny, pixels over 24 of 255 within the
+  // rays, 90 to 150 px from the sculpture's middle: 627 from frame 478 to 479, 2,851 from 479 to 480).
+  const len = widthM * (shape.rayToShare ?? SUN.rayToShare) * sunReach(rays, shape.reach) - from;
   for (let r = 0; r < rays; r++) {
-    const len = widthM * (shape.rayToShare ?? SUN.rayToShare) * (shape.reach?.[r] ?? SUN.reach[r]) - from, bend = SUN.bend[r] * len;
     // The lead's order of Dec 5, 2026, 9:43 PM MT (ours leaf-shaped, standing off the disc; the approved's widest at the foot, a point at the tip): the ray is widest where it
     // leaves the ball and narrows all the way by a named power (`SUN.rayTaper`; 1: straight sides) to a small round point (`rayTipShare` of the foot): a kind's sun still (belly 0).
     // AN ICON'S RAY IS A CLUB (the lead's ruling of Dec 8, 2026, 10:58 PM MT, item 4 (v); settings, `rayBelly`): it leaves the ball at `SUN.rayNeck` of its widest (the foot's ring), is at its
@@ -187,7 +205,7 @@ export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
     const one: FamilyMesh = { ...ray, positions: new Float32Array(ray.positions.length), normals: new Float32Array(ray.normals.length) };
     const put = (src: Float32Array, dst: Float32Array, place: boolean) => {
       for (let v = 0; v < src.length; v += 3) {
-        const u = src[v + 1] / len, x = src[v], y = src[v + 1] + (place ? from : 0), z = src[v + 2] + (place ? bend * u * u : 0);
+        const x = src[v], y = src[v + 1] + (place ? from : 0), z = src[v + 2];
         dst[v] = c * y - s * z; dst[v + 1] = s * y + c * z; dst[v + 2] = x;
       }
     };
@@ -198,7 +216,19 @@ export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
 }
 
 /** The whole sun as one mesh, one draw, at every size: the ball and its rays, one body of glass about the origin. `fine`: how many times finer its rounds are cut (1: the icon's; a kind's sun at the sculpture's size names more, `KIND_SUNS`). */
-export const sunMesh = (widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh => merge([sunBallMesh(widthM, scale, fine, shape), sunRaysMesh(widthM, scale, fine, shape)]);
+export const sunMesh = (widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh => merge([sunBallFacing(widthM, scale, fine, shape), sunRaysMesh(widthM, scale, fine, shape)]);
+
+/**
+ * The ball that turns with the rays (one mesh, one draw, the drawer turns the whole): the sun's ball with its lathe's axis laid toward the eye. Cut `SUN.steps` round (a whole multiple of the
+ * rays), it is then the same cut after one ray spacing's turn, as the rays are (D1188). Standing on its poles it was not, and its rim stepped where the loop began again (MEASURED on this head
+ * before it, FRI's sun on Desktop 1408x792, pixels over 24 of 255 from frame 478 to 479, 479 to 480 and 480 to 481: 66, 97, 65).
+ */
+export function sunBallFacing(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
+  const mesh = sunBallMesh(widthM, scale, fine, shape);
+  // A quarter turn about the line across (y to z, z to minus y): a turn, so the faces keep their winding.
+  for (const set of [mesh.positions, mesh.normals]) for (let v = 0; v < set.length; v += 3) { const y = set[v + 1], z = set[v + 2]; set[v + 1] = -z; set[v + 2] = y; }
+  return mesh;
+}
 
 /**
  * A hanging drop, as icons/platform I12 shows it: a round head that draws up into a thin neck and widens again where it
