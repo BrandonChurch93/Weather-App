@@ -112,8 +112,8 @@ export function flakeKeeps(frame: WorldFrame, eye: readonly [number, number, num
 }
 
 /** A make of flake: the large flake, the small grain, or the driving snow's fleck of one layer (SNOW.driving.layers, by its number). */
-type Make = 'large' | 'small' | number;
-const makeSizeM = (make: Make): number => middle(make === 'large' ? SNOW.large.sizeM : make === 'small' ? SNOW.small.sizeM : SNOW.driving.sizeM);
+type Make = 'large' | 'small' | 'far' | number;
+const makeSizeM = (make: Make): number => middle(make === 'large' ? SNOW.large.sizeM : make === 'small' || make === 'far' ? SNOW.small.sizeM : SNOW.driving.sizeM);
 
 /** The makes in the order they are drawn: the driving snow's layers far to near (a near fleck is laid over a far one and never cuts it), the falling snow's as they stand. */
 const farFirst = (groups: Map<Make, Matrix4[]>): [Make, Matrix4[]][] => [...groups].sort(([a], [b]) => (typeof a === 'number' && typeof b === 'number' ? b - a : 0));
@@ -126,11 +126,11 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
   const dressOf = (make: Make) => {
     let one = dresses.get(make);
     if (!one) {
-      const glass = SNOW.glass, layers = SNOW.driving.layers, fleck = typeof make === 'number';
+      const glass = SNOW.glass, layers = SNOW.driving.layers, far = make === 'far', fleck = typeof make === 'number', soft = fleck || far, sharp = far ? SNOW.gap.fleck.sharp : fleck ? layers.sharp[make]! : 0;
       const mesh = flakesMesh(makeSizeM(make), fleck ? 'fleck' : make, SNOW.perDraw, true);
-      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', piecesMost: SNOW.perDraw, floorM: glass.floorM, rim: fleck ? 0 : glass.rim, rimThin: fleck ? 0 : glass.rimThin, blur: glass.blur, edgeCoverPx: fleck ? 0 : make === 'small' ? glass.grainCoverPx : glass.edgeCoverPx, ...(fleck ? { arrival: { spread: layers.sharp[make]! } } : {}), glint: fleck ? { gain: 0, tight: glass.glint.tight } : { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: fleck ? layers.bright : glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: fleck ? layers.fill : glass.frost.fill, facet: fleck ? layers.facet : glass.frost.facet, ...(fleck ? {} : { tint: glass.frost.tint }) } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
+      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', piecesMost: SNOW.perDraw, floorM: glass.floorM, rim: soft ? 0 : glass.rim, rimThin: soft ? 0 : glass.rimThin, blur: glass.blur, edgeCoverPx: soft ? 0 : make === 'small' ? glass.grainCoverPx : glass.edgeCoverPx, ...(soft ? { arrival: { spread: sharp } } : {}), glint: soft ? { gain: 0, tight: glass.glint.tight } : { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: fleck ? layers.bright : glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: fleck ? layers.fill : glass.frost.fill, facet: soft ? layers.facet : glass.frost.facet, ...(fleck ? {} : { tint: glass.frost.tint }) } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
       // A fleck is whole at its middle and nothing at its edge: the glass's forming, held at the share that ends at the outline.
-      if (fleck) one.dress.arrival(layers.sharp[make]! / (1 + layers.sharp[make]!), 0, layers.opacity[make]!);
+      if (soft) one.dress.arrival(sharp / (1 + sharp), 0, far ? SNOW.gap.fleck.opacity : layers.opacity[make as number]!);
       dresses.set(make, one);
     }
     return one;
@@ -166,7 +166,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
           // Where type stands a flake gives way (flakeKeeps): the open fall before a level eye, not a box under a cloud on the Map.
           const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now, air.driving ? SNOW.driving.layers.blurM[now.layer]! : 0) : 1;
           if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;
-          const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed) * keeps;
+          const make: Make = air.driving ? now.layer : inBox ? 'far' : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed) * keeps;
           // In its box a fleck stands under the cloud's glass and before it: all of them are drawn after the glass, as the near ones are.
           const of = air.driving && (inBox || fleckNear(now.z, box)) ? nearGroups : groups, list = of.get(make) ?? [];
           // THE TABLE OF DRAWS IS LAW (fault 163): a flake that would open a draw past the level's most is not drawn in this
@@ -174,8 +174,9 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
           if (list.length % SNOW.perDraw === 0 && ++opened > SNOW.driving.drawsMost[tier]) continue;
           of.set(make, list);
           // A driven flake is the fleck the shutter leaves of it (MOTION 3.10): along its path its size and the named share of the way it goes in the shutter's time, across the named share of its size, and round both ways what its layer's lens adds.
-          if (air.driving) {
-            const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.layers.streak[now.layer]!) / now.sizeM);
+          if (make !== 'large' && make !== 'small') {
+            // The plain flake in its box, seen from far (SNOW.gap.fleck): the same soft fleck, as wide as the setting says and no longer by its fall.
+            const blur = (make === 'far' ? SNOW.gap.fleck.blurM : SNOW.driving.layers.blurM[make]!) / now.sizeM, across = scale * ((make === 'far' ? SNOW.gap.fleck.wide : SNOW.driving.wide) + blur), along = scale * (1 + blur + (make === 'far' ? 0 : now.speedMS * MOTION.shutterS * SNOW.driving.layers.streak[make]!) / now.sizeM);
             // Turned to the eye: its own z along the sight, its x along its path as the eye sees it.
             toEye.set(air.eye[0] - now.x, air.eye[1] - now.y, air.eye[2] - now.z).normalize();
             path.set(Math.cos(now.pathRad), Math.sin(now.pathRad), 0).addScaledVector(toEye, -(Math.cos(now.pathRad) * toEye.x + Math.sin(now.pathRad) * toEye.y)).normalize();

@@ -215,14 +215,17 @@ export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox,
   // Under a cloud that stands on a box (the Map) the fall runs from the box's top to its foot, the land; else to the water.
   const foot = Math.min(Math.max(box.floor ?? 0, 0), box.top), high = box.top - foot;
   const fall = flakeFalls(flake, loopS, high, air.windMph);
-  falls = fall.falls;
-  const total = loop * falls + (flake.large ? flake.start : flake.phase), n = Math.floor(total) % falls, u = total - Math.floor(total);
+  // In its box a few flakes lie on the land at the fall's foot for a short while and go (SNOW.gap.lie): such a flake's
+  // round is its fall and then its rest, so it falls fewer times a loop at its own speed, and it does not sway.
+  const lie = inBox && !flake.large && fallShare(flake.own, SNOW.gap.lie.own) < SNOW.gap.lie.few ? SNOW.gap.lie.rest : 0;
+  falls = lie > 0 ? Math.max(1, Math.round(fall.falls * (1 - lie))) : fall.falls;
+  const total = loop * falls + (flake.large ? flake.start : flake.phase), n = Math.floor(total) % falls, u = total - Math.floor(total), down = lie > 0 ? Math.min(u / (1 - lie), 1) : u;
   const depth = flake.large ? SNOW.large.depth : SNOW.small.depth;
-  x = box.x + (flake.large ? flake.lane - 0.5 + (fallShare(flake.own, 2 * n) - 0.5) * SNOW.lay.jitter : fallShare(flake.own, 2 * n) - 0.5) * box.w + air.across * snowLeanTan(air.windMph, fall.speedMS / SNOW.tempo, S) * u * high + sway;
-  y = foot + high * (1 - u);
+  x = box.x + (flake.large ? flake.lane - 0.5 + (fallShare(flake.own, 2 * n) - 0.5) * SNOW.lay.jitter : fallShare(flake.own, 2 * n) - 0.5) * box.w + air.across * snowLeanTan(air.windMph, fall.speedMS / SNOW.tempo, S) * down * high + (lie > 0 ? 0 : sway);
+  y = foot + high * (1 - down);
   z = box.z + mix(depth, fallShare(flake.own, 2 * n + 1)) * box.d;
-  low = smooth(u / SNOW.ends.grow) * smooth((1 - u) / SNOW.ends.melt);
-  return { x, y, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, falls, speedMS: fall.speedMS, pathRad: -Math.PI / 2, layer: -1 };
+  low = lie > 0 ? smooth(down / SNOW.ends.grow) * smooth((1 - u) / (lie * SNOW.gap.lie.go)) : smooth(u / SNOW.ends.grow) * smooth((1 - u) / SNOW.ends.melt);
+  return { x, y, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, falls, speedMS: lie > 0 && down >= 1 ? 0 : fall.speedMS, pathRad: -Math.PI / 2, layer: -1 };
 }
 
 /**

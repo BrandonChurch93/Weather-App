@@ -707,7 +707,7 @@ export const SNOW = {
    * (a starting number by eye on the Desktop frame: at 1 a flake was one pixel of 1,408; the driven fleck in its box is
    * about as large). The large flakes are left out there.
    */
-  gap: { size: 2 },
+  gap: { size: 0.9, fleck: { sharp: 1.0, opacity: 0.9, blurM: 0.002, wide: 0.9, blunt: 2 }, lie: { few: 0.25, rest: 0.6, go: 0.5, own: 0x11e } }, // LAB (D1435): `fleck`: the soft fleck a plain flake is in its box (the driven fleck's body and forming, the grain's frost and colour); `lie`: `few` of the flakes lie on the land for `rest` of their round and go over `go` of that rest (`own`: the flake's number for it)
   /**
    * The driving snow (MOTION 3.10; the same part with the kind's values): from `fromMph` of wind in the object's own
    * values the flakes cross their box with the wind. `speedMS`: the stream's speed at the blizzard's 35 mph (5.3 m/s

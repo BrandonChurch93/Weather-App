@@ -88,9 +88,9 @@ export function grainTriangles(sizeM: number): P[][] {
  * so turned to the eye its turn from the sight falls evenly from the middle to the edge however it is stretched in
  * its plane. Its triangles, each corner with its normal.
  */
-export function fleckTriangles(sizeM: number): { at: P; normal: P }[][] {
+export function fleckTriangles(sizeM: number, outline: number = SNOW.driving.blunt): { at: P; normal: P }[][] {
   const sides = SNOW.driving.sides, out: { at: P; normal: P }[][] = [];
-  const blunt = (v: number): number => Math.sign(v) * Math.abs(v) ** (2 / SNOW.driving.blunt);
+  const blunt = (v: number): number => Math.sign(v) * Math.abs(v) ** (2 / outline);
   const rim = (i: number): { at: P; normal: P } => { const a = (i / sides) * 2 * Math.PI; return { at: [(blunt(Math.cos(a)) * sizeM) / 2, (blunt(Math.sin(a)) * sizeM) / 2, 0], normal: [Math.cos(a), Math.sin(a), 0] }; };
   for (let i = 0; i < sides; i++) {
     out.push([{ at: [0, 0, 0], normal: [0, 0, 1] }, rim(i), rim(i + 1)], [{ at: [0, 0, 0], normal: [0, 0, -1] }, rim(i + 1), rim(i)]);
@@ -99,8 +99,8 @@ export function fleckTriangles(sizeM: number): { at: P; normal: P }[][] {
 }
 
 /** `pieces` flakes of one size as one mesh of pieces (GlassMesh.piece): each stands at its own place when drawn. */
-export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'fleck', pieces: number, ball = false): FlakeMesh {
-  const fleck = make === 'fleck' ? fleckTriangles(sizeM) : null;
+export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'fleck' | 'far', pieces: number, ball = false): FlakeMesh {
+  const fleck = make === 'fleck' ? fleckTriangles(sizeM) : make === 'far' ? fleckTriangles(sizeM, SNOW.gap.fleck.blunt) : null;
   const triangles: P[][] = fleck ? fleck.map((triangle) => triangle.map((corner) => corner.at)) : make === 'small' ? grainTriangles(sizeM) : flakeTriangles(sizeM, true), each = triangles.length * 3;
   const positions = new Float32Array(each * 3 * pieces), normals = new Float32Array(each * 3 * pieces), piece = new Float32Array(each * pieces), indices = new Uint16Array(each * pieces);
   if (each * pieces > 65535) throw new Error(`flakesMesh: ${each * pieces} corners are more than one mesh holds`);
@@ -121,5 +121,5 @@ export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'fleck', pie
       });
     });
   }
-  return { positions, normals, indices, radius: ((fleck ? SNOW.driving.wide : make === 'small' ? SNOW.shape.grain : SNOW.shape.wide) * sizeM) / 2, piece };
+  return { positions, normals, indices, radius: ((make === 'far' ? SNOW.gap.fleck.wide : fleck ? SNOW.driving.wide : make === 'small' ? SNOW.shape.grain : SNOW.shape.wide) * sizeM) / 2, piece };
 }
