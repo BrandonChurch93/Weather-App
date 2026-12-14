@@ -162,12 +162,15 @@ export const ARROW_HUB_EAST_SHARE: Readonly<Record<Layout, number>> = { desktop:
  * WHY: the page's letters are type, and type is not drawn smaller where the picture is (src/ui/screens/reading/marks.tsx), so on
  * Short a letter stands nearer the ring, measured in the ring's own size, than on the reference frame. FOUND on stills of main
  * 304ddf4d at 640 by 360 and 667 by 375 (at 2): the tip of the middle stream's tail, which ends 1.21 of the ring's radius from
- * the middle, lies on the W's upper right corner. At this share it ends 1.09 of the radius out. The whole figure is drawn smaller,
+ * the middle, lies on the W's upper right corner. At this share it ends 1.03 of the radius out. It was 0.9 (1.09 of the radius):
+ * the W's right edge stood 4.5 to 5 px from the tail's tip at 640 by 360, 667 by 375 and 852 by 393 (stills at 8 times); at 0.85
+ * about 8 px, the clearance the screens keep about their own marks (src/ui/screens/reading/marks.tsx, `SHORT_MARK_CLEAR`); the
+ * lead's D1773 (4) of Dec 14, 2026, 8:17 AM MT. The whole figure is drawn smaller,
  * tails, curls, lights and bubbles (the lights and the bubbles read its box), so nothing of it is cut and its curls do not come
  * nearer the arrow's head. FIRST TRIED, moving the figure on along the wind's way by 0.12 of the radius: the tails cleared the W
  * and the curls stood 2 px from the arrow's head (stills at 640 by 360); not kept. START: read on stills, not from a page of the kit.
  */
-export const SHORT_FIGURE_SHARE = 0.9;
+export const SHORT_FIGURE_SHARE = 0.85;
 /**
  * Wind: the arrow's swing about its heading (kit/spec/MOTION.md 6.1, Supporting: "The arrow swings gently about its heading"; Numbers and data:
  * "Arrow swing: ±(2 degrees + 0.5 degree for each mph the gusts exceed the wind) (start); at 9 mph gusting 17 that is ±6 degrees, once per
