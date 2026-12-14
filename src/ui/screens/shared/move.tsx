@@ -295,7 +295,7 @@ export function nearOf(props: Pick<ScreenProps, 'address' | 'values'> & { frame?
 /** The screen's parts as the move has them. Every screen hands its list through this. */
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
-  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} same={partSame(move, props.address, part.name)} inControl={part.press !== undefined} near={nearOf(props, part.name)}>{part.content}</Shown> }));
+  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} same={partSame(move, props.address, part.name)} inControl={part.press !== undefined} near={part.bare ? undefined : nearOf(props, part.name)}>{part.content}</Shown> }));
 }
 
 /** A screen whose parts follow the move. */
