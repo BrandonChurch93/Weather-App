@@ -106,6 +106,10 @@ export const FEET = {
 // own front (the stamp ends there). On a screen the nearness is 0 and the hollow is the old one to the bit.
 export const HOLLOW = { baseTimes: 1.5, softShare: 1 / 3, depth: 0.6, towardEye: 0.5, close: { times: 8, lifeTimes: 3 } };
 export const CROWN = {
+  // LAB (the sea inside the hour ring): this layout's share of the crowns' light. iPad's approved picture shows no
+  // splash at the fall's foot inside the ring, and ours drew a row of specks there; Desktop's picture has full splashes.
+  // Read once where the crowns are made: its turn in a change of size is not wired yet.
+  seenBy: { desktop: 1, ipad: 0, iphone: 1 },
   lifeS: 0.11, // real: MOTION 2.2 (20 to 110 ms)
   // The crown is a small burst from the hit (the lead's rulings D107 and D117): a few tall uneven blobs of broken
   // water that stand at the hit, and a fine spray of beads about and over them. No flat disc. Desktop 01's bursts
@@ -458,7 +462,10 @@ export const WATER = {
   // stroke's rise on Now falls from 12.48 to 11.13 in 100 on Desktop and from 12.72 to 8.75 on iPhone.
   boltFoot: { boxReach: 12, wideReach: [0.8, 1.6] as [number, number], widen: 1.8, soft: 0.0, key: [0.3, 1.5] as [number, number], share: 1, pushGain: 3.0, blockDim: 1.0 },
   bowFoot: { boxBands: 8, planeM: [0.01, 0.03] as [number, number], wideBands: [0.6, 0.9] as [number, number], highBands: [1, 3.5] as [number, number], soft: 0.2, frontM: 0.004, share: 1 },
-  skyLift: { desktop: 0, ipad: 0, iphone: 0.04 }, footSoftBy: { desktop: 1, ipad: 1, iphone: 0.5 },
+  skyLift: { desktop: 0, ipad: 0, iphone: 0.04 }, footSoftBy: { desktop: 1, ipad: 0.25, iphone: 0.5 },
+  // LAB (the sea inside the hour ring): the fine set's own share of that softening, times footSoftBy. iPad's long set
+  // is sharpened to carry chop far out; its fine set keeps main's softening, or the mid sea shimmers.
+  footFineBy: { desktop: 1, ipad: 4, iphone: 1 },
   // D187, the far half. The sky's own colour at the horizon is laid over the sea from the horizon down to
   // horizonRow[0] under it (in the ray's height), with the share horizonRow[1] at the horizon: the line where sea
   // and sky meet is soft on Desktop. On iPad and iPhone the pictures' sea is navy to a clear horizon, and at the

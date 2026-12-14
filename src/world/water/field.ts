@@ -23,6 +23,10 @@ export const RAIN_FIELD = {
   // The rings die away toward a plate: none at its rim, whole clearM out from it. A plate's own image in the water is
   // read there, and the rings' slope pushed it into a second rim under the plate.
   clearM: 0.25,
+  // LAB, row 581 (D1146): far out the crests stand closer than the frame can carry and drew fine level lines on the
+  // sea. Where the rings turn by more than seenRad[0] radians across one pixel they begin to fade and are gone at
+  // seenRad[1]: a crest gap of 16 px and of 8 px.
+  seenRad: [0.393, 0.785] as [number, number],
   // Under reduced motion the rings keep this share (the count of drops is halved there too).
   reduced: 0.5,
 };
@@ -65,6 +69,7 @@ const f = (v: number) => v.toFixed(4);
 export const RAIN_FIELD_GLSL = /* glsl */ `
     if(uRainField.z > 0.0){
       vec2 fq = p.xz - uRingRect.xy; vec2 fo = max(abs(fq) - uRainField.xy, 0.0); float fd = length(fo);
+      float fFine = 1.0 - smoothstep(${f(RAIN_FIELD.seenRad[0])}, ${f(RAIN_FIELD.seenRad[1])}, ${f((2 * Math.PI) / RAIN_FIELD.gapM)} * fwidth(fd)); // LAB, row 581: the rings' turn across one pixel of the frame; finer than the frame can carry they fade (see seenRad)
       if(fd > 1e-4 && fd < ${f(RAIN_FIELD.reachM)}){
         float fIn = smoothstep(0.0, ${f(RAIN_FIELD.riseM)}, fd) * (1.0 - smoothstep(${f(RAIN_FIELD.reachM * (1 - RAIN_FIELD.endShare))}, ${f(RAIN_FIELD.reachM)}, fd));
         // Broken, not a ruled train: a slow pattern that stands on the water thins the rings in patches and shifts their turn.
@@ -74,7 +79,7 @@ export const RAIN_FIELD_GLSL = /* glsl */ `
         for(int i = 0; i < ${WATER.platesMost}; i++){
           if(uPlates[i].z > 1e-5) fClear = min(fClear, smoothstep(0.0, ${f(RAIN_FIELD.clearM)}, length(p.xz - uPlates[i].xy) - uPlates[i].z));
         }
-        vec2 field = sign(fq) * (fo / fd) * (uRainField.z * (1.0 - uStorm) * ${f(RAIN_FIELD.slope)} * ${f(RAIN_FIELD.wideM)} / (${f(RAIN_FIELD.wideM)} + fd) * fIn * fPatch * fClear * sin(6.2831853 * (fd / ${f(RAIN_FIELD.gapM)} - uRainField.w + fShift)));
+        vec2 field = sign(fq) * (fo / fd) * (uRainField.z * (1.0 - uStorm) * ${f(RAIN_FIELD.slope)} * ${f(RAIN_FIELD.wideM)} / (${f(RAIN_FIELD.wideM)} + fd) * fIn * fPatch * fClear * fFine * sin(6.2831853 * (fd / ${f(RAIN_FIELD.gapM)} - uRainField.w + fShift)));
         sl += field; slow += field;
       }
     }

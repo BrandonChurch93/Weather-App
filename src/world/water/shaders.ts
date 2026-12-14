@@ -93,6 +93,7 @@ uniform float uSkyAcross; // the half width the sky given back is read softly ov
 uniform vec2 uPaw;         // the cat's paw of a gust: where its middle stands across the frame and its share; the share is 0 with no gust (see ./paw.ts)
 uniform float uSwellLow; // the share of the night's level streaks on the sea's colour (see settings, nightSwell); 0 under a kind not named
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
+uniform float uFootFine;  // the fine set's own share of the softening (see settings, footFineBy)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
 uniform float uTapFold;   // row 340: how far this layout's reads along the view are folded onto two reads' places, 0 at rest (../pipeline.ts)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
@@ -132,14 +133,14 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
     // pixel's footprint nears its length (the texture's smaller copies); what leaves is the mean square slope lost.
     float top = float(NL - 1);
     float lodA = clamp(log2(max(foot * footK / uTile.z, 1.0)), 0.0, top);
-    float lodB = clamp(log2(max(foot * footK / uTile.w, 1.0)), 0.0, top);
+    float lodB = clamp(log2(max(foot * footK * uFootFine / uTile.w, 1.0)), 0.0, top);
     // A pixel's footprint on the water is long along the view and one pixel across it. Each set's slope is the mean
     // of its reads along the view over the footprint's length (FOOTA for the long set, FOOTB for the fine), each
     // from the level whose texel is the step between two reads, so a wave is softened along the view alone and its
     // short crests keep their ends (see settings, footTaps). With one read it is the read at the footprint's level.
-    vec2 along = safeNormalize2(d.xz); float reach = foot * footK;
+    vec2 along = safeNormalize2(d.xz); float reach = foot * footK; float reachB = reach * uFootFine;
     float tapA = clamp(log2(max(reach / float(FOOTA) / uTile.z, 1.0)), 0.0, top);
-    float tapB = clamp(log2(max(reach / float(FOOTB) / uTile.w, 1.0)), 0.0, top);
+    float tapB = clamp(log2(max(reachB / float(FOOTB) / uTile.w, 1.0)), 0.0, top);
     vec2 slA = vec2(0.0), slB = vec2(0.0);
 #if FOOTA > 2
     // Row 340: in a change of size to or from a layout of two reads, this layout's reads fold in pairs onto
@@ -154,10 +155,10 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
     // reads both sides are 0, so the old read stands there and such a layout pays nothing for it.
 #if FOOTB > 2
     vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${f(WATER.footAcross, 2)}) * (1.0 - uTapFold); // row 340: the reads to either side of the line come onto it as the reads fold
-    tapB = mix(tapB, clamp(log2(max(reach / 2.0 / uTile.w, 1.0)), 0.0, top), uTapFold);
-    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (mix((float(j) + 0.5) / float(FOOTB) - 0.5, (float(j * 2 / FOOTB) + 0.5) / 2.0 - 0.5, uTapFold) * reach) + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;
+    tapB = mix(tapB, clamp(log2(max(reachB / 2.0 / uTile.w, 1.0)), 0.0, top), uTapFold);
+    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (mix((float(j) + 0.5) / float(FOOTB) - 0.5, (float(j * 2 / FOOTB) + 0.5) / 2.0 - 0.5, uTapFold) * reachB) + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;
 #else
-    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
+    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reachB)) * uTile.y, tapB).ba - 0.5;
 #endif
     vec2 chop = mix(uChop, uCloseChop, close); // see settings, closeChop
     vec2 sl = (slA * (chop.x / float(FOOTA)) + slB * (chop.y / float(FOOTB))) / ${f(WATER.tileGain, 2)};
@@ -645,6 +646,7 @@ ${GUARD}${ENV}
 varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread; // how far the parts stand spread with the camera close (see settings, CROWN.close): 1 on a screen
 uniform float uCrownNear; // the share of light()'s nearby lights the broken water shows: CROWN.near while a flash runs, 0 otherwise
 uniform float uCrownStill; // 1 where the device asks for reduced motion (see settings, CROWN.reduced): low mounds, no thrown bead, no spray
+uniform float uCrownSeen; // this layout's share of the crowns' light (see settings, CROWN.seenBy)
 uniform float uLand; // the rain's own share of its light (./weather/setup.ts), the one the marks are multiplied by: 1 where a rain keeps its light, so a crown is never brighter than the fall that raised it
 uniform vec4 uBoltFoot; // the bolt's foot on the water: its x and z, the glare's reach, m, and 1 while the channel is lit (0: none)
 void main(){
@@ -713,5 +715,5 @@ void main(){
   if(uBoltFoot.w > 0.0) nearFall = mix(1.0, nearFall, smoothstep(${f(CROWN.nearFoot.reach[0])}, ${f(CROWN.nearFoot.reach[1])}, length(vWp.xz - uBoltFoot.xy) / max(uBoltFoot.z, 1e-4)));
   col += crownLight.nearby * uCrownNear * nearFall;
   float a = vFall.y * clamp(beads, 0.0, 0.95);
-  gl_FragColor = vec4(col * a, a) * uLand;
+  gl_FragColor = vec4(col * a, a) * uLand * uCrownSeen;
 }`;
