@@ -145,9 +145,9 @@ export function rainUniforms(o: RainSetup) {
     // and how many times a slot's birth is taken (1: as it is).
     uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
     uJarRim: { value: new THREE.Vector4(RAIN.box.rim.from, RAIN.box.rim.to, 0, 1) }, uJarLine: { value: 0 }, // a miniature's dark rim: from, to, how much (0 but in a miniature), and its middle's share (1 but in a miniature; LAB, row 625)
-    // A miniature's form (LAB, row 625; RAIN.box.layoutBeads, RAIN.box.streak): its layout's share of beads, and the share of its length a streak is drawn at.
+    // A miniature's form (LAB, row 625; RAIN.box.layoutBeads, RAIN.box.layoutStreak): its layout's share of beads, and the share of its length a streak is drawn at.
     uBoxLay: { value: o.layout ? new THREE.Vector3(RAIN.box.layoutMore[o.layout], RAIN.box.layoutSize[o.layout], RAIN.box.layoutLine[o.layout]) : new THREE.Vector3(1, 1, 1) }, // a miniature's count, size and line by layout (LAB, row 625)
-    uBoxForm: { value: new THREE.Vector4(o.layout ? RAIN.box.layoutBeads[o.layout] : 1, RAIN.box.streak, ...RAIN.box.layoutGone[o.layout ?? 'desktop']) },
+    uBoxForm: { value: new THREE.Vector4(o.layout ? RAIN.box.layoutBeads[o.layout] : 1, RAIN.box.layoutStreak[o.layout ?? 'desktop'], ...RAIN.box.layoutGone[o.layout ?? 'desktop']) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
   { const boxK = o.layout ? RAIN.box.layoutSun[o.layout] : 1; BOX_SUN.set(u, [RAIN.lead.sun * boxK, RAIN.sunRim[0] * boxK, RAIN.sunRim[1] * boxK]); }
@@ -381,7 +381,7 @@ export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<t
   }
   u.uDropPx.value.lerpVectors(from.uDropPx.value, to.uDropPx.value, share); // the body's size on the screen is the layout's (RAIN.drop.layoutBody)
   u.uBoxLay.value.lerpVectors(from.uBoxLay.value, to.uBoxLay.value, share); // a miniature's count, size and line are the layout's (RAIN.box.layoutMore, layoutSize, layoutLine; LAB, row 625)
-  u.uBoxForm.value.lerpVectors(from.uBoxForm.value, to.uBoxForm.value, share); // a miniature's share of beads is the layout's (RAIN.box.layoutBeads; LAB, row 625)
+  u.uBoxForm.value.lerpVectors(from.uBoxForm.value, to.uBoxForm.value, share); // a miniature's share of beads and its streak's length are the layout's (RAIN.box.layoutBeads, layoutStreak; LAB, row 625)
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
