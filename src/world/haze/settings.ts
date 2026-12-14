@@ -91,8 +91,13 @@ export const HAZE = {
    * `head` (the same lab): the share of the head's fall the night's draw keeps. SEEN at 10 PM at three times the
    * light: the day's firm head stood as one level line across the Moon's unlit side; a quarter is the head's fall as it
    * was before the day's head was made firm (6 to 1.5 on the near layer).
+   * `drop` (the same lab, 5:58 AM MT): how far under the day's band the night's lit ribbon lies, in heights of the
+   * stage's box. MEASURED at 10 PM with the ribbon where the day's band is, across the Moon's middle: the glass gathered
+   * it into one level line across the unlit side again (the brightest row 3.1 levels over its neighbours on iPhone, 2.3
+   * on iPad, 1.7 on Desktop; main's was 5). Dropped, it lies under the Moon's foot on every size, where main's lay on
+   * Desktop alone.
    */
-  night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02, thin: 0.25, lumps: 0, head: 0.25 },
+  night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02, thin: 0.25, lumps: 0, head: 0.25, drop: 0.65 },
   /**
    * THE BAND ACROSS THE DISC (LAB, D1675, Dec 14, 2026, 4:56 AM MT). SEEN on the approved picture: the band lies across
    * the peach disc's lower half and takes from it as it takes from the sky (MEASURED there: the disc's lower half at
@@ -116,9 +121,11 @@ export const HAZE = {
    * THE MOON'S SEAT (the lead's D1706, 5:39 AM MT the same day). SEEN at 8:50 PM: the Moon stands at the body's seat
    * while the body is still going, and the draw across the ball took from the crescent's low part. `yields`: the row
    * the disc gives way to, by that row's share shown (its `show`): with the Moon whole, nothing is left out behind the
-   * glass and nothing is drawn after it.
+   * glass and nothing is drawn after it. `yieldBy`: the Moon's share shown by which the disc is wholly gone; the Moon
+   * is that far along about 80 seconds after it begins, so nothing pops (MEASURED at 8:50 PM with the disc gone only
+   * by the Moon's whole share: the crescent's low part still 46 to 48 where main's is 53 to 55).
    */
-  disc: { row: 'haze-orb', yields: 'moon-ball', pass: 'behind', share: 0.6, edge: 0.03, most: 0.83, firm: [0.6, 0.8], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.13, 0.13, 0.28] } },
+  disc: { row: 'haze-orb', yields: 'moon-ball', yieldBy: 0.02, pass: 'behind', share: 0.6, edge: 0.03, most: 0.83, firm: [0.6, 0.8], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.13, 0.13, 0.28] } },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;

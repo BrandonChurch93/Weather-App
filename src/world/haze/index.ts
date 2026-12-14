@@ -102,6 +102,7 @@ void main(){
   // By night the thinner stretches are thinned less, so the lit ribbon runs on off both ends of a narrow frame.
   float thin = uNight > 0.0 ? ${f(HAZE.night.thin)} : 1.0;
   float rag = uNight > 0.0 ? ${f(HAZE.night.lumps)} : 1.0, firm = uNight > 0.0 ? ${f(HAZE.night.head)} : 1.0;
+  if (uNight > 0.0) y += ${f(HAZE.night.drop)};
 ${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loopBars * MOTION.beatsPerBar)} * uBand.w; through *= 1.0 - ${f(layer.cover)} * uThick * mix(layer${i}(x - creep * loop, y, thin, rag, firm), layer${i}(x - creep * (loop - 1.0), y, thin, rag, firm), loop); }`).join('\n')}
   float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
   float cover = (1.0 - through) * fade;
@@ -150,7 +151,7 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
     const here = pass.shared.bySun ? pass.shared.bySun((deg) => kindSunBody('haze', deg)) : kindSunBody('haze', pass.shared.light?.sunAltitudeDeg);
     // The Moon at the body's seat (`yields`): by its share shown the disc gives way, so nothing is taken from the Moon's own face.
     const moon = (pass.frame.objects as WorldFrame['objects'] | undefined)?.find((o) => o.part === HAZE.disc.yields);
-    const shown = typeof moon?.values.show === 'number' ? Math.min(1, Math.max(0, moon.values.show)) : 0;
+    const shown = typeof moon?.values.show === 'number' ? Math.min(1, Math.max(0, moon.values.show / HAZE.disc.yieldBy)) : 0;
     if (!body || !(here * (1 - shown) > 0)) return null;
     const image = renderer.getRenderTarget() ?? renderer.getDrawingBufferSize(size);
     const far = -at.set(...body.at.position).applyMatrix4(pass.camera.matrixWorldInverse).z;
