@@ -4,21 +4,26 @@
 // the end of the move is the arrived address drawn alone; through a size move the frame follows.
 // Saves the start, the middle and the end side by side under out/looks/motion/.
 //
-// IN PARTS (the lead's ruling of 4:02 AM MT, Dec 8, 2026): node tests/motion-move.mjs --part 1 | --part 2
+// IN PARTS (the lead's ruling of 4:02 AM MT, Dec 8, 2026; three since the lead's D1596 of Dec 14, 2026):
+// node tests/motion-move.mjs --part 1 | --part 2 | --part 3
 // On the two cores and the software card a draw of this page takes about 12 s, and the whole did not end inside its 45
 // minutes (MEASURED Dec 8 on tree 34 at 3580d0ed: NOT DONE at 2,700 s with the bow and the fade not yet run). With no
 // `--part` the file runs whole, as before. With one, it runs that part on a page of its own, under the same 45 minutes:
-//   part 1, the moves: the move drawn twice, its ends, the size moves, a jump's and a size frame's time, the film's two
-//           moves, place to place and what travels (to `placesAndNow`). It writes the record and the start, middle, end look.
+//   part 1, the moves: the move drawn twice, its ends, the size moves, a jump's and a size frame's time. It writes the
+//           record and the start, middle, end look.
 //   part 2, the rest: the portfolio loop, the camera's own life, the film's hours, `ahead`, a recorded day, the events,
 //           the bow, the reduced-motion fade, and the two lines of the page (threw nothing, called nothing outside).
-// Every check line of the whole is in one part and in one only, and none is changed. Part 1's page is closed before the
-// page's two lines are reached, so it says in a line of its own what its page threw and called outside, and is red by it:
-// that line is the part's own, not one of the whole's check lines, is printed apart from them (no `ok` or `FAIL` before it)
-// and is not counted among them, so the two parts' counts of check lines add to the whole's.
-// Each run ends with its own count line and exit code: 0 green, 1 a line failed, 2 a `--part` that is neither, 3 NOT DONE.
+//   part 3, the film's moves and what travels: the film's two moves, place to place, and what travels from the old screen
+//           to the new (to `placesAndNow`). It lays the film's two moves into the record.
+// Part 3 was the end of part 1 until Dec 14, 2026: on main 304ddf4d part 1 stopped on the limit at 2,700 s with Now to an
+// instrument and Places and Now not reached (TOOLS, MEASURED, one run). None of its lines reads what part 1 made.
+// Every check line of the whole is in one part and in one only, and none is changed. Part 1's page and part 3's are closed
+// before the page's two lines are reached, so each says in a line of its own what its page threw and called outside, and is
+// red by it: that line is the part's own, not one of the whole's check lines, is printed apart from them (no `ok` or `FAIL`
+// before it) and is not counted among them, so the three parts' counts of check lines add to the whole's.
+// Each run ends with its own count line and exit code: 0 green, 1 a line failed, 2 a `--part` that is none of them, 3 NOT DONE.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
@@ -49,10 +54,10 @@ mkdirSync(folder, { recursive: true });
 mkdirSync(work, { recursive: true });
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
 const LIMIT_MINUTES = 45;
-/** The part asked for: '1', '2', or null for the whole. */
+/** The part asked for: '1', '2', '3', or null for the whole. */
 const PART = arg('part', null);
-if (PART !== null && PART !== '1' && PART !== '2') {
-  console.error(`motion-move: --part ${PART} is no part of this file; it is 1 (the moves), 2 (the rest), or left out for the whole`);
+if (PART !== null && PART !== '1' && PART !== '2' && PART !== '3') {
+  console.error(`motion-move: --part ${PART} is no part of this file; it is 1 (the moves), 2 (the rest), 3 (the film's moves and what travels), or left out for the whole`);
   process.exit(2);
 }
 const { failures, check: said, sinceS } = steps(LIMIT_MINUTES);
@@ -72,7 +77,7 @@ await withApp(async ({ browser, origin }) => {
     return window.drawn.pixelHash();
   }, [address, bars]);
   // PART 1, the moves. Its lines stand as they stood, at their old indent, so that the commit of the split shows none of them changed.
-  const moves = PART === '2' ? null : await (async () => {
+  const moves = PART === '2' || PART === '3' ? null : await (async () => {
   const move = { from, to, startedAtBars: STARTED_AT_BARS };
   const first = await draw(move, STARTED_AT_BARS);
   const named = first.info.move;
@@ -170,6 +175,10 @@ await withApp(async ({ browser, origin }) => {
   for (let i = 0; i <= 30; i += 1) await app.page.evaluate(([m, t]) => window.drawn.setMove(m, null, t), [step, 15 + (i / 30) * 0.5]);
   const stepMs = Number(process.hrtime.bigint() - stepBegan) / 1e6 / 31;
   console.log(`a frame of a size move (setMove, a new size each frame): ${stepMs.toFixed(1)} ms each over 31`);
+  return { lengthBars, instants, hashes, sizes, named };
+  })();
+  // PART 3, the film's moves and what travels. Its lines stand as they stood in part 1, at their old indent; none reads what part 1 made.
+  const travels = PART === '1' || PART === '2' ? null : await (async () => {
   // Two of the film's six moves, with the numbers `filmState(frame).move` gives for them (src/film/moves.ts, measured by the film's builder):
   // a size step and a kind change on the desk. Each instant twice, another drawn between; after its end the move draws `to`.
   const FILM_MOVES = [
@@ -198,17 +207,20 @@ await withApp(async ({ browser, origin }) => {
   await nowAndWeek(app.page, check);
   await nowToInstrument(app.page, check);
   await placesAndNow(app.page, check);
-  return { lengthBars, instants, hashes, sizes, named, film };
+  return { film };
   })();
+  // The record: part 1 writes the move's own, part 3 lays the film's two moves into what is there, the whole writes both at once.
   const writeRecord = () => {
-    const { lengthBars, instants, hashes, sizes, named, film } = moves;
-    writeFileSync(join(work, 'record.json'), JSON.stringify({ from, to, startedAtBars: STARTED_AT_BARS, lengthBars, instants, hashes, sizes, move: named, film }, null, 2));
+    const file = join(work, 'record.json');
+    const kept = PART === '3' && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    const own = moves ? { from, to, startedAtBars: STARTED_AT_BARS, lengthBars: moves.lengthBars, instants: moves.instants, hashes: moves.hashes, sizes: moves.sizes, move: moves.named } : {};
+    writeFileSync(file, JSON.stringify({ ...kept, ...own, ...(travels ? { film: travels.film } : {}) }, null, 2));
   };
-  if (PART === '1') {
+  if (PART === '1' || PART === '3') {
     // The page's two lines are part 2's and the whole's; this page is closed here, so what it threw and called is said here, and counts.
     const page = [...app.errors.map((one) => `threw ${one}`), ...app.outside.map((one) => `called ${one}`)];
-    if (page.length > 0) failures.push(`part 1's page: ${page.join('; ')}`);
-    console.log(`     [${sinceS()} s] part 1's page, ${page.length > 0 ? `RED: ${page.join('; ')}` : 'threw nothing and called nothing outside'}`);
+    if (page.length > 0) failures.push(`part ${PART}'s page: ${page.join('; ')}`);
+    console.log(`     [${sinceS()} s] part ${PART}'s page, ${page.length > 0 ? `RED: ${page.join('; ')}` : 'threw nothing and called nothing outside'}`);
     await app.close();
     writeRecord();
     return;
@@ -397,12 +409,12 @@ await withApp(async ({ browser, origin }) => {
   if (moves) writeRecord();
 });
 
-// The start, the middle and the end are part 1's pictures: part 2 leaves the look as it stands.
-if (PART !== '2') {
+// The start, the middle and the end are part 1's pictures: parts 2 and 3 leave the look as it stands.
+if (PART === null || PART === '1') {
   const look = join(folder, 'Weather App - Move start middle end - desktop 1200.jpg');
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(work, 'start.png'), '-i', join(work, 'middle.png'), '-i', join(work, 'end.png'),
     '-filter_complex', 'hstack=inputs=3,scale=1200:-2:flags=lanczos', '-q:v', '3', look]);
   console.log(`${look}: ${Math.round(statSync(look).size / 1000)} kB`);
 }
-console.log(`motion-move, ${PART === null ? 'the whole' : `part ${PART} of 2`}: ${lines} check lines, ${failures.length} failed, in ${sinceS()} s`);
+console.log(`motion-move, ${PART === null ? 'the whole' : `part ${PART} of 3`}: ${lines} check lines, ${failures.length} failed, in ${sinceS()} s`);
 if (failures.length > 0) { console.error(`${failures.length} failed`); process.exit(1); }
