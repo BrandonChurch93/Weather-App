@@ -51,19 +51,27 @@ const pillarsAt = (from: string, to: string, layout: Layout, frame: number): Wor
 };
 
 describe('the pillars: the lit rim comes with the crown out of the sea (row 565)', () => {
-  it('at the water the rim is its low share, from `fullM` up it is the rim\'s own number to the bit, and it never falls on the way', () => {
+  // Restated Dec 13, 2026 (lab cell D): the rim was keyed to the crown's height in metres (`fromM`, `fullM`); it is keyed to the share of the pillar's own height over the water.
+  it('up to `fromShare` the rim is its low share, from `fullShare` up it is the rim\'s own number to the bit, and it never falls on the way', () => {
     expect(seaRimTimes(0)).toBe(1);
     expect(seaRimTimes(-0.05)).toBe(1);
-    expect(seaRimTimes(ROD.seaRim.fromM)).toBe(1);
-    for (const over of [ROD.seaRim.fullM, 0.14, 0.4]) expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(over)).toBe(ROD.domed.rim);
+    expect(seaRimTimes(ROD.seaRim.fromShare)).toBe(1);
+    for (const over of [ROD.seaRim.fullShare, 0.5, 1]) expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(over)).toBe(ROD.domed.rim);
     let last = 0;
-    for (let k = 0; k <= 20; k += 1) { const now = seaRimTimes((ROD.seaRim.fullM * k) / 20); expect(now).toBeGreaterThanOrEqual(last); last = now; }
+    for (let k = 0; k <= 20; k += 1) { const now = seaRimTimes((ROD.seaRim.fullShare * k) / 20); expect(now).toBeGreaterThanOrEqual(last); last = now; }
   });
-  it('at rest no pillar\'s crown stands lower over the water than `fullM`, so the rest frame is as it was', () => {
+  it('at rest every pillar stands its whole height over the water, so the rest frame is as it was', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       const rest = staged(shown('/week', layout), START_BARS).objects.filter((one) => PILLAR.test(one.id));
       expect(rest.length, layout).toBeGreaterThan(0);
-      for (const one of rest) expect(top(one), `${layout} ${one.id}`).toBeGreaterThan(ROD.seaRim.fullM);
+      for (const one of rest) expect(top(one) / tall(one), `${layout} ${one.id}`).toBeGreaterThan(ROD.seaRim.fullShare);
+    }
+  });
+  it('on the way from Now the seven pillars stand the same share of their heights over the water at every frame, so the seven rims come together', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (let frame = 80; frame <= 160; frame += 4) {
+      const shares = pillarsAt('/now', '/week', layout, frame).map((one) => top(one) / tall(one));
+      expect(shares.length, `${layout} ${frame}`).toBe(7);
+      expect(Math.max(...shares) - Math.min(...shares), `${layout} ${frame}`).toBeLessThan(1e-9);
     }
   });
 });
