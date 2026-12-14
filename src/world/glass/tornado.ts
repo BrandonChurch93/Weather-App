@@ -51,13 +51,14 @@ export const TORNADO = {
   // the first frame that carried them (MEASURED by the vapour's builder, Dec 12, 2026: Blizzard to Tornado, nothing at
   // share 0.500, whole at 0.504).
   arrival: { plain: true, cover: 0 },
-  // LAB (Dec 14, 2026, the lead's order D1567): the page's `lightning.glow` (MOTION 3.19: purple, inside the spiral, 3 a schedule). The flash's light was entered in light()
+  // LAB (Dec 14, 2026, the lead's orders D1567 and D1799): the page's `lightning.glow` (MOTION 3.19: purple, inside the spiral, 3 a schedule). The flash's light was entered in light()
   // and nothing of the spiral read it: MEASURED on main f21aa1e8, Desktop, beat 17 (frame 1020), the same frame with the flash and without, the cloud's box rose 0.18 in 100 at
-  // 5:00 PM and 1.99 in 100 at 11 PM. `share`: what the spiral's lit masses (its arms and its heart, by the heart's own share) show of light()'s nearby lights, in the lights' own
-  // colour, over the tint; `night`: what is left of that share after dusk, between the two sun heights (the flash is fit at deep night and given at most 4 times by day, so
-  // the same share by night stood many times higher: 30 raised the box 6.89 in 100 at 5:00 PM and 44.62 at 11 PM). Set so the box's own mean rises under 10 in 100 (law M10's
-  // number, read on the cloud's box, not only on the frame).
-  glow: { share: 40, night: { share: 0.065, sunDeg: [-6, -1] as const } },
+  // 5:00 PM and 1.99 in 100 at 11 PM. `share`: what the spiral's lit masses (its arms and its heart) show of light()'s nearby lights, in the lights' own colour, over the tint;
+  // `reach`: the length over which that falls to its half from the heart, in the heart's own lengths (`spiral.lit`'s fourth; at 1 it stood only where the heart's share does, a
+  // small pinwheel, the lead's ruling D1799: not passed); `take`: how many times a metre of the lit masses takes of it (at 1 the arms stood as beads, a mass at a time);
+  // `night`: what is left of the share after dusk, between the two sun heights (the flash is fit at deep night and given at most 4 times by day). The dark body takes none.
+  // The limit is law M10's: no stroke raises the frame's mean brightness by more than 10 in 100, read on the strike's frames over the frame before.
+  glow: { share: 12, reach: 4, take: 8, night: { share: 0.16, sunDeg: [-6, -1] as const } },
   // The funnel's card does not bend the sight (the dress's `ior` 1): by the glass's own index its flat face bent the
   // picture behind it more toward its sides, and in the close view its outline stood as a box on the sea (MEASURED
   // Dec 12, 2026: steps of 4 levels at its two upright edges, Desktop, frame 130).
@@ -96,5 +97,5 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
 /** How the spiral is dressed for a cloud `heightM` high: the dark body's masses first (one at the middle and a ring about it; they only cover), then the heart's, then the masses of its two arms, half a turn apart, each arm winding out from the middle clockwise as the eye sees it (the picture's winding). */
 export function spiralDress(heightM: number): GlassDressOptions {
   const s = TORNADO.spiral, R = s.radius * heightM;
-  return { name: 'tornado-spiral', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, ior: TORNADO.cardIor, arrival: TORNADO.arrival, milk: { lobes: [[0, 0, 0, R * s.body[2]] as const, ...shares(s.body[0]).map((_, k) => [R * s.body[1] * Math.cos(k * 2 * Math.PI / s.body[0]), R * s.body[1] * Math.sin(k * 2 * Math.PI / s.body[0]), 0, R * s.body[2]] as const), ...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms, heart: [s.lit[0], s.lit[1], s.lit[2], s.lit[3] * heightM], unlit: s.body[0] + 1 } };
+  return { name: 'tornado-spiral', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, ior: TORNADO.cardIor, arrival: TORNADO.arrival, milk: { lobes: [[0, 0, 0, R * s.body[2]] as const, ...shares(s.body[0]).map((_, k) => [R * s.body[1] * Math.cos(k * 2 * Math.PI / s.body[0]), R * s.body[1] * Math.sin(k * 2 * Math.PI / s.body[0]), 0, R * s.body[2]] as const), ...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms, heart: [s.lit[0], s.lit[1], s.lit[2], s.lit[3] * heightM], unlit: s.body[0] + 1, glow: true } };
 }
