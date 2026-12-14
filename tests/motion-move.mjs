@@ -141,6 +141,22 @@ await withApp(async ({ browser, origin }) => {
     const after = seen.filter((one) => (up ? one.width >= at : one.width <= at));
     check(changes.length === 1 && before.every((one) => one.layout === seen[0].layout) && after.every((one) => one.layout === seen[8].layout) && seen[0].layout !== seen[8].layout,
       `a size move ${left} to ${arrived}: the layout changes once, ${seen[0].layout} to ${seen[8].layout}, at the first instant ${up ? 'at or past' : 'at or under'} ${at} px (drawn at ${changes.map((one) => one.width).join(', ')} px; widths ${seen.map((one) => one.width).join(' ')})`);
+    // BEFORE THE ROOM NOTHING OF THE FRAME HAS MOVED (the lead's D1446 of Dec 13, 2026, term 2): where the room is not the move's first
+    // beats (to Desktop's layout), at each whole beat before the room's first the frame is the left size's, to the px, in the left
+    // layout, with the move in hand; and the room's own first instant, the first of the nine above, stands the same.
+    if (roomFromBeats > 0) {
+      const held = [];
+      for (let beat = 0; beat < roomFromBeats; beat += 1) {
+        held.push(await app.page.evaluate(async ([m, t]) => {
+          await window.drawn.setMove(m, null, t);
+          const info = window.drawn.info();
+          return { width: info.format.width, height: info.format.height, layout: info.format.layout, moving: info.move !== null };
+        }, [across, 17 + beat / 4]));
+      }
+      const [wide, high] = left.split('x').map(Number);
+      check(held.every((one) => one.width === wide && one.height === high && one.layout === seen[0].layout && one.moving) && seen[0].width === wide && seen[0].layout === held[0].layout,
+        `a size move ${left} to ${arrived}: before the room, at beats ${held.map((one, beat) => beat).join(', ')} of the move and at the room's first instant, the frame stands ${wide} by ${high} px in the layout it left, the move in hand (${[...held, seen[0]].map((one) => `${one.width}${one.height === undefined ? '' : ` x ${one.height}`} ${one.layout}${one.moving === false ? ' no move' : ''}`).join('; ')})`);
+    }
   }
   // The world is kept through a change of size and of address: back at the first address and size, the first picture, to the pixel.
   const back = await alone(`${from}${from.includes('?') ? '&' : '?'}size=desktop`, instants.start);
