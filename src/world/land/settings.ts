@@ -790,9 +790,9 @@ export const FIELD = {
    * land's own where the data's picture of the hour tells a rate. `fullAtMmHr`: the rate at which the light is 63 % of
    * its most; `heavyAtMmHr`: the rate at which the colour is the heavy end's; `light` and `heavy`: the two ends, in the
    * measure of the land's light (`NIGHT.day`); `least`: a rate under this, mm an hour, is no rain.
-   * THE FALL UNDER A CLOUD BY THE HOUR: a glass cloud's fall on the land (its thrown light and its grains) is there by the
-   * most rain the hour's picture tells within `nearTexels` texels of the land's light picture about the fall's place:
-   * whole from `wetAtMmHr`, none at none, so at an hour with no rain there the cloud throws no rain on the land.
+   * THE FALL UNDER A CLOUD BY THE HOUR: a glass cloud's fall on the land (its thrown light and its grains) is there where
+   * the hour's picture rains over the place's own cell, a rate at or over `least` (./field.ts, `rainOver`; kit/FAULTS.md
+   * row 579), and not there under it, so at an hour with no rain over the place the cloud throws no rain on the land.
    */
-  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: 0.1, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4], nearTexels: 10, wetAtMmHr: 0.5 },
+  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: 0.1, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4] },
 } as const;
