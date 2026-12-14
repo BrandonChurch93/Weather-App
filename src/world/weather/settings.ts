@@ -678,8 +678,8 @@ labPut(RAIN, labSet()); // LAB ONLY, never committed to a head
  */
 export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<string, number>>> = {
   iphone: {
-    'lead.top.0': 1.0, 'lead.top.1': 1.0, 'lead.fromMm': 0.9, 'lead.fullMm': 1.05, 'lead.sky': 17, 'layoutZenith.iphone': -3.2, // L27a: less of the grey sky and none of the deep blue fill, so the sun's cream shows (red over blue of the add 1.33 for the picture's 1.35)
-    'lead.core.floorPx': 1.0, 'lead.core.soft': 0.15, 'lead.core.skirtPx': 3.3, 'lead.wander.px': 0.8, 'lead.wander.turns.0': 0.2, 'lead.wander.turns.1': 0.5, // L37a: one soft bow a thread, never over half a wave. L34a: the core a little under a pixel, a pale skirt under half its height
+    'lead.top.0': 1.0, 'lead.top.1': 1.0, 'lead.fromMm': 0.9, 'lead.fullMm': 1.05, 'lead.sky': 16, 'layoutZenith.iphone': -3.2, // L27a: less of the grey sky and none of the deep blue fill, so the sun's cream shows (red over blue of the add 1.33 for the picture's 1.35)
+    'lead.core.floorPx': 1.0, 'lead.core.soft': 0.08, 'lead.core.skirtPx': 3.3, 'lead.wander.px': 0.8, 'lead.wander.turns.0': 0.2, 'lead.wander.turns.1': 0.5, // L37a: one soft bow a thread, never over half a wave. L34a: the core a little under a pixel, a pale skirt under half its height
     'lead.parts.share.0': 0.2, 'lead.parts.gapLight': 0.45, 'lead.parts.wide.0': 1.0, 'lead.parts.wide.1': 1.0,
     'lead.parts.softFloors': 0.3, 'lead.parts.cellFloors': 1.3, 'lead.parts.most': 4, // L48a: the pin's own number (tests/rain-look.test.ts line 30); every part carries one short fleck
     'lead.parts.bend.0': 0.4, 'lead.parts.bend.1': 2.4, 'lead.parts.shape.light': 0.5,
