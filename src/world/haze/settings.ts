@@ -152,8 +152,14 @@ export const HAZE = {
    * 1 PM: the line's fall 0.20 of the ball's radius where the picture's is 0.27, the lower half 141 104 78 where the
    * picture's is 130 94 71. `firm` 0.6, 0.8 to 0.48, 0.81 (fall 0.29) and `left` 0.13, 0.13, 0.28 to 0.08, 0.1, 0.26
    * (lower half 125 95 74).
+   * THE SLOW FALL (LAB, the lead's D1806, 10:07 AM MT the same day). MEASURED from the body's own middle: the
+   * picture's line lies 0.23 of the body's radius under it and its lower half falls slowly, 0.72 of the upper half's
+   * light just under the line to 0.55 at the foot; ours lay at 0.12 and stood flat at 0.53. `firm` to 0.6, 0.87 (the
+   * band's cover across the disc ends near 0.82, so the cut is never whole and the foot is the darkest) and `left`
+   * to 0.05, 0.055, 0.25: 0.76 just under the line to 0.55 at the foot, the lower half 137 97 72 for the picture's
+   * 144 100 75.
    */
-  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.48, 0.81], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.08, 0.1, 0.26] } },
+  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.6, 0.87], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.05, 0.055, 0.25] } },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;
