@@ -24,7 +24,9 @@ describe('the warning line on a phone on its side under Hurricane', () => {
     expect(line).not.toBe(nearClass('now', 'snow', 'reading:wind', 'short'));
   });
   it('on every other layout Hurricane\'s warning keeps the one close shadow', () => {
-    for (const layout of [undefined, 'desktop', 'ipad', 'iphone', 'glance']) expect(nearClass('now', 'hurricane', 'own:warning', layout), String(layout)).toBe(warning);
+    // Restated Dec 14, 2026: 'desktop' stood in this list; there Hurricane's warning now wears the three close shadows too (settings.ts, NEAR_DESKTOP_KINDS; tests/type-desktop-hurricane-readings.test.ts).
+    for (const layout of [undefined, 'ipad', 'iphone', 'glance']) expect(nearClass('now', 'hurricane', 'own:warning', layout), String(layout)).toBe(warning);
+    expect(nearClass('now', 'hurricane', 'own:warning', 'desktop')).toBe(line);
   });
   it('no other kind gains it on Short: Tornado keeps the week row\'s, the rest the one close shadow', () => {
     // Restated Dec 14, 2026: the line compared Tornado's warning with a Hurricane day on Short; that day now wears a second class after the row's, for its low (tests/type-week-row-low-deep.test.ts), so it reads Tornado's own day.

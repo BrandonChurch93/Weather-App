@@ -31,7 +31,8 @@ describe('the near ground of the warning\'s words on Now', () => {
     expect(shortLine).toBeTruthy();
     expect(shortLine).not.toBe(warning);
     expect(shortLine).not.toBe(row);
-    for (const kind of ['tornado', 'hurricane', 'blizzard', 'snow', 'thunderstorm', 'sunny', 'clear_night']) for (const layout of [undefined, ...LAYOUTS]) expect(nearClass('now', kind, 'own:warning', layout), `${kind} ${String(layout)}`).toBe(layout === 'short' && NEAR_SHORT_LINE_KINDS.includes(kind) ? row : layout === 'short' && NEAR_SHORT_WARNING_KINDS.includes(kind) ? shortLine : warning);
+    // Restated Dec 14, 2026: Hurricane's warning on Desktop wore the one close shadow; it now wears the three there as on a phone on its side (settings.ts, NEAR_DESKTOP_KINDS; tests/type-desktop-hurricane-readings.test.ts).
+    for (const kind of ['tornado', 'hurricane', 'blizzard', 'snow', 'thunderstorm', 'sunny', 'clear_night']) for (const layout of [undefined, ...LAYOUTS]) expect(nearClass('now', kind, 'own:warning', layout), `${kind} ${String(layout)}`).toBe(layout === 'short' && NEAR_SHORT_LINE_KINDS.includes(kind) ? row : layout === 'short' && NEAR_SHORT_WARNING_KINDS.includes(kind) ? shortLine : layout === 'desktop' && kind === 'hurricane' ? shortLine : warning);
     expect(nearClass('now', 'tornado', 'own:warning', 'short')).toBe(row);
     expect(warning).not.toBe(nearClass('now', 'hurricane', 'day:0'));
     expect(warning).not.toBe(nearClass('now', 'snow', 'reading:wind', 'short'));
