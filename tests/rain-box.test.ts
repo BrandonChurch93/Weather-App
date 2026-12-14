@@ -276,6 +276,7 @@ describe('the boxed rain', () => {
     for (const layout of ['ipad', 'desktop'] as const) { const [a, b] = RAIN.box.layoutGone[layout]; expect(a, layout).toBeGreaterThan(0); expect(b, layout).toBeGreaterThan(a); expect(a, layout).toBeGreaterThanOrEqual(0.5); expect(b, layout).toBeGreaterThan(1); }
     expect(RAIN.box.layoutGone.iphone[0]).toBeGreaterThanOrEqual(1); expect(RAIN.box.layoutGone.iphone[1]).toBeGreaterThan(RAIN.box.layoutGone.iphone[0]);
     expect(RAIN_VERT).toContain('vLead.y *= 1.0 - smoothstep(goneAt, goneAt + ' + RAIN.box.goneSoft + ', drop / max(y0, 1e-4)) * boxedBy;'); expect(RAIN.box.goneSoft).toBeLessThan(0.0625);
+    expect(RAIN_VERT).toContain('jarEnd = 1.0 - smoothstep(goneAt - ' + RAIN.box.goneLong + ', goneAt, drop / max(y0, 1e-4)) * boxedBy; D *= jarEnd;'); expect(RAIN_VERT).toContain('streak *= jarLen * jarEnd;'); expect(RAIN.box.goneLong).toBeGreaterThanOrEqual(0.125); expect(RAIN.box.layoutGone.iphone[0] - RAIN.box.goneLong).toBeGreaterThanOrEqual(1); // LAB (row 625): no mark goes out in the air, it grows small first; iPhone's marks do not shrink inside the fall
     expect(row.uLeanK.value.x).toBe(0); expect(row.uLeanK.value.y).toBe(plain.uLeanK.value.y);
     expect(row.uBoxFoot.value.x).toBeCloseTo(plain.uBoxFoot.value.x / RAIN.box.far.wide, 12);
     // Through a move (the share between) the list's runs stand as they were and the wind's lean with them: only the box whole is the one run.

@@ -181,6 +181,8 @@ void main(){
   // reads the drop, the eye and the lens, and nothing of the layout or the kind.
   vBody = smoothstep(uDropPx.x, uDropPx.y, mm * 0.001 * uFocal / max(length(c - eye), 1e-4));
   float D = mm * 0.001 * mix(1.0, mix(uBeadDraw.x, uBead.y, smoothstep(uBeadDraw.y, uBeadDraw.z, mm)), bead * vBody) * mix(1.0, 0.3 + 0.7 * smoothstep(0.0, uHang, age), hang);
+  // No mark of a miniature goes out in the air (RAIN.box.goneLong; LAB, row 625): over the last of its own fall it grows smaller to nothing, its rim and glint kept.
+  float goneAt = 0.0, jarEnd = 1.0; if (boxed && uBoxOwn.y > 0.0) { goneAt = mix(uBoxForm.z, uBoxForm.w, fract(aSlot2.z * ${f(RAIN.box.goneBy[0])} + ${f(RAIN.box.goneBy[1])})); jarEnd = 1.0 - smoothstep(goneAt - ${f(RAIN.box.goneLong)}, goneAt, drop / max(y0, 1e-4)) * boxedBy; D *= jarEnd; }
   // The floor (MOTION, Planner's ruling Dec 4): the seen width, where the soft edge is half gone, is never under
   // the floor; the card is wider than the seen width by the soft edge's share.
   float seen = max(D, minW * mix(uFine.z, 1.0, bead));
@@ -215,9 +217,9 @@ void main(){
   float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (mm - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
   if (boxed) streak = max(streak, uBoxOwn.x * boxedBy); // the longer runs of a high box (RAIN.box.run)
   float jarVary = mix(1.0, lenBy, uBoxLay.w * (1.0 - bead)); float jarLen = 1.0; if (boxed && uBoxOwn.y > 0.0) jarLen = 1.0 - (1.0 - uBoxForm.y * jarVary) * boxedBy; // a boxed miniature's streak is this share of its length, by layout, and a dash varies by the seed the open streaks vary by (RAIN.box.layoutStreak, layoutVary; LAB, row 625)
-  streak *= jarLen;
+  streak *= jarLen * jarEnd;
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
-  taper *= mix(jarLen, 1.0, bead); // a miniature's dash is cut at its shutter's floor too; a drop keeps its own point
+  taper *= mix(jarLen * jarEnd, 1.0, bead); // a miniature's dash is cut at its shutter's floor too; a drop keeps its own point
   float headLen = seen * (1.0 + 0.5 * hang) + taper;
   // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
   // until the drop has fallen the hair's own length; then it lets go of the belly and falls behind the drop, thinning
@@ -278,7 +280,7 @@ void main(){
   // mark comes to sight over its first centimetres of fall, so the rain begins loosely under the cloud as the picture's does.
   vLead.y *= mix(1.0, smoothstep(${f(RAIN.near.seen[0])}, ${f(RAIN.near.seen[1])}, drop), noBody);
   // None low in a jar (RAIN.box.layoutGone; LAB, row 625): a miniature's drop thins to nothing between two shares of its fall, the layout's.
-  if (boxed && uBoxOwn.y > 0.0) { float goneAt = mix(uBoxForm.z, uBoxForm.w, fract(aSlot2.z * ${f(RAIN.box.goneBy[0])} + ${f(RAIN.box.goneBy[1])})); vLead.y *= 1.0 - smoothstep(goneAt, goneAt + ${f(RAIN.box.goneSoft)}, drop / max(y0, 1e-4)) * boxedBy; } // each mark of a miniature ends at its own height by its seed, quickly, so the fall thins toward the plate (RAIN.box.layoutGone, goneBy, goneSoft; LAB, row 625)
+  if (boxed && uBoxOwn.y > 0.0) vLead.y *= 1.0 - smoothstep(goneAt, goneAt + ${f(RAIN.box.goneSoft)}, drop / max(y0, 1e-4)) * boxedBy; // each mark of a miniature ends at its own height by its seed, by then grown small, so the fall thins toward the plate (RAIN.box.layoutGone, goneBy, goneSoft; LAB, row 625)
   // A boxed rain is a body of the scene (fault 184, the lead's rulings of Dec 7, 2026, 8:32 AM MT): its marks keep
   // their own depth, so a land under them does not cut them and a cloud before them hides them. Through a move the
   // marks turn one by one, each by its own seed against the share (uBox.z), so no frame turns them all. A mark of
