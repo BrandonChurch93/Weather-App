@@ -671,6 +671,22 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
   };
 }
 
+/**
+ * A JAR'S CLOUD FOOT (LAB, the lead's D1431 item 1, Dec 13, 2026): how far over its own middle an icon's cloud foot stands, metres, for an icon `spanM` wide; null for a code with no cloud. The jar's
+ * staging (src/world/land/dome-inside.ts) hangs the rain's fall from there, so the fall starts at the cloud and not at the base of the body's box under it.
+ */
+const feet = new Map<string, number | null>();
+export function cloudFootOver(code: string, spanM: number): number | null {
+  const key = `${code}|${Math.round(spanM * 1e5)}`, kept = feet.get(key);
+  if (kept !== undefined) return kept;
+  const at = (PLACES as Readonly<Record<string, Readonly<Record<string, readonly [number, number, number]>>>>)[code]?.cloud;
+  const cloud = at && makeOf(code) === 'built' ? (iconPieces(code as PlateCode, spanM, 'medium', 'one').find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM?: number }) | undefined) : undefined;
+  const foot = at && cloud?.heightM ? at[1] * spanM - cloud.heightM / 2 : null;
+  if (feet.size > 64) feet.clear();
+  feet.set(key, foot);
+  return foot;
+}
+
 /** A piece with no image in the sea (`IconPiece.imaged` false) in the mirror's pass: the draw and the door leave it out alike, so its mirror program is never linked. */
 const unseen = (piece: IconPiece, pass: PartPass): boolean => piece.imaged === false && pass.name === 'mirror';
 

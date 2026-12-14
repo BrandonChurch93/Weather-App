@@ -11,7 +11,7 @@
 import { Matrix4, Vector2 } from 'three';
 import { createBolt } from '../light/bolt';
 import { setNear, type NearLight } from '../light/bodies';
-import { createIconsDrawer, glassHere, makeOf } from '../family/index';
+import { cloudFootOver, createIconsDrawer, glassHere, makeOf } from '../family/index';
 import { createDomeWeatherDrawer } from '../small/index';
 import type { PartDrawer, PartFactory } from '../index';
 import type { AppConfig } from '../../core/config';
@@ -46,7 +46,12 @@ export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM:
   const rateMmH = kinds[kind]?.rateMmH, wet = !cloud && !!rateMmH && !objects.some((one) => one.part === 'rain');
   if (cloud) put('cloud', cloud.part, body, [jarWidthM * cloud.wide, jarWidthM * cloud.high, body.box[2]], {});
   else if (typeof shown === 'string') put('icon', (makeOf(shown) ?? UNBUILT) === UNBUILT ? JARS.iconsSmall : JARS.icons, body, body.box, { index: body.values.index, code: shown, ...(wet ? { drops: 0 } : {}) });
-  if (wet && rateMmH) put('rain', 'rain', fall, [body.box[0] * JARS.rain.wide, fall.box[1], body.box[0] * JARS.rain.deep], { gapM: fall.box[1], rateMmH, drop: JARS.rain.drop, born: JARS.rain.born });
+  // THE FALL STARTS AT THE CLOUD'S FOOT (LAB, the family's line, the lead's D1431 item 1, Dec 13, 2026; RAIN's measure on approved iPad 16: about 25 px of bare air between our cloud's foot and the
+  // fall's first drops, where the picture's streaks start at the foot). The fall hung from the base of the body's box and the cloud's foot stands over that base: the fall's box now reaches up to the foot.
+  const foot = wet && typeof shown === 'string' ? cloudFootOver(shown, body.box[0] * body.at.scale[0]) : null;
+  const lift = foot === null ? 0 : Math.max(0, foot + (body.box[1] * body.at.scale[1]) / 2) / fall.at.scale[1], tall = fall.box[1] + lift;
+  const from = lift === 0 ? fall : { ...fall, at: { ...fall.at, position: [fall.at.position[0], fall.at.position[1] + (lift * fall.at.scale[1]) / 2, fall.at.position[2]] as [number, number, number] } };
+  if (wet && rateMmH) put('rain', 'rain', from, [body.box[0] * JARS.rain.wide, tall, body.box[0] * JARS.rain.deep], { gapM: tall, rateMmH, drop: JARS.rain.drop, born: JARS.rain.born });
 }
 
 /** The jars' icons, each seat's drawer under the jar's own part name. */
