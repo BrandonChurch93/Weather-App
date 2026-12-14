@@ -16,6 +16,7 @@ const FIVE = ['boise-id', 'denver-co', 'seattle-wa', 'miami-fl', 'chicago-il'];
 /** The most a frame may change the opacity or the glass share of either name (the lead's D1693 a). */
 const MOST_CHANGE = 0.1;
 /** The most the thing may pass its rest seat's height by, in metres (D1693 b). */
+const MOST_RISE_STEP = 0.033;
 const MOST_OVER_SEAT_M = 0.05;
 /** The most the thing may go in one frame on the five-place page, in metres (D1711). The one-place page's is the lead's to set (D1713 item 6): not read here. */
 const MOST_STEP_M: Readonly<Record<Layout, number>> = { desktop: 0.0092, ipad: 0.0092, iphone: 0.0103 };
@@ -44,6 +45,7 @@ describe('the kept thing and its jar, on every frame of the move between Now and
       const rest = real(places).objects.find((each) => each.id === JAR)!, seat = real(places).objects.find((each) => each.id === BODY)!, start = real(now).objects.find((each) => each.id === SCULPTURE)!;
       const top = Math.max(seat.at.position[1], start.at.position[1]);
       let before: { sculpture: number; body: number; glass: number; at: readonly number[] | null; jar: number | null } | null = null;
+      let beforeRise: number | null = null;
       for (let i = 0; i <= count; i++) {
         const all = motion.moverStaged(mover, START_BARS + (i / count) * bars, real).objects as motion.MovedObject[], f = `frame ${i}`;
         const glass = all.find((each) => each.id === JAR), sculpture = all.find((each) => each.id === SCULPTURE), body = all.find((each) => each.id === BODY), kept = all.find((each) => each.arrival?.kept === true);
@@ -55,7 +57,13 @@ describe('the kept thing and its jar, on every frame of the move between Now and
         expect(thing!.at.position[1], f).toBeLessThanOrEqual(top + MOST_OVER_SEAT_M);
         // The jar comes empty: nothing of its own under a lifted glass, or with no glass (D1713 item 2). The fall's box may stay in the list at the number 1, where it draws nothing.
         const lifted = !glass || glass.at.position[1] - rest.at.position[1] > 1e-9;
-        if (lifted) expect(all.filter((each) => each.id.startsWith(JAR + '.') && !(each.id === JAR + '.fall' && each.values.kept === 1)).map((each) => each.id), f).toEqual([]);
+        // The lead's D1758 governs for the jar's body of vapour: its `.cloud` is in the list from where its own number `rise` is over 0, under a glass still coming down.
+        if (lifted) expect(all.filter((each) => each.id.startsWith(JAR + '.') && !(each.id === JAR + '.fall' && each.values.kept === 1) && !(each.id === JAR + '.cloud' && (each.values.rise as number) > 0)).map((each) => each.id), f).toEqual([]);
+        // That number steps by at most 0.033 a frame (D1758 item 2), and is on the cloud on every frame a thing is kept and the cloud is in the list.
+        const cloud = all.find((each) => each.id === JAR + '.cloud'), rise = cloud && typeof cloud.values.rise === 'number' ? cloud.values.rise : null;
+        if (kept && cloud) expect(rise, f).not.toBeNull();
+        if (rise !== null && beforeRise !== null) expect(Math.abs(rise - beforeRise), f).toBeLessThanOrEqual(MOST_RISE_STEP);
+        beforeRise = rise;
         // While the thing is whole the storm's bolt is none (the fall's box is in the list at the number 1 then, and no cloud of the jar's is).
         const fall = all.find((each) => each.id === JAR + '.fall');
         if (kept && fall && fall.values.kept === 1) expect(boltUnder(fall, all), f).toBe(0);

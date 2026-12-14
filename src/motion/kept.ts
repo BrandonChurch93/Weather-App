@@ -74,6 +74,13 @@ export function heldLift(time: number, heldTo: number): number {
 /** LAB (the lead's D1662 a): the word under which every object of a jar carries the kept share of the frame (`values`): how much of the thing kept in the jar is there, 0 to 1. Absent: nothing is kept. */
 export const KEPT_SHARE = 'kept';
 
+/** LAB (the lead's D1758): the word under which a jar's own body of vapour (its `.cloud`) carries how far it has risen while a thing is kept in the jar (`values`). Absent: no thing is kept, or it has not begun. */
+export const RISE_SHARE = 'rise';
+/** That number at `glass` of the jar's side of the way gone: 0 to `KEPT.riseFrom` of that side's TIME, 1 at its end, even in time between but for its two soft ends. */
+export function riseInJar(glass: number): number {
+  return evenWay((timeOfWay(glass) - KEPT.riseFrom) / (1 - KEPT.riseFrom), KEPT.thinSoft);
+}
+
 /** LAB (the lead's D1662 d): the word under which a thing carried under two names of two parts carries how far it is handed on (`values`; ./settings.ts, `HANDED`). Absent: it is whole in its own part. */
 export const HANDED_SHARE = 'handed';
 /** That number by the beats from the frame the name changes (under 0 before it, over 0 after): 1 on that frame, 0 from `HANDED.beats` either side of it, even in time between. */

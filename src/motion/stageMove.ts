@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { ease, form, unform } from './ease';
-import { handOver, handedShare, heldLift, keptInJar, keptInsideBy, HANDED_SHARE, KEPT_SHARE } from './kept';
+import { handOver, handedShare, heldLift, keptInJar, keptInsideBy, riseInJar, HANDED_SHARE, KEPT_SHARE, RISE_SHARE } from './kept';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, KEPT, LIFT_HEIGHT_SHARE, LIFT_OVER_CHOSEN, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import { MOVES, type MoveState, type TravellerState } from './moves';
@@ -292,7 +292,7 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
  * the kept share (./kept.ts, `keptInJar`), its glass share with it, so neither name steps when the kept one is gone (MEASURED on 5667444e: 1.0000 and 0.6093 in one frame). Null
  * where the thing is whole (the jar comes empty), where it is gone (`chosenBetween` hands the body alone), and off the jar's side. `share`: how much of the kept thing is there.
  */
-function ownBetween(from: MovedObject, to: MovedObject, way: Share, share: Share, jar: { one: MovedObject; old: boolean; cloud: boolean }): { body: MovedObject | null; kept: number } | null {
+function ownBetween(from: MovedObject, to: MovedObject, way: Share, share: Share, jar: { one: MovedObject; old: boolean; cloud: boolean }): { body: MovedObject | null; kept: number; rise: number } | null {
   const late = way >= HALF;
   if (from.part === to.part || jar.old === late) return null;
   const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
@@ -300,8 +300,10 @@ function ownBetween(from: MovedObject, to: MovedObject, way: Share, share: Share
   const handed = handOver(1 - clouded, Math.hypot(half.position[0] - jar.one.at.position[0], half.position[2] - jar.one.at.position[2]), jar.one.box[0], wide, jar.cloud, seat.box[0] * seat.at.scale[0]);
   if (handed.cover <= 0) return null;
   const kept = keptInJar(1 - clouded, jar.cloud), stood = late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF;
-  if (kept >= 1) return { body: null, kept };
-  return { body: withArrival(carriedBetween(from, to, stood, late), { way: 'cloud', share, vapour: 1, glass: (1 - clouded) * (1 - kept), opacity: 1 - kept, weatherBorn: late }), kept };
+  // LAB (the lead's D1758): the jar's body of vapour rises from before the thing thins (./kept.ts, `riseInJar`).
+  const rise = jar.cloud ? riseInJar(1 - clouded) : 0;
+  if (kept >= 1) return { body: null, kept, rise };
+  return { body: withArrival(carriedBetween(from, to, stood, late), { way: 'cloud', share, vapour: 1, glass: (1 - clouded) * (1 - kept), opacity: 1 - kept, weatherBorn: late }), kept, rise };
 }
 
 /** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
@@ -412,12 +414,15 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // that jar is there this frame, 1 whole, falling to 0 as it thins; not written where nothing is kept. The jar's drawers draw their own at 1 less it.
   // LAB (the lead's D1713 item 2): the jar comes EMPTY and holds ONE body. While the kept thing is whole (the number 1) nothing of the jar's own is staged; from the frame it
   // begins to thin in the jar its own things are staged with the number, and its own body (`ownBetween`) at 1 less it. `keptNow`: by a jar's name, this frame's number.
-  const keptNow = new Map<string, number>();
+  // LAB (the lead's D1758, over D1713 item 2 for this one thing): the jar's body of vapour (`.cloud`) is in the list from where its own number is over 0 (`riseNow`, under `RISE_SHARE`), before the thing thins.
+  const keptNow = new Map<string, number>(), riseNow = new Map<string, number>();
   const withKept = (all: MovedObject[]): MovedObject[] => {
     let out = all;
     for (const [jar, share] of keptNow) {
       // The fall under the body (`.fall`) alone stays in the list while the number is 1: it reads the number and draws nothing at 1, and it leaves and comes by the stage's own law.
-      if (share >= 1) out = out.filter((each) => !each.id.startsWith(`${jar}.`) || each.id === `${jar}.fall`);
+      const rise = riseNow.get(jar) ?? 0;
+      if (share >= 1) out = out.filter((each) => !each.id.startsWith(`${jar}.`) || each.id === `${jar}.fall` || (rise > 0 && each.id === `${jar}.cloud`));
+      if (rise > 0) out = out.map((each) => (each.id === `${jar}.cloud` ? { ...each, values: { ...each.values, [RISE_SHARE]: Math.min(1, rise) } } : each));
       out = out.map((each) => (each.id.startsWith(`${jar}.`) && !handedNames.has(each.id) ? { ...each, values: { ...each.values, [KEPT_SHARE]: Math.min(1, share) } } : each));
     }
     return out;
@@ -636,7 +641,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       objects.push(chosenBetween(old, one.next, one.way, state.share, one.jar));
       handedNames.add(old.id).add(one.next.id);
       const own = one.jar ? ownBetween(old, one.next, one.way, state.share, one.jar) : null;
-      if (own) { keptNow.set(one.jar!.one.id, own.kept); if (own.body) objects.push(own.body); }
+      if (own) { keptNow.set(one.jar!.one.id, own.kept); riseNow.set(one.jar!.one.id, own.rise); if (own.body) objects.push(own.body); }
       continue;
     }
     const lifts = next ? null : liftWay(old, places?.to);
