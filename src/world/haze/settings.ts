@@ -82,8 +82,13 @@ export const HAZE = {
    * (MEASURED on Desktop: the disc 103 px, the box 277 px wide). `edge`: the share of the radius over which it ends.
    * `most`: the share of the band's own cover it takes there. `firm`: the band's cover at which the disc's cut begins
    * and at which it is whole, so the band's soft head is one line across so small a disc, as the picture's is.
+   * THE WHOLE BALL (cell G1, 5:17 AM MT the same day). SEEN at 1 to 1: with the band behind it the ball's clear glass
+   * stood dark all round the disc (MEASURED 75 where the sky beside it is 101: a glass ball turns what stands behind it
+   * over, so the band filled it), where the picture's glass is clear over the band's head and dark under it, the band's
+   * line straight across glass and disc alike. So in the pass `pass` the band is left out of the ball's disc by day,
+   * and after the glass it is drawn across the whole ball: `share` is now the ball's radius (MEASURED 164 px).
    */
-  disc: { row: 'haze-orb', share: 0.384, edge: 0.02, most: 0.95, firm: [0.6, 0.8] },
+  disc: { row: 'haze-orb', pass: 'behind', share: 0.6, edge: 0.03, most: 0.95, firm: [0.6, 0.8] },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;

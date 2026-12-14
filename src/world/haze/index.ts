@@ -11,7 +11,7 @@
 // BY NIGHT (Dec 12, 2026; settings: HAZE.night) the same card is drawn once more and adds a little of the night's own
 // light where the band is thickest, since a band that only takes light away is not there on a black sky.
 // What it lacks is said in its row of parts/PARTS.json.
-import { Camera, CustomBlending, DoubleSide, Euler, Matrix4, Mesh, OneFactor, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SrcColorFactor, Vector3, ZeroFactor, type IUniform, type WebGLRenderer } from 'three';
+import { Camera, CustomBlending, DoubleSide, Euler, Matrix4, Mesh, OneFactor, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SrcColorFactor, Vector2, Vector3, ZeroFactor, type IUniform, type WebGLRenderer } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { MOTION } from '../shared/motion';
@@ -103,7 +103,10 @@ ${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loop
   float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
   float cover = (1.0 - through) * fade;
   // uDisc: the body's disc in the picture (its middle and radius, px) and the share taken there; none: the whole card.
-  if (uDisc.w > 0.0) cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover) * uDisc.w * (1.0 - smoothstep(1.0 - ${f(HAZE.disc.edge)}, 1.0, length(gl_FragCoord.xy - uDisc.xy) / uDisc.z));
+  // Under 0: the draw behind the glass, the band left out of the ball's disc by that share (the glass turns what stands behind it over).
+  float inDisc = 1.0 - smoothstep(1.0 - ${f(HAZE.disc.edge)}, 1.0, length(gl_FragCoord.xy - uDisc.xy) / uDisc.z);
+  if (uDisc.w > 0.0) cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover) * uDisc.w * inDisc;
+  else if (uDisc.w < 0.0) cover *= 1.0 + uDisc.w * inDisc;
   // uNight under 0: the day's draw, what the haze leaves of the light behind it. Over 0: the night's draw, the light it adds.
   gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * smoothstep(${f(HAZE.night.band[0])}, ${f(HAZE.night.band[1])}, -log(max(1.0 - cover, ${f(HAZE.night.least)})))), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}), cover), 1.0);
 }`;
@@ -133,12 +136,13 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
   const adds = (night: number) => { material.blendSrc = OneFactor; material.blendDst = OneFactor; uniforms.uNight.value = night; };
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
-  const door = new Camera(), at = new Vector3();
+  const door = new Camera(), at = new Vector3(), size = new Vector2();
   // The body's disc in the picture (settings: HAZE.disc): its middle and radius in px and the share taken, or null with no body in the frame.
   const discOf = (pass: PartPass): [number, number, number, number] | null => {
-    const body = pass.frame.objects.find((o) => o.part === HAZE.disc.row), image = pass.shared.behind?.image as { width: number; height: number } | undefined;
+    const body = (pass.frame.objects as WorldFrame['objects'] | undefined)?.find((o) => o.part === HAZE.disc.row);
     const here = pass.shared.bySun ? pass.shared.bySun((deg) => kindSunBody('haze', deg)) : kindSunBody('haze', pass.shared.light?.sunAltitudeDeg);
-    if (!body || !image || !(here > 0)) return null;
+    if (!body || !(here > 0)) return null;
+    const image = renderer.getRenderTarget() ?? renderer.getDrawingBufferSize(size);
     const far = -at.set(...body.at.position).applyMatrix4(pass.camera.matrixWorldInverse).z;
     if (!(far > 0)) return null;
     const radius = (HAZE.disc.share * body.box[0] * body.at.scale[0] * pass.camera.projectionMatrix.elements[5]! * image.height) / (2 * far);
@@ -160,8 +164,10 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
       const front = pass.name === VEIL.pass;
       if (front && pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze, night);
       // After the glass, by day: the band once more, across the body's disc alone (settings: HAZE.disc).
-      const disc = front ? discOf(pass) : null;
+      // Behind the glass, by day: the band is left out of the ball's disc, so the glass is clear over the band's head.
+      const disc = front || pass.name === HAZE.disc.pass ? discOf(pass) : null;
       if (front && !disc) return;
+      if (disc && !front) disc[3] = -disc[3] / HAZE.disc.most;
       uniforms.uDisc.value = disc ?? [0, 0, 1, 0]; material.depthTest = !front;
       for (const object of pass.objects) {
         const wide = object.box[0] * object.at.scale[0], high = object.box[1] * object.at.scale[1];
