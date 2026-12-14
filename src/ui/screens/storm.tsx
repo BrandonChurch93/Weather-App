@@ -8,7 +8,7 @@ import { labelWide, roleHigh, roleWide } from '../frame/typeBox';
 import { Press } from '../controls/Press';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { HEADING, STORM_PLACES, type Group3Layout } from './group3/places';
-import { FactBlock, factLine, factsAt, factWide, Heading, headingAt, headingWords, rodParts, shortRodParts, stormFacts } from './group3/storm';
+import { FactBlock, factFigure, factLine, factRest, factsAt, factWide, figuresAt, Heading, headingAt, headingWords, rodParts, shortRodParts, stormFacts } from './group3/storm';
 import { factPieces } from './reading/parts';
 import { announceParts } from './shared/announce';
 import { moved } from './shared/move';
@@ -96,17 +96,33 @@ const storm: ScreenDefinition = {
     const ys = facts.map((_, i) => (reference ? places.facts[i]![1] : SHORT_FACTS_TOP + Math.floor(i / 2) * SHORT_FACT_ROW));
     const room = !reference ? frame.margin + SHORT_COLUMN : phone ? frame.area.width / frame.s - places.left : frame.reference.width * FACTS_SHARE;
     const laid = factsAt({ layout, f, xs, ys, wide: facts.map((fact) => factLine(fact, layout)), room, tops: !phone, drop: heading.height - HEADING[layout].height, ...(reference ? {} : { floor: frame.H - frame.margin }), ...(phone ? { ceiling: STORM_PHONE_ROOM.footPx } : {}) });
+    // The value figures alone: where the phone's one row holds the facts under f, the values still grow as far as the
+    // row closes, the labels and the third lines at the held size. FOUND Dec 14, 2026, on 320 x 640: at 1.15 and 1.3
+    // nothing of a fact grew.
+    const figures = facts.map((fact) => factFigure(fact, layout));
+    const grown = phone && laid.grow < f && facts.length > 0
+      ? figuresAt({
+          lefts: laid.places.map(([x]) => x),
+          rest: facts.map((fact) => factRest(fact, layout) * laid.grow),
+          figure: figures,
+          end: Math.max(room, laid.places[facts.length - 1]![0] + factLine(facts[facts.length - 1]!, layout) * laid.grow),
+          g: laid.grow,
+          f,
+        })
+      : null;
+    const figure = grown !== null && grown.grow > laid.grow ? grown.grow : undefined;
     facts.forEach((fact, i) => {
-      const [x, y] = laid.places[i]!;
-      const block = <FactBlock fact={fact} value={px(laid.value)} third={px(laid.third)} lit={!reference} />;
+      const [x0, y] = laid.places[i]!;
+      const x = figure === undefined ? x0 : grown!.lefts[i]!;
+      const block = <FactBlock fact={fact} value={px(laid.value)} third={px(laid.third)} lit={!reference} {...(figure === undefined ? {} : { figure })} />;
       parts.push({
         name: `fact:${i}`,
         at: { x, y, space, from: ['left', phone ? 'bottom' : 'top'] },
         // A label's line, the value's and the third's where there is one, from 2 px over the block and 2 px wider than the widest.
         block: {
           y: -2,
-          width: 2 + factWide(fact, layout) * laid.grow,
-          height: 2 + (fact.third !== undefined ? laid.third + roleHigh('secondLine', layout) * laid.grow : laid.value + roleHigh('value', layout) * laid.grow),
+          width: 2 + Math.max(factWide(fact, layout) * laid.grow, figures[i]! * (figure ?? 0)),
+          height: 2 + (fact.third !== undefined ? laid.third + roleHigh('secondLine', layout) * laid.grow : laid.value + roleHigh('value', layout) * (figure ?? laid.grow)),
           limit: limitUnder('label', 'value', factPieces(fact.texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null, fact.third !== undefined ? 'secondLine' : null),
         },
         content: laid.grow < f ? <span data-held-f="" style={{ display: 'contents', [TEXT_SIZE_VARIABLE]: laid.grow } as CSSProperties}>{block}</span> : block,

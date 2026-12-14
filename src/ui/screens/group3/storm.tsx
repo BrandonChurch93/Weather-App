@@ -123,11 +123,11 @@ export function stormFacts(values: Values, short: boolean): StormFact[] {
  * One fact: the label, the value with its unit set small, and a third line when it has one. `lit`: the third line
  * at the label's share of white, for the Short layout, whose lower facts stand on the lit ground (fault 598).
  */
-export function FactBlock({ fact, value, third, lit = false }: { fact: StormFact; value: number; third: number; lit?: boolean }): ReactNode {
+export function FactBlock({ fact, value, third, lit = false, figure }: { fact: StormFact; value: number; third: number; lit?: boolean; figure?: number }): ReactNode {
   return (
     <span className={styles.block} data-storm-fact={fact.id}>
       <span className={`${styles.row} ${typeClass('label')}`} style={ONE} data-fact-label="">{fact.label}</span>
-      <span className={`${styles.row} ${styles.value} ${typeClass('value')}`} style={{ marginTop: value, ...ONE }} data-fact-value="">
+      <span className={`${styles.row} ${styles.value} ${typeClass('value')}`} style={{ marginTop: value, ...ONE, ...(figure === undefined ? null : { [TEXT_SIZE_VARIABLE]: figure }) }} data-fact-value="">
         {factPieces(fact.texts.join(' ')).map((piece, i) =>
           piece.unit ? <span key={i} className={unitClass()}>{piece.text}</span> : <span key={i}>{piece.text}</span>,
         )}
@@ -150,8 +150,40 @@ export function factWide(fact: StormFact, layout: Group3Layout): number {
  * the same lines (every line at the heavier weight, the unit as large as its number); a row is closed up by this one.
  */
 export function factLine(fact: StormFact, layout: Group3Layout): number {
-  const value = factPieces(fact.texts.join(' ')).reduce((sum, piece) => sum + (piece.unit ? 3 + typeWidth(piece.text, roleSize('unit', layout), 500) : typeWidth(piece.text, roleSize('value', layout), 600)), 0);
-  return Math.max(labelWide(fact.label, layout), value, typeWidth(fact.third ?? '', roleSize('secondLine', layout), 500));
+  return Math.max(factRest(fact, layout), factFigure(fact, layout));
+}
+
+/** A fact's widest line other than its value, as set at the text size 1: the label, or the third line at its own weight. */
+export function factRest(fact: StormFact, layout: Group3Layout): number {
+  return Math.max(labelWide(fact.label, layout), typeWidth(fact.third ?? '', roleSize('secondLine', layout), 500));
+}
+
+/** A fact's value as it is set at the text size 1, reference px: the number at the value's size and weight, each unit at the unit's, 3 px after it. */
+export function factFigure(fact: StormFact, layout: Group3Layout): number {
+  return factPieces(fact.texts.join(' ')).reduce((sum, piece) => sum + (piece.unit ? 3 + typeWidth(piece.text, roleSize('unit', layout), 500) : typeWidth(piece.text, roleSize('value', layout), 600)), 0);
+}
+
+/**
+ * The value figures alone. Where one row holds the facts at a size g under f (the phone: two rows would stand on the
+ * picture), the labels and the third lines stay at g and the values grow to the largest size up to f at which the row
+ * still closes: the first fact at its place, each `FACT_CLEAR` before the next, the last ending by `end`, where the
+ * row ends at g. `lefts`: each fact's left at g; `rest`: its widest line other than the value, at g; `figure`: its
+ * value's width at 1. A row that does not close at g is left as it is.
+ */
+export function figuresAt(given: { lefts: readonly number[]; rest: readonly number[]; figure: readonly number[]; end: number; g: number; f: number }): { grow: number; lefts: number[] } {
+  const { lefts, rest, figure, end, g, f } = given;
+  const wide = (v: number): number[] => rest.map((r, i) => Math.max(r, figure[i]! * v));
+  const fits = (v: number): boolean => wide(v).reduce((sum, w) => sum + w + FACT_CLEAR, lefts[0]! - FACT_CLEAR) <= end + 1e-6;
+  const out = lefts.slice();
+  if (out.length === 0 || f <= g || !fits(g)) return { grow: g, lefts: out };
+  let grow = fits(f) ? f : g;
+  for (let step = (f - g) / 2, k = 0; grow < f && k < 12; k += 1, step /= 2) if (fits(grow + step)) grow += step;
+  const at = wide(grow);
+  for (let i = out.length - 1, limit = end; i >= 0; i -= 1) {
+    out[i] = Math.min(lefts[i]!, limit - at[i]!);
+    limit = out[i]! - FACT_CLEAR;
+  }
+  return { grow, lefts: out };
 }
 
 /** The least room after a fact before the next one in its row, and the room after the left column where the facts stand two by two. */
