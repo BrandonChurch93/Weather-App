@@ -1,60 +1,86 @@
 // Places on a phone: the headline keeps before the word "Edit" at every text size (kit/spec/SCREENS.md, R35 and
 // R44). FOUND Dec 14, 2026 by the frame seat on a live window, a phone 320 x 640 at the text size 1.3: the headline
-// "Quiet everywhere." ran under the word. A phone narrower than the reference frame keeps the word 16 px before the
-// search button, so the headline's line has less room there; its type is held at the largest size at which the line
-// ends `EDIT_CLEAR` before the word. At the text size 1, and wherever the line has its room, nothing changes.
+// ran under the word. MEASURED there on main: at the text size 1 the two stand 8.8 px apart ("Storms over Atlanta."
+// 187.2 px wide, the word 24). A phone narrower than the reference frame keeps the word 16 px before the search
+// button, so the line has no room for either to grow alone: the headline and the word take one size, the largest at
+// which the line ends `EDIT_CLEAR` before the word. At the text size 1, and wherever the line has its room, nothing changes.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { copy } from '../src/ui/copy';
-import { roleWide } from '../src/ui/frame/typeBox';
+import { roleSize } from '../src/ui/frame/typeBox';
 import { EDIT_CLEAR, headlineGrow } from '../src/ui/screens/places';
+import { PICTURE_TRACKING_EM } from '../src/ui/type/settings';
+import { titleWidth } from '../src/ui/type/width';
 
 const FACTORS = [1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3];
+const STORMS = 'Storms over Atlanta.';
 const QUIET = 'Quiet everywhere.';
+const { edit, done } = copy.action;
 /** The word's right edge from the block's left edge: 293 on the reference phone; on a window 320 wide the search button's left edge at 256, 16 px before it, the block at 20. */
 const EDIT_X = { 393: 293, 320: 256 - 16 - 20 };
-const word = (f: number): number => Math.max(roleWide(copy.action.edit, 'rowWord', 'iphone'), roleWide(copy.action.done, 'rowWord', 'iphone')) * f;
-/** The room between the line's end and the word at the sizes g and f. */
-const roomAt = (text: string, editX: number, g: number, f: number): number => editX - word(f) - roleWide(text, 'title', 'iphone') * g;
+const wide = (text: string): number => titleWidth(text, roleSize('title', 'iphone'), PICTURE_TRACKING_EM.title);
+const wordWide = (word: string): number => titleWidth(word, roleSize('rowWord', 'iphone'));
+/** The room between the line's end and the word, both at the size g, by the same reckoning. */
+const roomAt = (text: string, word: string, editX: number, g: number): number => editX - (wordWide(word) + wide(text)) * g;
 
 describe('Places on a phone: the headline keeps before the word Edit at every text size', () => {
-  it('at the text size 1 the headline is the layout\'s own', () => {
-    for (const editX of Object.values(EDIT_X)) expect(headlineGrow(QUIET, editX, 'iphone', 1)).toBe(1);
-    expect(headlineGrow('A headline far too long for any phone to hold on one line of its title', EDIT_X[320], 'iphone', 1)).toBe(1);
+  it('the measure is the page\'s: the headline 187.2 px and the word 24 px wide, as MEASURED on main', () => {
+    expect(wide(STORMS)).toBeGreaterThan(186.5);
+    expect(wide(STORMS)).toBeLessThan(188.5);
+    expect(wordWide(edit)).toBeGreaterThan(23);
+    expect(wordWide(edit)).toBeLessThan(25);
   });
 
-  it('on the reference phone the headline grows with the type all the way', () => {
-    for (const f of FACTORS) expect(headlineGrow(QUIET, EDIT_X[393], 'iphone', f)).toBe(f);
+  it('at the text size 1 the two are the layout\'s own', () => {
+    for (const editX of Object.values(EDIT_X)) for (const word of [edit, done]) expect(headlineGrow(QUIET, word, editX, 'iphone', 1)).toBe(1);
+    expect(headlineGrow('A headline far too long for any phone to hold on one line of its title', edit, EDIT_X[320], 'iphone', 1)).toBe(1);
   });
 
-  it('on a phone 320 wide at 1.3 it is held under 1.3 and ends the clear room before the word', () => {
-    expect(roomAt(QUIET, EDIT_X[320], 1.3, 1.3), 'at 1.3 unheld it would not have the room').toBeLessThan(EDIT_CLEAR);
-    const g = headlineGrow(QUIET, EDIT_X[320], 'iphone', 1.3);
-    expect(g).toBeGreaterThan(1);
-    expect(g).toBeLessThan(1.3);
-    expect(roomAt(QUIET, EDIT_X[320], g, 1.3)).toBeCloseTo(EDIT_CLEAR, 9);
+  it('on the reference phone the two grow with the type all the way beside the word Edit', () => {
+    for (const f of FACTORS) for (const text of [STORMS, QUIET]) expect(headlineGrow(text, edit, EDIT_X[393], 'iphone', f)).toBe(f);
+  });
+
+  it('on a phone 320 wide at 1.3 the two are held under 1.3 at one size, and the line ends the clear room before the word', () => {
+    for (const text of [STORMS, QUIET]) {
+      expect(roomAt(text, edit, EDIT_X[320], 1.3), 'at 1.3 unheld it would not have the room').toBeLessThan(EDIT_CLEAR);
+      const g = headlineGrow(text, edit, EDIT_X[320], 'iphone', 1.3);
+      expect(g).toBeGreaterThan(1);
+      expect(g).toBeLessThan(1.3);
+      expect(roomAt(text, edit, EDIT_X[320], g)).toBeCloseTo(EDIT_CLEAR, 9);
+    }
+    // The longer headline has 8.8 px at the text size 1, so it is held nearly there; the shorter one grows a little.
+    expect(headlineGrow(STORMS, edit, EDIT_X[320], 'iphone', 1.3)).toBeLessThan(1.01);
+    expect(headlineGrow(QUIET, edit, EDIT_X[320], 'iphone', 1.3)).toBeGreaterThan(1.05);
+  });
+
+  it('the longer word Done takes its own room: the two are held no larger than beside Edit', () => {
+    for (const editX of [200, 220, 240, 260, 293]) for (const f of FACTORS) expect(headlineGrow(QUIET, done, editX, 'iphone', f)).toBeLessThanOrEqual(headlineGrow(QUIET, edit, editX, 'iphone', f));
   });
 
   it('at every text size: never under 1, never over f, and the clear room wherever the type is over 1', () => {
     for (const editX of [200, 220, 240, 260, 293]) {
-      for (const f of FACTORS) {
-        const g = headlineGrow(QUIET, editX, 'iphone', f);
-        expect(g, `${editX} at ${f}`).toBeGreaterThanOrEqual(1);
-        expect(g, `${editX} at ${f}`).toBeLessThanOrEqual(f);
-        if (g > 1) expect(roomAt(QUIET, editX, g, f), `${editX} at ${f}`).toBeGreaterThanOrEqual(EDIT_CLEAR - 1e-9);
+      for (const word of [edit, done]) {
+        for (const f of FACTORS) {
+          const g = headlineGrow(QUIET, word, editX, 'iphone', f);
+          expect(g, `${editX} at ${f}`).toBeGreaterThanOrEqual(1);
+          expect(g, `${editX} at ${f}`).toBeLessThanOrEqual(f);
+          if (g > 1) expect(roomAt(QUIET, word, editX, g), `${editX} at ${f}`).toBeGreaterThanOrEqual(EDIT_CLEAR - 1e-9);
+        }
       }
     }
   });
 
   it('no headline, or no room at all: the type is not held under 1', () => {
-    expect(headlineGrow(undefined, EDIT_X[320], 'iphone', 1.3)).toBe(1.3);
-    expect(headlineGrow(QUIET, 10, 'iphone', 1.3)).toBe(1);
+    expect(headlineGrow(undefined, edit, EDIT_X[320], 'iphone', 1.3)).toBe(1.3);
+    expect(headlineGrow(QUIET, edit, 10, 'iphone', 1.3)).toBe(1);
   });
 
-  it('the page holds the headline only on a phone with a saved place, and draws it bare where nothing is held', () => {
+  it('the page holds the two only on a phone with a saved place, and draws them bare where nothing is held', () => {
     const page = readFileSync('src/ui/screens/places.tsx', 'utf8');
-    expect(page).toMatch(/const titleGrow = button && ids\.length > 0 \? headlineGrow\(headline\?\.text \?\? stated\[0\], editX, layout, f\) : f;/);
+    expect(page).toMatch(/const titleGrow = button && ids\.length > 0 \? headlineGrow\(headline\?\.text \?\? stated\[0\], address\.editing \? copy\.action\.done : copy\.action\.edit, editX, layout, f\) : f;/);
     expect(page).toMatch(/<Held grow=\{titleGrow\} f=\{f\}><T role="title" heading>\{headline\.text\}<\/T><\/Held>/);
+    expect(page).toMatch(/<Held grow=\{grow\} f=\{f\}><T role="rowWord" lit>/);
+    expect(page).toMatch(/<EditWord view=\{\{ props, ids, held, first: \(page - 1\) \* per \}\} grow=\{titleGrow\} f=\{f\} \/>/);
     expect(page).toMatch(/return grow < f \? <span data-held-f=""/);
   });
 });
