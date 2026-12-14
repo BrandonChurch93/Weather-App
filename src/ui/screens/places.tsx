@@ -363,17 +363,19 @@ export function cellGrow(cells: readonly { words: CellWords; width: number }[], 
  * The most the left piece of a row may take at the row's factor, reference px, where it would else reach the right
  * piece (a long name beside its temperature at the text size 1, where no factor is left to give): it is cut there
  * with the mark of a cut line. `undefined` where the row holds both pieces, and the row is then drawn as before.
- * A row held to its room (`cellGrow`) fills it to the last part of a px, so the piece is cut only where it is over
- * the room by `CELL_CUT_OVER` or more: SEEN Dec 13, 2026, a held row cut by the rounding of its own factor.
+ * It is cut only where the two pieces would else stand nearer than `CELL_ROW_LEAST`: a row a little under
+ * `CELL_ROW_CLEAR` at the text size 1 is the layout's own and stays whole (360 px wide: the longest made condition stands under 3 px
+ * from its high and low, whole before this rule and whole under it), and a row held to its room is never cut by the rounding of
+ * its own factor (SEEN Dec 13, 2026, on a still).
  */
 export function cellCut(left: number, right: number, width: number, grow: number): number | undefined {
   if (left <= 0 || right <= 0) return undefined;
-  const room = width - CELL_ROW_CLEAR - right * grow;
-  return left * grow > room + CELL_CUT_OVER ? Math.max(0, room) : undefined;
+  if ((left + right) * grow + CELL_ROW_LEAST <= width) return undefined;
+  return Math.max(0, width - CELL_ROW_CLEAR - right * grow);
 }
 
-/** How far over its room a left piece is before it is cut, reference px: under it the row is one the factor already fits. */
-export const CELL_CUT_OVER = 0.5;
+/** The least room between a row's two pieces before the left one is cut, reference px: under it the two read as one word. */
+export const CELL_ROW_LEAST = 2;
 
 const CUT = { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
