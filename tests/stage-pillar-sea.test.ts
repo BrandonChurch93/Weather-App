@@ -76,6 +76,45 @@ describe('the pillars: the lit rim comes with the crown out of the sea (row 565)
   });
 });
 
+describe('the pillars: the crown\'s line comes in with its rise, 1 at the water and the rim\'s own at rest (LAB CELL, the lead\'s D1624)', () => {
+  /** The greatest change of the rim in one frame, as a share of its value at rest (the lead's D1624, D1620's form). */
+  const RIM_STEP_MOST = 0.1;
+  const rimAt = (one: WorldObject): number => ROD.domed.rim * ROD.seaRim.low * seaRimTimes((top(one) - LEVEL) / tall(one));
+  it('at the water the rim is 1, at rest the rim\'s own number', () => {
+    expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(0)).toBeCloseTo(1, 12);
+    expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(1)).toBe(ROD.domed.rim);
+  });
+  it('every frame of the rise and of the sinking, three layouts: no pillar\'s rim changes by more than a tenth of its rest value in one frame, and it never turns back', () => {
+    const said: string[] = [];
+    for (const layout of LAYOUTS) for (const [from, to] of [['/now', '/week'], ['/week', '/now']] as const) {
+      let most = 0, mostAt = -1, first = -1, whole = -1;
+      const before: (number | undefined)[] = [];
+      for (let frame = 0; frame <= FRAMES; frame += 1) {
+        const pillars = pillarsAt(from, to, layout, frame);
+        pillars.forEach((one, i) => {
+          const now = rimAt(one), was = before[i];
+          if (was !== undefined) {
+            const step = Math.abs(now - was) / ROD.domed.rim;
+            if (step > most) { most = step; mostAt = frame; }
+            // Rising it never falls, sinking it never rises.
+            if (to === '/week') expect(now, `${layout} there ${frame} ${one.id}`).toBeGreaterThanOrEqual(was - 1e-12);
+            else expect(now, `${layout} back ${frame} ${one.id}`).toBeLessThanOrEqual(was + 1e-12);
+          }
+          before[i] = now;
+        });
+        if (pillars.length) {
+          const least = Math.min(...pillars.map(rimAt));
+          if (to === '/week') { if (first < 0 && least > 1 + 1e-9) first = frame; if (whole < 0 && least === ROD.domed.rim) whole = frame; }
+          else { if (least === ROD.domed.rim) whole = frame; if (least > 1 + 1e-9) first = frame; }
+        }
+      }
+      expect(most, `${layout} ${from} to ${to}: frame ${mostAt}`).toBeLessThanOrEqual(RIM_STEP_MOST);
+      said.push(`${layout} ${to === '/week' ? 'there' : 'back'}: greatest step ${most.toFixed(4)} of rest at F${mostAt}; ${to === '/week' ? `over 1 from F${first}, whole from F${whole}` : `whole to F${whole}, over 1 to F${first}`}`);
+    }
+    console.log(`D1624 rim by frame: ${said.join(' | ')}`);
+  });
+});
+
 describe('the pillars: cut at the water', () => {
   it('the pillar\'s words name the glass\'s cut at the sea\'s level, one pixel soft, as the arch\'s does', () => {
     expect(ROD.inSea).toEqual({ waterCut: { levelM: 0, softPx: 1 } });

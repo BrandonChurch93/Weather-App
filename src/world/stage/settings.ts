@@ -106,8 +106,12 @@ export const ROD = {
    * and on iPhone the two whole rims either side of a 2 to 4 px slot read as a double white line at frames 124 to 140. With
    * 0.995 the rim is whole from frame 204, where the row is within 10 mm of its rest place; at frames 124 to 140 it is 0.14 to
    * 0.21 of its whole. First try 0.94 (whole from frame 188): Desktop read 0.84 to 0.86 at frames 172 to 188 against 0.81.
+   * LAB CELL (the lead's D1624, Dec 14, 2026; lands nowhere): `low` a third for an eighth, so the crown's line against the sky
+   * is 1 at the water and the rim's own 3 at rest: at an eighth a crown fresh out of the sea was a grey dome with no line of
+   * its own for the whole first half of its rise. The greatest change of the rim in one frame is held under a tenth of its
+   * value at rest on every frame of the rise and of the sinking (tests/stage-pillar-sea.test.ts, `RIM_STEP_MOST`).
    */
-  seaRim: { low: 0.125, fromShare: 0.13, fullShare: 0.995, power: 3 },
+  seaRim: { low: 1 / 3, fromShare: 0.13, fullShare: 0.995, power: 3 },
   /**
    * LAB CELL (the lead's D1517 (a), Dec 13, 2026, row 629; lands nowhere): A PILLAR AMONG ITS NEIGHBOURS. The crowns rise
    * while the row is still as close as Now's plates stand, closer than a pillar is wide (MEASURED on the lab base: iPhone's
