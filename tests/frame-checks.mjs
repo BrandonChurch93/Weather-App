@@ -77,7 +77,8 @@ const warningsAt = (now) => {
  * asks that follow its last step are held too. Nothing else differs between the two ways.
  * The four other cases that open a visitor's page (the lead's D1349: the pointer on the stage, calls, under and the
  * drawer's visitor's page) read tests/fixtures/wire-live-desktop/ the same way, the warnings' ask too as the service
- * sent it (no warned chip is asked of them).
+ * sent it (no warned chip is asked of them). That folder was recorded on Dec 13, 2026, from 4:39 to 4:45 PM Mountain
+ * Time (its index.json: 2026-12-13T23:39:11.000Z); the page's clock in those four cases is that instant (D1454).
  */
 const WIRE_ASKED = process.env.FRAME_CHECKS_WIRE ?? '';
 const wireRecorded = (name) => WIRE_ASKED === 'record' || WIRE_ASKED === `record:${name}`;
