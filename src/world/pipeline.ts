@@ -1375,7 +1375,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // by the air's own share of fog's drops (the sky's measure, ./sky/air.ts dropShare of the far visibility: 1 in fog, exactly 0 in clear air, so no other kind at rest moves),
     // between a move's two kinds by the share of the way.
     const fogOf = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, frame.air.visibilityM == null ? null : mToMiles(frame.air.visibilityM)));
-    const fogHere = typeof airBetween.kindFrom === 'string' && typeof airBetween.kindTo === 'string' && typeof airBetween.kindShare === 'number' ? fogOf(airBetween.kindFrom) * (1 - airBetween.kindShare) + fogOf(airBetween.kindTo) * airBetween.kindShare : fogOf(frame.air.kind);
+    const fogBetween = typeof airBetween.kindFrom === 'string' && typeof airBetween.kindTo === 'string' && typeof airBetween.kindShare === 'number' ? fogOf(airBetween.kindFrom) * (1 - airBetween.kindShare) + fogOf(airBetween.kindTo) * airBetween.kindShare : fogOf(frame.air.kind);
+    // The lead's D1434: a move hands ONE eased reading for both its kinds, which crosses fog's two ends only near the move's end: the patch formed with the arriving
+    // cloud and then faded (MEASURED, sunny to fog). The cloud is drawn once in a cross-over, so it goes as the one sun goes (O27, SUN_HANDS): the leaving end's own share
+    // (its own kind and its own reading, the rest's very numbers) until the hands change, in the beat the sculpture is all vapour, and the arriving end's after it,
+    // crossed over SUN_HANDS.wide to either side so that no frame steps. By the two skies' own parts the blue was still 0.29 of itself with the cloud clear again (MEASURED: 1.36).
+    const fogEnd = (end: WorldSkyEnd) => dropShare(farVisibilityKm(end.air.kind ?? null, end.air.visibilityM == null ? null : mToMiles(end.air.visibilityM)));
+    const leaving = frame.skyEnds ? THREE.MathUtils.smoothstep(frame.skyEnds.share, SUN_HANDS.at - SUN_HANDS.wide, SUN_HANDS.at + SUN_HANDS.wide) : 0;
+    const fogHere = frame.skyEnds ? fogEnd(frame.skyEnds.from) * leaving + fogEnd(frame.skyEnds.to) * (1 - leaving) : fogBetween;
     cloudWallU.uClearBlue.value *= 1 - (1 - GLASS.clearBlue.fog) * fogHere;
     // The same day (the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face (GLASS.faceSky.gain) by the same share of the air: it keeps GLASS.faceSky.fog of itself in fog,
     // times exactly 1 in clear air. It is the frame's own glass (every body reads this very number), as the air is the frame's own.
