@@ -220,7 +220,8 @@ describe('what travels from Now to the Map', () => {
       // The way back begins with the Map's cloud and ends with the sculpture, and no frame is without one.
       expect(clouds(back[1].objects)[0].id).toBe(CLOUD);
       expect(clouds(back.at(-1)!.objects)[0].id).toBe(SCULPTURE);
-      for (const frame of back) expect(clouds(frame.objects).length, `${layout} at ${frame.share}`).toBe(1);
+      // PROPOSED (D1794, 2): never none; two only as the way there holds them (the mirror above asks the same count of each frame).
+      for (const frame of back) { expect(clouds(frame.objects).length, `${layout} at ${frame.share}`).toBeGreaterThanOrEqual(1); expect(clouds(frame.objects).length, `${layout} at ${frame.share}`).toBeLessThanOrEqual(2); }
     }
   });
 
