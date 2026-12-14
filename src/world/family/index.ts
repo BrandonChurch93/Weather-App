@@ -88,7 +88,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     const W = spanM * share, M = CLOUD.milk, C = clear ? NIGHT_CLOUD.wall : CLOUD, T = C.tube;
     const drawIn = smoke ? M.smokeDrawIn : M.drawIn;
     const soft = (lobe: readonly [number, number, number, number]) => (smoke ? M.smokeSoftShare : M.softShare) * Math.max(lobe[3] - W * M.rimShare, W * M.leastShare);
-    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: smoke ? 12 : C.rim, rimThin: smoke ? 4 : C.rimThin, ...(!clear ? { glint: CLOUD.glint, wall: smoke ? { ...CLOUD.wall, rimFacing: { share: 1, floor: 0.4 } } : CLOUD.wall } : scale !== 'small' && { glint: C.glint }), tube: { inShare: T.inShare, amount: (scale === 'small' ? T.smallAmount : T.amount) * (clear ? clear.tube.amountTimes : 1) , wideShare: T.wideShare, bandShare: clear ? clear.tube.bandShare : T.bandShare, widthM: W * (scale === 'small' ? T.smallWidthShare : smoke ? CLOUD.tube.smokeWidthShare : T.widthShare) * (clear ? (scale === 'small' ? clear.tube.smallWidthTimes : clear.tube.widthTimes) : 1), footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / drawIn, radiusTimes: 1 / (smoke ? M.smokeSoftShare : M.softShare), joinM: W * T.joinShare * (clear ? clear.tube.joinTimes : 1) } }, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: (smoke ? M.smokeCover : M.cover) * (clear ? clear.coverShare : 1), sun: smoke ? M.smokeSun : M.sun, sunEven: 0, near: beside && !smoke ? M.near : 0, fill: smoke ? M.smokeFill : M.fill, thinBright: smoke ? M.smokeThinBright : M.thinBright, rimSoft: M.rimSoft, facet: smoke ? 0 : M.facet, billow: smoke ? M.smokeBillow : M.billow, shade: smoke ? 0 : M.shade }, ...(clear ? { opacity: clear.opacity, sheen: clear.sheen } : {}) });
+    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: smoke ? CLOUD.tube.smokeRim : C.rim, rimThin: smoke ? CLOUD.tube.smokeRimThin : C.rimThin, ...(!clear ? { glint: CLOUD.glint, wall: smoke ? { ...CLOUD.wall, rimFacing: { share: 1, floor: 0.4 } } : CLOUD.wall } : scale !== 'small' && { glint: C.glint }), tube: { inShare: T.inShare, amount: (scale === 'small' ? T.smallAmount : smoke ? CLOUD.tube.smokeAmount : T.amount) * (clear ? clear.tube.amountTimes : 1) , wideShare: T.wideShare, bandShare: clear ? clear.tube.bandShare : T.bandShare, widthM: W * (scale === 'small' ? T.smallWidthShare : smoke ? CLOUD.tube.smokeWidthShare : T.widthShare) * (clear ? (scale === 'small' ? clear.tube.smallWidthTimes : clear.tube.widthTimes) : 1), footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / drawIn, radiusTimes: 1 / (smoke ? M.smokeSoftShare : M.softShare), joinM: W * T.joinShare * (clear ? clear.tube.joinTimes : 1) } }, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: (smoke ? M.smokeCover : M.cover) * (clear ? clear.coverShare : 1), sun: smoke ? M.smokeSun : M.sun, sunEven: 0, near: beside && !smoke ? M.near : 0, fill: smoke ? M.smokeFill : M.fill, thinBright: smoke ? M.smokeThinBright : M.thinBright, rimSoft: M.rimSoft, facet: smoke ? 0 : M.facet, billow: smoke ? M.smokeBillow : M.billow, shade: smoke ? 0 : M.shade }, ...(clear ? { opacity: clear.opacity, sheen: clear.sheen } : {}) });
   };
   if (code === 'I01') return sun(SUN.aloneShare);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare, false, true)];
@@ -129,12 +129,13 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const glow = (boltM: number): NonNullable<IconPiece['pulse']> => {
     // LAB (D1751, 2): the brightest light runs along the bolt's RIGHT EDGE down to the tip and the middle stays clear. Three thin bands lie just inside the right edge's three sides
     // (top right to the notch, the notch out to the wing, the wing to the tip); the running light is a short band on the same line, by its length. No bell on the middle line.
-    const P = BOLT.pulse, rgb = LIGHTNING.rgb, E = BOLT.edge, pts = E.path;
-    const legs = [0, 1, 2].map((n) => { const a = pts[n], b = pts[n + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a: [a[0] + w[1] * E.inset, a[1] - w[0] * E.inset], w, l }; });
-    const whole = legs[0].l + legs[1].l + legs[2].l;
+    const P = BOLT.pulse, rgb = LIGHTNING.rgb, pts = BOLT.edge.path;
     return { own: [rgb[0] * P.rgbTimes, rgb[1] * P.rgbTimes, rgb[2] * P.rgbTimes], most: P.most, lights: (at, level, share) => {
+      const E = { ...BOLT.edge, ...(labI17().edge ?? {}) } as typeof BOLT.edge, shares = E.legs;
+      const legs = [0, 1, 2].map((n) => { const a = pts[n], b = pts[n + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a: [a[0] + w[1] * E.inset, a[1] - w[0] * E.inset], w, l }; });
+      const whole = legs[0].l + legs[1].l + legs[2].l;
       const band = (leg: (typeof legs)[number], from: number, to: number, radius: number, amount: number): GlassInnerLight => ({ at: [(leg.a[0] + leg.w[0] * (from + to) / 2) * boltM, (leg.a[1] + leg.w[1] * (from + to) / 2) * boltM, 0], along: [leg.w[0] * (to - from) / 2 * boltM, leg.w[1] * (to - from) / 2 * boltM, 0], radiusM: radius * boltM, amount });
-      const still = legs.map((leg) => band(leg, 0, leg.l, E.radius, P.amount * (at === null ? level : P.low * E.rest) * share));
+      const still = legs.map((leg, n) => band(leg, 0, leg.l, E.radius, P.amount * (at === null ? level : P.low * E.rest) * share * (shares[n] ?? 1)));
       if (at === null) return still;
       let d = at * whole, n = 0; while (n < 2 && d > legs[n].l) { d -= legs[n].l; n++; }
       return [...still, band(legs[n], Math.max(0, d - E.half), Math.min(legs[n].l, d + E.half), E.runRadius, P.amount * level * share)];
@@ -206,7 +207,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     return [{ ...moon, name: 'moon-bolt', mesh: pieced([moon.mesh, boltMesh(boltM)]), parts: [{ place: 'moon', look: THUNDER_NIGHT.looks.moon }, { place: 'bolt', look: THUNDER_NIGHT.looks.bolt }], milk: paleBody(boltM, [at[0] * spanM, at[1] * spanM, at[2] * spanM]), pulse: glow(boltM) }, cloud(THUNDER_NIGHT.cloudShare, true)];
   }
   const boltM = spanM * BOLT.heightShare;
-  return [...behind, cloud(wide, true, false, undefined, cut), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.edge.rim, rimThin: 3, sheen: 1, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare }, pulse: glow(boltM) })];
+  return [...behind, cloud(wide, true, false, undefined, cut), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.edge.rim, rimThin: 3, sheen: 1, tube: BOLT.edge.tube, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare }, pulse: glow(boltM) })];
 }
 
 /** What the glass is told of a piece: its body, its grade by size (ruling D77), a shell's wall, and for a solid the small bodies' glass (D80): its true radius, its reach, its slab and its tint along the chord. */
@@ -244,6 +245,25 @@ export const bySun = (pass: PartPass, of: (sunDeg: unknown) => number): number =
 /** `moonShare` to a `most`, as a number by the sun's height (for `bySun`). */
 const moonShareTo = (most: number | undefined) => (sunDeg: unknown): number => moonShare(sunDeg, most);
 
+/** LAB (D1751, I17 sitting 7; lands nowhere): a lab page's numbers laid over a piece's dress by the piece's name (`window.__LAB.dress`; `window.__LAB.times`: a number by its path times a share), and over the bolt's edge light (`window.__LAB.edge`; `legs`: the three still bands' shares). */
+type LabI17 = { dress?: Record<string, Partial<GlassDressOptions>>; times?: Record<string, Record<string, number>>; edge?: Partial<Record<keyof typeof BOLT.edge, number>> & { legs?: readonly number[] } };
+const labI17 = (): LabI17 => (globalThis as { __LAB?: LabI17 }).__LAB ?? {};
+const labTag = (): string => { const lab = labI17(); return lab.dress || lab.times ? `|lab${JSON.stringify([lab.dress, lab.times])}` : ''; };
+const labDress = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => {
+  const over = labI17().dress?.[piece.name] ?? {}, times = labI17().times?.[piece.name];
+  if (!labI17().dress?.[piece.name] && !times) return dress;
+  const out = { ...dress, ...over } as GlassDressOptions;
+  if (over.milk && dress.milk) out.milk = { ...dress.milk, ...over.milk };
+  if (over.tube && dress.tube) out.tube = { ...dress.tube, ...over.tube };
+  // `times`: a number of the dress by its path (`rim`, `tube.widthM`) times a share, for the lengths the page cannot know.
+  for (const [path, by] of Object.entries(times ?? {})) {
+    const names = path.split('.'), last = names.pop()!;
+    let at = out as unknown as Record<string, unknown>;
+    for (const name of names) { at[name] = { ...(at[name] as object) }; at = at[name] as Record<string, unknown>; }
+    if (typeof at[last] === 'number') at[last] = (at[last] as number) * by;
+  }
+  return out;
+};
 export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false): GlassDressOptions {
   const led = mirror ? SUN_MIRROR : { glow: 1, glowReach: 1, rayLight: 1, rayLightReach: 1 };
   const across = piece.takes ?? (piece.tint === 'amber' ? SUN.amberAcross : piece.tint === 'smoke' ? CLOUD.smokeAcross : null);
@@ -276,7 +296,7 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   if (piece.fire && piece.acrossM) { const r = piece.acrossM / 2; solid.bubbles = { at: SUN.bubbles.at.map((b) => [b[0] * r, b[1] * r, b[2] * r, b[3] * r] as const), gain: SUN.bubbles.gain, fill: SUN.bubbles.fill, rim: SUN.bubbles.rim, tight: SUN.bubbles.tight }; }
   if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}), ...(piece.milk.thinBright ? { thinBright: piece.milk.thinBright } : {}), ...(piece.milk.rimSoft ? { rimSoft: piece.milk.rimSoft } : {}), ...(piece.milk.facet ? { facet: piece.milk.facet } : {}), ...(piece.milk.sunEven ? { sunEven: piece.milk.sunEven } : {}), ...(piece.milk.near ? { near: piece.milk.near } : {}), ...(piece.milk.billow ? { billow: piece.milk.billow } : {}), ...(piece.milk.shade ? { shade: piece.milk.shade } : {}), ...(piece.milk.tint ? { tint: piece.milk.tint } : {}) };
   // The cloud's wall in its own cream (`CLOUD.wall`): the glass's three settings by their own names, no text of its own.
-  return { ...solid, ...piece.wall };
+  return labDress(piece, { ...solid, ...piece.wall });
 }
 
 /**
@@ -384,6 +404,7 @@ function wardrobe(context: PartContext) {
     // mesh with the options, so asked for the options alone in every pass of every frame they built a mesh each time, 2 to 3 ms a call; the keep, the lead's ruling of Dec 7, 2026, 6:07 PM MT).
     // `stays` (THE RUNGS KEPT, see `createIconsDrawer`): a dress of the week row's icons is not let go, however long it is not asked for, until the row itself changes (`release`).
     get(key: string, make: () => FamilyMesh | { piece: IconPiece; dress: GlassDressOptions }, opts?: GlassDressOptions, stays = false) {
+      key += labTag(); // LAB (I17 sitting 7): a lab page's dress is a dress of its own
       let one = kept.get(key);
       if (!one) {
         makes += 1;
