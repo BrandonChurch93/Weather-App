@@ -175,7 +175,11 @@ describe('the copy table, kit/spec/SCREENS.md section 6', () => {
     expect(quoted(row(61)[2]!)).toEqual([...copy.note.rainbow, ...copy.note.stars, ...copy.note.full_moon, ...copy.note.northern_lights]);
     expect(quoted(row(62)[2]!)).toEqual(Object.values(copy.sky));
     expect(quoted(row(63)[2]!)).toEqual([...copy.windScale]);
-    expect(quoted(row(64)[2]!)).toEqual(Object.values(copy.comfort));
+    // Row 64 and the word of cold air (the lead's D1680 of Dec 14, 2026: "Damp", ruled before the kit's row names it):
+    // the table's words in the table's order, with or without that word in the row.
+    const beside = (words: string[]): string[] => words.filter((word) => word !== copy.comfort.damp);
+    expect(beside(Object.values(copy.comfort))).toEqual(beside(quoted(row(64)[2]!)));
+    expect(copy.comfort.damp).toBe('Damp');
     expect(quoted(row(65)[2]!)).toEqual(Object.values(copy.trend));
     expect(quoted(row(66)[2]!)).toEqual([...copy.moonPhase]);
   });
@@ -214,7 +218,8 @@ describe('the copy table, kit/spec/SCREENS.md section 6', () => {
       return true;
     });
     // "Tornado Warning" is row 23's rule for Desktop and iPad Now applied to its second warning.
-    expect(strangers).toEqual(['Tornado Warning']);
+    // "Damp" is the word of cold air ruled in D1680; it is a stranger only until the kit's row 64 names it.
+    expect(strangers.filter((phrase) => phrase !== copy.comfort.damp)).toEqual(['Tornado Warning']);
     expect(copy.warningOnNow.tornado.toUpperCase()).toBe(copy.warning.tornado);
     expect(copy.warningOnNow.severeThunderstorm.toUpperCase()).toBe(copy.warning.severeThunderstorm);
   });
