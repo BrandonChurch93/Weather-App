@@ -822,7 +822,10 @@ export const VAPOUR = {
     // storm's dark one, lit from under by the jar's own light (`near`). Read on Desktop stills at frame 600, Dec 8, 2026.
     // The puff (the lead's D1757 item 4, Dec 14, 2026: not a plain white body): bright 1.6 to 0.9, darkBase 0.25 to 0.7, milk 0.75, so its
     // base is in shade and its heads are under the frame's white (SEEN beside the rows above it, Desktop Fog 1 PM, frame 240).
-    'jar-puff': { dense: 3, darkBase: 0.7, fill: 1, bright: 0.9, milk: 0.75 },
+    // THE PUFF AS A HEAP (lab, Dec 14, 2026, 9:21 AM MT; the lead's D1757 item 4; beside the approved Seattle jar, Desktop Fog 1 PM, frame
+    // 240, eight rounds of six rows): dense 3 to 5, darkBase 0.7 to 1, bright 0.9 to 0.75, milk 0.75 to 0.6 and shadeDepth 3, with the
+    // body's own row below: rounded heads, a level base in shade. At milk 1 with a coarse tile the heads were ruled in rings.
+    'jar-puff': { dense: 5, darkBase: 1, fill: 1, bright: 0.75, milk: 0.6, shadeDepth: 3 },
     'jar-thunder': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25, near: 0.3, sunGain: 1, skyGain: 0.8 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
@@ -893,8 +896,12 @@ export const VAPOUR = {
     // to nothing inside its outline and the curl the wall's cut edge drew is gone (SEEN, Desktop Fog 1 PM, frame 240, six rows tried);
     // the right mass came in from 0.55 to 0.3, where the free fall leaves it joined to the body and no ball of its own. `keptTone`: the
     // tone the body is held at while a kept body stands in its seat (THE KEPT BODY'S TONE above), by eye against the kept Fog sculpture.
-    // NOT YET the approved Seattle jar's form (a grey-white heap with a shaded level base): paler and smaller than it.
-    'jar-puff': { free: 1, join: 0.1, steps: 0.5, keptTone: [0.06, 0.062, 0.068], masses: [[-0.4, -0.25, 0, 0.34], [0, -0.25, 0.1, 0.4], [0.3, -0.25, 0, 0.32], [-0.15, 0.15, 0, 0.36], [0.18, 0.12, 0, 0.32]] },
+    // THE PUFF AS A HEAP (lab, Dec 14, 2026, 9:21 AM MT): the five masses drew a ragged white tuft a quarter of the jar wide (the free fall
+    // took most of each). `even` 0.4: the body takes its outline from its masses, so the heap is theirs: five along a level floor, three
+    // heads over the gaps between them (a head straight over a floor mass drew a teat under the base, SEEN). tile 1.5 and join 0.04:
+    // heads that stay apart; at join 0.1 they ran to one loaf. About six tenths of the jar wide and half as high, the approved jar's.
+    // WRONG STILL: no heads as small as the picture's; the jar's floor has no fog of its own.
+    'jar-puff': { free: 1, join: 0.04, steps: 0.5, even: 0.4, tile: 1.5, keptTone: [0.06, 0.062, 0.068], masses: [[-0.78, -0.34, 0, 0.3], [-0.42, -0.3, 0.1, 0.38], [0, -0.3, 0, 0.4], [0.42, -0.3, 0, 0.38], [0.78, -0.34, 0, 0.3], [-0.28, 0.1, 0, 0.36], [0.16, 0.26, 0, 0.44], [0.52, 0.02, 0, 0.3]] },
     'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
