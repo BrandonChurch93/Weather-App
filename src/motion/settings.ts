@@ -32,6 +32,17 @@ export const LIGHTNING_GAP_BEATS = 3;
 export const LIGHTNING_GAP_SECONDS = 1.1;
 /** The most a showcase's flash is drawn again (row 119) for a beat that stands a beat clear of the gap, or failing that keeps it: after these it walks on to the next beat that keeps the gap, so none is lost. */
 export const APART_REDRAWS = 16;
+/**
+ * THE HOUR RING'S SCULPTURES CHANGE HANDS ONE AFTER ANOTHER (kit/FAULTS.md row 585; LAB ONLY, Dec 14, 2026). In a move that names the
+ * vapour's own beat (9.3: kind to kind, place to place) an hour of the ring whose icon's code differs between the two ends was changed
+ * in the one frame the move's words change hands: MEASURED on main 3bd133e7, iPhone, Denver to Nampa, 2,995 px by over 24 of 255 in that
+ * one pair of frames against 372 and 435 beside it. The first cell (342be37d) thinned all twelve through the whole beat and emptied an
+ * hour for about half a beat (the lead's D1150 item 3). Here each hour has a window of its own inside that beat, `window` of the beat
+ * long, and the windows start one after another in the order of the hours ahead (`orderKey`, 1 to `ofKey`), the first with the beat and the
+ * last ending with it: whole glass before its window, thinned to `least` by the square of its way at the window's half, where its code
+ * changes, and whole again at its end. So the change goes round the ring from now onward and no hour is thin for longer than its window.
+ */
+export const RING_HANDS = { part: 'hour-ring', key: 'code', orderKey: 'hoursAhead', ofKey: 'of', window: 0.25, least: 0.03 } as const;
 /** A loop phase is snapped to this many steps, so that t and t plus a loop give the same number. Not a kit number: the grain of the arithmetic (8 s over 2^30 is 7 ns). */
 export const PHASE_STEPS = 2 ** 30;
 

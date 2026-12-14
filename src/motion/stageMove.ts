@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, RING_HANDS, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -561,6 +561,12 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         const off = moves ? (turned ? (moves.share - KIND_BODIES.turn) / (1 - KIND_BODIES.turn) : 1 - moves.share / KIND_BODIES.turn) : late ? arriving : 1 - leaving;
         const opacity = low + (1 - low) * off * off;
         objects.push(withArrival(objectBetween(old, next, place, turned), { way: 'cloud', share: state.share, vapour: 1, glass: turned === late ? 1 - (late ? 1 - arriving : leaving) : 0, opacity, weatherBorn: true }));
+      } else if (!old.arrival && moves && old.part === RING_HANDS.part && typeof old.values[RING_HANDS.key] === 'string' && typeof next.values[RING_HANDS.key] === 'string' && old.values[RING_HANDS.key] !== next.values[RING_HANDS.key]) {
+        // LAB (row 585; settings.ts, `RING_HANDS`): an hour of the ring whose code changes has a window of its own in the vapour's beat, in the order of the hours ahead. `at`: its way through that window.
+        const order = old.values[RING_HANDS.orderKey], of = old.values[RING_HANDS.ofKey];
+        const starts = typeof order === 'number' && typeof of === 'number' && of > 1 ? clamp01((order - 1) / (of - 1)) * (1 - RING_HANDS.window) : 0;
+        const at = (moves.share - starts) / RING_HANDS.window, turned = at >= HALF, off = Math.min(Math.abs(at - HALF) / HALF, 1);
+        objects.push(withArrival(objectBetween(old, next, place, turned), off >= 1 ? undefined : { ...WHOLE, way: 'cloud', share: state.share, opacity: RING_HANDS.least + (1 - RING_HANDS.least) * off * off }));
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
     }
