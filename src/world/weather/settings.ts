@@ -150,7 +150,11 @@ export const RAIN = {
   // `kept` (LAB; LAND's find of Dec 14, 2026, 7:02 AM MT): the stage's word on a boxed rain for how much of another
   // thing is still kept in its place, 1 whole to 0 gone. The rain is drawn at 1 less it, so it comes as that thing
   // thins and not whole in one frame. Absent: nothing is kept and the rain draws as it did.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', layoutBeads: { desktop: 0.375, ipad: 0.375, iphone: -1 }, streak: 1.0, layoutGone: { desktop: [0.375, 0.625], ipad: [0.375, 0.625], iphone: [1.0, 1.25] },
+  // `rim` (LAB, row 625; the lead's ruling D1774): a miniature's bead has a dark rim, the bead's own dark mark
+  // along its edge (RAIN.bead.fleck) drawn for a miniature alone: it hides this share of the ground, at this
+  // share of the ball's radius, this wide, round the ball this many radians each way from the side away from
+  // the sun. It adds no light and is open on the sun's side, so it is never a whole ring.
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', rim: { hide: 0.6, at: 0.75, wide: 0.25, round: 2.5 }, layoutBeads: { desktop: 0.375, ipad: 0.375, iphone: -1 }, streak: 1.0, layoutGone: { desktop: [0.375, 0.625], ipad: [0.375, 0.625], iphone: [1.0, 1.25] },
     layoutMore: { desktop: 2.5, ipad: 2.5, iphone: 2.25 }, layoutSize: { desktop: 1.5, ipad: 1.5, iphone: 1.0 }, layoutLine: { desktop: 2.0, ipad: 2.0, iphone: 2.0 }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
     spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 0.8, loose: 0.1, stray: [12.9898, 43758.5453] } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
