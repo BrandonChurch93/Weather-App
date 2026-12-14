@@ -272,7 +272,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     u.uSeen.value = drop > 0 ? RAIN.box.seen : RAIN.hangSeen; // and its hanging marks are seen late (RAIN.box.seen; LAB, row 625)
     u.uJarLine.value = drop > 0 ? RAIN.box.lineSun : 0; // and its lines take more of the one sun (RAIN.box.lineSun; LAB, row 625)
     u.uFoot.value.x = drop > 0 ? RAIN.box.foot : RAIN.lead.foot.share; // a miniature's streaks end plain (RAIN.box.foot; LAB, row 625)
-    if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = 0; // and it falls plumb: a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
+    if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = u.uLeanK.value.x * RAIN.box.lean || 0; // and it leans by its one number, RAIN.box.lean: at 0 it falls plumb, a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
     // The depth the drops are born across (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's
     // measure of the Map): the fall's own box's where a stage gives it one less deep than the share under what it
     // hangs from, as the side's clip keeps a drop in the box's own width; a box as deep or deeper, or a fall with

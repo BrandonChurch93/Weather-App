@@ -131,7 +131,7 @@ void main(){
   // one times the share: at 1 the boxed value to the bit, and at 0 nothing here is read.
   bool boxed = uBox.z > 0.0; float boxedBy = uBox.z, openBy = 1.0 - uBox.z; vec2 born = aSlot.yz; vec2 shadeMid = uAreaMid; vec2 shadeBy = uShade.xy;
   if (boxed) { y0 = y0 * openBy + uBox.x * boxedBy; lean = lean * openBy + slotLeanAt(uBox.x) * boxedBy; born = born * openBy + (uBoxOwn.z > 1.0 ? jarPlace(jarTurn()) : aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy; shadeMid = uAreaMid * openBy; shadeBy = uShade.xy * openBy + uShade.xy * uBoxFoot.xy * boxedBy; }
-  if (boxed && uBoxOwn.y > 0.0) { float endV = ${f(RAIN.box.steady)} * sqrt(2.0 * uG * uBox.x); drop = drop * openBy + endV * tr * boxedBy; tr = tr * openBy + endV / uG * step(0.0, fallAge) * boxedBy; } // a boxed miniature's drop falls at one steady speed from the foot (RAIN.box.steady: a share of the speed a fall from rest ends its box at), so equal shares of drops stand at every height (LAB, D1795)
+  if (boxed && uBoxOwn.y > 0.0) { float endV = ${f(RAIN.box.letGo)} * sqrt(2.0 * uG * uBox.x); drop += endV * tr * boxedBy; tr += endV / uG * step(0.0, fallAge) * boxedBy; } // a boxed miniature's drop leaves the foot already falling (RAIN.box.letGo: a share of the speed a fall from rest ends its box at) and gains as any drop does, so drops stand at every height down to the floor, fewer the lower (LAB, D1795)
   // The frame's sheets (above): none in a box.
   float sheetBeats = age / uLoopSec * ${f(MOTION.loopBars * MOTION.beatsPerBar)};
   born.y -= openBy * (sheetIn(uSheet, sheetBeats) > 0.5 ? sheetDraw(uSheet, born.y, sheetBeats) : sheetDraw(uSheetB, born.y, sheetBeats));
