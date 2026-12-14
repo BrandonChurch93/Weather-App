@@ -673,6 +673,7 @@ export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<s
     'lead.parts.softFloors': 0.3, 'lead.parts.cellFloors': 1.4, 'lead.parts.most': 8,
     'lead.parts.bend.0': 0.4, 'lead.parts.bend.1': 2.4, 'lead.parts.shape.light': 0.3,
     'streak.speckSize.0': 0.45, 'streak.speckSize.1': 0.75, ringedMostMph: 7,
+    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 1.15, // L7b: two threads in three dim, one in ten bright, as the picture's
   },
 };
 const labFor = new Map<string, typeof RAIN>();
