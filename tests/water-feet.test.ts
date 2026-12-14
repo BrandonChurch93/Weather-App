@@ -155,6 +155,24 @@ describe('the rings at the feet of what stands in the sea', () => {
     expect(text).toContain('ringMat.uniforms.uHollowBy ??= { value: new Vector2(0, 0) };'); expect(text).toContain('uHollowBy: { value: new Vector2(HOLLOW, 1) }');
   });
 
+  it('lets a sinking pillar ring by its share over the water: no packet wholly under the sea, a packet as tall as the share, whole at rest (D1789)', () => {
+    // The lead's ruling D1789: the rings ringed round a pillar that stood wholly under the sea.
+    const k = Math.log(FEET.point.tallTimes.desktop) / Math.log(1.5); // the rings' shader raises a packet's size to this for its height
+    const packets = (over?: number): number[] => {
+      const out = new Float32Array(footStampsMost() * RING_STRIDE), n = footStamps([{ x: 0, z: 0, r: rim, ...(over === undefined ? {} : { over }) }], 0.3, loopS, MOTION.S, out, FEET.reachM.desktop, k);
+      return Array.from({ length: n }, (_, i) => out[i * RING_STRIDE + 3]!).filter((size) => size < 1.25);
+    };
+    expect(packets().length).toBeGreaterThan(0); expect(new Set(packets())).toEqual(new Set([1])); // whole: the size it always had
+    expect(packets(1)).toEqual(packets());
+    expect(packets(0)).toEqual([]); // wholly under the sea: nothing rings
+    let last = 0;
+    for (let j = 1; j <= 240; j++) { // a rise over 240 frames: every frame a little taller, never a jump
+      const sizes = packets(j / 240); expect(sizes.length).toBe(packets().length);
+      const height = Math.pow(sizes[0]!, k);
+      expect(height).toBeCloseTo(j / 240, 5); expect(height - last).toBeLessThan(1.5 / 240); last = height;
+    }
+  });
+
   it('is drawn by its own condition, read once a frame, beside the rain\'s', () => {
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain("if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);"); // the rain's branch as it stood

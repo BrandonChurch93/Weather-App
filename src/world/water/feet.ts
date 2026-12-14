@@ -65,9 +65,9 @@ export const footStampsMost = (): number => FEET.most * (FEET.perLoop + 1);
  * stamp (x, z, age in real seconds, a size: 1 a near packet, 1.5 a far packet (FEET.point), 2 the hollow). A packet's age begins where its front stands
  * on the foot's rim, so the ring leaves the glass. Each foot sends `FEET.perLoop` packets a loop, a share of a
  * packet's period behind the foot before it, so no two feet ring in step. `reachM` is the layout's (FEET.reachM).
- * Returns how many were written.
+ * `riseBy` is the power the rings' shader raises a packet's size to for its height (uHeight.z). Returns how many were written.
  */
-export function footStamps(feet: readonly Foot[], loop: number, loopS: number, S: number, out: Float32Array, reachM: number): number {
+export function footStamps(feet: readonly Foot[], loop: number, loopS: number, S: number, out: Float32Array, reachM: number, riseBy = 1): number {
   let n = 0;
   const put = (f: Foot, age: number, size: number) => { out.set([f.x, f.z, age, size], n++ * RING_STRIDE); };
   const unit = (x: number) => Math.min(1, Math.max(0, x));
@@ -79,9 +79,11 @@ export function footStamps(feet: readonly Foot[], loop: number, loopS: number, S
     // pillar's top at the water, whole at its rest, no step between. The share rides in the stamp's size, above the hollow's class (the
     // stamp's ring is spent, so its size draws nothing else): HOLLOW at rest, as before to the bit, up to HOLLOW + 1 at none.
     if (f.hangs !== true && unit(f.over ?? 1) > 0) put(f, FEET.lifeS, HOLLOW + 1 - unit(f.over ?? 1));
+    const over = unit(f.over ?? 1);
     for (let k = 0; k < FEET.perLoop; k++) {
       const age = ((loop + 1 - (k + i / feet.length) / FEET.perLoop) % 1) * loopS * S;
-      if (age < footSpentS(f.r, reach, far)) put(f, age + Math.max(f.r - RINGS.frontStartM, 0) / RINGS.speedMS, far ? FAR : NEAR);
+      // A sinking foot rings by its share over the water (D1789): none wholly under; its packet's size is the share to 1 / riseBy, so its height is the share.
+      if (over > 0 && age < footSpentS(f.r, reach, far)) put(f, age + Math.max(f.r - RINGS.frontStartM, 0) / RINGS.speedMS, far ? FAR : NEAR * Math.pow(over, 1 / riseBy));
     }
   });
   return n;
@@ -138,7 +140,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
     at(loop: number): void {
       bead.fromArray(beadRing(stood, loop, loopS, still));
       if (drawnAt === loop || feet.length === 0) return;
-      drawnAt = loop; geo.instanceCount = footStamps(feet, loop, loopS, S, data, reach); attr.needsUpdate = true;
+      drawnAt = loop; geo.instanceCount = footStamps(feet, loop, loopS, S, data, reach, Math.log(P.tallTimes[layout]) / Math.log(FAR / NEAR)); attr.needsUpdate = true;
     },
     dispose(): void { geo.dispose(); material.dispose(); },
   };
