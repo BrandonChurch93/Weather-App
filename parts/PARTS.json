@@ -46,7 +46,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/wind.tsx",
-      "sha256": "d2c58920b78da31f0dad0cff1763251221edf75565aef7d4f8bcc572fa3421ec",
+      "sha256": "66fac2aaa28bcdcb3ed8c5dfbff509d2f394e63c82d646602718e54a8e77a267",
       "says": "The screen of the route /wind: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
