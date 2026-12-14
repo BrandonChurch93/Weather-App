@@ -435,7 +435,8 @@ describe("the dust's run along the glass", () => {
     // Where type stands it gives up a share of its light, never all of it (a black bar behind the hours), and it hides as much as it did.
     expect(S.word).toBeGreaterThan(0);
     expect(S.word).toBeLessThan(1);
-    expect(RUN_FRAG).toContain('shown *= 1.0 - uRunSmokeWord * softShadeStands(');
+    expect(RUN_FRAG).toContain('float stands = softShadeStands(');
+    expect(RUN_FRAG).toContain('shown *= 1.0 - uRunSmokeWord * stands;');
     expect(S.sweep).toBeGreaterThan(0);
     expect(S.sweep).toBeLessThan(1);
     expect(S.tear).toBeGreaterThan(0);
