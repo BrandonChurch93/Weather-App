@@ -16,7 +16,8 @@ import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
-import { bodyArrivalOf, bodyToneOf, bodyModel, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
+import { bodyArrivalOf, bodyToneOf, bodyModel, bodyRowsInOrder, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, riseOf, travelOf } from '../src/world/vapour/parts';
+import { JARRED } from '../src/world/vapour/settings';
 import { WATER } from '../src/world/water/settings';
 
 /** The names a text declares as uniforms. */
@@ -422,7 +423,10 @@ describe("the vapour's bodies: the rows", () => {
     const names: string[] = [];
     registerVapourParts((name) => { names.push(name); });
     // The bodies' rows in their order, then the two parts of the vapour's that are no body, drawn by the sheet's text: the pillars' wisp (./cloud-wisp.test.ts) and the blizzard's plume (./cloud-plume.test.ts).
-    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil', 'hot-shimmer', 'tornado-wisps', 'drop-spill', 'fog-layers', 'hurricane-spray']);
+    // The jars' rows come after every other body's: a body is drawn with no test of depth, so the later of two is before the earlier, and a jar stands before the world's bodies (../src/world/vapour/parts.ts, bodyRowsInOrder).
+    expect(bodyRowsInOrder().slice().sort()).toEqual(Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses).sort());
+    for (const jar of JARRED) for (const other of bodyRowsInOrder().filter((name) => !JARRED.includes(name))) expect(names.indexOf(jar)).toBeGreaterThan(names.indexOf(other));
+    expect(names).toEqual([...bodyRowsInOrder(), 'pillar-wisp', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil', 'hot-shimmer', 'tornado-wisps', 'drop-spill', 'fog-layers', 'hurricane-spray']);
     expect(names).toContain('clear-night-mist');
   });
 });
