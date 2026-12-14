@@ -754,7 +754,15 @@ function workshop(context: PartContext) {
     door(walk: (() => void) | null, all: readonly (() => readonly Wear[] | null)[], passes: readonly string[] = GLASS_PASSES): boolean {
       asked = passes;
       // Met again after it said no more (the world meets every part again after a change of layout): what was held for the old frame is let go.
-      if (shut) { shut = false; next = 0; for (const one of kept.values()) one.held = false; }
+      if (shut) {
+        shut = false; next = 0;
+        // THE CAP AT THE DOOR (LAB, Dec 14, 2026, the lead's D1641). `next` frees only in a frame that is drawn, and the door makes and holds dresses with no frame drawn: on a page that
+        // draws few frames between its changes of layout the list grew past its cap and nothing was freed (MEASURED on main 304ddf4d, a scratch cap of 8, 30 changes of layout: 30 and 14
+        // kept, none freed). So over the cap, what the old frame did not hold and the newest frame did not draw is freed here, before the old frame's dresses are let go: those stay
+        // one meeting more, so a layout left and met again at once makes nothing twice.
+        if (kept.size > KEPT_DRESSES) { for (const [key, one] of kept) if (!one.held && one.drawn < frameNo) { one.dress.dispose(); kept.delete(key); } recipes.clear(); }
+        for (const one of kept.values()) one.held = false;
+      }
       if (walk) {
         const walked = { room: 1 };
         dry = walked;
