@@ -70,8 +70,18 @@ export const VAPOUR = {
    * share squared, so at `rise` 1 the body's light came up by the square of the stage's rise and was not seen before three quarters of
    * it; 0.5: by the rise itself. `pale`: the power on the rise the kept tone is let go by (./parts.ts, bodyToneOf); 1: evenly, the tone
    * and the light together, so at each frame the body is as pale as it is risen.
+   * THE KEPT BODY PALES (lab, the lead's D1757 item 2, Dec 14, 2026, 11:52 AM MT). With the kept body's fall begun with the rise (the
+   * land's number, frame 200) the kept body stood slate, blocky and barred over a heap that had paled behind it: TWO tones (SEEN, iPad
+   * Fog 1 PM, frames 214 to 222), and on an iPhone, slate on the slate sea, the jar read thin to frame 217. `as`: by the frame's kind,
+   * the row of the body that forms in a kept body's place; the kept body (WorldArrival's `kept`) goes from its own row to that one by
+   * the share of its cover it has lost to the power `asBy` (./index.ts, updateVapourUniforms): its own light and shade, no flat tone,
+   * no text of its own. A kind with no word here keeps its row to the bit. TRIED on iPad frames 210, 216, 220, 221, 227 and iPhone 212,
+   * 213 (SEEN): asBy 1 the kept body white inside a slate heap; 2 near one tone to frame 216, paler than the heap after; 3 one tone on
+   * iPad, thin on iPhone; 2.5 with `lift` and `pale` 1.5 (at 2 the heap stayed slate under a paled kept body and the brightest tenth
+   * moved 0.040 a frame into frame 233, MEASURED; at 1 the heap paled before the kept body).
+   * WRONG STILL: the kept body's form (a tower on a flat base) is not the heap's; it reads inside the heap to about frame 228.
    */
-  kept: { lift: 1, rise: 0.5, pale: 1 },
+  kept: { lift: 1.5, rise: 0.5, pale: 1.5, as: { fog: 'jar-puff' }, asBy: 2.5 },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
