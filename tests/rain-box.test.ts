@@ -142,6 +142,15 @@ describe('the boxed rain', () => {
     }
     expect(S.wide).toBeGreaterThan(0); expect(S.wide).toBeLessThanOrEqual(1);
     expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.z > 1.0) live *= jarFalls();');
+    // The run's births go once round the loop: the strokes count their list's runs as the cut itself does (./flight.ts), from the count in use
+    // and the card's two triangles, so a drop's turn in the run is its turn in the fall.
+    for (const n of [1, 143, 899, 900, 1799, 1800, 5000, 11211, 13250, 57599, 57600, 80000]) {
+      const strokes = Math.min(Math.max(Math.floor(n / Math.max(RAIN.flight.runTriangles / RAIN.flight.markTriangles, RAIN.flight.runMarks)), 1), RAIN.flight.parts);
+      expect(strokes, String(n)).toBe(flightParts(Array.from({ length: n }, (_, i) => i / n), RAIN.flight.parts, RAIN.flight.markTriangles).length);
+    }
+    const pipelineText = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipelineText).toContain('const unit = new THREE.PlaneGeometry(1, 1);'); expect(pipelineText).toContain('const rainGeo = byInUse((inUse) => inst(unit, inUse));');
+    expect(RAIN_VERT).toContain('float jarRuns(){ return clamp(floor(uCount / 900.0), 1.0, 64.0); }');
     expect(RAIN_VERT).toContain('vec2 jarPlace(float turn){'); expect(RAIN_VERT.match(/jarPlace\(/g)?.length).toBe(2); // made once, read once, by a miniature alone
   });
 
@@ -274,7 +283,7 @@ describe('the boxed rain', () => {
     expect(RAIN_VERT).toContain('float mm = aSlot.w; if (boxed && uBoxOwn.y > 0.0) mm = aSlot.w * openBy + uBoxOwn.y * boxedBy;');
     const code = RAIN_VERT.split('\n').map((line) => line.replace(/\/\/.*$/, '')).join('\n');
     expect(code.slice(code.indexOf('float mm = aSlot.w;')).match(/aSlot\.w/g)).toHaveLength(2); // its own line alone
-    expect(RAIN_VERT).toContain('float age = fract(uLoop - aSlot.x * uBoxOwn.z) * uLoopSec;');
+    expect(RAIN_VERT).toContain('float age = fract(uLoop - aSlot.x * min(uBoxOwn.z, jarRuns())) * uLoopSec;');
     expect(SLOT).toContain('float slotAge(){ return fract(uLoop - aSlot.x) * uLoopSec; }'); // the same age where the count is 1
   });
 });

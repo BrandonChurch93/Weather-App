@@ -106,6 +106,9 @@ float sweepDraw(float x, float born){
 // that number times the golden share, so two that fall one after the other hang far apart and no few in a row hang
 // together; its depth, by a second share, stays inside the oval. The open rain, a boxed rain that is no miniature
 // and a miniature through a move never read this.
+// The run's births are taken once round the loop: as many times as the list in use is cut into runs (./flight.ts,
+// runsOf), which is the count setup states at most (uBoxOwn.z, 1 but in a miniature whole).
+float jarRuns(){ return clamp(floor(uCount / ${f(Math.max(RAIN.flight.runTriangles / RAIN.flight.markTriangles, RAIN.flight.runMarks))}), 1.0, ${f(RAIN.flight.parts)}); }
 float jarShare(){ return uBirths.z < 0.0 ? -uBirths.z : 1.0; }
 float jarTurn(){ return floor((float(gl_InstanceID) + 0.5) * jarShare()); }
 float jarFalls(){ return step(1.0 - jarShare(), fract((float(gl_InstanceID) + 0.5) * jarShare())); }
@@ -115,7 +118,7 @@ vec2 jarPlace(float turn){
   return vec2(across * ${f(RAIN.areaM[0] / 2)}, deep * ${f(RAIN.areaM[1] / 2)}) * ${f(RAIN.box.spread.wide)};
 }
 void main(){
-  float age = fract(uLoop - aSlot.x * uBoxOwn.z) * uLoopSec; float fallAge = age - uHang; // the slot's age, its birth taken uBoxOwn.z times (1 but in a boxed miniature's one run)
+  float age = fract(uLoop - aSlot.x * min(uBoxOwn.z, jarRuns())) * uLoopSec; float fallAge = age - uHang; // the slot's age, its birth taken once (a boxed miniature's one run: as many times as its list has runs)
   float tr = max(fallAge, 0.0) * uS; float drop = 0.5 * uG * tr * tr;
   float y0 = slotY0(); float lean = slotLean();
   // The boxed rain (the lead's ruling of Dec 6, 6:37 AM MT): a rain that states its box is born at the box's top,

@@ -14,6 +14,10 @@ export interface FlightMark { index: { count: number } | null; attributes: { pos
 /** The triangles of one mark: its index's, or with no index its corners' (three a triangle). A mark with neither has none. */
 export const markTriangles = (mark: FlightMark): number => Math.floor((mark.index ? mark.index.count : mark.attributes.position?.count ?? 0) / 3);
 
+/** How many runs a list of `n` marks is cut into: at most `parts`, each of at least a run's worth of triangles and of marks (below). */
+export const runsOf = (n: number, parts: number, each?: number): number =>
+  Math.max(1, Math.floor(Math.min(parts, each === undefined ? Infinity : n / Math.max(RAIN.flight.runTriangles / each, RAIN.flight.runMarks))) || 1); // a count that is no number is one run
+
 /**
  * Cuts a list of births (each a share of the loop, in the list's order) into at most `parts` runs of equal length.
  * Empty runs are left out. `mark`: the list's one mark (or its triangles), where the caller names it. A run then
@@ -40,7 +44,7 @@ export function flightParts(births: ArrayLike<number>, parts: number, mark?: Fli
     const pool = births[start] >= 1;
     let end = start; while (end < births.length && births[end] >= 1 === pool) end++;
     const n = end - start;
-    const k = Math.max(1, Math.floor(Math.min(parts, each === undefined ? Infinity : n / Math.max(RAIN.flight.runTriangles / each, RAIN.flight.runMarks))) || 1); // a count that is no number is one run
+    const k = runsOf(n, parts, each);
     for (let p = 0; p < k; p++) {
       const from = start + Math.floor((p * n) / k), to = start + Math.floor(((p + 1) * n) / k);
       if (to <= from) continue;

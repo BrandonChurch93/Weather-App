@@ -608,7 +608,10 @@ export const RAIN = {
   // and long ones spend triangles out of flight; this number is where the two meet the fall's share of a frame.
   // `runMarks`: the least marks a run holds (the lead's ruling of Dec 7, 2026, 6:12 AM MT): the crowns, 64 triangles
   // a mark, were cut by `runTriangles` alone into more runs at `low` than the 32 the tree before it made of them.
-  flight: { parts: 64, marginShare: 0.0005, runTriangles: 1800, runMarks: 144 },
+  // `markTriangles` (LAB, row 625): the triangles of the rain's own mark, a card. The strokes read it to know how many
+  // runs their list is cut into (the shaders' jarRuns): a miniature's one run takes its births that many times, once
+  // round the loop and no more, so the drops of the run fall in the order they stand in.
+  flight: { parts: 64, marginShare: 0.0005, runTriangles: 1800, runMarks: 144, markTriangles: 2 },
   // The coats of a mark (fault 185, the lead's ruling of Dec 7, 2026, 8:29 AM MT). The picture behind the glass is
   // the scene's ground and the front pass lays the same marks over it again, so a mark in the open is laid twice,
   // and once, bent, inside a glass. `oneCoat` names the live page (never a capture) that leaves the marks out of
