@@ -259,31 +259,54 @@ describe('the settled night met from above (NIGHT_HELD, lab)', () => {
     expect(nightFloorHeld('clear_night', -13.458) * exposureOf(-13.458)).toBeLessThan(settled * 1.05);
   });
 
-  it('gives Snow its own row: the settled night is met late and at its own level, the air holds what stands over it (D1744)', () => {
+  it('gives Snow its own rows: the night comes in straight from under its own hour, at its own level, with its own blue (D1744, D1790)', () => {
     const row = NIGHT_HELD.byKind.snow!;
+    const [meetFrom, meetWhole] = row.meetDeg, [rowFrom, rowTo] = row.fallDeg;
     expect(Object.keys(NIGHT_HELD.byKind)).toEqual(['snow']);
-    expect(row.meetDeg[0]).toBeLessThan(NIGHT_HELD.meetDeg[1]);
-    for (const v of [...row.course, ...row.sea]) expect(v).toBe(1);
-    for (let alt = 10; alt >= row.meetDeg[0]; alt -= 0.25) {
+    expect(meetFrom).toBeLessThan(-1.776); // under the sun of Snow's own hour: the picture is not touched
+    expect(meetWhole).toBeLessThan(meetFrom);
+    expect(row.even).toBe(true);
+    expect(rowFrom).toBe(meetFrom);
+    expect(rowTo).toBe(last); // the rows end where the settled night begins
+    for (const r of [row.course, row.sea, row.hue!]) expect(r.length).toBe(9);
+    for (const v of [...row.course, ...row.sea]) { expect(v).toBeGreaterThan(0); expect(v).toBeLessThanOrEqual(1); }
+    for (const v of row.hue!) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
+    for (let alt = 10; alt >= meetFrom; alt -= 0.25) {
       expect(nightMeet('snow', alt)).toBe(0);
       expect(nightFloorHeld('snow', alt)).toBe(1);
       expect(nightHold('snow', alt)).toBe(0);
       expect(nightHue('snow', alt)).toEqual([1, 1, 1]);
     }
-    let before = 0;
-    for (let alt = row.meetDeg[0]; alt >= row.meetDeg[1]; alt -= 0.05) {
-      const now = nightMeet('snow', alt);
-      expect(now).toBeGreaterThanOrEqual(before);
-      expect(now - before).toBeLessThan(0.05); // no step
-      before = now;
+    for (let alt = meetFrom; alt >= meetWhole; alt -= 0.05) {
+      expect(nightMeet('snow', alt)).toBeCloseTo((alt - meetFrom) / (meetWhole - meetFrom), 12); // straight: no curve
     }
-    for (let alt = row.meetDeg[1]; alt > last; alt -= 0.25) {
+    const mean = (NIGHT_HELD.hue[0] + NIGHT_HELD.hue[1] + NIGHT_HELD.hue[2]) / 3;
+    for (let alt = meetWhole; alt > last; alt -= 0.25) {
       expect(nightMeet('snow', alt)).toBe(1);
       for (const layout of [undefined, 'ipad', 'iphone']) {
-        expect(nightFloorHeld('snow', alt, false, layout) * exposureOf(alt)).toBeCloseTo(settled, 9);
-        expect(nightFloorHeld('snow', alt, true, layout) * exposureOf(alt)).toBeCloseTo(settled, 9);
+        expect(nightFloorHeld('snow', alt, false, layout) * exposureOf(alt)).toBeCloseTo(settled * nightCourse(alt, false, layout, 'snow'), 9);
+        expect(nightFloorHeld('snow', alt, true, layout) * exposureOf(alt)).toBeCloseTo(settled * nightCourse(alt, true, layout, 'snow'), 9);
       }
-      expect(nightShareOf('snow', alt) * exposureOf(alt)).toBeCloseTo(settled, 9);
+      expect(nightShareOf('snow', alt) * exposureOf(alt)).toBeCloseTo(settled * nightCourse(alt, true, undefined, 'snow'), 9);
+      const hue = nightHue('snow', alt);
+      expect((hue[0] + hue[1] + hue[2]) / 3).toBeCloseTo(1, 12); // the blue takes no level
+      expect(hue[2]).toBeGreaterThanOrEqual(hue[0]);
+    }
+    // Each row's numbers stand at even steps down the fall, and the rows end on 1, 1 and nothing.
+    for (let i = 0; i < 9; i++) {
+      const alt = rowFrom + ((rowTo - rowFrom) * i) / 9;
+      expect(nightCourse(alt, false, undefined, 'snow')).toBeCloseTo(row.course[i]!, 9);
+      expect(nightCourse(alt, true, undefined, 'snow')).toBeCloseTo(row.sea[i]!, 9);
+      if (alt <= meetWhole) expect(nightHue('snow', alt)[2]).toBeCloseTo(1 + row.hue![i]! * (NIGHT_HELD.hue[2] / mean - 1), 9);
+    }
+    expect(nightCourse(last + 1e-6, false, undefined, 'snow')).toBeCloseTo(1, 4);
+    expect(nightCourse(last + 1e-6, true, undefined, 'snow')).toBeCloseTo(1, 4);
+    expect(nightHue('snow', last + 1e-6)[2]).toBeCloseTo(1, 4);
+    let before = nightFloorHeld('snow', meetFrom) * exposureOf(meetFrom);
+    for (let alt = meetFrom - 0.05; alt > last; alt -= 0.05) {
+      const now = nightFloorHeld('snow', alt) * exposureOf(alt);
+      expect(Math.abs(now - before)).toBeLessThan(settled * 0.05); // no step in the level shown
+      before = now;
     }
     for (const alt of [last, last - 0.01, -30, -56]) {
       expect(nightMeet('snow', alt)).toBe(0);
