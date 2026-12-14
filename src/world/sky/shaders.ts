@@ -188,7 +188,9 @@ float skyTwilight(){
   // The law comes in evenly from inDeg[0] and meets its own line at inDeg[1]; the divisor is a constant over zero.
   float lawAt = d < ${f(Math.sin(-AIR.twilightSlow.inDeg[1] * (Math.PI / 180)))} ? ${f(Math.sin(-AIR.twilightSlow.inDeg[1] * (Math.PI / 180)))} * clamp((d - ${f(Math.sin(-AIR.twilightSlow.inDeg[0] * (Math.PI / 180)))}) / ${f(Math.sin(-AIR.twilightSlow.inDeg[1] * (Math.PI / 180)) - Math.sin(-AIR.twilightSlow.inDeg[0] * (Math.PI / 180)))}, 0.0, 1.0) : min(d, ${f(Math.sin(-AIR.twilightSlow.toDeg * (Math.PI / 180)))});
   float linger = 1.0 + (exp(${f(AIR.twilightFall - AIR.twilightSlow.fall)} * lawAt) - 1.0) * gone;
-  return exp(-d * ${f(AIR.twilightFall)}) * linger;
+  // Never under the first form's (AIR.twilightWas, air.ts twilightWas): the greater of the two.
+  float lawWas = 1.0 + ${f(AIR.twilightWas.gain - 1)} * smoothstep(${f(Math.sin(-AIR.twilightWas.inDeg[0] * (Math.PI / 180)))}, ${f(Math.sin(-AIR.twilightWas.inDeg[1] * (Math.PI / 180)))}, d) * (1.0 - smoothstep(${f(Math.sin(-AIR.twilightWas.outDeg[0] * (Math.PI / 180)))}, ${f(Math.sin(-AIR.twilightWas.outDeg[1] * (Math.PI / 180)))}, d));
+  return exp(-d * ${f(AIR.twilightFall)}) * max(linger, lawWas);
 }
 // The night's own ground (NIGHT): nothing while the sun is over the end of civil twilight, all of it from the end of
 // astronomical twilight. A dark zenith, a band on the horizon, and on the band the glow of a town off the stage's right,

@@ -108,7 +108,7 @@ export const AIR = {
   // untouched), where an eye or a camera at dusk opens far more, so the blue hour (the sun 4 to 8 degrees under,
   // https://en.wikipedia.org/wiki/Blue_hour) was a dark navy page (MEASURED Dec 12, 2026, Desktop Now Clear, the sky's
   // top: 18, 54, 137 at sunset, 0, 6, 47 twenty minutes after, 0, 4, 26 thirty minutes after). The first form (a gain
-  // of 5 coming in from the sun 1.8 under to 7 under, out by 12 under; the row twilightLinger, gone with this head)
+  // of 5 coming in from the sun 1.8 under to 7 under, out by 12 under; the row twilightLinger, kept below as twilightWas)
   // left the first ten minutes to the light's own law while the exposure rose 1.4 times: shown at 0.37 of sunset's
   // with the sun 1.69 under (8:40 PM of the made day), at 0.24 with it 3.29 under and at 0.08 with it 6.39 under.
   // fall: what the air's light falls by per unit of the sine of the sun's depth, in place of twilightFall, from
@@ -129,6 +129,13 @@ export const AIR = {
   // on the page under Dust on Desktop (the whole frame's mean 32.4 at 8:30 PM, then 25.4, 20.1, 18.1, 17.2 by ten
   // minutes; at 20 it was 27.5, 22.5, 19.8); no measurement of a real sky is behind it. The light never rises as the
   // sun goes down (tests/sky-twilight-linger.test.ts). A named setting of this folder, not a kit key (D1423).
+  // twilightWas (the lead's D1530, Dec 13, 2026: "the head is never under main at any minute from sunset on"): the
+  // first form's row as it stood on main 037f69a6 (AIR.twilightLinger there), kept as the law's floor. The slower law
+  // begins 2.1 under where the first form began 1.8 under, so between the two the air's light stood under main's (the
+  // first form reads 1.039 with the sun 2.1 under); the slower law was fitted to meet the first form with the sun 3.29
+  // under (1.804 for 1.801) and is over it from there down. The law is now the greater of the two at every height
+  // (air.ts twilightLinger, the shader's lawWas), so down to about 3.3 under it is main's to the bit.
+  twilightWas: { gain: 5, inDeg: [-1.8, -7], outDeg: [-7, -12] },
   twilightSlow: { fall: 25, toDeg: -10, outDeg: [-10, -13.4], inDeg: [-2.1, -8] },
   // The mean of a fall along a way (air.ts slabMean) is worked through exp(-q), and q falls far under zero where a
   // thick haze lies on a low sun's long way (fog at night: -188). A 32-bit float's exp is infinite past 88.7 (the
@@ -500,6 +507,13 @@ export const SUN_GLOW = {
  * underGive, which is 1 where the law is 1 (by day, at both pictures' hour and by night). FITTED on the same reads
  * with the law as it stands: at 0.3 Snow 57.8, 45.5, 30.6 and Ice 69.4, 52.4, 32.7; at 0.4 Snow 56.4, 43.6, 30.2 and
  * Ice 67.4, 49.2, 31.9, dimmer than before the law at +20 by 9 and 10 in a hundred. A STAND-IN as the rows are.
+ * Restated Dec 13, 2026 (the lead's D1527 2c and D1530): as a power of the law's WHOLE lift the give took back light
+ * main's own first form already gave (the first form lifts 2.89 times 20 minutes after sunset, the slower law 2.98),
+ * and Snow stood under main from +10 to +30 minutes (MEASURED, Desktop Now, the whole frame's mean, main for the
+ * head: 61.8 for 57.8 at +20, 58.7 for 55.0 at +25). The give is now a power of the slower law's lift OVER the first
+ * form's (AIR.twilightWas; air.ts twilightWas), 1 wherever the law is the first form's or is 1, so the sheet is never
+ * under main's. 0.9 is FITTED to give at +35 minutes what 0.3 of the whole lift gave (0.487 for 0.486), the read
+ * the term was met on.
  * seenByKind: what a kind's sheet is multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so
  * the sea's mirror), 1, 1, 1 where not named; the light that falls on the bodies and the sea is the sheet's own and
  * does not take it. AUTHORED and named as such, not physics, as the clear day's blue is (CLEAR_DAY): the approved
@@ -579,7 +593,7 @@ export const DECK_SHEET = {
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
   underDeg: [-0.9, -1.75] as readonly [number, number],
-  underGive: 0.3,
+  underGive: 0.9,
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
   seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72], tornado: [2.2, 2.3, 1.05] } as Readonly<Record<string, readonly [number, number, number]>>,
