@@ -2,7 +2,11 @@
 // place, and a sentence on two lines at most.
 import { copy, SEPARATOR } from '../../copy';
 import { limitUnder } from '../../frame/ink';
+import type { CSSProperties } from 'react';
 import { roleHigh, roleWide } from '../../frame/typeBox';
+import { typeScale } from '../../type/ease';
+import { TEXT_SIZE_VARIABLE } from '../../type/settings';
+import { textSizeIn, textSizeNow } from './textSize';
 import type { Place, ScreenPart, ScreenProps } from '../contract';
 import { Box, Noted, Put, T } from './Type';
 import { twoLines } from './words';
@@ -21,6 +25,17 @@ export const TITLE_ROWS: Record<'desktop' | 'ipad' | 'iphone', TitleRows> = {
   ipad: { title: 2, place: 39.5, sentence: 75.5, step: 22 },
   iphone: { title: 2, place: 31.5, sentence: 61.5, step: 19 },
 };
+
+/**
+ * The phone: the text size factor the sentence takes in the window. Its type does not narrow with the window
+ * (`typeScale`), so on a narrow one a line at the root's factor can end past the right margin; there the sentence
+ * keeps the largest factor at which its widest line ends on the margin, never under 1. FOUND Dec 14, 2026 at
+ * 320 x 640 at 1.3 on Today: the first line was cut at the window's edge.
+ */
+export function sentenceGrow(lines: readonly string[], frame: Pick<ScreenProps['frame'], 'layout' | 'W' | 'margin' | 's'>, left: number, f: number = textSizeNow()): number {
+  if (frame.layout !== 'iphone' || lines.length === 0) return f;
+  return textSizeIn(Math.max(...lines.map((line) => roleWide(line, 'sentence', 'iphone'))) * typeScale('iphone', frame.s), frame.W - frame.margin - left, f);
+}
 
 /** Two parts: `title` (the title over the place line, carrying the screen's title) and `headline` (the sentence). */
 export function titleBlock(props: ScreenProps, at: Place, rows: TitleRows, title: string, sentence: 'tonight.summary' | 'week.summary' | null): ScreenPart[] {
@@ -49,6 +64,11 @@ export function titleBlock(props: ScreenProps, at: Place, rows: TitleRows, title
     },
   ];
   if (written) {
+    const grow = sentenceGrow(lines, frame, at.space === 'frame' ? at.x : at.x * frame.s);
+    const held = grow < textSizeNow() ? ({ display: 'contents', [TEXT_SIZE_VARIABLE]: grow } as CSSProperties) : null;
+    const drawn = lines.map((line, i) => (
+      <Put key={line} frame={frame} y={i * rows.step}><T role="sentence">{line}</T></Put>
+    ));
     out.push({
       name: 'headline',
       at: { ...at, y: at.y + rows.sentence * scale },
@@ -56,9 +76,7 @@ export function titleBlock(props: ScreenProps, at: Place, rows: TitleRows, title
       block: { y: -2 * scale, width: Math.max(...lines.map((line) => roleWide(line, 'sentence', layout))) * scale, height: (2 + (lines.length - 1) * rows.step + roleHigh('sentence', layout)) * scale },
       content: (
         <Box>
-          {lines.map((line, i) => (
-            <Put key={line} frame={frame} y={i * rows.step}><T role="sentence">{line}</T></Put>
-          ))}
+          {held ? <span data-held-f="" style={held}>{drawn}</span> : drawn}
         </Box>
       ),
     });
