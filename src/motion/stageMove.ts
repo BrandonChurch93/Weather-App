@@ -28,10 +28,10 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { ease, form, unform } from './ease';
-import { handOver, heldLift, keptInJar, keptInsideBy, KEPT_SHARE } from './kept';
+import { handOver, handedShare, heldLift, keptInJar, keptInsideBy, HANDED_SHARE, KEPT_SHARE } from './kept';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, KEPT, LIFT_HEIGHT_SHARE, LIFT_OVER_CHOSEN, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
-import type { MoveState, TravellerState } from './moves';
+import { MOVES, type MoveState, type TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
 export type ObjectArrival = WorldArrival;
@@ -121,6 +121,16 @@ export function cameraBetween(from: WorldCamera, to: WorldCamera, place: Share):
 export function changedHands(state: MoveState): boolean {
   if (state.move === 'reduced-fade' || state.oldWeatherBorn) return state.share >= HALF;
   return state.newWeatherBorn;
+}
+
+/**
+ * LAB (the lead's D1662 d; LAND's line): the beats from the frame the move's words change hands (`changedHands`): under 0 before it, 0 on it, over 0 after. Null where the
+ * words change at the half (no beat of the move's own is named for it).
+ */
+export function beatsFromHands(state: MoveState): number | null {
+  if (state.move === 'reduced-fade' || state.oldWeatherBorn) return null;
+  const starts = MOVES[state.move]?.newWeatherStartsBeat ?? null;
+  return starts === null ? null : state.beat - starts;
 }
 
 /**
@@ -606,7 +616,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // One thing with two names: whole all the way, its name the old screen's until the words change hands.
       // Where its part changes with its name, it arrives in the new part from that frame to the end, its glass whole.
       const arrives: ObjectArrival | undefined = late && old.part !== far.next.part ? { ...WHOLE, share: sinceHands(state) } : carriedOn(old.arrival, far.way);
-      objects.push(withArrival(carriedBetween(old, far.next, far.way, late), arrives));
+      // LAB (the lead's D1662 d; LAND's line): where its part changes with its name it carries how far it is handed on (`HANDED_SHARE`), so no body changes whole in one frame.
+      const carried = carriedBetween(old, far.next, far.way, late), fromHands = old.part !== far.next.part ? beatsFromHands(state) : null, handed = fromHands === null ? 0 : handedShare(fromHands);
+      objects.push(withArrival(handed > 0 ? { ...carried, values: { ...carried.values, [HANDED_SHARE]: handed } } : carried, arrives));
       continue;
     }
     const made = next ? undefined : makes.get(old.id);

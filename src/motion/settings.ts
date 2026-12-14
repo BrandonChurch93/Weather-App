@@ -336,4 +336,13 @@ export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
  * smooth step over the WAY, which slows to its end: 0.0917 of the thing in one frame and 0.18 in two, the most of it in about 8 frames (SEEN by the lead Dec 14, 2026, a brightening
  * that reads as a pop). Even in time over frames 223 to 240 its most is 1 / ((1 - thinSoft) * 17.6) in one frame.
  */
+/**
+ * LAB (the lead's D1662 d, Dec 14, 2026; LAND's line, not for main): a thing carried under two names whose two ends are two parts (9.4, Now to Map: the kind's sculpture
+ * and the Map's cloud) changed its whole body in the one frame its name changes (SEEN on main, frames 179 and 180 of 240 under Fog and under Cloudy: the cloud in the
+ * sculpture's glass there, then the Map's empty glass). The stage hands it ONE number under the word `HANDED_SHARE` (./kept.ts): how far it is handed on, 0 (not written)
+ * in its own whole body to 1 on the frame the name changes, and back to 0 after it. Each part's drawers draw their own body at 1 less it. `beats`: the beats each side of
+ * that frame over which the number runs (0.4: 24 frames of 60 a beat). `soft`: the share of that time over which its pace rises, and falls at the end (`evenWay`); its
+ * most in one frame is 1 / ((1 - soft) * 24).
+ */
+export const HANDED = { beats: 0.4, soft: 0.15 } as const;
 export const KEPT = { seatBy: 0.58, lead: 0.08, through: 1, iconBy: [0.9692, 1], cloudBy: [0.9692, 1], downBy: 0.85, soft: 0.05, clearM: 0.07, downLeast: 0.533, thinSoft: 0.15 } as const;

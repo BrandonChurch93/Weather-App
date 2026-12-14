@@ -5,7 +5,7 @@
 // is kept on the jar's side of the half and thins there: how far it is there, and where on its way it stands.
 // Numbers only, and the stage's own: no drawing and no import but the motion's settings (KEEPER's term 1 of Dec 14, 2026: nothing of
 // src/world is read in src/motion).
-import { KEPT } from './settings';
+import { HANDED, KEPT } from './settings';
 
 const smooth = (from: number, to: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
 
@@ -73,6 +73,13 @@ export function heldLift(time: number, heldTo: number): number {
 
 /** LAB (the lead's D1662 a): the word under which every object of a jar carries the kept share of the frame (`values`): how much of the thing kept in the jar is there, 0 to 1. Absent: nothing is kept. */
 export const KEPT_SHARE = 'kept';
+
+/** LAB (the lead's D1662 d): the word under which a thing carried under two names of two parts carries how far it is handed on (`values`; ./settings.ts, `HANDED`). Absent: it is whole in its own part. */
+export const HANDED_SHARE = 'handed';
+/** That number by the beats from the frame the name changes (under 0 before it, over 0 after): 1 on that frame, 0 from `HANDED.beats` either side of it, even in time between. */
+export function handedShare(beatsFromHands: number): number {
+  return 1 - evenWay(Math.abs(beatsFromHands) / HANDED.beats, HANDED.soft);
+}
 
 /** What the stage is told of the carried thing on the jar's side of the half. */
 export interface Handed {
