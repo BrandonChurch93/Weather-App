@@ -28,6 +28,36 @@ export function handInside(awayM: number, jarWideM: number, wideM: number, seatW
   return awayM > 0 && by > 0 ? unit((awayM - jarWideM / 2 + wideM / 2) / by) : 0;
 }
 
+/**
+ * LAB (the lead's D1713 item 2): how much of the thing kept in a jar is there, for the jar: 1 whole, falling to 0 as it thins inside (`cloud`: over `cloudBy`, else `iconBy`).
+ * Not what it loses at the wall (`through`): this is the ONE number the jar's own things are staged by, at 1 less it, and only from where it is under 1.
+ */
+export function keptInJar(glass: number, cloud = false): number {
+  const by = cloud ? KEPT.cloudBy : KEPT.iconBy;
+  return 1 - smooth(by[0], by[1], unit(glass));
+}
+/**
+ * LAB (the lead's D1693 c and D1713 item 5, the glass's own way down): the way down of a glass that was held up, by the share of its time gone. Its pace rises evenly over the
+ * first `KEPT.soft` of the time, is even through the middle and falls evenly over the last `soft`: it leaves the hold and lands with no run, and its fastest frame is
+ * 1 / (1 - soft) of its even pace (the `swell` it had was 1.5 of it, and over the stage's own way, fastest at the start: MEASURED Dec 14, 2026 on the iPhone, 0.0172 m into frame 169 of 240).
+ */
+export function heldDown(time: number): number {
+  const x = unit(time), a = KEPT.soft, most = 1 / (1 - a);
+  if (x < a) return (most * x * x) / (2 * a);
+  if (x > 1 - a) return 1 - (most * (1 - x) * (1 - x)) / (2 * a);
+  return most * (x - a / 2);
+}
+/**
+ * LAB (the lead's D1713 items 2 and 5): the lift of a jar that keeps a thing, 1 whole up and clear to 0 on its plate, by `time`, the share of the jar's side of the move's TIME
+ * gone (0 at the half, 1 at the end; frames are even in it, not in the way). Whole until the thing is inside its width (`heldTo`, a time), then down by `heldDown`, at rest by
+ * `KEPT.downBy`: before the thing in it begins to thin (`iconBy`, `cloudBy`), so the jar is at rest and empty but for that thing when its own things come.
+ */
+export function heldLift(time: number, heldTo: number): number {
+  const t = unit(time), left = KEPT.downBy - heldTo;
+  if (t <= heldTo) return 1;
+  return left <= 0 ? 0 : 1 - heldDown((t - heldTo) / left);
+}
+
 /** LAB (the lead's D1662 a): the word under which every object of a jar carries the kept share of the frame (`values`): how much of the thing kept in the jar is there, 0 to 1. Absent: nothing is kept. */
 export const KEPT_SHARE = 'kept';
 
@@ -71,6 +101,5 @@ export function handOver(glass: number, awayM: number, jarWideM: number, wideM: 
   const stands = standsAt(g);
   const meets = handMeets(awayM, jarWideM, wideM, seatWideM), inside = handInside(awayM, jarWideM, wideM, seatWideM), from = Math.max(meets - L.lead, 0);
   const across = inside <= from ? 0 : smooth(from, inside, stands);
-  const by = cloud ? L.cloudBy : L.iconBy;
-  return { cover: (1 - (1 - L.through) * across) * (1 - smooth(by[0], by[1], g)), stands };
+  return { cover: (1 - (1 - L.through) * across) * keptInJar(g, cloud), stands };
 }

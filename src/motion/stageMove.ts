@@ -27,8 +27,8 @@
 import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObject, WorldPose } from '../core/frame';
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
-import { form, swell, unform } from './ease';
-import { handOver, keptInsideBy, KEPT_SHARE } from './kept';
+import { ease, form, unform } from './ease';
+import { handOver, heldLift, keptInJar, keptInsideBy, KEPT_SHARE } from './kept';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, LIFT_OVER_CHOSEN, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
@@ -277,6 +277,23 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
   return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: late });
 }
 
+/**
+ * LAB (the lead's D1713 item 2, LAND's D1686 c; LAND's line): the jar's own body under its own name while the thing kept in the jar thins, where that thing stands: there at 1 less
+ * the kept share (./kept.ts, `keptInJar`), its glass share with it, so neither name steps when the kept one is gone (MEASURED on 5667444e: 1.0000 and 0.6093 in one frame). Null
+ * where the thing is whole (the jar comes empty), where it is gone (`chosenBetween` hands the body alone), and off the jar's side. `share`: how much of the kept thing is there.
+ */
+function ownBetween(from: MovedObject, to: MovedObject, way: Share, share: Share, jar: { one: MovedObject; old: boolean; cloud: boolean }): { body: MovedObject | null; kept: number } | null {
+  const late = way >= HALF;
+  if (from.part === to.part || jar.old === late) return null;
+  const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
+  const half = poseBetween(from.at, to.at, HALF), wide = mix(from.box[0] * from.at.scale[0], to.box[0] * to.at.scale[0], HALF), seat = jar.old ? from : to;
+  const handed = handOver(1 - clouded, Math.hypot(half.position[0] - jar.one.at.position[0], half.position[2] - jar.one.at.position[2]), jar.one.box[0], wide, jar.cloud, seat.box[0] * seat.at.scale[0]);
+  if (handed.cover <= 0) return null;
+  const kept = keptInJar(1 - clouded, jar.cloud), stood = late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF;
+  if (kept >= 1) return { body: null, kept };
+  return { body: withArrival(carriedBetween(from, to, stood, late), { way: 'cloud', share, vapour: 1, glass: (1 - clouded) * (1 - kept), opacity: 1 - kept, weatherBorn: late }), kept };
+}
+
 /** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
 export interface MovePlaces { from: string; to: string }
 
@@ -383,11 +400,15 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   }) : all);
   // LAB (the lead's D1662 a; LAND's line): ONE number a jar, the kept share, handed to every object of the jar under the word `KEPT_SHARE` (./kept.ts): how much of the thing kept in
   // that jar is there this frame, 1 whole, falling to 0 as it thins; not written where nothing is kept. The jar's drawers draw their own at 1 less it.
+  // LAB (the lead's D1713 item 2): the jar comes EMPTY and holds ONE body. While the kept thing is whole (the number 1) nothing of the jar's own is staged; from the frame it
+  // begins to thin in the jar its own things are staged with the number, and its own body (`ownBetween`) at 1 less it. `keptNow`: by a jar's name, this frame's number.
+  const keptNow = new Map<string, number>();
   const withKept = (all: MovedObject[]): MovedObject[] => {
     let out = all;
-    for (const [name, one] of chosen) {
-      const thing = one.jar ? all.find((each) => each.id === name || each.id === one.next.id) : undefined, share = thing?.arrival?.kept ? clamp01(thing.arrival.opacity) : 0;
-      if (share > 0) out = out.map((each) => (each.id.startsWith(`${one.jar!.one.id}.`) && each !== thing ? { ...each, values: { ...each.values, [KEPT_SHARE]: share } } : each));
+    for (const [jar, share] of keptNow) {
+      // The fall under the body (`.fall`) alone stays in the list while the number is 1: it reads the number and draws nothing at 1, and it leaves and comes by the stage's own law.
+      if (share >= 1) out = out.filter((each) => !each.id.startsWith(`${jar}.`) || each.id === `${jar}.fall`);
+      out = out.map((each) => (each.id.startsWith(`${jar}.`) && !handedNames.has(each.id) ? { ...each, values: { ...each.values, [KEPT_SHARE]: Math.min(1, share) } } : each));
     }
     return out;
   };
@@ -450,7 +471,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const chosen = new Map<string, { next: MovedObject; way: Share; jar?: { one: MovedObject; old: boolean; cloud: boolean } }>();
   // LAB (the lead's D1662 b; LAND's line in the joint cell): by a jar's name, the share of the jar's side of the way (0 at the half, 1 on the seat) by which the thing kept in
   // it is inside its width (./kept.ts, `keptInsideBy`, by the same numbers `chosenBetween` hands `handOver`). The jar stays up and clear to there (`heldOver`).
-  const held = new Map<string, Share>();
+  const held = new Map<string, { by: Share; at: Share }>();
   // The number of the object of that name, on that side, whose value is the place the other side is of.
   const numberChosen = (side: readonly MovedObject[], name: string, key: string, place: string): string | null => {
     for (const object of side) {
@@ -476,7 +497,12 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (holder && old.part !== next.part) {
         const half = poseBetween(old.at, next.at, HALF), seat = leaves !== null ? old : next;
         const away = Math.hypot(half.position[0] - holder.at.position[0], half.position[2] - holder.at.position[2]), wide = mix(old.box[0] * old.at.scale[0], next.box[0] * next.at.scale[0], HALF), seatWide = seat.box[0] * seat.at.scale[0];
-        held.set(holder.id, keptInsideBy(away, holder.box[0], wide, seatWide));
+        // The same in the jar's side of the move's TIME (frames are even in it): the traveller's own word turned about, by halving, 40 times.
+        const by = keptInsideBy(away, holder.box[0], wide, seatWide), word = state.travels.find((one) => one.name === pair.traveller)?.word ?? 'steady';
+        const eased = (x: Share): Share => (word === 'form' || word === 'unform' ? x : ease(word, x)), toward = (time: Share): Share => (leaves !== null ? 1 - eased(1 - time) : eased(time));
+        let lo = HALF, hi = 1;
+        if (by > 0) for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (toward(mid) < HALF + by * (1 - HALF)) lo = mid; else hi = mid; }
+        held.set(holder.id, { by, at: by > 0 ? clamp01((hi - HALF) / (1 - HALF)) : 0 });
       }
       carriedTo.add(next.id);
     }
@@ -514,15 +540,23 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   /** LAB ONLY (D1605): the lift of such glass at that share of the thing's way to it: whole to the half, then what is left of the half after it, to the power named. */
   const goneOver = (toIt: Share): Share => (toIt <= HALF ? 1 : (1 - (toIt - HALF) / (1 - HALF)) ** LIFT_OVER_CHOSEN.power);
   /**
-   * LAB (the lead's D1662 b; LAND's line, the stage's law above untouched): the lift of a jar that a kept thing travels into, at that share of the thing's way to it. Whole (up and
-   * clear) until the kept thing is inside the jar's width (`held`), then down over what is left of the way by the stage's own `swell` (./ease.ts: slow to start and slow to stop, so the glass does not leave the hold at a run): no wall is seen while the
-   * thing is across it. A thing inside the width from the half holds nothing: the stage's law stands. `law`: the stage's lift there, which stands for every jar that keeps nothing.
+   * LAB (the lead's D1662 b and D1713 items 2 and 5; LAND's line, the stage's law above untouched): the lift of a jar that a kept thing travels into, by the share of the move's
+   * TIME gone toward its rest (`liftTime`). Whole (up and clear) until the kept thing is inside the jar's width (`held`), then down and at rest before that thing begins to thin
+   * (./kept.ts, `heldLift`): no wall is seen while the thing is across it, and the jar is at rest and empty but for the thing when its own things come. `law`: the stage's lift
+   * there, which stands for every jar that keeps nothing.
    */
-  const heldOver = (glass: MovedObject, toIt: Share, law: Share): Share => {
-    const by = held.get(glass.id);
-    if (by === undefined || by <= 0) return law;
-    const from = HALF + by * (1 - HALF);
-    return toIt <= from ? 1 : 1 - swell((toIt - from) / (1 - from));
+  const heldOver = (glass: MovedObject, time: Share, law: Share): Share => {
+    const one = held.get(glass.id);
+    return one ? heldLift(clamp01((time - HALF) / (1 - HALF)), one.at) : law;
+  };
+  /** The share of the move's TIME gone toward such glass's rest on its plate, by its traveller's own share (even in frames); 0 where it has none. */
+  const liftTime = (object: MovedObject, place: string | undefined, lands: boolean): Share => {
+    for (const thing of LIFTED) {
+      if (place === undefined || numberIn(thing.id, object.id) === null || object.values[thing.key] !== place) continue;
+      const one = state.travels.find((each) => each.name === thing.traveller);
+      if (one) return lands ? one.share : 1 - one.share;
+    }
+    return 0;
   };
   /** The glass at that share of its lift: risen by that share of its own height (`LIFT_HEIGHT_SHARE`) and cleared by as much. Clear glass, no vapour: it does not cloud over. */
   const liftedBy = (object: MovedObject, gone: Share, way: 'form' | 'unform'): MovedObject => {
@@ -581,12 +615,14 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // One thing with two names, of the place chosen: handed on every frame of the move.
       objects.push(chosenBetween(old, one.next, one.way, state.share, one.jar));
       handedNames.add(old.id).add(one.next.id);
+      const own = one.jar ? ownBetween(old, one.next, one.way, state.share, one.jar) : null;
+      if (own) { keptNow.set(one.jar!.one.id, own.kept); if (own.body) objects.push(own.body); }
       continue;
     }
     const lifts = next ? null : liftWay(old, places?.to);
     if (lifts !== null) {
       // LAB ONLY (D1605): over the thing that leaves it the glass is up and clear by the half (`liftsOver`); else the lift as it was.
-      const gone = upOf(old, heldOver(old, 1 - lifts, liftsOver(old, fromById, toById) ? goneOver(1 - lifts) : lifts));
+      const gone = upOf(old, heldOver(old, liftTime(old, places?.to, false), liftsOver(old, fromById, toById) ? goneOver(1 - lifts) : lifts));
       if (lifts < 1) objects.push(liftedBy(old, gone, 'unform'));
       continue;
     }
@@ -676,7 +712,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const lands = liftWay(next, places?.from);
     if (lands !== null) {
       // LAB ONLY (D1605): over the thing that travels into it the glass comes down in the half after the thing changes hands (`liftsOver`); else the lift as it was.
-      const gone = upOf(next, heldOver(next, lands, liftsOver(next, toById, fromById) ? goneOver(lands) : 1 - lands));
+      const gone = upOf(next, heldOver(next, liftTime(next, places?.from, true), liftsOver(next, toById, fromById) ? goneOver(lands) : 1 - lands));
       if (lands > 0) objects.push(liftedBy(next, gone, 'form'));
       continue;
     }

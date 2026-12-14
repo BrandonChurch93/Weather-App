@@ -322,5 +322,9 @@ export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
  * `through`: how much of it is left when all of it is inside the wall. `iconBy`: the shares over which it thins to nothing inside where
  * the jar's own weather is an icon; `cloudBy`: the same where it is a body of vapour, seen late (the storm's, the fog's): its first is
  * where that body begins to be seen (MEASURED Dec 14, 2026 on the iPad: the storm's from 0.44, frame 156 of 240).
+ * LAB (the lead's D1686 c, D1693 and D1713): it is seated before it thins, and it thins only in a jar at rest, so `iconBy` and `cloudBy` are the last of the way (they began at 0.35
+ * and 0.44: SEEN Dec 14, 2026, the thing thinned on its way and under a lifted glass). The stage's way slows to its end (`swell`), so these shares of the WAY are 0.80 to about 0.985
+ * of the jar's side of the TIME: frames 216 to 238 of 240. `downBy`: the share of the jar's side of the time by which the held glass is at rest on its plate (./kept.ts, `heldLift`):
+ * frame 215. `soft`: the share of the glass's way down over which its pace rises, and over which it falls at the end (`heldDown`).
  */
-export const KEPT = { seatBy: 0.58, lead: 0.08, through: 0.85, iconBy: [0.35, 0.6], cloudBy: [0.44, 0.64] } as const;
+export const KEPT = { seatBy: 0.58, lead: 0.08, through: 0.85, iconBy: [0.944, 0.9997], cloudBy: [0.944, 0.9997], downBy: 0.795, soft: 0.05 } as const;
