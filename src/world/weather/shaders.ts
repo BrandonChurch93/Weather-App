@@ -75,7 +75,7 @@ varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; va
 uniform vec2 uPlace;
 uniform vec2 uDropPx; varying float vBody; uniform float uCoat, uOwn; varying float vCoat;
 uniform vec4 uDrop, uFoot; uniform vec2 uDropSeen; uniform vec2 uCardBare; uniform vec4 uNight, uNightB, uNightC;
-uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn; uniform vec4 uBoxForm;
+uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn; uniform vec4 uBoxForm; uniform vec3 uBoxLay;
 // The sheets (RAIN.sheet; MOTION 3.7; ./births.ts, sheetNow): the event's beat, the beats a drop may be born on, the
 // curtain's half width in metres, the draw. A drop born while the event runs is born nearer the curtain's line, by
 // the line's place on the beat of its own birth (back to front across the area's depth), and keeps that place for
@@ -191,6 +191,7 @@ void main(){
   // The floor's law for a streak (MOTION, Planner's ruling Dec 4; the lead's D107): the water of a streak is as wide
   // as its drop. Drawn wider than that, at the floor, it is dimmed by the same ratio, so its light is unchanged.
   float lineW = mix(uHair.x, uLead.z, lead) * minW; float keep = min(mm * 0.001 / lineW, 1.0);
+  if (boxed && uBoxOwn.y > 0.0) lineW *= 1.0 + (uBoxLay.z - 1.0) * boxedBy; // a boxed miniature's line is this many times as wide, by layout (RAIN.box.layoutLine; LAB, row 625)
   // The card holds the long streak's line with its soft edge: it is never narrower than this many of its widths.
   float wdt = max(seen / uEdge, lead * uLead.w * lineW);
   c.y -= 0.5 * seen; // the mark's top is at the glass while it hangs: the bead hangs under the belly, not across it
