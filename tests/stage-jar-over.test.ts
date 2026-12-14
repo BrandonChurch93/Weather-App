@@ -23,6 +23,9 @@ const LEAST_CLEAR_M = 0.03;
 const HALF = 0.5;
 /** Rounding of the move's own sums, in metres. */
 const EPS_M = 1e-9;
+/** The least frames the thing wears its jar's own name, as a share of the move's frames: a quarter, which is 60 frames of a 240 frame move.
+ *  A guard against a blink, not a law of where the name changes (D1689; measured between the ends: the lab cell 68, main 119). */
+const LEAST_JAR_NAMED_SHARE = 1 / 4;
 const SAVED = ['denver-co', 'boise-id', 'seattle-wa', 'miami-fl', 'chicago-il'];
 const VALUES = { get: () => undefined, count: (of: string) => (of === 'place' ? SAVED.length : 0), ids: (of: string) => (of === 'place' ? SAVED : []) } as unknown as SceneValues;
 const GLASS = 'places.dome.0', THING = ['now.sculpture', 'places.dome.0.weather'], TRAVELLER = 'dome-glass-lifts';
@@ -77,8 +80,13 @@ describe('LAB (D1598, D1605): the chosen glass over the thing that travels into 
       }
     });
     it(`iPhone, ${name}: the thing forming inside is never ahead of its glass (D1605 a)`, () => {
-      const rows = rowsOf(from, to, 'iphone').filter((row) => row.glass && row.thing && row.thing.id !== 'now.sculpture');
-      expect(rows.length).toBeGreaterThan(100);
+      const all = rowsOf(from, to, 'iphone'), moveFrames = all.length - 1;
+      const rows = all.filter((row) => row.glass && row.thing && row.thing.id !== 'now.sculpture');
+      // The guard: the jar's name is worn for at least a quarter of the move's frames, counted from the move's own frame count,
+      // and on every frame from its first to the jar's end of the move (the last frame there, the first frame back).
+      expect(rows.length).toBeGreaterThanOrEqual(Math.round(moveFrames * LEAST_JAR_NAMED_SHARE));
+      expect(there ? rows[rows.length - 1].frame : rows[0].frame, 'the end of the move at the jar').toBe(there ? moveFrames : 0);
+      expect(rows[rows.length - 1].frame - rows[0].frame + 1, 'no frame between them under another name').toBe(rows.length);
       for (const row of rows) {
         const glass = arrivalOf(row.glass!), thing = arrivalOf(row.thing!);
         expect((glass ? glass.opacity : 1) - (thing ? thing.glass : 1), `F${row.frame}`).toBeGreaterThanOrEqual(-EPS_M);
