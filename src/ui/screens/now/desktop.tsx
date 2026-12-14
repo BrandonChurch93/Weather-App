@@ -611,8 +611,10 @@ export const PHONE_REFERENCE_WIDE = 393;
  * A phone narrower than the reference: the room the figure keeps before the readings' column, px of the window by
  * the part's own widths (a figure's advance, wider than its ink). At the floor's size the figure stays there
  * wherever it ends this far before the column or farther; nearer, it is set smaller until it ends this far before.
+ * 6: at 320 wide a figure of two digits ends 7 px before the column at the floor and stays as it is; at 375 wide
+ * one of three digits ends 9.5 px before it and stays as it is.
  */
-export const NUMERAL_CLEAR_NARROW = 9;
+export const NUMERAL_CLEAR_NARROW = 6;
 
 /** The numeral's own style: its fit where it is set smaller, and its way down at a raised text size (`numeralDown`). */
 function numeralStyle(fit: number | undefined, down: number): CSSProperties | undefined {

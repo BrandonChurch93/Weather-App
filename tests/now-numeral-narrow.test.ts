@@ -4,7 +4,7 @@
 // size lowered it onto the condition.
 // The rule (the lead's ruling D1857 of Dec 14, 2026): on a phone the figure is 88 px wherever it stands clear of the
 // readings at 88 px; it is set smaller only on a window narrower than the reference, 393 px wide, only where at
-// 88 px it would end nearer the readings' column than 9 px, and only until it ends 9 px before it. The 9 px are the
+// 88 px it would end nearer the readings' column than 6 px, and only until it ends 6 px before it. The 6 px are the
 // part's own widths, a figure's advance, which is wider than its ink. No pixel is read: the part's numbers and markup.
 import { readFileSync } from 'node:fs';
 import { createElement, Fragment } from 'react';
@@ -71,10 +71,10 @@ describe('Now\'s numeral on a phone narrower than the reference', () => {
 
   it('the rule names the reference width and the clearance', () => {
     expect(PHONE_REFERENCE_WIDE).toBe(393);
-    expect(NUMERAL_CLEAR_NARROW).toBe(9);
+    expect(NUMERAL_CLEAR_NARROW).toBe(6);
   });
 
-  it('three figures end 9 px or more before the readings\' column on every narrow window', () => {
+  it('three figures end 6 px or more before the readings\' column on every narrow window', () => {
     for (const [W, H] of NARROW) for (const text of [`101${DEGREE}`, `108${DEGREE}`, `-12${DEGREE}`]) {
       const frame = frameLayout(W, H, INSETS);
       expect(frame.layout, `${W} x ${H}`).toBe('iphone');
@@ -105,7 +105,18 @@ describe('Now\'s numeral on a phone narrower than the reference', () => {
     expect(column - figure).toBeGreaterThanOrEqual(NUMERAL_CLEAR_NARROW);
   });
 
-  it('a size written out is under the floor, and the figure then ends 9 px before the column, no farther', () => {
+  it('at 320 wide a figure of two digits is clear of the readings at the floor, and the floor holds', () => {
+    const frame = frameLayout(320, 640, INSETS);
+    for (const text of [`58${DEGREE}`, `88${DEGREE}`, `-8${DEGREE}`]) {
+      const html = hero(frame, reads(day, text));
+      expect(html, text).not.toContain('font-size');
+      expect(sizeOnPage(html, frame), text).toBe(HERO_FLOOR_IPHONE_PX);
+      const { figure, column } = ends(text, html, frame);
+      expect(column - figure, text).toBeGreaterThanOrEqual(NUMERAL_CLEAR_NARROW);
+    }
+  });
+
+  it('a size written out is under the floor, and the figure then ends 6 px before the column, no farther', () => {
     for (const [W, H] of [[320, 640], [360, 780]] as const) {
       const frame = frameLayout(W, H, INSETS);
       const text = `101${DEGREE}`;
