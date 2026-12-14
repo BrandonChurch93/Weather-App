@@ -12,7 +12,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { labelWide, roleWide } from '../src/ui/frame/typeBox';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
-import { FACT_BY_NEED, factSeats } from '../src/ui/screens/reading/parts';
+import { FACT_BY_NEED, factSeats, sharedWidths } from '../src/ui/screens/reading/parts';
 import { READING_PLACES } from '../src/ui/screens/reading/places';
 import { SCREENS } from '../src/ui/screens/registry';
 import { config } from './camera-shared';
@@ -62,6 +62,37 @@ describe('the rule: facts by their own widths', () => {
       expect(shared[1]!.x).toBeCloseTo(shared[0]!.x + shared[0]!.width, 9);
       expect(shared[2]!.x + shared[2]!.width).toBeCloseTo(340, 9);
     }
+  });
+
+  // FOUND Dec 13, 2026, on a phone 320 px wide with both of the Moon's times wearing a day: FULL MOON had 69.3 px for a
+  // label 70.3 px wide, broke in two, and its date stood a line lower than its neighbours' values.
+  it('a row shared by widths gives no fact less than its own label: the Moon at 320 px wide, both times wearing the widest day', () => {
+    const facts = [['MOONRISE', 'Wed 12:59 AM'], ['MOONSET', 'Wed 12:59 AM'], ['FULL MOON', 'June 29']] as const;
+    const labels = facts.map(([label]) => labelWide(label, 'iphone'));
+    const needs = facts.map(([, text], i) => Math.ceil(Math.max(labels[i]!, roleWide(text, 'value', 'iphone'))));
+    const left = READING_PLACES.iphone.left;
+    const end = 320 - (393 - left - 3 * READING_PLACES.iphone.fact);
+    const total = needs.reduce((sum, need) => sum + need, 0);
+    // The case as found: the row does not hold the three with the least room, and the plain share of the third is under its label.
+    expect(total).toBeGreaterThan(end - left - 2 * FACT_BY_NEED.least);
+    expect((needs[2]! * (end - left)) / total).toBeLessThan(labels[2]!);
+    for (const f of [1, 1.15, 1.3]) {
+      const { seats } = factSeats(needs, even((end - left) / 3), end, f, true, labels);
+      seats.forEach((seat, i) => expect(seat.width, `${facts[i]![0]} at ${f}`).toBeGreaterThanOrEqual(labels[i]! - 1e-9));
+      expect(seats[2]!.width).toBeCloseTo(labels[2]!, 9);
+      expect(seats[0]!.width).toBeCloseTo(seats[1]!.width, 9);
+      expect(seats[0]!.x).toBe(left);
+      expect(seats[1]!.x).toBeCloseTo(seats[0]!.x + seats[0]!.width, 9);
+      expect(seats[2]!.x + seats[2]!.width).toBeCloseTo(end, 9);
+    }
+  });
+
+  it('the shares: the plain ones where every label fits its share or where the labels alone pass the row; else a label keeps its width and the rest is shared', () => {
+    expect(sharedWidths([120, 100, 110], [60, 60, 60], 300)).toEqual([120, 100, 110].map((need) => expect.closeTo((need * 300) / 330, 9)));
+    expect(sharedWidths([100, 100, 100], [120, 120, 120], 270)).toEqual([90, 90, 90]);
+    expect(sharedWidths([110, 110, 70], [60, 60, 70], 280)).toEqual([105, 105, 70]);
+    // One kept label can put the next under its own: both keep theirs.
+    expect(sharedWidths([120, 80, 70], [40, 74, 70], 250)).toEqual([expect.closeTo(106, 9), 74, 70]);
   });
 });
 

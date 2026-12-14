@@ -2,7 +2,7 @@
 // as the source sends it, keeps full precision and the source's own unit, and
 // turns a null or a missing field into an absent value (section 12). A reply
 // that fails its shape check throws ShapeError and is never half used (12.2).
-import { humidityOf, readMetar } from './metar';
+import { heatIndexOf, humidityOf, readMetar, windChillOf } from './metar';
 import type { Quantity } from './units';
 
 export class ShapeError extends Error {
@@ -141,6 +141,10 @@ function observation(p: Json, shape: string): Observation {
   const said = message === null ? null : readMetar(message, time);
   const temperature = quantity(p.temperature) ?? said?.temperature ?? null;
   const dewpoint = quantity(p.dewpoint) ?? said?.dewpoint ?? null;
+  const windSpeed = quantity(p.windSpeed) ?? said?.windSpeed ?? null;
+  const relativeHumidity = quantity(p.relativeHumidity) ?? (said ? humidityOf(temperature, dewpoint) : null);
+  // A record whose temperature is the report's has no index of the source's yet: the source's own rules give them.
+  const fromReport = quantity(p.temperature) === null && !!said?.temperature;
   return {
     stationId: station,
     time,
@@ -149,14 +153,14 @@ function observation(p: Json, shape: string): Observation {
     temperature,
     dewpoint,
     windDirection: quantity(p.windDirection) ?? said?.windDirection ?? null,
-    windSpeed: quantity(p.windSpeed) ?? said?.windSpeed ?? null,
+    windSpeed,
     windGust: quantity(p.windGust) ?? said?.windGust ?? null,
     barometricPressure: quantity(p.barometricPressure) ?? said?.barometricPressure ?? null,
     seaLevelPressure: quantity(p.seaLevelPressure) ?? said?.seaLevelPressure ?? null,
     visibility: quantity(p.visibility),
-    relativeHumidity: quantity(p.relativeHumidity) ?? (said ? humidityOf(temperature, dewpoint) : null),
-    windChill: quantity(p.windChill),
-    heatIndex: quantity(p.heatIndex),
+    relativeHumidity,
+    windChill: quantity(p.windChill) ?? (fromReport ? windChillOf(temperature, windSpeed) : null),
+    heatIndex: quantity(p.heatIndex) ?? (fromReport ? heatIndexOf(temperature, relativeHumidity) : null),
     precipitationLastHour: quantity(p.precipitationLastHour),
   };
 }

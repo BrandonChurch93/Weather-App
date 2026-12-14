@@ -104,6 +104,24 @@ export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzar
 /** The parts that wear it: the days of the week row on Now. */
 export const NEAR_ROW_PARTS = /^day:\d+$/;
 /**
+ * The week row on a phone held on its side (the Short layout), in a kind whose low sun lights the ground: there the
+ * row stands along the foot of the page, on the ground's lit band, and a day's words fall on the glow itself. MEASURED
+ * live on main 26482ba8, words under 3 to 1: Hot at 852 x 393 "SUN" 1.80 and "59°" 2.05, at 667 x 375 "MON" 1.93,
+ * "SUN" 2.58, "59°" 2.81, "74°" 2.85, at 560 x 320 "THU" 1.96, "FRI" 2.89 (text size 1; the same words at 1.3); Dust
+ * at 852 x 393 "55°" 2.69, at 667 x 375 at text size 1.3 "55°" 2.02. No other kind of the 25 had a day under 3 to 1
+ * there. On that layout a day under these kinds wears the week row's near ground (`NEAR_ROW_SHADOW`); iPhone, iPad
+ * and Desktop keep the bare row, where it stands on darker ground.
+ */
+export const NEAR_SHORT_ROW_KINDS: readonly string[] = ['hot', 'dust'];
+/**
+ * Of those, the kinds whose days wear half the rim (`NEAR_SHORT_LIGHT_SHADOW`, the readings' lighter one): the full
+ * rim reads heavy over a warm ground, so it stays only where the half fails. MEASURED live in two trials, the lowest
+ * day word over 26 pages of the half rim (Hot 14, Dust 12) and 20 of the full (Hot 14, Dust 6), 560 x 320 to 932 x 430 at text size 1 and 1.3: Dust with
+ * the half rim 3.64 ("55°" at 740 x 360), no word under 3; Hot with the half rim "59°" 2.65 and 2.73 at 932 x 430 and
+ * 2.94 at 852 x 393, with the full rim 3.47 at 932 x 430 and 3.91 at 852 x 393. So Hot keeps the full rim.
+ */
+export const NEAR_SHORT_ROW_LIGHT_KINDS: readonly string[] = ['dust'];
+/**
  * The same near ground on the four readings of Now on a phone held on its side (the Short layout): there the readings
  * stand in the left column at the horizon's own height, and in a kind whose horizon runs pale or lit a reading's words
  * stand on that band, which the scene's shade at its depth leaves too light. MEASURED by the judge on main d881decf,
@@ -137,6 +155,17 @@ export const NEAR_SHORT_PARTS = /^reading:[a-z]+$/;
 export const NEAR_SHORT_LINE_KINDS: readonly string[] = ['tornado'];
 /** The part whose line wears it in the Short layout: the hero on Now. */
 export const NEAR_SHORT_LINE_PARTS = /^hero$/;
+/**
+ * The warning's label line on a phone on its side under a kind whose sky stands pale behind the left column and whose
+ * small line wears none (so not one of `NEAR_SHORT_LINE_KINDS`). With the one close shadow (`NEAR_WARNING_SHADOW`),
+ * MEASURED live on main 4b7d0fe1 under Hurricane at text size 1.3: "HURRICANE WARNING" 2.94 to 1 at 560 x 320 on a
+ * ground of 0.257, 3.18 at 667 x 375: at that text size the line stands right of the column, between the hours and
+ * the days, and crosses the kind's glass icon. Under these kinds the line wears three close shadows there
+ * (`NEAR_CELL_SHADOW`): 5.69 at 560 x 320 (the ground 0.098) and 6.32 at 667 x 375. The readings' half rim was tried
+ * and read 5.60 and 6.39 with a wide halo round one line of small capitals; the close one has none, so it is taken.
+ * At text size 1 the line stands in the column on dark ground (9.97 at 560 x 320) and the three change little.
+ */
+export const NEAR_SHORT_WARNING_KINDS: readonly string[] = ['hurricane'];
 /**
  * The warning's words on Now ("Tornado Warning", "Until 5:45 PM MDT"): they stand at the horizon's height, where a low
  * light can lie behind them. MEASURED by the judge on Desktop under Tornado, frame 600 (main 08267f0e and the batch
@@ -178,6 +207,19 @@ export const NEAR_PATCH = { share: 0.2, outEm: 0.6, roundEm: 0.5 } as const;
 export const NEAR_PATCH_KINDS: readonly string[] = ['northern_lights'];
 /** The parts that wear it: the hours (the ring's and Desktop's list), NOW on the ring, and the readings. */
 export const NEAR_PATCH_PARTS = /^(hour:\d+|reading:[a-z]+|own:now-mark)$/;
+
+/**
+ * The hours under a blizzard (row 499; the words a visitor reads): the sky's pale band stands behind the hours at the
+ * ring's sides and the snow's light lies over it. Under this kind an hour's words alone stand on the patch of
+ * `NEAR_PATCH` at its full share; the readings and NOW keep what they wear. MEASURED on iPad Now (1194 x 834, frame
+ * 600) on the build before it: 6 words under 4.5 to 1, the worst "100%" of the 3 o'clock hour at 3.33 (the ground
+ * 0.152) and "8 PM" at 3.46. With the light patch (0.1) 4 words under 4.5, the worst 3.94 (0.121); with this one
+ * none, the worst 4.72 (0.092: 0.61 of the ground before). No cut of the sky's pale band, and the ring's own shadow
+ * is not touched. Desktop does not wear it: its hours are a list on glass at the right, every word there over 4.5 to 1
+ * without it, and with it the judge's still showed hours 2 to 7 of the list on a ground a third darker for no gain
+ * (MEASURED Dec 13, 2026, frame 600: "2 PM" 0.0243 to 0.0166).
+ */
+export const NEAR_PATCH_HOUR_KINDS: readonly string[] = ['blizzard'];
 
 /**
  * The light patch behind an hour (the words a visitor reads, each at 3 to 1 or more): under an overcast sky the pale

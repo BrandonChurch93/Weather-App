@@ -24,8 +24,8 @@ describe('the crowns under reduced motion', () => {
     expect(CROWN_FRAG).toContain(`rx = max(rx, ${CROWN.reduced.leastPx[0].toFixed(3)} * leastM * uCrownStill); ry = max(ry, ${CROWN.reduced.leastPx[1].toFixed(3)} * leastM * uCrownStill);`);
   });
   it('draws no thrown bead and no spray', () => {
-    expect(CROWN_FRAG).toContain('h5) * (1.0 - uCrownStill);');
-    expect(CROWN_FRAG).toContain('fine *= 1.0 - uCrownStill;');
+    expect(CROWN_FRAG).toContain('h5) * (1.0 - uCrownStill) * vFall.z;'); // row 503: and by the frame's reach (tests/water-crown-reach.test.ts)
+    expect(CROWN_FRAG).toContain('fine *= (1.0 - uCrownStill) * vFall.z;');
   });
   it('is said by the frame alone: the pipeline hands the frame\'s own word, and the copies of the material share it', () => {
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
