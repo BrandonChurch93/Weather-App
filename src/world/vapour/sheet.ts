@@ -18,6 +18,7 @@ import { eventGone, eventStands } from '../dust/events';
 import { STREAMS } from '../glass/streams';
 import { TORNADO } from '../glass/tornado';
 import { MOTION } from '../shared/motion';
+import { loopPhase, scheduleBars } from '../../motion/clock';
 import { Camera, DoubleSide, Euler, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartPass } from '../index';
@@ -518,6 +519,11 @@ export const SPRAY = {
    * (of the frame's height: the nearer the eye, the lower), its length (of the frame's width) and its height from the
    * sea up (of the frame's height), its seed's step and its share of the cover. The first seed, and the seed's step by
    * the bar a gust starts on. The rags a level draws, from the first.
+   * THE SEED WRAPS WITH THE SCHEDULE (Dec 13, 2026, 9:31 PM MT, the lead's D1489; the keeper's measure on main
+   * 35a6605b, Desktop Now on diag=raw: frames 1200 and 3120, the same beat one schedule apart, differed in a band on
+   * the water). The step was by the start bar as it counts on for ever, so a gust 8 bars on had another seed and its
+   * streaks lay elsewhere. The start bar is now read inside the schedule (../../motion/clock.ts, loopPhase over
+   * scheduleBars), so the same gust of the next round has the same seed.
    */
   long: 0.8, rags: [[0, 0.06, 0.38, 0.06, 0, 1], [-0.22, 0.09, 0.3, 0.05, 0.31, 0.8], [0.2, 0.045, 0.3, 0.045, 0.57, 0.7]], seed: 0.37, step: 0.21,
   per: { final: 3, high: 3, medium: 2, low: 1 },
@@ -539,7 +545,7 @@ export const SPRAY = {
 /** The spray's sheets of a frame in plain numbers for the drawer and the tests: for each gust that runs (none under reduced motion, none that waits, none that began before the motion did: `fromBars`) the sheet's middle across from the frame's middle, for a frame `frameM` wide and a sheet `longM` long (the drawer hands both in frame widths: 1 and `SPRAY.long`); its share of the cover; its seed. At a gust's start the whole sheet is past the left edge, at its end past the right. */
 export function sprayAt(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>, frameM: number, longM: number): [number, number, number][] {
   const out: [number, number, number][] = [];
-  if (!frame.reducedMotion) for (const event of frame.events ?? []) if (event.name === GUST.name && !event.waiting && !(event.startBars < SPRAY.fromBars)) out.push([(event.share - 0.5) * (frameM + longM), eventStands(event.share, GUST.ease), SPRAY.seed + SPRAY.step * event.startBars]);
+  if (!frame.reducedMotion) for (const event of frame.events ?? []) if (event.name === GUST.name && !event.waiting && !(event.startBars < SPRAY.fromBars)) out.push([(event.share - 0.5) * (frameM + longM), eventStands(event.share, GUST.ease), SPRAY.seed + SPRAY.step * scheduleBars() * loopPhase(event.startBars, scheduleBars())]);
   return out;
 }
 
