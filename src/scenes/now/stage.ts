@@ -16,7 +16,7 @@ import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { closeupAsked, closeupRest } from './closeup';
 import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf, wholeInsideFrom } from '../closeup.share';
 import { corners, seenBox } from '../closeup';
-import { AIR_FROM_VALUES, PLATE_PART, RING_CAP, RING_ENTRANCE, RING_JOIN_SHARE, RING_RUN } from './settings';
+import { AIR_FROM_VALUES, PLATE_PART, RING_CAP, RING_ENTRANCE, RING_JOIN_SHARE, RING_RUN, seatBeginsBeats } from './settings';
 import { easeOverBeats, form } from '../../motion/ease';
 import { WORLD_SKY, WORLD_WATER } from './world';
 import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
@@ -167,10 +167,16 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
       const glass = form(clock! - from, beats);
       return { way, share: glass.share, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: false, own: true };
     };
-    const seatOf = (hoursAhead: number): number => RING_ENTRANCE.seatsFrom + (hoursAhead - 1) * RING_ENTRANCE.seatApart;
-    const entering = (object: WorldObject, hoursAhead: number): WorldObject => {
+    // The mark's place first (LAB CELL, the hours come with the glass, settings.ts `RING_WITH_GLASS`): a seat begins when the head of the
+    // glass, which runs clockwise from the mark, passes it; the seat the mark stands on is the last, a whole turn round.
+    const touched = input.hourTouched ?? null;
+    const hourOfDay = touched === null ? hourOfLocalDay(ringMs, ringOffset) : touched;
+    const clockDeg = clockDegOfHour(hourOfDay);
+    const roundFromMark = (turnDeg: number): number => { const round = (((turnDeg - clockDeg) % WHOLE_TURN_DEG) + WHOLE_TURN_DEG) % WHOLE_TURN_DEG; return round < 1e-6 ? WHOLE_TURN_DEG : round; };
+    const seatOf = (hoursAhead: number, turnDeg: number): number => seatBeginsBeats(hoursAhead, roundFromMark(turnDeg));
+    const entering = (object: WorldObject, hoursAhead: number, turnDeg: number): WorldObject => {
       if (clock === null) return object;
-      return { ...object, arrival: cameOf(seatOf(hoursAhead), RING_ENTRANCE.seatBeats) };
+      return { ...object, arrival: cameOf(seatOf(hoursAhead, turnDeg), RING_ENTRANCE.seatBeats) };
     };
     for (let hour = 0; hour < RING_HOURS; hour += 1) {
       const turnDeg = (WHOLE_TURN_DEG * hour) / RING_HOURS;
@@ -178,13 +184,10 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
       // The box is the small sculpture's: upright, facing the camera, not turned with the ring (settings.ts, `RING_HOUR_BOX`).
       // The hour that stands at this clock position, and its icon's code from `hour[k].icon` (null with no value).
       const { hoursAhead, k } = ringHourAt(ringMs, ringOffset, hour);
-      objects.push(entering(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(ringValues, `hour[${k}].icon`) }), hoursAhead));
+      objects.push(entering(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(ringValues, `hour[${k}].icon`) }), hoursAhead, turnDeg));
     }
     // The mark, the ring's hand: at the clock position of the hour the pointer or the film touches (`hourTouched`, an hour of the
     // place's local day), or of the time now when none is touched. It is staged after the twelve hours, under the ring's own part.
-    const touched = input.hourTouched ?? null;
-    const hourOfDay = touched === null ? hourOfLocalDay(ringMs, ringOffset) : touched;
-    const clockDeg = clockDegOfHour(hourOfDay);
     const markBox: Vec3 = [radius * RING_MARK_BOX[0], radius * RING_MARK_BOX[1], radius * RING_MARK_BOX[2]];
     const mark = place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg]);
     // The mark forms first, alone; the arc rises from nothing out of it once it stands whole (settings.ts, `RING_ENTRANCE`).
@@ -204,7 +207,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
       const gathered = easeOverBeats('swell', clock! - RING_ENTRANCE.ringFrom, way === 'form' ? RING_ENTRANCE.markFormBeats : RING_ENTRANCE.markBeats);
       // Only a light that stands under a seat gives way: between two seats nothing covers it at rest, and it stays.
       const seat = Math.round(hourOfDay), under = Math.abs(hourOfDay - seat) * (WHOLE_TURN_DEG / RING_HOURS) <= RING_ENTRANCE.markUnderDeg;
-      const given = under ? easeOverBeats('swell', clock! - seatOf(ringHourAt(ringMs, ringOffset, seat).hoursAhead), RING_ENTRANCE.seatBeats) : 0;
+      const given = under ? easeOverBeats('swell', clock! - seatOf(ringHourAt(ringMs, ringOffset, seat).hoursAhead, (WHOLE_TURN_DEG * seat) / RING_HOURS), RING_ENTRANCE.seatBeats) : 0;
       return { way, share: gathered * RING_CAP.light, vapour: 1, glass: 1, opacity: gathered * (1 - given) * RING_CAP.light, weatherBorn: false, own: true };
     };
     const light = clock === null ? null : lightOf();

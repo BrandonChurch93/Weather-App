@@ -11,7 +11,8 @@
 //   table (`COLUMN`, `COLUMN_BACK`), so no two of them are between their forms where their words could meet.
 // Every other block rides the move's own word (`way`): between iPad and Desktop the mover's `parts` traveller, which the stage times over the room's step.
 
-import { RING_STEPS } from '../../scenes/now/settings';
+import { RING_ENTRANCE, RING_STEPS, RING_WITH_GLASS, seatFromBeats } from '../../scenes/now/settings';
+import { SIZE_RING } from '../../motion/settings';
 import type { LayoutName } from '../layout/layout';
 
 /**
@@ -102,7 +103,15 @@ export function rowSeen(up: boolean, row: number, share: number): number {
  * the stage states: they begin at `whole + seat * apart` (0.3 of the seat's body in) and are whole `long` later, with the body; the way to
  * Desktop is the mirror.
  */
-export function seatSeen(up: boolean, seat: number, share: number): number {
+export function seatSeen(up: boolean, seat: number, share: number, gone = 0): number {
+  // LAB CELL, THE HOURS COME WITH THE GLASS (the lead's D1439 of Dec 13, 2026, term 3; src/scenes/now/settings.ts, `RING_WITH_GLASS`): the
+  // seat's body begins when the head of the glass passes it, `seat + 1` hours less `gone` (the share of the running hour that is gone)
+  // round from NOW's point, and its words begin `seatWordsAfter` of its `seatBeats` later and are whole with it, as before.
+  if (RING_WITH_GLASS.on) {
+    const beat = (up ? 1 - share : share) * SIZE_RING.beats;
+    const from = seatFromBeats((seat + 1 - gone) * 30) + RING_ENTRANCE.seatWordsAfter * RING_ENTRANCE.seatBeats;
+    return clamp((beat - from) / ((1 - RING_ENTRANCE.seatWordsAfter) * RING_ENTRANCE.seatBeats));
+  }
   return clamp(((up ? 1 - share : share) - STEPS.whole - seat * STEPS.apart) / STEPS.long);
 }
 

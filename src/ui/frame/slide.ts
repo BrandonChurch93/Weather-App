@@ -108,7 +108,7 @@ function anchors(props: ScreenProps, parts: readonly ScreenPart[], wide: Map<str
  * LAB (the lead's ruling of Dec 9, 2026, 10:41 PM MT): the ring's own run in a move between iPhone and Desktop, where the frame is laid by
  * the window of the instant and the layout left runs its leaving where it stands. `up`: toward Desktop, the layout with no ring.
  */
-export interface RingRun { up: boolean; share: number; /** The week row's plates as the world stages them in this frame, and each layout's rise of that row (as `SlideNow` has them). */ week?: SlideNow['week']; weekY?: number | null; rise?: SlideNow['rise']; /** LAB (G4 on this pair): the frame of the size left and of the size arrived at, each at its rest, for the tab pill's two parts. */ restLeft?: FrameLayout | null; restTo?: FrameLayout | null }
+export interface RingRun { up: boolean; share: number; /** LAB (D1439 term 3): the share of the running hour that is gone, 0 to 1: how far NOW's point stands past the last whole hour. */ gone?: number; /** The week row's plates as the world stages them in this frame, and each layout's rise of that row (as `SlideNow` has them). */ week?: SlideNow['week']; weekY?: number | null; rise?: SlideNow['rise']; /** LAB (G4 on this pair): the frame of the size left and of the size arrived at, each at its rest, for the tab pill's two parts. */ restLeft?: FrameLayout | null; restTo?: FrameLayout | null }
 
 /**
  * The slide of one frame, or null where none runs. With a ring's run (`run`) the hours round the ring, NOW's word and the ring's control are
@@ -132,10 +132,10 @@ const pillsAt = (props: ScreenProps, left: FrameLayout, to: FrameLayout, wider: 
  * seat is the hour's place from `first`, the hour the list begins with), NOW's word and the ring's control on the first seat's. With no
  * run in hand: none. null: the part is not on the ring.
  */
-export function seatedSeen(name: string, first: number | undefined, run: Pick<RingRun, 'up' | 'share'> | null): number | null {
+export function seatedSeen(name: string, first: number | undefined, run: Pick<RingRun, 'up' | 'share' | 'gone'> | null): number | null {
   const hour = /^(?:was:)?hour:(\d+)$/.exec(name);
   if (!hour && !/^(?:was:)?own:(now-mark|ring)$/.test(name)) return null;
-  return run === null ? 0 : seatSeen(run.up, hour ? Math.max(0, Number(hour[1]) - (first ?? Number(hour[1]))) : 0, run.share);
+  return run === null ? 0 : seatSeen(run.up, hour ? Math.max(0, Number(hour[1]) - (first ?? Number(hour[1]))) : 0, run.share, run.gone ?? 0);
 }
 export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => ScreenPart[], now: SlideNow | null, run: RingRun | null = null): Slide | null {
   const inner = slideBetween(props, partsOf, now);

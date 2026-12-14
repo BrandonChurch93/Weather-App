@@ -4,6 +4,7 @@
 
 import type { Layout } from '../../core/config';
 import { SIZE_RING } from '../../motion/settings';
+import { easeOverBeats } from '../../motion/ease';
 
 /** The sculpture's depth as a share of its width. */
 export const SCULPTURE_DEPTH_SHARE = 0.5;
@@ -100,6 +101,35 @@ export const RING_RUN = { capsShort: -0.95, capDeg: (7 / 183) * (180 / Math.PI),
 export const RING_JOIN_SHARE = (360 - RING_RUN.capsShort * RING_RUN.capDeg) / RING_CLOSE.headTurnDeg;
 /** LAB: the most seats that form at one instant: a seat's length in starts. */
 export const RING_SEATS_AT_ONCE = 3;
+/**
+ * LAB CELL, THE HOURS COME WITH THE GLASS (the lead's D1439 of Dec 13, 2026, 6:37 PM MT, term 3; lab only, no head; the frame seat's
+ * lines in the stage's file). MEASURED on a visitor's own window, Desktop made iPhone in one step: the ring's glass stood whole and
+ * EMPTY from about 0.57 to 0.77 of the move, because the first seat waited for the whole ring (`RING_ENTRANCE.seatsFrom`). Here each
+ * hour begins its `seatBeats` when the head of the glass passes its seat, so no whole empty ring ever stands; the head's run is not
+ * touched. `ringDrawnAt`: the drawn share `since` beats after `RING_ENTRANCE.tubeFrom` on the way in (the stage's own sum, the bead
+ * standing). `seatFromBeats`: the beat of the entrance's clock at which the head stands `turnDeg` round from NOW's point, clockwise
+ * (0 to 360; found by halving, to a thousandth of a film frame). `on`: false gives the entrance as it was.
+ */
+export const RING_WITH_GLASS = { on: true } as const;
+export function ringDrawnAt(since: number): number {
+  const landShare = RING_RUN.landSteps * RING_CAP.stepShare;
+  return RING_CAP.stepShare + (RING_JOIN_SHARE - RING_CAP.stepShare - landShare) * easeOverBeats('swell', since, RING_RUN.joinBeats - RING_RUN.landBeats / 2)
+    + landShare * easeOverBeats('swell', since - (RING_RUN.joinBeats - RING_RUN.landBeats), RING_RUN.landBeats)
+    + (1 - RING_JOIN_SHARE) * easeOverBeats('swell', since - (RING_RUN.joinBeats - RING_RUN.marksLeadBeats), RING_ENTRANCE.ringBeats - RING_RUN.joinBeats + RING_RUN.marksLeadBeats);
+}
+export function seatFromBeats(turnDeg: number): number {
+  const want = Math.min(Math.max(turnDeg, 0), 360) / RING_CLOSE.headTurnDeg;
+  let from = 0, to: number = RING_ENTRANCE.ringBeats;
+  for (let n = 0; n < 40; n += 1) {
+    const mid = (from + to) / 2;
+    if (ringDrawnAt(mid) < want) from = mid; else to = mid;
+  }
+  return RING_ENTRANCE.tubeFrom + to;
+}
+/** LAB: the beat a seat begins on: with the glass (`RING_WITH_GLASS`), `turnDeg` round from NOW's point; else the cascade's, by its place after NOW. */
+export function seatBeginsBeats(hoursAhead: number, turnDeg: number): number {
+  return RING_WITH_GLASS.on ? seatFromBeats(turnDeg) : RING_ENTRANCE.seatsFrom + (hoursAhead - 1) * RING_ENTRANCE.seatApart;
+}
 /** LAB: the same clock in shares of the move's time, for the interface's clocks (src/ui/frame/clocks.ts, `STEPS`, reads these four by name). `whole`: where the first seat's words begin, `seatWordsAfter` of a seat after the ring is whole; `long`: the rest of a seat. */
 export const RING_STEPS = { room: SIZE_RING.room / SIZE_RING.beats, whole: (RING_ENTRANCE.seatsFrom + RING_ENTRANCE.seatWordsAfter * RING_ENTRANCE.seatBeats) / SIZE_RING.beats, apart: RING_ENTRANCE.seatApart / SIZE_RING.beats, long: ((1 - RING_ENTRANCE.seatWordsAfter) * RING_ENTRANCE.seatBeats) / SIZE_RING.beats } as const;
 /**

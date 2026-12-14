@@ -545,7 +545,7 @@ function start(): void {
     if (moving === null || moving.move.name !== 'size-to-size' || !(moving.state.share > 0) || !byWindow(moving.move.from, moving.move.to)) return null;
     // LAB (G4 on this pair): the two sizes at their rests, for the tab pill's two parts.
     const rest = (name: string): FrameLayout => { const size = config.sizes[name as 'desktop' | 'ipad' | 'iphone']; return frameLayout(size.width, size.height, size.insets); };
-    return { up: moving.move.to === 'desktop', share: ringClock(moving.move, moving.state).share, ...weekNow(), restLeft: rest(moving.move.from), restTo: rest(moving.move.to) };
+    return { up: moving.move.to === 'desktop', share: ringClock(moving.move, moving.state).share, gone: (((worldMinutes() % 60) + 60) % 60) / 60, ...weekNow(), restLeft: rest(moving.move.from), restTo: rest(moving.move.to) };
   };
   /** The word the parts travel by (LAB R): the mover's `parts` traveller where the move has one (the room's step of a move that brings or takes the ring). */
   const partsPlace = (moving: MoveNow): number => moving.state.travels.find((one) => one.name === 'parts')?.place ?? moving.state.place;
