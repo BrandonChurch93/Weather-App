@@ -530,7 +530,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN.dark.smoke.strand.powder[3]).toBeGreaterThan(0.5);
     expect(RUN.dark.smoke.strand.powder[3]).toBeLessThanOrEqual(1);
     expect(RUN.dark.smoke.thrownUnder[1]).toBeLessThan(0);
-    expect(RUN_FRAG).toContain('* (1.0 - uRunHaze.y * stands), haze), 1.0, core * (1.0 - uRunSpray.y * smoothstep(uRunGrit.z, 1.0, stands)))');
+    expect(RUN_FRAG).toContain('* (1.0 - stands), haze), 1.0, core * (1.0 - uRunSpray.y * smoothstep(uRunGrit.z, 1.0, stands)))');
     // A spray of coarser grit under the root: fewer grains outward (a grain's cut rises), each as dark as the next, within the root's length.
     const S = RUN.dark.smoke;
     expect(S.spray.to).toBeGreaterThan(0);
@@ -556,15 +556,14 @@ describe("the dust's run along the glass", () => {
     expect(RUN.dark.waveTo).toBeGreaterThan(0);
     expect(RUN.dark.waveTo).toBeLessThanOrEqual(1);
     // The lesser plumes are carried off and grow back quicker than the dark one, the lower quicker than the upper: not in step.
-    expect(C.quick[0]).toBeGreaterThan(0);
-    expect(C.quick[1]).toBeGreaterThan(0);
-    expect(RUN_FRAG).toContain('quick = 1.0 + lesser * (uRunQuick.x + uRunQuick.y * step(0.0, each))');
+    expect(C.quick).toBeGreaterThan(0);
+    expect(RUN_FRAG).toContain('quick = 1.0 + lesser * uRunQuick.x,');
     // A spray grain is a chip in its own cell: a slant four sided flake between the least and the largest size (few are large), whole inside its cell; a cell whose own number is under the cut holds none, and past the spray's reach the cut is 1.
     expect(S.spray.chip[0]).toBeGreaterThan(0);
     expect(S.spray.chip[1]).toBeGreaterThan(S.spray.chip[0]);
     expect(S.spray.chip[1]).toBeLessThanOrEqual(0.5);
-    expect(RUN_FRAG).toContain('chipSize = mix(uRunSpray.w, uRunQuick.z, fract(chip * 57.0) * fract(chip * 57.0));');
-    expect(RUN_FRAG).toContain('core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.6, chipSize, abs(inChip.x + (fract(chip * 91.0) - 0.5) * inChip.y) + abs(inChip.y))) * feather * dark * (1.0 - lesser) * carried);');
+    expect(RUN_FRAG).toContain('chipSize = mix(uRunSpray.w, uRunQuick.y, fract(chip * 57.0) * fract(chip * 57.0));');
+    expect(RUN_FRAG).toContain('core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.6, chipSize, abs(inChip.x + (fract(chip * 91.0) - 0.5) * inChip.y) + abs(inChip.y))) * feather * (1.0 - lesser) * carried);');
   });
 
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
