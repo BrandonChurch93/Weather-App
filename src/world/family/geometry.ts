@@ -453,26 +453,39 @@ export function iciclesMesh(widthM: number, heightM: number, depthM: number): Fa
 
 /** The bolt: its outline given depth, the caps' edges leaning outward. Its middle is the origin. */
 export function boltMesh(heightM: number): FamilyMesh {
+  // LAB (D1511 item 4): a rounded edge. Each cap is a flat face (the outline drawn in by `rimShare` of the height, its normals straight out of the cap) inside a band that falls back to the
+  // outline (`rimDrop` of the half depth) with the outline's outward lean, so the bolt is a thick solid with an edge that turns all round, not one pane whose whole face leans.
   const o = BOLT.outline, n = o.length, half = (heightM * BOLT.depthShare) / 2;
-  const mesh: FamilyMesh = { positions: new Float32Array(n * 6), normals: new Float32Array(n * 6), indices: new Uint32Array(0), radius: new Float32Array(n * 2).fill((heightM * BOLT.narrowShare) / 2), along: new Float32Array(n * 2) };
+  const mesh: FamilyMesh = { positions: new Float32Array(n * 12), normals: new Float32Array(n * 12), indices: new Uint32Array(0), radius: new Float32Array(n * 4).fill((heightM * BOLT.narrowShare) / 2), along: new Float32Array(n * 4) };
+  const inner: [number, number][] = [];
   for (let i = 0; i < n; i++) {
     const p = o[(i + n - 1) % n], q = o[(i + 1) % n], c = o[i];
     // The outline's outward direction at a corner: the mean of its two edges' outward normals.
     const e0 = [c[1] - p[1], p[0] - c[0]], e1 = [q[1] - c[1], c[0] - q[0]];
     const l0 = Math.hypot(e0[0], e0[1]) || 1, l1 = Math.hypot(e1[0], e1[1]) || 1;
-    let ox = e0[0] / l0 + e1[0] / l1, oy = e0[1] / l0 + e1[1] / l1;
-    const ol = Math.hypot(ox, oy) || 1; ox = (ox / ol) * BOLT.bevel; oy = (oy / ol) * BOLT.bevel;
+    const sx = e0[0] / l0 + e1[0] / l1, sy = e0[1] / l0 + e1[1] / l1;
+    const ol = Math.hypot(sx, sy) || 1, ox = (sx / ol) * BOLT.bevel, oy = (sy / ol) * BOLT.bevel;
     const nl = Math.hypot(ox, oy, 1);
+    // The corner drawn in: along the mitre, so each edge of the inner outline stands `rimShare` inside its own (no further than `rimMitre` times that at a sharp tip).
+    const mitre = Math.min(2 / (ol * ol), BOLT.rimMitre / ol) * BOLT.rimShare;
+    inner.push([c[0] - sx * mitre, c[1] - sy * mitre]);
     for (const side of [0, 1]) {
-      const v = (i + side * n) * 3, z = side === 0 ? 1 : -1;
-      mesh.positions.set([c[0] * heightM, c[1] * heightM, z * half], v);
+      const v = (i + side * n) * 3, w = (i + (2 + side) * n) * 3, z = side === 0 ? 1 : -1;
+      mesh.positions.set([c[0] * heightM, c[1] * heightM, z * half * (1 - BOLT.rimDrop)], v);
       mesh.normals.set([ox / nl, oy / nl, z / nl], v);
-      mesh.along[i + side * n] = 0.5 - c[1];
+      mesh.positions.set([inner[i][0] * heightM, inner[i][1] * heightM, z * half], w);
+      mesh.normals.set([0, 0, z], w);
+      mesh.along[i + side * n] = 0.5 - c[1]; mesh.along[i + (2 + side) * n] = 0.5 - inner[i][1];
     }
   }
-  const cap = ears(o), I: number[] = [];
-  for (let t = 0; t < cap.length; t += 3) { I.push(cap[t], cap[t + 1], cap[t + 2]); I.push(cap[t] + n, cap[t + 2] + n, cap[t + 1] + n); }
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(i, i + n, j, j, i + n, j + n); }
+  const cap = ears(inner), I: number[] = [];
+  for (let t = 0; t < cap.length; t += 3) { I.push(cap[t] + 2 * n, cap[t + 1] + 2 * n, cap[t + 2] + 2 * n); I.push(cap[t] + 3 * n, cap[t + 2] + 3 * n, cap[t + 1] + 3 * n); }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    I.push(i, j, i + 2 * n, j, j + 2 * n, i + 2 * n); // the front band, outline to the flat face
+    I.push(i + n, i + 3 * n, j + n, j + n, i + 3 * n, j + 3 * n); // the back band
+    I.push(i, i + n, j, j, i + n, j + n);
+  }
   mesh.indices = new Uint32Array(I);
   return mesh;
 }

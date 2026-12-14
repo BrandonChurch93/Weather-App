@@ -88,7 +88,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     const W = spanM * share, M = CLOUD.milk, C = clear ? NIGHT_CLOUD.wall : CLOUD, T = C.tube;
     const drawIn = smoke ? M.smokeDrawIn : M.drawIn;
     const soft = (lobe: readonly [number, number, number, number]) => (smoke ? M.smokeSoftShare : M.softShare) * Math.max(lobe[3] - W * M.rimShare, W * M.leastShare);
-    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: smoke ? 50 : C.rim, rimThin: smoke ? 4 : C.rimThin, ...(!clear ? { glint: CLOUD.glint, wall: smoke ? { ...CLOUD.wall, rimFacing: { share: 1, floor: 0.4 } } : CLOUD.wall } : scale !== 'small' && { glint: C.glint }), tube: { inShare: T.inShare, amount: (scale === 'small' ? T.smallAmount : T.amount) * (clear ? clear.tube.amountTimes : 1), wideShare: T.wideShare, bandShare: clear ? clear.tube.bandShare : T.bandShare, widthM: W * (scale === 'small' ? T.smallWidthShare : smoke ? CLOUD.tube.smokeWidthShare : T.widthShare) * (clear ? (scale === 'small' ? clear.tube.smallWidthTimes : clear.tube.widthTimes) : 1), footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / drawIn, radiusTimes: 1 / (smoke ? M.smokeSoftShare : M.softShare), joinM: W * T.joinShare * (clear ? clear.tube.joinTimes : 1) } }, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: (smoke ? M.smokeCover : M.cover) * (clear ? clear.coverShare : 1), sun: smoke ? M.smokeSun : M.sun, sunEven: 0, near: beside && !smoke ? M.near : 0, fill: smoke ? M.smokeFill : M.fill, thinBright: smoke ? M.smokeThinBright : M.thinBright, rimSoft: M.rimSoft, facet: smoke ? 0 : M.facet, billow: smoke ? M.smokeBillow : M.billow, shade: smoke ? 0 : M.shade }, ...(clear ? { opacity: clear.opacity, sheen: clear.sheen } : {}) });
+    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: smoke ? 12 : C.rim, rimThin: smoke ? 4 : C.rimThin, ...(!clear ? { glint: CLOUD.glint, wall: smoke ? { ...CLOUD.wall, rimFacing: { share: 1, floor: 0.4 } } : CLOUD.wall } : scale !== 'small' && { glint: C.glint }), tube: { inShare: T.inShare, amount: (scale === 'small' ? T.smallAmount : T.amount) * (clear ? clear.tube.amountTimes : 1) , wideShare: T.wideShare, bandShare: clear ? clear.tube.bandShare : T.bandShare, widthM: W * (scale === 'small' ? T.smallWidthShare : smoke ? CLOUD.tube.smokeWidthShare : T.widthShare) * (clear ? (scale === 'small' ? clear.tube.smallWidthTimes : clear.tube.widthTimes) : 1), footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / drawIn, radiusTimes: 1 / (smoke ? M.smokeSoftShare : M.softShare), joinM: W * T.joinShare * (clear ? clear.tube.joinTimes : 1) } }, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: (smoke ? M.smokeCover : M.cover) * (clear ? clear.coverShare : 1), sun: smoke ? M.smokeSun : M.sun, sunEven: 0, near: beside && !smoke ? M.near : 0, fill: smoke ? M.smokeFill : M.fill, thinBright: smoke ? M.smokeThinBright : M.thinBright, rimSoft: M.rimSoft, facet: smoke ? 0 : M.facet, billow: smoke ? M.smokeBillow : M.billow, shade: smoke ? 0 : M.shade }, ...(clear ? { opacity: clear.opacity, sheen: clear.sheen } : {}) });
   };
   if (code === 'I01') return sun(SUN.aloneShare);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare, false, true)];
@@ -127,12 +127,17 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   }
   // The bolt's own light (settings: BOLT.pulse; motion.ts, `boltLight`): one bell on the bolt's middle line, in the lightning's colour.
   const glow = (boltM: number): NonNullable<IconPiece['pulse']> => {
-    const P = BOLT.pulse, [top, mid, tip] = P.path, rgb = LIGHTNING.rgb;
+    // LAB (D1751, 2): the brightest light runs along the bolt's RIGHT EDGE down to the tip and the middle stays clear. Three thin bands lie just inside the right edge's three sides
+    // (top right to the notch, the notch out to the wing, the wing to the tip); the running light is a short band on the same line, by its length. No bell on the middle line.
+    const P = BOLT.pulse, rgb = LIGHTNING.rgb, E = BOLT.edge, pts = E.path;
+    const legs = [0, 1, 2].map((n) => { const a = pts[n], b = pts[n + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a: [a[0] + w[1] * E.inset, a[1] - w[0] * E.inset], w, l }; });
+    const whole = legs[0].l + legs[1].l + legs[2].l;
     return { own: [rgb[0] * P.rgbTimes, rgb[1] * P.rgbTimes, rgb[2] * P.rgbTimes], most: P.most, lights: (at, level, share) => {
-      const k = at === null ? 0 : at < 0.5 ? at * 2 : (at - 0.5) * 2, from = at === null || at < 0.5 ? top : mid, to = at === null || at < 0.5 ? mid : tip;
-      const place = at === null ? mid : [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k];
-      const band = (a: readonly number[], b: readonly number[]): GlassInnerLight => ({ at: [(a[0] + b[0]) / 2 * boltM, (a[1] + b[1]) / 2 * boltM, 0], along: [(b[0] - a[0]) / 2 * boltM, (b[1] - a[1]) / 2 * boltM, 0], radiusM: 0.05 * boltM, amount: P.amount * P.low * share * 1.5 });
-      return [band(top, mid), band(mid, tip), { at: [place[0] * boltM, place[1] * boltM, 0], radiusM: (at === null ? P.wholeRadius : P.radius) * boltM, amount: P.amount * level * share }];
+      const band = (leg: (typeof legs)[number], from: number, to: number, radius: number, amount: number): GlassInnerLight => ({ at: [(leg.a[0] + leg.w[0] * (from + to) / 2) * boltM, (leg.a[1] + leg.w[1] * (from + to) / 2) * boltM, 0], along: [leg.w[0] * (to - from) / 2 * boltM, leg.w[1] * (to - from) / 2 * boltM, 0], radiusM: radius * boltM, amount });
+      const still = legs.map((leg) => band(leg, 0, leg.l, E.radius, P.amount * (at === null ? level : P.low * E.rest) * share));
+      if (at === null) return still;
+      let d = at * whole, n = 0; while (n < 2 && d > legs[n].l) { d -= legs[n].l; n++; }
+      return [...still, band(legs[n], Math.max(0, d - E.half), Math.min(legs[n].l, d + E.half), E.runRadius, P.amount * level * share)];
     } };
   };
   // The gloss of a guest's pale body (`GLOSS`): a glint at the medium scale (the small scale keeps its own, lower), the sky's mirror on its face, a soft bright band along its middle, and its own cover and rim.
@@ -201,7 +206,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     return [{ ...moon, name: 'moon-bolt', mesh: pieced([moon.mesh, boltMesh(boltM)]), parts: [{ place: 'moon', look: THUNDER_NIGHT.looks.moon }, { place: 'bolt', look: THUNDER_NIGHT.looks.bolt }], milk: paleBody(boltM, [at[0] * spanM, at[1] * spanM, at[2] * spanM]), pulse: glow(boltM) }, cloud(THUNDER_NIGHT.cloudShare, true)];
   }
   const boltM = spanM * BOLT.heightShare;
-  return [...behind, cloud(wide, true, false, undefined, cut), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, rimThin: 3, sheen: 6, milk: paleBody(boltM), pulse: glow(boltM) })];
+  return [...behind, cloud(wide, true, false, undefined, cut), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, rimThin: 3, sheen: 1, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare }, pulse: glow(boltM) })];
 }
 
 /** What the glass is told of a piece: its body, its grade by size (ruling D77), a shell's wall, and for a solid the small bodies' glass (D80): its true radius, its reach, its slab and its tint along the chord. */
