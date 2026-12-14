@@ -11,9 +11,11 @@ import { typeClass, whiteAt } from '../../type';
 import type { ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { limitUnder } from '../../frame/ink';
+import { labelWide } from '../../frame/typeBox';
 import { holdSheet, sheetDrag, sheetHeld, sheetLetGo, sheetTop } from '../../frame/sheet';
 import { factPieces } from '../reading/parts';
 import { partShown } from '../shared/move';
+import { textSizeNow } from '../shared/textSize';
 import { spring } from '../../../motion/ease';
 import { BEATS_PER_BAR } from './mapPlaces';
 import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
@@ -66,6 +68,20 @@ export function warningParts(values: Values): WarningPart[] {
     ['office', undefined, office === '' ? undefined : office, false],
   ];
   return all.flatMap(([id, label, words, stacked]) => (words === undefined ? [] : [{ id, label, text: words, stacked }]));
+}
+
+/** The least room between a label that stands beside its text and that text, reference px. */
+export const SIDE_LABEL_CLEAR = 8;
+
+/**
+ * How wide the column of the labels that stand beside their text is, reference px (R44; FOUND Dec 13, 2026, on iPhone
+ * 393 x 852 at f 1.3: the first two labels ran into their text, the label growing with the page and its column not).
+ * The layout's own column where the widest label at f keeps `SIDE_LABEL_CLEAR` in it, as at the factor 1 on every
+ * layout; else that label's width at f and the clear room.
+ */
+export function sideLabelColumn(layout: Group3Layout, labels: readonly string[], f: number): number {
+  const widest = Math.max(0, ...labels.map((label) => labelWide(label, layout)));
+  return Math.max(SHEET[layout].labelColumn, widest * f + SIDE_LABEL_CLEAR);
 }
 
 /** The word before the time in the office line (section 4, part 7). */
@@ -202,6 +218,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
     : null;
 
   const line = { fontSize: px(at.textSize), lineHeight: `${px(at.pitch)}px` } as const;
+  const labelColumn = sideLabelColumn(layout, parts.flatMap((part) => (part.label !== undefined && !part.stacked ? [part.label] : [])), textSizeNow());
   // iPhone: the sheet's glass runs to the frame's foot, its words do not. They keep to the bottom inset (SCREENS 10:
   // type and controls keep to the insets; R01: the home bar is the device's) and the last line's height of the
   // column fades out, so that no line is crossed by the home bar and a line that does not fit is not cut in half.
@@ -263,7 +280,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             }
             return (
               <div key={part.id} className={styles.beside} style={{ marginTop: px(before) }} data-warning-part={part.id}>
-                <span className={`${styles.sideLabel} ${typeClass('label')}`} style={{ width: px(at.labelColumn), lineHeight: line.lineHeight }} data-warning-label="">{part.label}</span>
+                <span className={`${styles.sideLabel} ${typeClass('label')}`} style={{ width: px(labelColumn), lineHeight: line.lineHeight }} data-warning-label="">{part.label}</span>
                 <p className={words} style={line}>{part.text}</p>
               </div>
             );
