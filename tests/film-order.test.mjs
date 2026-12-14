@@ -12,6 +12,8 @@ import { test } from 'node:test';
 import { ROOT } from '../tools/lib/facts.mjs';
 
 const WORDS = ['--preview', '96', '--what', 'Order Pin Test', '--shots', '1,5', '--every', '100', '--standins'];
+// The tool's own lines of a run, without the browser's (`[pid=...]`): a red run then shows its STOPPED line, not the browser's bus lines.
+const own = (text) => String(text ?? '').split('\n').filter((line) => !/^\[pid=\d+\]/.test(line)).join('\n');
 const tool = (...more) => spawnSync(process.execPath, ['tools/film.mjs', ...WORDS, ...more], { cwd: ROOT, encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 26 });
 const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const PREVIEWS = join(ROOT, 'out', 'work', 'previews');
@@ -57,7 +59,7 @@ test('the order pin passes a run whose frames are the fresh page\'s, and stops o
   assert.match(frames, /preview-96-every-100$/);
   try {
     const first = tool('--fresh', '--foreground');
-    assert.equal(first.status, 0, `the first run ends clean:\n${first.stdout.slice(-3000)}\n${first.stderr.slice(-2000)}`);
+    assert.equal(first.status, 0, `the first run ends clean:\n${own(first.stdout).slice(-3000)}\n${own(first.stderr).slice(-2000)}`);
     const said = first.stdout;
     // The cue check is over, on its own page, before the first shot is recorded.
     assert.ok(said.indexOf('cues: ') > -1 && said.indexOf('cues: ') < said.indexOf('shot 1 '), 'the cue check is said before shot 1');
@@ -88,9 +90,9 @@ test('the order pin passes a run whose frames are the fresh page\'s, and stops o
     assert.ok(other, 'shot 5 has a second frame that is another picture');
     copyFileSync(other, join(ROOT, pinned.recordedFile));
     const second = tool('--foreground');
-    assert.equal(second.status, 1, `the second run stops red:\n${second.stdout.slice(-3000)}`);
+    assert.equal(second.status, 1, `the second run stops red:\n${own(second.stdout).slice(-3000)}`);
     const wrong = sha(other);
-    assert.ok(second.stdout.includes(`STOPPED: ORDER PIN: shot 5 (${pinned.starts_on}), frame ${pinned.frame}: the recorded frame is ${wrong} and the same frame drawn on a fresh page is ${pinned.fresh}.`), second.stdout.slice(-2000));
+    assert.ok(second.stdout.includes(`STOPPED: ORDER PIN: shot 5 (${pinned.starts_on}), frame ${pinned.frame}: the recorded frame is ${wrong} and the same frame drawn on a fresh page is ${pinned.fresh}.`), own(second.stdout).slice(-2000));
     const stopped = JSON.parse(readFileSync(pinFile, 'utf8'));
     assert.deepEqual(stopped.stoppedOn, { shot: 5, frame: pinned.frame, recorded: wrong, fresh: pinned.fresh });
     // Shot 1 was pinned again and passed; nothing was made after the stop.
