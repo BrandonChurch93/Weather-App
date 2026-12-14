@@ -10,7 +10,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
 import humidity from '../src/ui/screens/humidity';
-import moon from '../src/ui/screens/moon';
+import moon, { riseAndSet } from '../src/ui/screens/moon';
 import pressure from '../src/ui/screens/pressure';
 import { chartColumns, dotHeights, factPieces } from '../src/ui/screens/reading/parts';
 import { splitUnit } from '../src/ui/screens/shared/words';
@@ -189,8 +189,24 @@ describe('the five reading pages on the showcase day', () => {
     expect(textOf(part(parts, 'own:line'))).toBe('Waxing crescent');
     expect(textOf(part(parts, 'own:sentence'))).toBe('Sets before midnight. Stars after.');
     expect(textOf(part(parts, 'fact:0'))).toBe('MOONSET|11:46|PM');
-    expect(textOf(part(parts, 'fact:1'))).toBe('MOONRISE|10:45|AM');
+    // Restated Dec 13, 2026 (the lead's D1294 item 9 and D1302): the made day's next rise is Friday's, and a time that
+    // is not on the page's own day wears its day. It read 'MOONRISE|10:45|AM' after a set of 11:46 PM.
+    expect(textOf(part(parts, 'fact:1'))).toBe('MOONRISE|Fri 10:45|AM');
     expect(textOf(part(parts, 'fact:2'))).toBe('FULL MOON|June 29');
+  });
+
+  it('Moon: the set and the rise stand in the order they come, the set first when only one is known', () => {
+    // SEEN on a live page of Utqiagvik, Dec 13, 2026, 8:21 AM its time: "MOONSET 7:29 PM" stood before "MOONRISE 3:19 PM".
+    const at = (text: string, raw: number): Value => ({ text, spoken: text, raw });
+    const labels = (set: Value | undefined, rise: Value | undefined): string[] => riseAndSet(set, rise).map((fact) => `${fact.label} ${fact.values[0]?.text ?? ''}`.trim());
+    expect(labels(at('7:29 PM', 2000), at('3:19 PM', 1000))).toEqual(['MOONRISE 3:19 PM', 'MOONSET 7:29 PM']);
+    expect(labels(at('11:46 PM', 1000), at('Fri 10:45 AM', 2000))).toEqual(['MOONSET 11:46 PM', 'MOONRISE Fri 10:45 AM']);
+    expect(labels(undefined, at('3:19 PM', 1000))).toEqual(['MOONSET', 'MOONRISE 3:19 PM']);
+    expect(labels(at('7:29 PM', 2000), undefined)).toEqual(['MOONSET 7:29 PM', 'MOONRISE']);
+    // The made day keeps the pictures' order: its set comes first.
+    const made = partsOf(moon, 'desktop', day);
+    expect(Number(day.get('moon.set')?.raw)).toBeLessThan(Number(day.get('moon.rise')?.raw));
+    expect(textOf(part(made, 'fact:0'))).toContain('MOONSET');
   });
 
   it('numbers that must agree (section 7: 9, 13, 14, 16, 18): the reading, column 1 and the same value on Now', () => {
