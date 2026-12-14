@@ -109,8 +109,10 @@ export const ROD = {
    * round; lowering the rim (cells E and F) only thinned it further. Words the glass's dress already has, no shader text:
    * `rimLit`, the lit rim swollen on the side turned to light()'s sun (the whole of GLASS.rimLit at 1). Worn by the pillars
    * alone (./index.ts domedDress); the other wearers of `domed` keep their line. A starting number, ruled by nobody.
+   * CELL H: `rimFacing` with it, the line dimmed where the face turns from the sun (share 0.6, never under 0.4), so the far
+   * flank is the softer of the two as in the picture.
    */
-  lit: { rimLit: 1 },
+  lit: { rimLit: 1, rimFacing: { share: 0.6, floor: 0.4 } },
 } as const;
 
 /**
