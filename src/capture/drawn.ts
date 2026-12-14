@@ -24,7 +24,7 @@ import {
   type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
 import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
-import { changedHands } from '../motion';
+import { legHanded } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame, warmHome } from '../scenes';
@@ -434,7 +434,7 @@ export function ringInstantOf(mover: Mover, nowBars: number, worldMs: number, st
   let hand = mover.shown;
   for (const leg of mover.legs) {
     const state = legState(leg, nowBars);
-    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : changedHands(state))) hand = leg.to;
+    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : legHanded(leg, state, nowBars))) hand = leg.to;
   }
   return worldMs - startNow + startOf(hand);
 }
@@ -969,7 +969,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const tellEventsOfMoves = () => {
     for (const leg of mover.legs) {
       const state = legState(leg, motionBars);
-      const known = eventMoves.find((one) => one.startBars === leg.startedAtBars && one.spec === leg.move);
+      let known = eventMoves.find((one) => one.startBars === leg.startedAtBars && one.spec === leg.move);
+      // Row 570: a way back turned inside its move is told as that move, turned (its own record, home on the way back's end). Turned again,
+      // the record is the new leg's, and the schedule stays held off from the earlier of the two starts.
+      const turned = eventMoves.find((one) => one.turnedEndBars !== undefined && one.endBars > motionBars);
+      if (leg.turned) {
+        known = turned ?? eventMoves.find((one) => one.spec === leg.turned && one.endBars > motionBars);
+        if (known) known.turnedEndBars ??= known.endBars;
+      } else if (!known && turned && mover.legs.length === 1) {
+        known = Object.assign(turned, { heldFromBars: Math.min(turned.heldFromBars ?? turned.startBars, leg.startedAtBars), startBars: leg.startedAtBars, spec: leg.move });
+        delete known.turnedEndBars;
+      }
       if (known) known.endBars = state.endBars;
       else eventMoves.push({ startBars: leg.startedAtBars, endBars: state.endBars, spec: leg.move, fromKind: stageShown(leg.from).air.kind, toKind: stageShown(leg.to).air.kind, reduced: leg.move.name === 'reduced-fade' });
     }

@@ -75,6 +75,11 @@ export interface EventMove {
   startBars: MotionBars; endBars: MotionBars; spec: MoveSpec; fromKind: string | null; toKind: string | null; reduced: boolean;
   /** The bar the schedule is held off from, where it is not the move's own start: the opening holds it off from before it began (`FROM_BEFORE`). */
   heldFromBars?: MotionBars;
+  /**
+   * A move turned back inside itself (src/motion/mover.ts, `Leg.turned`): the bar it would have ended on. `endBars` is then the bar it
+   * is home on. Until then what it brings is read backward, as its picture is; home, it brings nothing: nothing arrived.
+   */
+  turnedEndBars?: MotionBars;
 }
 /**
  * The opening is where the app begins (9.3): no event of the schedule began before it. The schedule repeats, so
@@ -269,10 +274,15 @@ export function eventsOfFrame(input: EventsInput): RunningEvent[] {
       for (const one of eventsAt(eventSchedule(input.seed, `screen:${input.screen}`, screens), input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
     }
   }
-  for (const move of input.moves) {
-    const bow = cued.has('bow.shoot') ? null : bowShootAt(move, input.motionBars);
+  for (const told of input.moves) {
+    const turned = told.turnedEndBars !== undefined;
+    if (turned && input.motionBars >= told.endBars) continue;
+    // Turned: the move as it was told, at the bar it stood on when its picture was this one (it ran by its own clock, the way back by its written beats).
+    const move = turned ? { ...told, endBars: told.turnedEndBars! } : told;
+    const at = turned ? told.startBars + ((told.endBars - input.motionBars) * (move.endBars - told.startBars)) / barsOfBeats(told.spec.lengthBeats) : input.motionBars;
+    const bow = cued.has('bow.shoot') ? null : bowShootAt(move, at);
     if (bow) running.push(bow);
-    for (const one of arrivalEventsAt(move, input.motionBars)) if (!cued.has(one.name)) running.push(one);
+    for (const one of arrivalEventsAt(move, at)) if (!cued.has(one.name)) running.push(one);
   }
   return running;
 }

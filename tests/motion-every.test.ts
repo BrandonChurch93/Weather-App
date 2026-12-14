@@ -352,39 +352,128 @@ describe('every kind and every route through stageFrame: every move without a st
     }
     expect(wrong).toEqual([]);
   });
-  it('a move turned back inside itself, where the way back is its mirror, goes on from the frame it stood on (row 570)', () => {
+  it('a move between two screens turned back inside itself is that move read backward: nothing steps at the turn, no word of a fall steps on the way home, and home is the left screen whole (row 570)', () => {
     const PAIRS = [['now', 'tonight'], ['tonight', 'now'], ['now', 'week'], ['now', 'wind'], ['now', 'map'], ['map', 'now'], ['map', 'storm'], ['places', 'now'], ['now', 'search'], ['search', 'now'], ['storm', 'warning']] as const;
+    /** Pairs whose kinds differ, so the fall stops and starts in the move (`fallStops`): their way home is walked frame by frame. */
+    const FALL_PAIRS = [['now?kind=thunderstorm', 'tonight?kind=clear_night'], ['now?kind=rain', 'tonight?kind=clear_night'], ['tonight?kind=snow', 'now?kind=rain'], ['now?kind=heavy_rain', 'week?kind=sunny'], ['now?kind=rainbow', 'tonight?kind=stars']] as const;
     /** How far the move has run when it turns back, as a share of its way. */
     const TURNED_AT = [0.2, 0.5, 0.8] as const;
+    /** How far home the way back is when it is turned a second time, as a share of the way home. */
+    const TURNED_AGAIN_AT = 0.4;
     /** Two numbers of a staging are the same body in the same place: the mirror's arithmetic is not exact to the last bit. */
     const SAME = 1e-6;
-    const said = (staged: Staged): Map<string, number[]> => new Map(staged.objects.map((one) => {
-      const arrival = (one as motion.MovedObject).arrival;
-      return [one.id, [...one.at.position, ...one.at.scale, arrival?.opacity ?? 1, arrival?.glass ?? 1, arrival?.vapour ?? 1]] as const;
-    }));
+    /** Everything two things say differently, number for number and word for word. */
+    const apart = (a: unknown, b: unknown, path: string, out: string[]): void => {
+      if (typeof a === 'number' && typeof b === 'number') { if (Math.abs(a - b) > SAME) out.push(`${path} ${a} to ${b}`); return; }
+      if (a !== null && b !== null && typeof a === 'object' && typeof b === 'object') {
+        for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) apart((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key], `${path}.${key}`, out);
+        return;
+      }
+      if (a !== b) out.push(`${path} ${String(a)} to ${String(b)}`);
+    };
+    /** A whole frame of a mover: every thing with all it says (place, box, values, arrival), their order, the air, and the hands (the place's name and numbers, a number of the state). */
+    const frameAt = (mover: motion.Mover, bars: number, from: motion.Shown) => {
+      const staged = motion.moverStaged(mover, bars, (state, falls) => real(state, bars, falls));
+      const number = (state: motion.Shown): number => (motion.sameShown(state, from) ? 0 : 1);
+      return {
+        staged,
+        said: {
+          things: Object.fromEntries(staged.objects.map((one) => [one.id, one])), order: staged.objects.map((one) => one.id), air: staged.air,
+          place: motion.moverPlace(mover, bars, (state) => ({ id: state.address.route, latDeg: number(state), lonDeg: 0, heightM: 0, utcOffsetMinutes: 0 }), false),
+          number: motion.moverNumber(mover, bars, number),
+        },
+      };
+    };
+    const same = (label: string, was: ReturnType<typeof frameAt>, now: ReturnType<typeof frameAt>, wrong: string[]): void => {
+      const out: string[] = [];
+      // A thing in one of the two frames alone is nothing there (at the half the new rest stands at no glass and no vapour, and the mirror's share is the half to the last bit only): it has no step to take.
+      const alone = (a: typeof was, b: typeof was): string[] => a.staged.objects.filter((one) => !(one.id in b.said.things)).map((one) => {
+        const arrival = (one as motion.MovedObject).arrival;
+        if (!arrival || arrival.glass + arrival.vapour > SAME) out.push(`${one.id} is in one frame alone`);
+        return one.id;
+      });
+      const gone = new Set([...alone(was, now), ...alone(now, was)]);
+      const kept = (one: typeof was) => ({ ...one.said, things: Object.fromEntries(Object.entries(one.said.things).filter(([id]) => !gone.has(id))), order: one.said.order.filter((id) => !gone.has(id)) });
+      apart(kept(was), kept(now), '', out);
+      cameraNumbers(was.staged.camera).forEach((value, k) => { if (cameraApart(cameraNumbers(now.staged.camera)[k], value, k) > SAME) out.push(`camera row ${k}`); });
+      if (out.length) wrong.push(`${label}: ${out.length} differ, first ${out.slice(0, 3).join('; ')}`);
+    };
+    /** The fall's words on a thing: the beats since its births stopped, the beats since they started. */
+    const WORDS = [BORN_STOPPED_VALUE, BORN_STARTED_VALUE] as const;
+    /** No word of a fall steps between two frames one frame apart: it moves by a frame's beats at most, it comes and goes at none, and a thing held for a stopped fall goes when it has been held out (`FALL_HELD_BEATS`). */
+    const fallSteps = (label: string, was: Staged, now: Staged, wrong: string[]): void => {
+      const a = new Map(was.objects.map((one) => [one.id, one.values])), b = new Map(now.objects.map((one) => [one.id, one.values]));
+      const most = FRAME_BEATS + SAME;
+      for (const id of new Set([...a.keys(), ...b.keys()])) for (const word of WORDS) {
+        const x = a.get(id)?.[word], y = b.get(id)?.[word];
+        if (typeof x === 'number' && typeof y === 'number') { if (Math.abs(x - y) > most) wrong.push(`${label}: ${id} ${word} ${x} to ${y}`); continue; }
+        const one = typeof x === 'number' ? x : typeof y === 'number' ? y : null;
+        if (one === null) continue;
+        if (a.has(id) && b.has(id) ? one > most : word === BORN_STOPPED_VALUE ? one < FALL_HELD_BEATS - most : one > most) wrong.push(`${label}: ${id} ${word} ${String(x)} to ${String(y)}`);
+      }
+    };
     const wrong: string[] = [];
-    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const [a, b] of PAIRS) for (const at of TURNED_AT) for (const live of [true, false]) {
+    let walked = 0;
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const [a, b] of [...PAIRS, ...FALL_PAIRS]) for (const at of TURNED_AT) for (const live of [true, false]) {
       const from = shown(`/${a}`, layout), to = shown(`/${b}`, layout), label = `${layout}, ${a} to ${b} turned at ${at}${live ? ', live' : ''}`;
       const one = live ? motion.moverFollow(motion.moverAt(from), to, START_BARS) : motion.moverOfMove(from, to, START_BARS);
       const ran = motion.legState(one.legs[0], START_BARS);
       const turned = START_BARS + at * (ran.endBars - START_BARS);
       const two = motion.moverFollow(one, from, turned);
-      if (two.legs.length !== 2) { wrong.push(`${label}: ${two.legs.length} moves`); continue; }
+      if (two.legs.length !== 1 || !two.legs[0].turned) { wrong.push(`${label}: ${two.legs.length} moves, not the one move read backward`); continue; }
       // The way home takes as long as the move had run by its written beats, and no longer.
-      const home = motion.legState(two.legs[1], turned).endBars - turned;
+      const home = motion.legState(two.legs[0], turned).endBars - turned;
       if (Math.abs(home - at * motion.barsOfBeats(one.legs[0].move.lengthBeats)) > SAME) wrong.push(`${label}: ${motion.beatsOfBars(home)} beats home`);
-      // The frame at the turn is the frame the move stood on, thing for thing, and the camera with it.
-      const stage = (state: motion.Shown, falls?: motion.FallWords): Staged => real(state, turned, falls);
-      const before = motion.moverStaged(one, turned, stage), after = motion.moverStaged(two, turned, stage);
-      const was = said(before), now = said(after);
-      // A thing in one of the two frames alone is nothing there (at the half the new rest stands at no glass and no vapour): it has no step to take.
-      for (const [id, numbers] of [...was, ...now]) if (!(was.has(id) && now.has(id)) && numbers[7] + numbers[8] > SAME) wrong.push(`${label}: ${id} is in one frame alone at the turn`);
-      for (const [id, numbers] of was) numbers.forEach((value, k) => { if (now.has(id) && Math.abs(value - now.get(id)![k]) > SAME) wrong.push(`${label}: ${id}, number ${k}, ${value} to ${now.get(id)![k]}`); });
-      cameraNumbers(before.camera).forEach((value, k) => { if (cameraApart(cameraNumbers(after.camera)[k], value, k) > SAME) wrong.push(`${label}: camera row ${k} steps at the turn`); });
-      // Home is the left screen's own staging, on the first frame at or after the way home's end.
-      const end = turned + home + FRAME_BARS, settled = motion.moverSettle(two, end);
-      if (settled.legs.length !== 0 || !motion.sameShown(settled.shown, from)) wrong.push(`${label}: not home a frame past its end`);
+      // The frame at the turn is the frame the move stood on: every thing with its values (the fall's words among them) and its arrival, the air, the camera, the hands.
+      same(`${label}, at the turn`, frameAt(one, turned, from), frameAt(two, turned, from), wrong);
+      // Home is the left screen's own staging, whole, with no word of a fall left on it, on the first frame at or after the way home's end; and no move is left.
+      const end = turned + home + SOON_BARS, settled = motion.moverSettle(two, end);
+      if (settled.legs.length !== 0 || settled.landed?.length || !motion.sameShown(settled.shown, from)) wrong.push(`${label}: not home at its end`);
+      const rest = { staged: real(from, end), said: { ...frameAt(motion.moverAt(from), end, from).said } };
+      same(`${label}, home`, rest, frameAt(two, end, from), wrong);
+      same(`${label}, home and settled`, rest, frameAt(settled, end, from), wrong);
+      // Turned a second time it is the first move again from the frame it stands on, and turned a third time the way back again.
+      const again = turned + TURNED_AGAIN_AT * home, three = motion.moverFollow(two, to, again);
+      if (three.legs.length !== 1 || three.legs[0].turned) wrong.push(`${label}: turned again, ${three.legs.length} moves`);
+      else {
+        same(`${label}, turned again`, frameAt(two, again, from), frameAt(three, again, from), wrong);
+        const left = motion.legState(three.legs[0], again).endBars - again;
+        if (Math.abs(left - (1 - at * (1 - TURNED_AGAIN_AT)) * motion.barsOfBeats(one.legs[0].move.lengthBeats)) > SAME) wrong.push(`${label}: turned again, ${motion.beatsOfBars(left)} beats to go`);
+        const third = again + FRAME_BARS, four = motion.moverFollow(three, from, third);
+        same(`${label}, turned a third time`, frameAt(three, third, from), frameAt(four, third, from), wrong);
+      }
+      // The way home frame by frame, where a fall stops in the move: from the frame at the turn to the first frame home.
+      if (!live || !FALL_PAIRS.some((pair) => pair[0] === a && pair[1] === b)) continue;
+      walked += 1;
+      let was = frameAt(two, turned, from).staged;
+      for (let k = 1; ; k += 1) {
+        const bars = turned + k * FRAME_BARS, mover = motion.moverSettle(two, bars), now = frameAt(mover, bars, from).staged;
+        fallSteps(`${label}, frame ${k} of the way home`, was, now, wrong);
+        was = now;
+        if (mover.legs.length === 0) break;
+      }
     }
+    expect(walked).toBeGreaterThan(0);
     expect(wrong.slice(0, 12)).toEqual([]);
+  });
+  it('a move turned back inside itself brings its own events read backward, and none when it is home (row 570)', () => {
+    const from = shown('/now?kind=rainbow', 'desktop'), to = shown('/tonight?kind=cold', 'desktop');
+    const one = motion.moverFollow(motion.moverAt(from), to, START_BARS), spec = one.legs[0].move, endBars = motion.legState(one.legs[0], START_BARS).endBars;
+    const told: motion.EventMove = { startBars: START_BARS, endBars, spec, fromKind: 'rainbow', toKind: 'cold', reduced: false };
+    const events = (moves: motion.EventMove[], kind: string, motionBars: number) => motion.eventsOfFrame({ seed: config.seed, kind, motionBars, moves, cues: null, reducedMotion: false }).filter((event) => event.by === 'move');
+    for (const at of [0.1, 0.3, 0.6]) {
+      const turned = START_BARS + at * (endBars - START_BARS), home = at * motion.barsOfBeats(spec.lengthBeats);
+      const back: motion.EventMove = { ...told, endBars: turned + home, turnedEndBars: endBars };
+      // At the turn the events are the move's own, share for share.
+      const was = events([told], 'rainbow', turned), now = events([back], 'rainbow', turned);
+      expect(was.length).toBeGreaterThan(0);
+      expect(now.map((event) => [event.name, event.on, event.waiting ?? false, event.leaving ?? false])).toEqual(was.map((event) => [event.name, event.on, event.waiting ?? false, event.leaving ?? false]));
+      now.forEach((event, i) => expect(event.share).toBeCloseTo(was[i].share, 9));
+      // Half the way home they are the move's at half as far as it had run.
+      const half = events([back], 'rainbow', turned + home / 2), there = events([told], 'rainbow', START_BARS + (turned - START_BARS) / 2);
+      half.forEach((event, i) => expect(event.share).toBeCloseTo(there[i].share, 9));
+      // Home, and after: nothing arrived, so nothing is brought on either kind.
+      for (const bars of [turned + home, turned + home + FRAME_BARS, Math.max(endBars, turned + home), endBars + 1]) for (const kind of ['rainbow', 'cold']) expect(events([back], kind, bars)).toEqual([]);
+    }
   });
 });
