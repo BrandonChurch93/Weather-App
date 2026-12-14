@@ -213,6 +213,12 @@ export function blownLeanMph(air: LeanAir & { windMph: number }, blown: number, 
 }
 
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
+// A miniature's line (RAIN.box.linePlain; LAB, D1792): by this share the string of parts goes to one plain line: the
+// gaps' light, the parts' widths, their tips and their own light all go to 1. At 0 the open rain's values to the bit.
+function jarLine(u: Pick<ReturnType<typeof rainUniforms>, 'uBreak' | 'uPart' | 'uPartShape'>, by: number): void {
+  const parts = RAIN.lead.parts, to = (open: number): number => (by <= 0 ? open : by >= 1 ? 1 : open + (1 - open) * by);
+  u.uBreak.value.z = to(parts.gapLight); u.uPart.value.z = to(parts.wide[0]); u.uPart.value.w = to(parts.wide[1]); u.uPartShape.value.y = to(parts.shape.tip); u.uPartShape.value.z = to(parts.shape.light);
+}
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
   // (the lead's ruling of Dec 8, 2026, 3:57 AM MT; MOTION line 600): the across-screen share is the funnel's side of
@@ -260,17 +266,20 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     if (drop > 0) u.uBeadOwn.value = u.uBoxForm.value.x; // a miniature's drops: its layout's share are beads, the rest streaks (LAB, row 625)
     u.uJarRim.value.z = drop > 0 ? RAIN.box.rim.dark : 0; u.uJarRim.value.w = drop > 0 ? RAIN.box.rim.clear : 1; // a miniature's bead is a clear body with a dark rim (RAIN.box.rim; LAB, row 625)
     u.uDropRim.value.x = drop > 0 ? RAIN.box.rim.lit[0] : RAIN.drop.rim.from; u.uDropRim.value.y = drop > 0 ? RAIN.box.rim.lit[1] : RAIN.drop.rim.to; // its sun's rim is a thin line at its outline (RAIN.box.rim.lit; LAB, D1792)
+    u.uDropRim.value.z = drop > 0 ? RAIN.box.rim.side[0] : RAIN.drop.rim.side[0]; u.uDropRim.value.w = drop > 0 ? RAIN.box.rim.side[1] : RAIN.drop.rim.side[1]; // on the sun's side only (RAIN.box.rim.side; LAB, D1792)
+    u.uBeadGlint.value.z = drop > 0 ? RAIN.box.rim.glint[0] : RAIN.bead.glint.size; u.uBeadGlint.value.w = drop > 0 ? RAIN.box.rim.glint[1] : RAIN.bead.glint.light; // with one larger glint (RAIN.box.rim.glint; LAB, D1792)
+    jarLine(u, drop > 0 ? RAIN.box.linePlain : 0); // and its line is plain (RAIN.box.linePlain; LAB, D1792)
     u.uSeen.value = drop > 0 ? RAIN.box.seen : RAIN.hangSeen; // and its hanging marks are seen late (RAIN.box.seen; LAB, row 625)
     u.uJarLine.value = drop > 0 ? RAIN.box.lineSun : 0; // and its lines take more of the one sun (RAIN.box.lineSun; LAB, row 625)
     u.uFoot.value.x = drop > 0 ? RAIN.box.foot : RAIN.lead.foot.share; // a miniature's streaks end plain (RAIN.box.foot; LAB, row 625)
-    if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = 0; // and it falls plumb: a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
+    if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = u.uLeanK.value.x * RAIN.box.lean || 0; // and it leans by its one number, RAIN.box.lean: at 0 it falls plumb, a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
     // The depth the drops are born across (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's
     // measure of the Map): the fall's own box's where a stage gives it one less deep than the share under what it
     // hangs from, as the side's clip keeps a drop in the box's own width; a box as deep or deeper, or a fall with
     // nothing over it, is born as it was.
     u.uBoxFoot.value.set((RAIN.box.under * over[0] * (u.uBoxOwn.value.x > 0 ? RAIN.box.far.wide : 1)) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
-  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; u.uJarRim.value.w = 1; u.uJarLine.value = 0; u.uDropRim.value.x = RAIN.drop.rim.from; u.uDropRim.value.y = RAIN.drop.rim.to; u.uSeen.value = RAIN.hangSeen; u.uFoot.value.x = RAIN.lead.foot.share; }
+  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; u.uJarRim.value.w = 1; u.uJarLine.value = 0; jarLine(u, 0); u.uBeadGlint.value.z = RAIN.bead.glint.size; u.uBeadGlint.value.w = RAIN.bead.glint.light; u.uDropRim.value.set(RAIN.drop.rim.from, RAIN.drop.rim.to, RAIN.drop.rim.side[0], RAIN.drop.rim.side[1]); u.uSeen.value = RAIN.hangSeen; u.uFoot.value.x = RAIN.lead.foot.share; }
 }
 
 /**
