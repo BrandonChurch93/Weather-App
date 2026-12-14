@@ -1386,12 +1386,29 @@ export const LOW_GLOW = {
   // picture's 73, 62, 92; at 0.2, 89, 85, 111 became 65, 69, 97 against 41, 52, 84; at 0.3, 40, 59, 100 became
   // 30, 45, 83 against 21, 37, 67 (MEASURED in the lab of the look, frame 240). 0 on Desktop and iPhone: their
   // stills are the same to the bit.
+  // Row 618 and the sky under the cloud on rainbow (the lead's D1311, Dec 13, 2026): the light reaches under the hero
+  // and turns from orange to lilac on iPad, and reaches further right on iPhone. FITTED by eye beside approved 01 and
+  // MEASURED at frame 600 with the type off. iPad (it was reach 3.1, height 1.5, tint 1, 0.66, 2.8): the three cells
+  // under the cloud (rows 417 to 521 of 834, columns 4 to 6 of 12) 92, 90, 84 became 122, 116, 105 against the
+  // picture's 115, 121, 114. iPhone (it was reach 9, height 2.4, gain 0.22): the strip right of the ring on the line
+  // (200 by 30 at 460, 1462 of the picture) 101, 76, 94 became 124, 85, 102 against 121, 93, 102.
+  // The type is the limit, read by the kit's judge at the kind's own hour: on iPad the ring's 8 PM stands on 0.117 of
+  // its 0.141 and the summary's second line on 0.139 of its 0.183; at height 2.175 that line stood on 0.204 and failed.
+  // Not mended by it: the upper sky stays navy where the picture is slate lilac, and the picture's streaks are missing.
+  // levelDeg (0: none): the sun's height whose light the glow keeps while the sun stands higher (air.ts, glowHeld). The
+  // glow is drawn in the sun's band light, and that light as shown grows 1.2, 1.5 and 2 times by channel from the
+  // kind's own hour (the sun 7.54 degrees up) to 7:30 PM (9.63) and 1.6, 2.4 and 5 times to 7:20 PM (11.4), before
+  // LOW_GLOW.sunDeg has taken much of it away; with iPad's lilac tint the kit's judge read the summary's second line on
+  // 0.196 over its 0.183 at 7:30 PM (main 0.130) and, with the gain at 0.8, on 0.198 at 7:20 PM (MEASURED, Dec 13,
+  // 2026). AUTHORED: 7.6 stands just over the kind's own hour, so that hour is as fitted, to the bit. With it, and
+  // iPad's height at 1.725 (it was tried at 1.83), that line stands on 0.159 at 7:20 PM and 0.160 at 7:30 PM and the
+  // ring's 8 PM on 0.111 and 0.119 (MEASURED in the lab of the look by the kit's judge).
   underDownSky: 0.4,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0 },
-    ipad: { atDeg: -15, reachDeg: 3.1, heightDeg: 1.5, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, leftReach: 2.5, underDown: 1 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.22, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1, underDown: 0 },
-  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number }>,
+    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0, levelDeg: 0 },
+    ipad: { atDeg: -15, reachDeg: 7.75, heightDeg: 1.725, gain: 0.74, tint: [0.68, 0.792, 6.16], behindCloud: 0.4, leftReach: 2.5, underDown: 1, levelDeg: 7.6 },
+    iphone: { atDeg: -13, reachDeg: 13.5, heightDeg: 2.88, gain: 0.253, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1, underDown: 0, levelDeg: 0 },
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number; levelDeg: number }>,
 };
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
