@@ -168,6 +168,13 @@ export function wordsIn(layout: Group3Layout): number {
   return at.closeIn + at.close + BAR_CLEAR;
 }
 
+/**
+ * The room under the last line on Short where the words keep to the left of the button, reference px. The column is
+ * narrower there, so the last labelled part takes a line more; with the sheet's own pad under it its label left by
+ * the sheet's top at the scroll's end (667 x 375 at the text size 1.3). With this room the part stands whole.
+ */
+export const SHORT_FOOT = 14;
+
 /** The least room between the two columns of facts, reference px. */
 export const FACT_GAP = 12;
 
@@ -266,8 +273,10 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const close = (): void => nav.go('storm');
   const words = headingWords(props);
   const cut = eventCut(layout, words.event, wide, f, frame.layout);
-  // Short: the words keep to the left of the close button's column (`wordsIn`) and there is no held bar.
-  const beside = frame.layout === 'short';
+  // Short: there is no held bar, and over the text size 1 the words keep to the left of the close button's column
+  // (`wordsIn`). At 1 the panel is the one it was, px for px.
+  const short = frame.layout === 'short';
+  const beside = short && f > 1;
   const textIn = beside ? wordsIn(layout) : at.textIn;
   const second = beside ? secondColumn(layout, facts, wide, f, frame.layout) : at.second;
 
@@ -281,7 +290,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const scrolling = useRef<HTMLDivElement>(null);
   const holding = useRef<HTMLSpanElement>(null);
   const onScroll = (top: number): void => {
-    if (beside) return;
+    if (short) return;
     const mask = barFade(top, px(bar.first), px(bar.bar), px(BAR_FADE));
     if (scrolling.current !== null) {
       scrolling.current.style.maskImage = mask;
@@ -395,7 +404,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       {/* A stop of its own, so the keys scroll the seven parts (R30) in every browser. */}
       {/* The frame's line (Dec 11, 2026; src/ui/frame/sheet.ts; MOTION 8.4): the glass arrives whole and "the sheet's text fades up over the second beat". */}
       {/* The held bar (`sheetBar`): once the words scroll, the warning's name stands here beside the close button and the words are gone at the bar's foot. At rest it is not drawn (`display: none`), so the sheet at rest is the one it was, px for px. */}
-      {words.event !== undefined && !beside ? (
+      {words.event !== undefined && !short ? (
         <span ref={holding} className={styles.at} style={{ display: 'none', left: px(at.pad), top: px(at.heading), pointerEvents: 'none', ...(type < 1 ? { opacity: type } : null) }} aria-hidden="true" data-sheet-name="">
           <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} cut={cut} show="name" />
         </span>
@@ -420,7 +429,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
           ))}
         </div>
         <div style={{ margin: `0 ${px(beside ? textIn : at.pad)}px 0 ${px(at.pad)}px`, height: 1, background: SHEET_RULE }} data-sheet-rule="" />
-        <div style={{ padding: `${px(at.text - at.rule) - 1}px ${px(textIn)}px ${px(at.pad)}px ${px(at.pad)}px` }} data-sheet-text="">
+        <div style={{ padding: `${px(at.text - at.rule) - 1}px ${px(textIn)}px ${px(beside ? SHORT_FOOT : at.pad)}px ${px(at.pad)}px` }} data-sheet-text="">
           {parts.map((part, i) => {
             const before = i === 0 ? 0 : part.stacked ? at.beforeStacked : parts[i - 1]!.label === undefined ? at.afterText : part.label === undefined ? at.beforeStacked : at.between;
             const words = `${styles.words} ${typeClass('body')}${part.id === 'hazard' ? ` ${styles.hazard}` : ''}${part.id === 'office' ? ` ${styles.office}` : ''}`;

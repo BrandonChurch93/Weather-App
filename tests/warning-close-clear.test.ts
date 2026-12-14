@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { labelWide, roleSize, roleWide } from '../src/ui/frame/typeBox';
 import { HEADING, SHEET } from '../src/ui/screens/group3/places';
-import { BAR_CLEAR, BAR_EDGE, BAR_FADE, FACT_GAP, barFade, eventCut, eventGrow, secondColumn, sheetBar, wordsIn } from '../src/ui/screens/group3/sheet';
+import { BAR_CLEAR, BAR_EDGE, BAR_FADE, FACT_GAP, SHORT_FOOT, barFade, eventCut, eventGrow, secondColumn, sheetBar, wordsIn } from '../src/ui/screens/group3/sheet';
 import { headingAt, type StormFact } from '../src/ui/screens/group3/storm';
 
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
@@ -78,7 +78,7 @@ describe('the Warning sheet: scrolled words are gone under the held bar', () => 
 
   it('the sheet draws the held name only once its words have scrolled, in the scroll\'s own turn, and masks the words as they scroll', () => {
     const sheet = readFileSync(new URL('../src/ui/screens/group3/sheet.tsx', import.meta.url), 'utf8');
-    expect(sheet).toMatch(/\{words\.event !== undefined && !beside \? \(\n\s+<span ref=\{holding\} className=\{styles\.at\} style=\{\{ display: 'none', /);
+    expect(sheet).toMatch(/\{words\.event !== undefined && !short \? \(\n\s+<span ref=\{holding\} className=\{styles\.at\} style=\{\{ display: 'none', /);
     expect(sheet).toMatch(/aria-hidden="true" data-sheet-name="">/);
     expect(sheet).toMatch(/show="name" \/>/);
     expect(sheet).toMatch(/const mask = barFade\(top, px\(bar\.first\), px\(bar\.bar\), px\(BAR_FADE\)\);/);
@@ -122,14 +122,17 @@ describe('the Warning sheet on Short: no held bar, the words keep to the left of
     for (const f of FACTORS) expect(labelWide('Severe Thunderstorm Warning', 'short') * eventGrow('ipad', 'Severe Thunderstorm Warning', 320, f, 'short') + SHEET.ipad.pad + HEADING.ipad.dot + HEADING.ipad.dotGap, `${f}`).toBeLessThanOrEqual(320 - wordsIn('ipad') + 1e-6);
   });
 
-  it('the sheet draws no held name and sets no mask there, and its facts, rule and text end at the inset', () => {
+  it('the sheet draws no held name and sets no mask there; over the text size 1 its facts, rule and text end at the inset and the foot keeps less room; at 1 the panel is the one it was', () => {
     const sheet = readFileSync(new URL('../src/ui/screens/group3/sheet.tsx', import.meta.url), 'utf8');
-    expect(sheet).toMatch(/const beside = frame\.layout === 'short';/);
+    expect(sheet).toMatch(/const short = frame\.layout === 'short';\n\s+const beside = short && f > 1;/);
     expect(sheet).toMatch(/const textIn = beside \? wordsIn\(layout\) : at\.textIn;/);
     expect(sheet).toMatch(/const second = beside \? secondColumn\(layout, facts, wide, f, frame\.layout\) : at\.second;/);
-    expect(sheet).toMatch(/const onScroll = \(top: number\): void => \{\n\s+if \(beside\) return;/);
+    expect(sheet).toMatch(/const onScroll = \(top: number\): void => \{\n\s+if \(short\) return;/);
+    expect(sheet).toMatch(/words\.event !== undefined && !short \? \(/);
     expect(sheet).toMatch(/left: px\(i % 2 === 0 \? at\.pad : second\)/);
     expect(sheet).toMatch(/margin: `0 \$\{px\(beside \? textIn : at\.pad\)\}px 0 \$\{px\(at\.pad\)\}px`/);
-    expect(sheet).toMatch(/px \$\{px\(textIn\)\}px \$\{px\(at\.pad\)\}px \$\{px\(at\.pad\)\}px` \}\} data-sheet-text=""/);
+    expect(sheet).toMatch(/px \$\{px\(textIn\)\}px \$\{px\(beside \? SHORT_FOOT : at\.pad\)\}px \$\{px\(at\.pad\)\}px` \}\} data-sheet-text=""/);
+    expect(SHORT_FOOT).toBeLessThan(SHEET.ipad.pad);
+    expect(SHORT_FOOT).toBeGreaterThanOrEqual(BAR_CLEAR);
   });
 });
