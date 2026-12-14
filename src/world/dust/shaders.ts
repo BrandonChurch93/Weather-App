@@ -263,7 +263,7 @@ void main(){
     // The two finest billows tear a strand's sides, so it is ragged dust and not a drawn line.
     float bent = sy + uRunSmokeOff + uRunStrand.x / wider * (f1 - 0.5 + uRunTear.w * (f2 - 0.5));
     float second = sy - uRunStrand.y + uRunStrand.x / wider * (0.5 - f2 + uRunTear.w * (f1 - 0.5));
-    float near = max(1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(bent)), uRunStrand.w * (1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(second))));
+    float near = max(1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(bent)), uRunStrand.w * (1.0 - clumped) * (1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(second))));
     // Its root is the strands' own dark, drawn wide: nearest the middle line where it leaves the curl, torn by the same billows, so it is a mass of grit and not a slab.
     near = max(near, clumped * uRunRoot.x * (1.0 - abs(sy + uRunSmokeOff) / uRunRoot.y));
     // Torn, not drawn: the finer billows take bites out of the dark and throw lumps of it off its line, and its sides come in over a wide span, so they are soft dust.
@@ -271,12 +271,12 @@ void main(){
     float powder = runNoise(vec2(sx * uRunPowder.x + 3.0 * f3, sy * uRunPowder.y + 17.0), cx * uRunPowder.x);
     float strand = smoothstep(uRunTear.x, uRunTear.y, near + uRunTear.z * (dot(vec3(f2, f3, f4), uRunTearMix) - 0.5) + uRunFibre.w * (fib - 0.5) + uRunPowder.z * (powder - 0.5));
     float core = max(smoothstep(uRunSmoke.z, uRunSmoke.z + uRunStrand.z, smoke), clumped * smoothstep(0.0, uRunSmokeRoot.y, smoke)) * mix(uRunSmokeLeast, 1.0, f3) * mix(1.0, uRunDark.y, smoothstep(uRunClump.x, uRunClump.y, vOff)) * strand * mix(1.0, uRunLesser, lesser) * mix(uRunPowder.w, 1.0, powder);
-    // LAB: a spray under the root: grains thrown clear of the plume's dust are dark alone and each as dark as the next; they are many at the curl and fewer outward (a cell's cut rises by the square of the way), none past the spray's reach or over the plume's middle line. Each is a chip in its own cell: a slant four sided flake of its own size (few are large) and its own slant, not a round dot and not a stipple.
+    // LAB: a spray under the root: grains thrown clear of the plume's dust are dark alone and each as dark as the next; they are many at the curl and fewer outward (a cell's cut rises by the square of the way), none past the spray's reach or over the plume's middle line. Each is a grain in its own cell: a soft round fleck of its own size (few are large), dark at its middle and gone at its rim, at its own place in the cell (as far from the middle as its size leaves room), as sprayed sand is, not a hard flake and not a lattice of dots.
     float sprayed = 1.0 - smoothstep(0.0, uRunSpray.x, vOff);
     float cut = mix(1.0, uRunSpray.z, sprayed * sprayed * (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)));
     vec2 chipAt = vec2(sx * uRunGrit.x + 5.0 * f2, sy * uRunGrit.y + 29.0), inChip = fract(chipAt) - 0.5;
     float chip = runHash(vec2(mod(floor(chipAt.x), cx * uRunGrit.x), floor(chipAt.y))), chipSize = mix(uRunSpray.w, uRunTravel.y, fract(chip * 57.0) * fract(chip * 57.0));
-    core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.6, chipSize, abs(inChip.x + (fract(chip * 91.0) - 0.5) * inChip.y) + abs(inChip.y))) * feather * (1.0 - lesser));
+    core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.3, chipSize, length(inChip + (fract(chip * vec2(91.0, 37.0)) - 0.5) * (1.0 - chipSize - chipSize)))) * feather * (1.0 - lesser));
     // A strand hides all that is behind it wherever it stands, thin dust or thick: it is the plume's dark figure, the pale dust its air.
     float stands = softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
     // LAB: a pale lit haze round the dark: the card's own dust, soft to its sides (the square of its fall), come in over a way from the curl, not torn; none where type stands. In a lull the plume is gone at the lull's clearest.
