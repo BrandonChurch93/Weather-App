@@ -12,7 +12,7 @@
 // Every other block rides the move's own word (`way`): between iPad and Desktop the mover's `parts` traveller, which the stage times over the room's step.
 
 import { RING_ENTRANCE, RING_STEPS, RING_WITH_GLASS, ringClockBeats, seatFromBeats } from '../../scenes/now/settings';
-import { SIZE_RING } from '../../motion/settings';
+import { SIZE_RING, sizeRoomBeats } from '../../motion/settings';
 import type { LayoutName } from '../layout/layout';
 
 /**
@@ -80,7 +80,10 @@ export const STEPS = RING_STEPS;
 const LIST_LONG = (HOURS.rows - 1) * HOURS.apart + HOURS.opens;
 
 /** How far the room's step has run, 0 to 1 and not eased: it is the move's first `STEPS.room` on the way to the ring's layout, its last on the way from it. */
-const roomStep = (up: boolean, share: number): number => clamp(up ? (share - (1 - STEPS.room)) / STEPS.room : share / STEPS.room);
+/** LAB CELL (D1752): the room's share of the move by the ring's layout (src/motion/settings.ts, `sizeRoomBeats`); these clocks are iPad's pair's. */
+export const roomShare = (ringed: string): number => sizeRoomBeats(ringed) / SIZE_RING.beats;
+const ROOM = roomShare('ipad');
+const roomStep = (up: boolean, share: number): number => clamp(up ? (share - (1 - ROOM)) / ROOM : share / ROOM);
 
 /** How far the room's step is from Desktop's rest, 0 to 1 and not eased: one number both ways, so the list's rows are their own mirror. */
 const fromList = (up: boolean, share: number): number => (up ? 1 - roomStep(up, share) : roomStep(up, share));

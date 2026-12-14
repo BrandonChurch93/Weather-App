@@ -65,6 +65,12 @@ export const SIZE_REFLOW_BEATS = 2;
  */
 export const SIZE_RING = { beats: 6, room: 2, ringless: 'desktop', route: 'now' } as const;
 /**
+ * LAB CELL (the lead's D1752 of Dec 14, 2026, 7:37 AM MT; lab only, no head): the room's beats by the layout that holds the ring. iPad's
+ * room is made by beat 1.0, so its ring can begin while the tab pill at its top is already clear; iPhone's stays `SIZE_RING.room`.
+ */
+export const SIZE_ROOM_BY: Readonly<Record<string, number>> = { ipad: 1 };
+export const sizeRoomBeats = (ringed: string): number => SIZE_ROOM_BY[ringed] ?? SIZE_RING.room;
+/**
  * A FITTED size move (FILM's seam, D537, Dec 11, 2026; a first form): a move the film hands with `fit` lasts the beats between its
  * cues even under `SIZE_RING.beats`. `roomShare`: the room's share of the whole (last where the ring leaves, first where it arrives);
  * the ring's own parts share the rest in the lengths they have unfitted (src/motion/moves.ts, `ringClock`). Unfitted nothing reads this.

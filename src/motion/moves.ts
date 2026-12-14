@@ -10,7 +10,7 @@ import { ease, form, unform, type EaseWord, type GlassState, type MoveWord } fro
 import {
   ARRIVAL_GAP_BEATS, BOW_LEAD_BEATS, BOW_LONG_MOVE_BEATS, FALL_AFTER_BEATS, FORM_BEATS, HOUR_MOVE_MIN_BEATS, HOVER_BEATS, KIND_BEATS,
   OPENING_FILM_SWELL_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, PLACE_BEATS, REDUCED_FADE_BEATS, RELEASE_BEATS,
-  SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_FIT, SIZE_REFLOW_BEATS, SIZE_RING, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
+  SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_FIT, SIZE_REFLOW_BEATS, SIZE_RING, sizeRoomBeats, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
 
 export type MoveName =
   | 'opening-first' | 'opening-later' | 'opening-film' | 'kind-to-kind' | 'place-to-place' | 'screen-to-screen'
@@ -193,11 +193,11 @@ export function hourMove(hoursMoved: number): MoveSpec {
  * FILM's seam D537): where a ring arrives or leaves the move lasts the beats between the cues even under `SIZE_RING.beats`, and the room
  * is `SIZE_FIT.roomShare` of it.
  */
-export function sizeMove(beatsBetweenCues: Beats = SIZE_REFLOW_BEATS, ring: 'arrives' | 'leaves' | null = null, fit = false): MoveSpec {
+export function sizeMove(beatsBetweenCues: Beats = SIZE_REFLOW_BEATS, ring: 'arrives' | 'leaves' | null = null, fit = false, ringed = ''): MoveSpec {
   if (ring) {
     // LAB (the ring's entrance): the room is made in the first beats where the ring arrives and in the last where it leaves.
     const fitted = fit && beatsBetweenCues > 0;
-    const whole = fitted ? beatsBetweenCues : Math.max(SIZE_RING.beats, beatsBetweenCues), room = fitted ? whole * SIZE_FIT.roomShare : SIZE_RING.room;
+    const whole = fitted ? beatsBetweenCues : Math.max(SIZE_RING.beats, beatsBetweenCues), room = fitted ? whole * SIZE_FIT.roomShare : sizeRoomBeats(ringed);
     const from = ring === 'arrives' ? 0 : whole - room;
     return { ...MOVES['size-to-size'], lengthBeats: whole, travels: [t('camera', 'swell', from, from + room), t('parts', 'swell', from, from + room)], ...(fitted ? { fitted: true as const } : {}) };
   }
@@ -218,7 +218,8 @@ export function ringClock(move: MoveSpec, state: { beat: Beats; share: number })
   if (!camera || move.lengthBeats <= 0) return { beat, beats: move.lengthBeats, share: state.share };
   const arrives = camera.fromBeat <= 0, room = camera.toBeat - camera.fromBeat, rest = move.lengthBeats - room;
   const since = arrives ? beat : move.lengthBeats - beat;
-  const written = since <= room ? (room <= 0 ? 0 : (since / room) * SIZE_RING.room) : SIZE_RING.room + (rest <= 0 ? 0 : ((since - room) / rest) * (SIZE_RING.beats - SIZE_RING.room));
+  const made = sizeRoomBeats(String(move.from === SIZE_RING.ringless ? move.to : move.from));
+  const written = since <= room ? (room <= 0 ? 0 : (since / room) * made) : made + (rest <= 0 ? 0 : ((since - room) / rest) * (SIZE_RING.beats - made));
   const at = arrives ? written : SIZE_RING.beats - written;
   return { beat: at, beats: SIZE_RING.beats, share: at / SIZE_RING.beats };
 }

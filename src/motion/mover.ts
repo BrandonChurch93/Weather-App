@@ -83,7 +83,7 @@ export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats, underFi
   else if (a.layer !== b.layer) move = { ...MOVES['tab-to-tab'], from: a.layer, to: b.layer };
   // The Map's time bar (kit/spec/MOTION.md 8.2: the map eases between its frames over the beats between them): a step of the hour alone is a move of one beat, the bar's own pace, with no traveller. A first form (Dec 11, 2026): the slab's numbers glide over it (src/scenes/map/index.ts).
   else if (mapStepAlone(a, b)) move = { ...MOVES['hour-to-hour'], lengthBeats: MAP_STEP_BEATS, travels: [], from: String(a.step), to: String(b.step) };
-  else if (from.layout !== to.layout) move = { ...sizeMove(lengthBeats, a.route !== SIZE_RING.route || (from.layout === SIZE_RING.ringless) === (to.layout === SIZE_RING.ringless) ? null : to.layout === SIZE_RING.ringless ? 'leaves' : 'arrives', fit), from: from.layout, to: to.layout };
+  else if (from.layout !== to.layout) move = { ...sizeMove(lengthBeats, a.route !== SIZE_RING.route || (from.layout === SIZE_RING.ringless) === (to.layout === SIZE_RING.ringless) ? null : to.layout === SIZE_RING.ringless ? 'leaves' : 'arrives', fit, to.layout === SIZE_RING.ringless ? from.layout : to.layout), from: from.layout, to: to.layout };
   if (!move || lengthBeats === undefined || move.name === 'size-to-size' || lengthBeats <= 0) return move;
   // A length handed in (the film's cues) stretches the move and every window in it.
   const stretch = lengthBeats / move.lengthBeats;

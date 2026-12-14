@@ -3,7 +3,7 @@
 // The numbers of the cell are printed, in beats of the move and in shares of it.
 import { describe, expect, it } from 'vitest';
 import { seatSeen } from '../src/ui/frame/clocks';
-import { SIZE_RING } from '../src/motion/settings';
+import { SIZE_RING, sizeRoomBeats } from '../src/motion/settings';
 import { RING_CLOSE, RING_ENTRANCE, RING_RUN, RING_WITH_GLASS, ringDrawnAt, ringForwardBeats, seatFromBeats } from '../src/scenes/now/settings';
 
 const SEATS = 12;
@@ -72,8 +72,11 @@ describe('the hours come with the glass (lab)', () => {
     // piece stood above the tab pill at beat 0.89 of the way in and the first hour's words lay against it at 1.24; clear at 1.6.
     const first = RING_ENTRANCE.ringFrom - ringForwardBeats('ipad');
     console.log(`ipad: the first bead on beat ${first.toFixed(3)} of the way in (${(first / SIZE_RING.beats).toFixed(3)} of the move)`);
-    expect(first).toBeGreaterThanOrEqual(1.5);
+    // LAB CELL (D1752): iPad's room is made by beat 1.0, and nothing of the ring begins before the room is whole.
+    expect(sizeRoomBeats('ipad')).toBe(1);
+    expect(first).toBeGreaterThanOrEqual(sizeRoomBeats('ipad'));
+    expect(first * 1.125).toBeLessThanOrEqual(1.25);
     expect(ringForwardBeats('iphone')).toBe(1.5);
-    for (let seat = 0; seat < SEATS; seat += 1) expect(seatSeen(false, seat, 1.5 / SIZE_RING.beats, 0, 'ipad')).toBe(0);
+    for (let seat = 0; seat < SEATS; seat += 1) expect(seatSeen(false, seat, sizeRoomBeats('ipad') / SIZE_RING.beats, 0, 'ipad')).toBe(0);
   });
 });

@@ -24,7 +24,7 @@ import { listedHours } from '../screens/now/desktop';
 import { ringSeen } from '../screens/now/ringSeen';
 import type { ScreenPart, ScreenProps } from '../screens/contract';
 import { JUMP_FLOOR } from '../screens/shared/reflow';
-import { blockClock, furniture, gridAndColumn, HOURS_AWAY, ringAndList, rowOf, seatSeen, STEPS, type BlockClock } from './clocks';
+import { blockClock, furniture, gridAndColumn, HOURS_AWAY, ringAndList, roomShare, rowOf, seatSeen, type BlockClock } from './clocks';
 import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
 
@@ -169,7 +169,8 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const bare = { pills: null, sizeNow: frame.s, olds: [] as Old[], left: null, before: { parts, frame }, was: (): Shift | null => null };
   // LAB (G4 on the pair laid by the window): the tab pill's two parts over the room's step alone (the window changes size in it and nowhere else),
   // in the shares the pill has between iPhone and iPad (`PILL`). Outside the step the layout's own pill stands.
-  const step = clamp(run.up ? (run.share - (1 - STEPS.room)) / STEPS.room : run.share / STEPS.room);
+  const room = roomShare((run.up ? run.restLeft?.layout : run.restTo?.layout) ?? 'iphone');
+  const step = clamp(run.up ? (run.share - (1 - room)) / room : run.share / room);
   const pills = step > 0 && step < 1 && run.restLeft && run.restTo && at.has('tab-pill')
     ? pillsAt(props, run.restLeft, run.restTo, run.up, step, PILL.pair)
     : null;
