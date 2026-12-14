@@ -34,9 +34,10 @@ export const ICON_SIDE_SHARE = 1.15;
  * share (its pitch of 51 px leaves room for no more) and Desktop is not asked here.
  */
 /**
- * LAB CELL (the lead's D1440 item 2, Dec 13, 2026; lands nowhere): Desktop's own share. READ on main 14579702b with the pillar's true 149 px:
- * the five days that are not a lone sun stand at 1.15, 1.21, 1.12, 1.13 and 1.07 of the pillar at share 1.15; at 1.5 they come to 1.50, 1.57,
- * 1.46, 1.47 and 1.39, all inside 1.37 to 1.60 (approved Desktop 03 reads 1.47, 1.57, 1.56, 1.34 and 1.55 the same way).
+ * LAB CELL (the lead's D1440 item 2, Dec 13, 2026; lands nowhere): Desktop's own share. READ on stills at frame 600 (three drops under the
+ * rain clouds), TODAY and WED with the pillar's true 149 px: at share 1.5 the five days that are not a lone sun stand at 1.50, 1.54, 1.49,
+ * 1.45 and 1.34 of the pillar, so WED falls under 1.37; 1.55 is the one number that holds all five inside 1.37 to 1.60 (WED asks for 1.534
+ * or more, SAT for 1.563 or less).
  */
-export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: 1.5, ipad: 1.5, iphone: ICON_SIDE_SHARE };
+export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: 1.55, ipad: 1.5, iphone: ICON_SIDE_SHARE };
 export const ICON_GAP_SHARE = 0.35;
