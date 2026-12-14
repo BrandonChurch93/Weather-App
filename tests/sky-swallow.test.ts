@@ -109,7 +109,7 @@ describe('dust and smoke keep a sky as the sun falls', () => {
         expect(swallowOf(kind, deg).keep).toEqual([...row.keep]);
         const u = sky(kind, deg);
         three(u.uWallLight.value).forEach((v, i) => expect(v).toBeCloseTo(wall.light[i]! * row.keep[i]!, 12));
-        const own = swallowOf(kind, deg).own, fill = fills(deg, H, undefined, vis, own);
+        const own = swallowOf(kind, deg).own, fill = fills(deg, H, undefined, vis, own, 0, [0, 0, 0], kind); // the kind: the settled night met from above lifts the floor (NIGHT_HELD)
         three(u.uSeaUp.value).forEach((v, i) => expect(v).toBeCloseTo(fill.seaUp[i]! * row.keep[i]!, 12));
       }
       const mid = swallowOf(kind, (row.keepDeg[0] + row.keepDeg[1]) / 2).keep;

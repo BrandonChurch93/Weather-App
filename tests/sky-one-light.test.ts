@@ -51,6 +51,7 @@ describe('one-light', () => {
     // The ozone's share on a line of sight is one number by the sun's height, and the clear day's authored blue is a
     // share by channel of what is seen: neither is a colour of the light (tests/sky-clear-day.test.ts).
     // The dusk's share of the ground is one number by the sun's height too (tests/sky-dusk.test.ts).
+    // The settled night's share met from above is one number by the kind and the sun's height (tests/sky-night.test.ts).
     // The sun through the deck's sheet is a share of the one light's own sun at the layer, one number by the kind and
     // the sun's height (tests/sky-deck-sheet.test.ts).
     // The sky's turn is the cosine and the sine of one angle, no colour (tests/sky-turn.test.ts).
@@ -63,7 +64,7 @@ describe('one-light', () => {
     // How far the sheet is drawn to its own luminance at sunset is a share by the kind and the sun's height, no colour of the light (tests/sky-deck-grey.test.ts).
     // The warm light in the middle of a kind's sky is a painted light by the kind and its place a direction, no colour of the one light (tests/sky-sun-glow.test.ts).
     // How much of its high sun's sheet a kind has is a share by the kind and the sun's height, no colour of the light (tests/sky-deck-high.test.ts).
-    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && !name.startsWith('uSunGlow') && name !== 'uSkySlow' && name !== 'uLowSun' && name !== 'uSkyFrame' && name !== 'uSkyTurn' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckLean' && name !== 'uDeckHeavy' && name !== 'uDeckTint' && name !== 'uDeckDusk' && name !== 'uDeckLate' && name !== 'uDeckGrey' && name !== 'uDeckSeen' && name !== 'uDeckWhole' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && name !== 'uCirrus' && name !== 'uNightBroken' && !name.startsWith('uClearDay') && !name.startsWith('uWall')));
+    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && !name.startsWith('uSunGlow') && name !== 'uSkySlow' && name !== 'uLowSun' && name !== 'uSkyFrame' && name !== 'uSkyTurn' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uNightHeld' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckLean' && name !== 'uDeckHeavy' && name !== 'uDeckTint' && name !== 'uDeckDusk' && name !== 'uDeckLate' && name !== 'uDeckGrey' && name !== 'uDeckSeen' && name !== 'uDeckWhole' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && name !== 'uCirrus' && name !== 'uNightBroken' && !name.startsWith('uClearDay') && !name.startsWith('uWall')));
     expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(all, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
