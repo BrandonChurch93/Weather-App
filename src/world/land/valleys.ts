@@ -18,6 +18,8 @@ export interface ValleySet {
   over?: boolean;
   /** With `over`: the most the light may be, in the frame's measure, where the body is lit by a light of the frame's (none: 1). Over 1 the body is laid by its cover: it hides what is behind it by as much as it is there, whatever its light, so a white body can stand white in a dim hour. */
   most?: number;
+  /** LAB (D1776 round 2): a body that is cut by no depth: drawn over a glass that has written its own, inside which the body stands (a jar's air, ./dome-inside.ts). None: cut by the frame's depth. */
+  through?: boolean;
   /** A light alone: the frame's height in pixels at and over which the line has its whole light; on a shorter frame it has as much less (`lightOnFrame`). None: the whole light on every frame. */
   fullAtPx?: number;
   /**
@@ -180,7 +182,7 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
   // A crack multiplies the frame under it (the frame's own colour times the line's), and leaves its alpha as it is.
   const custom = (blendSrc: BlendingSrcFactor, blendDst: BlendingDstFactor) => ({ blending: CustomBlending, blendEquation: AddEquation, blendSrc, blendDst, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }) as const;
   const blend = dark ? custom(ZeroFactor, SrcColorFactor) : covers ? custom(OneFactor, OneMinusSrcAlphaFactor) : set.over ? custom(OneFactor, OneMinusSrcColorFactor) : ({ blending: AdditiveBlending } as const);
-  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark, covers, clear), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -48, uniforms: { uColour: { value: colour }, uLeast: { value: least }, ...(clear ? { uSoftShadeBlocks: { value: new Array<number>(SHADE_BLOCKS_MOST * 4).fill(0) }, uSoftShadeBlockShares: { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) }, uSoftShadeBlockCount: { value: 0 }, uClearFrame: { value: clearFrame } } : {}) } });
+  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark, covers, clear), transparent: true, ...blend, depthWrite: false, depthTest: set.through !== true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -48, uniforms: { uColour: { value: colour }, uLeast: { value: least }, ...(clear ? { uSoftShadeBlocks: { value: new Array<number>(SHADE_BLOCKS_MOST * 4).fill(0) }, uSoftShadeBlockShares: { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) }, uSoftShadeBlockCount: { value: 0 }, uClearFrame: { value: clearFrame } } : {}) } });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
   const scene = new Scene();

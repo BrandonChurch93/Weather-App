@@ -280,11 +280,12 @@ describe('what stands inside the jars of Places', () => {
     for (const kind of ['rain', 'showers', 'heavy_rain']) expect(dropsOfKind(kind, config.kinds), kind).toBe(D.wet);
     const mesh = dropsMesh(W, H, D.count);
     expect(mesh.pieces).toBe(D.count);
-    expect(mesh.position.length).toBe(D.count * 5 * 3);
-    expect(mesh.index.length).toBe(D.count * 4 * 3);
+    const P = 1 + D.corners; // a middle and the corners round it (LAB, D1776 round 2: eight, a bead seen round)
+    expect(mesh.position.length).toBe(D.count * P * 3);
+    expect(mesh.index.length).toBe(D.count * D.corners * 3);
     expect(Array.from(dropsMesh(W, H, D.count).position)).toEqual(Array.from(mesh.position));
     for (let i = 0; i < D.count; i++) {
-      const at = (k: number): [number, number, number] => [mesh.position[(i * 5 + k) * 3]!, mesh.position[(i * 5 + k) * 3 + 1]!, mesh.position[(i * 5 + k) * 3 + 2]!];
+      const at = (k: number): [number, number, number] => [mesh.position[(i * P + k) * 3]!, mesh.position[(i * P + k) * 3 + 1]!, mesh.position[(i * P + k) * 3 + 2]!];
       const [x, y, z] = at(0);
       // The middle: on the near half, inside the wall (the round of the top above the straight wall), between the two heights.
       expect(z, String(i)).toBeGreaterThan(0);
@@ -292,13 +293,13 @@ describe('what stands inside the jars of Places', () => {
       expect(y, String(i)).toBeLessThanOrEqual(D.to * H + 1e-6);
       const over = Math.max(0, y - (H - R));
       expect(Math.hypot(x, z), String(i)).toBeCloseTo(D.ring * Math.sqrt(R * R - over * over), 5);
-      // Whole (the form's cover) at the middle, nothing at the four corners.
-      expect((1 - mesh.across[i * 5]! ** 2) ** 2, String(i)).toBeCloseTo(D.cover, 5);
-      for (let k = 1; k < 5; k++) expect(mesh.across[i * 5 + k], String(i)).toBe(1);
+      // Whole (the form's cover) at the middle, nothing at the corners.
+      expect((1 - mesh.across[i * P]! ** 2) ** 2, String(i)).toBeCloseTo(D.cover, 5);
+      for (let k = 1; k < P; k++) expect(mesh.across[i * P + k], String(i)).toBe(1);
       // No wider than the most, and each face turned to an eye before the jar (toward +z): its turn is counter to the clock.
-      expect(Math.hypot(at(1)[0] - at(2)[0], at(1)[2] - at(2)[2]), String(i)).toBeLessThanOrEqual(D.sizeM[1] + 1e-6);
-      for (let f = 0; f < 4; f++) {
-        const [a, b, c] = [0, 1, 2].map((k) => at(mesh.index[(i * 4 + f) * 3 + k]! - i * 5)) as [[number, number, number], [number, number, number], [number, number, number]];
+      expect(Math.hypot(at(1 + D.corners / 4)[0] - at(1 + (3 * D.corners) / 4)[0], at(1 + D.corners / 4)[2] - at(1 + (3 * D.corners) / 4)[2]), String(i)).toBeLessThanOrEqual(D.sizeM[1] + 1e-6);
+      for (let f = 0; f < D.corners; f++) {
+        const [a, b, c] = [0, 1, 2].map((k) => at(mesh.index[(i * D.corners + f) * 3 + k]! - i * P)) as [[number, number, number], [number, number, number], [number, number, number]];
         const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
         const normal = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
         expect(normal[0]! * x + normal[2]! * z, `${i} ${f}`).toBeGreaterThan(0);

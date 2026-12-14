@@ -14,10 +14,10 @@ import { setNear, type NearLight } from '../light/bodies';
 import { cloudFootOver, createIconsDrawer, glassHere, makeOf } from '../family/index';
 import { createDomeWeatherDrawer } from '../small/index';
 import { RAIN } from '../weather/settings';
-import type { PartDrawer, PartFactory } from '../index';
+import type { PartDrawer, PartFactory, PassName } from '../index';
 import type { AppConfig } from '../../core/config';
 import type { WorldObject } from '../../core/frame';
-import { glassOfFrame } from '../glass/dress';
+import { GLASS_OVER_PASS, glassOfFrame } from '../glass/dress';
 import { KEPT_SHARE } from '../../motion/kept';
 import { drawnSize, warmScene } from './door';
 import { JARS } from './settings';
@@ -27,6 +27,8 @@ import { drawValleys, type ValleyRibbons, type ValleysDrawn } from './valleys';
 export const DOME_WEATHER = 'dome-weather';
 /** The family's word for a code it has no body of: such a code's icon is the small things'. */
 const UNBUILT = 'unbuilt-code-bead';
+/** The pass the jars' glass is drawn in (./domes.ts). */
+const OVER = GLASS_OVER_PASS as PassName;
 /** The parts a jar's inside may stage beside the two boxes: the scene names them with its own. */
 export const JAR_PARTS = [JARS.icons, JARS.iconsSmall, ...Object.values(JARS.clouds).map((cloud) => cloud.part), 'rain'] as const;
 
@@ -177,17 +179,26 @@ export function dropsOfKind(kind: unknown, kinds: AppConfig['kinds']): number {
  * middle and nothing at the corners, drawn by the valleys' program as one body. Above the straight wall a drop
  * stands on the round of the top.
  */
-export function dropsMesh(widthM: number, heightM: number, count: number): ValleyRibbons {
+export function dropsMesh(widthM: number, heightM: number, count: number, rim = false): ValleyRibbons {
   const D = JARS.drops, R = widthM / 2, position: number[] = [], across: number[] = [], index: number[] = [];
-  const middle = Math.sqrt(1 - Math.sqrt(D.cover));
+  // LAB (D1776 item 2): a bead is two bodies of one place: its bright point (this, as told) and, with `rim`, its dark, as wide as the bead and a little over the point.
+  const middle = Math.sqrt(1 - Math.sqrt(rim ? D.rim.cover : D.cover));
   for (let i = 0; i < count; i++) {
-    const t = Math.PI * (D.sides + (1 - 2 * D.sides) * told(i, 1)), y = heightM * (D.from + (D.to - D.from) * told(i, 2));
+    const whole = (D.sizeM[0] + (D.sizeM[1] - D.sizeM[0]) * told(i, 3) ** 2) / 2, half = rim ? whole : whole * D.point, high = half * D.tall;
+    const t = Math.PI * (D.sides + (1 - 2 * D.sides) * told(i, 1)), y = heightM * (D.from + (D.to - D.from) * told(i, 2)) + (rim ? D.rim.up * whole * D.tall : 0);
     const over = Math.max(0, y - (heightM - R)), r = D.ring * Math.sqrt(Math.max(0, R * R - over * over));
-    const half = (D.sizeM[0] + (D.sizeM[1] - D.sizeM[0]) * told(i, 3) ** 2) / 2, high = half * D.tall, first = position.length / 3;
-    const x = r * Math.cos(t), z = r * Math.sin(t), ax = Math.sin(t) * half, az = -Math.cos(t) * half; // toward the eye's right: the four faces turn to the eye
-    position.push(x, y, z, x - ax, y - high, z - az, x + ax, y - high, z + az, x + ax, y + high, z + az, x - ax, y + high, z - az);
-    across.push(middle, 1, 1, 1, 1);
-    index.push(first, first + 1, first + 2, first, first + 2, first + 3, first, first + 3, first + 4, first, first + 4, first + 1);
+    const first = position.length / 3;
+    const x = r * Math.cos(t), z = r * Math.sin(t), ax = Math.sin(t) * half, az = -Math.cos(t) * half; // toward the eye's right: every face turns to the eye
+    // Its four corners stand on its two middles (under, right, over, left): with its cover whole at the middle and nothing at them it is seen round, where four at its box's corners were seen as a square (SEEN Dec 14, 2026, at 5 px wide).
+    // LAB (D1776 round 2): `corners` of them round the middle, the first under it and on by the eye's right, so a bead of 9 px is seen round where four were seen as a diamond (SEEN Dec 14, 2026).
+    position.push(x, y, z);
+    across.push(middle);
+    for (let k = 0; k < D.corners; k++) {
+      const a = (2 * Math.PI * k) / D.corners, c = Math.sin(a);
+      position.push(x + ax * c, y - high * Math.cos(a), z + az * c);
+      across.push(1);
+      index.push(first, first + 1 + k, first + 1 + ((k + 1) % D.corners));
+    }
   }
   const at = new Float32Array(position);
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: count };
@@ -200,14 +211,14 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const airOf = (jar: WorldObject): ValleysDrawn | undefined => {
     const of = airOfKind(jar.values.kind, context.config.kinds), key = jar.values.kind + ' ' + jar.box[1];
     let air = airs.get(key);
-    if (of && !air) airs.set(key, (air = drawValleys(context.renderer, airMesh(jar.box[0], jar.box[1], of), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most })));
+    if (of && !air) airs.set(key, (air = drawValleys(context.renderer, airMesh(jar.box[0], jar.box[1], of), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true })));
     return air;
   };
-  /** The drops on a jar's glass: one body a count and a jar's size, made where there is none. */
-  const dropsOf = (jar: WorldObject): ValleysDrawn => {
-    const count = dropsOfKind(jar.values.kind, context.config.kinds), key = 'drops ' + count + ' ' + jar.box[0] + ' ' + jar.box[1];
+  /** The drops on a jar's glass: one body a count and a jar's size, made where there is none. With `rim`: the beads' dark (LAB, D1776 item 2), a body that leaves less of the frame under it. */
+  const dropsOf = (jar: WorldObject, rim = false): ValleysDrawn => {
+    const count = dropsOfKind(jar.values.kind, context.config.kinds), key = (rim ? 'rims ' : 'drops ') + count + ' ' + jar.box[0] + ' ' + jar.box[1];
     let drops = airs.get(key);
-    if (!drops) airs.set(key, (drops = drawValleys(context.renderer, dropsMesh(jar.box[0], jar.box[1], count), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.drops.colour, gain: 1, leastPx: 1, over: true })));
+    if (!drops) airs.set(key, (drops = drawValleys(context.renderer, dropsMesh(jar.box[0], jar.box[1], count, rim), rim ? { widthM: 0, liftM: 0, cuts: 1, colour: JARS.drops.rim.colour, gain: 1, leastPx: 1, dark: true } : { widthM: 0, liftM: 0, cuts: 1, colour: JARS.drops.colour, gain: 1, leastPx: 1, over: true })));
     return drops;
   };
   const jars = (objects: readonly WorldObject[]) => objects.filter((one) => one.part === 'domes');
@@ -225,7 +236,10 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const struck = (objects: readonly WorldObject[]) => falls(objects).filter((one) => one.values.kind === JARS.bolt.kind);
   return {
     // `stamp` is the frame's first pass: the lights are entered there, before any body reads them.
-    passes: ['stamp', 'glass'],
+    // LAB (D1776 round 2): the air and the beads are drawn after the jar's glass (the pass the glass is drawn in; this part stands after the jars' in the list). Drawn before it they
+    // were seen through the glass, which shows near its rim what is beside the jar: the air stood as a box 0.83 of the jar wide with upright sides (MEASURED Dec 14, 2026, iPad: the
+    // body from x 522 to 669 in a glass from 507 to 684) and no bead stood on the glass's outer sixth.
+    passes: ['stamp', 'glass', OVER],
     draw(pass) {
       if (pass.name === 'stamp') {
         const near = jarLights(pass.objects);
@@ -233,17 +247,24 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         if (pass.shared.near) setNear(pass.shared.near, near);
         return;
       }
-      draws = 0;
-      // The air first, each jar's turned to the eye about the upright, then the storm's channel over it.
-      const light = glassOfFrame(context.renderer)?.uHorizonLight?.value as ArrayLike<number> | undefined, eye = pass.camera.position;
-      if (light) for (const jar of jars(pass.frame.objects)) {
-        const [x, y, z] = jar.at.position, air = airOf(jar);
-        if (air) { air.draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar) * (1 - keptIn(jar, pass.frame.objects)), undefined, light); draws += 1; }
-      }
-      // Then the drops on each jar's glass, over its air and what stands inside.
-      if (light) for (const jar of jars(pass.frame.objects)) {
-        const [x, y, z] = jar.at.position;
-        dropsOf(jar).draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar) * (1 - keptIn(jar, pass.frame.objects)), undefined, light); draws += 1;
+      if (pass.name !== OVER) draws = 0;
+      if (pass.name === OVER) {
+        // The air first, each jar's turned to the eye about the upright, over the glass.
+        const light = glassOfFrame(context.renderer)?.uHorizonLight?.value as ArrayLike<number> | undefined, eye = pass.camera.position;
+        if (light) for (const jar of jars(pass.frame.objects)) {
+          const [x, y, z] = jar.at.position, air = airOf(jar);
+          if (air) { air.draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar) * (1 - keptIn(jar, pass.frame.objects)), undefined, light); draws += 1; }
+        }
+        // Then the drops on each jar's glass, over its air and what stands inside.
+        if (light) for (const jar of jars(pass.frame.objects)) {
+          const [x, y, z] = jar.at.position;
+          const there = glassHere(jar) * (1 - keptIn(jar, pass.frame.objects));
+          model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z);
+          // A bead's dark first, then its bright point over it (LAB, D1776 item 2).
+          dropsOf(jar, true).draw(pass.camera, model, there); draws += 1;
+          dropsOf(jar).draw(pass.camera, model, there, undefined, light); draws += 1;
+        }
+        return;
       }
       // The channel's light goes by its own jar's glass (the stage's line, Dec 11, 2026: a leaving jar's fall is handed whole to the half, and its bolt stood alone over the sea).
       for (const one of struck(pass.objects)) {
@@ -260,7 +281,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     // programs are made behind the cover and a frame only fills them.
     warmBuffers(_renderer, _layout, frame) {
       for (const jar of jars(frame?.objects ?? [])) if (airOf(jar)?.warm()) return true;
-      for (const jar of jars(frame?.objects ?? [])) if (dropsOf(jar).warm()) return true;
+      for (const jar of jars(frame?.objects ?? [])) if (dropsOf(jar).warm() || dropsOf(jar, true).warm()) return true;
       const next = struck(frame?.objects ?? []).find((one) => !bolts.has(one.id));
       if (!next) return false;
       warmScene(context.renderer, boltOf(next, 1, 1).scene);
