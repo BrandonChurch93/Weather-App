@@ -161,7 +161,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     // nothing stands until their own seat begins.
     const reflow = format.reflow ?? null;
     const other = reflow === null ? null : layout === reflow.from ? reflow.to : reflow.from;
-    const clock = reflow === null || other === null || camera.ring[other].seen || reflow.beat === undefined || reflow.beats === undefined ? null : ringClockBeats(layout === reflow.to ? reflow.beat : reflow.beats - reflow.beat);
+    const clock = reflow === null || other === null || camera.ring[other].seen || reflow.beat === undefined || reflow.beats === undefined ? null : ringClockBeats(layout === reflow.to ? reflow.beat : reflow.beats - reflow.beat, layout);
     const way = reflow !== null && layout === reflow.from ? 'unform' : 'form';
     const cameOf = (from: number, beats: number): WorldObject['arrival'] => {
       const glass = form(clock! - from, beats);

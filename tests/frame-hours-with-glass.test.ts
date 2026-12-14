@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { seatSeen } from '../src/ui/frame/clocks';
 import { SIZE_RING } from '../src/motion/settings';
-import { RING_CLOSE, RING_ENTRANCE, RING_RUN, RING_WITH_GLASS, ringDrawnAt, seatFromBeats } from '../src/scenes/now/settings';
+import { RING_CLOSE, RING_ENTRANCE, RING_RUN, RING_WITH_GLASS, ringDrawnAt, ringForwardBeats, seatFromBeats } from '../src/scenes/now/settings';
 
 const SEATS = 12;
 const begins = (seat: number, gone = 0): number => seatFromBeats((seat + 1 - gone) * 30);
@@ -49,18 +49,31 @@ describe('the hours come with the glass (lab)', () => {
     expect(most).toBeGreaterThan(0);
   });
 
-  it('a seat\'s words never stand before its body has begun, and are whole with it, both ways and with the hour part gone', () => {
-    console.log(`the entrance runs ${RING_WITH_GLASS.forwardBeats} beats sooner: the first bead from beat ${(RING_ENTRANCE.ringFrom - RING_WITH_GLASS.forwardBeats).toFixed(3)} of the move (${((RING_ENTRANCE.ringFrom - RING_WITH_GLASS.forwardBeats) / SIZE_RING.beats).toFixed(3)}), the glass from ${(RING_ENTRANCE.tubeFrom - RING_WITH_GLASS.forwardBeats).toFixed(3)} (${((RING_ENTRANCE.tubeFrom - RING_WITH_GLASS.forwardBeats) / SIZE_RING.beats).toFixed(3)}), the first seat from ${(begins(0) - RING_WITH_GLASS.forwardBeats).toFixed(3)}, the last seat whole on ${(begins(SEATS - 1) + RING_ENTRANCE.seatBeats - RING_WITH_GLASS.forwardBeats).toFixed(3)} of ${SIZE_RING.beats}`);
-    expect(RING_ENTRANCE.ringFrom - RING_WITH_GLASS.forwardBeats).toBeGreaterThanOrEqual(0);
-    for (const gone of [0, 0.3, 0.7]) for (let seat = 0; seat < SEATS; seat += 1) {
-      // The move's own beat: the entrance's clock runs `forwardBeats` sooner (D1589 item 4).
-      const from = begins(seat, gone) - RING_WITH_GLASS.forwardBeats, to = from + RING_ENTRANCE.seatBeats;
-      for (let beat = 0; beat <= SIZE_RING.beats; beat += 1 / 120) {
-        const share = beat / SIZE_RING.beats, seen = seatSeen(false, seat, share, gone);
-        if (beat <= from) expect(seen).toBe(0);
-        if (beat >= to) expect(seen).toBe(1);
-        expect(seatSeen(true, seat, 1 - share, gone)).toBeCloseTo(seen, 9);
+  it('a seat\'s words never stand before its body has begun, and are whole with it, both ways and with the hour part gone, on each ring', () => {
+    for (const ring of ['iphone', 'ipad'] as const) {
+      const forward = ringForwardBeats(ring);
+      console.log(`${ring}: the entrance runs ${forward} beats sooner: the first bead from beat ${(RING_ENTRANCE.ringFrom - forward).toFixed(3)} of the move (${((RING_ENTRANCE.ringFrom - forward) / SIZE_RING.beats).toFixed(3)}), the glass from ${(RING_ENTRANCE.tubeFrom - forward).toFixed(3)} (${((RING_ENTRANCE.tubeFrom - forward) / SIZE_RING.beats).toFixed(3)}), the first seat from ${(begins(0) - forward).toFixed(3)}, the last seat whole on ${(begins(SEATS - 1) + RING_ENTRANCE.seatBeats - forward).toFixed(3)} of ${SIZE_RING.beats}`);
+      expect(RING_ENTRANCE.ringFrom - forward).toBeGreaterThanOrEqual(0);
+      for (const gone of [0, 0.3, 0.7]) for (let seat = 0; seat < SEATS; seat += 1) {
+        // The move's own beat: the entrance's clock runs `forward` sooner (D1589 item 4), by the ring's own layout.
+        const from = begins(seat, gone) - forward, to = from + RING_ENTRANCE.seatBeats;
+        for (let beat = 0; beat <= SIZE_RING.beats; beat += 1 / 120) {
+          const share = beat / SIZE_RING.beats, seen = seatSeen(false, seat, share, gone, ring);
+          if (beat <= from) expect(seen).toBe(0);
+          if (beat >= to) expect(seen).toBe(1);
+          expect(seatSeen(true, seat, 1 - share, gone, ring)).toBeCloseTo(seen, 9);
+        }
       }
     }
+  });
+
+  it('iPad\'s ring keeps clear of the tab pill: nothing of it while the room is in its first 1.5 beats (the way out the mirror)', () => {
+    // MEASURED on a visitor's own window (walks jk19 and jk90 on the lab of 7fdc145c): with the clock 1.5 forward at iPad the tube's first
+    // piece stood above the tab pill at beat 0.89 of the way in and the first hour's words lay against it at 1.24; clear at 1.6.
+    const first = RING_ENTRANCE.ringFrom - ringForwardBeats('ipad');
+    console.log(`ipad: the first bead on beat ${first.toFixed(3)} of the way in (${(first / SIZE_RING.beats).toFixed(3)} of the move)`);
+    expect(first).toBeGreaterThanOrEqual(1.5);
+    expect(ringForwardBeats('iphone')).toBe(1.5);
+    for (let seat = 0; seat < SEATS; seat += 1) expect(seatSeen(false, seat, 1.5 / SIZE_RING.beats, 0, 'ipad')).toBe(0);
   });
 });

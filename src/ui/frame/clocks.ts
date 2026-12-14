@@ -101,14 +101,14 @@ export function rowSeen(up: boolean, row: number, share: number): number {
  * How much of the WORDS of the hour in the ring's seat `seat` (0 the first after NOW) is seen: none before the ring is whole.
  * LAB (the lead's rulings of Dec 10, 2026, 2:03 AM and 11:42 AM MT): the words come with the hour's body and never before it, over the span
  * the stage states: they begin at `whole + seat * apart` (0.3 of the seat's body in) and are whole `long` later, with the body; the way to
- * Desktop is the mirror.
+ * Desktop is the mirror. `ring`: the layout whose ring it is (iPad's entrance runs less far forward than iPhone's; settings.ts, `ringForwardBeats`).
  */
-export function seatSeen(up: boolean, seat: number, share: number, gone = 0): number {
+export function seatSeen(up: boolean, seat: number, share: number, gone = 0, ring: 'ipad' | 'iphone' = 'iphone'): number {
   // LAB CELL, THE HOURS COME WITH THE GLASS (the lead's D1439 of Dec 13, 2026, term 3; src/scenes/now/settings.ts, `RING_WITH_GLASS`): the
   // seat's body begins when the head of the glass passes it, `seat + 1` hours less `gone` (the share of the running hour that is gone)
   // round from NOW's point, and its words begin `seatWordsAfter` of its `seatBeats` later and are whole with it, as before.
   if (RING_WITH_GLASS.on) {
-    const beat = ringClockBeats((up ? 1 - share : share) * SIZE_RING.beats);
+    const beat = ringClockBeats((up ? 1 - share : share) * SIZE_RING.beats, ring);
     const from = seatFromBeats((seat + 1 - gone) * 30) + RING_ENTRANCE.seatWordsAfter * RING_ENTRANCE.seatBeats;
     return clamp((beat - from) / ((1 - RING_ENTRANCE.seatWordsAfter) * RING_ENTRANCE.seatBeats));
   }
@@ -146,7 +146,7 @@ export function blockClock(from: LayoutName, to: LayoutName, name: string, share
       // of the layout left. The seat: the hour's place in the ring's own order from NOW (the ring begins where the list does); NOW's word on the first seat's clock.
       const row = rowOf(name, listed);
       const rows = row === null ? 0 : rowSeen(up, row, share);
-      const stack = seatSeen(up, hour ? Math.max(0, Number(hour[1]) - (listed[0] ?? Number(hour[1]))) : 0, share);
+      const stack = seatSeen(up, hour ? Math.max(0, Number(hour[1]) - (listed[0] ?? Number(hour[1]))) : 0, share, 0, 'ipad');
       return { travel: 1, arrange: 1, seen: up ? rows : stack, was: up ? stack : rows };
     }
     if (name.startsWith('reading:')) {

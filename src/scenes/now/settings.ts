@@ -110,7 +110,7 @@ export const RING_SEATS_AT_ONCE = 3;
  * standing). `seatFromBeats`: the beat of the entrance's clock at which the head stands `turnDeg` round from NOW's point, clockwise
  * (0 to 360; found by halving, to a thousandth of a film frame). `on`: false gives the entrance as it was.
  */
-export const RING_WITH_GLASS = { on: true, forwardBeats: 1.5 } as const;
+export const RING_WITH_GLASS = { on: true, forwardBeats: { iphone: 1.5, ipad: 0.35 } } as const;
 /**
  * LAB CELL, THE FIRST GLASS COMES SOONER (the lead's D1589 item 4 of Dec 14, 2026, 1:09 AM MT; lab only, no head). MEASURED on a visitor's
  * own window, Desktop made iPhone (walk jk16 on the lab of 1930e3a4): the move runs 7.9 s and nothing of the ring is seen before 2.3 s,
@@ -118,8 +118,13 @@ export const RING_WITH_GLASS = { on: true, forwardBeats: 1.5 } as const;
  * `SIZE_RING.room` 2). `forwardBeats`: how many beats sooner the entrance's whole clock runs (the first bead, the glass, each hour and its
  * words alike), so the ring is drawn while the room is still being made; the way out reads the same clock backward, so there the ring
  * begins to go that many beats later. 0 gives the clock as it was. With 1.5 the first bead begins on beat 11 / 30 and the glass on 0.5.
+ * BY THE RING'S OWN LAYOUT (Dec 14, 2026, lab only): MEASURED on a visitor's own window at iPad with 1.5 both ways (walks jk19 and jk90
+ * on the lab of 7fdc145c), the room carries the ring's top through the tab pill in the room's first 1.5 beats on the way in and its last
+ * 1.5 on the way out: the tube's first piece stood above the pill and the first hour's words lay over it. So at iPad the clock runs only
+ * 0.35 sooner, the first bead on beat 1.517, when the ring's top stands clear below the pill; iPhone keeps 1.5 (its pill is at the foot).
  */
-export const ringClockBeats = (beat: number): number => beat + (RING_WITH_GLASS.on ? RING_WITH_GLASS.forwardBeats : 0);
+export const ringForwardBeats = (ring: string): number => !RING_WITH_GLASS.on ? 0 : ring === 'ipad' ? RING_WITH_GLASS.forwardBeats.ipad : RING_WITH_GLASS.forwardBeats.iphone;
+export const ringClockBeats = (beat: number, ring: string): number => beat + ringForwardBeats(ring);
 export function ringDrawnAt(since: number): number {
   const landShare = RING_RUN.landSteps * RING_CAP.stepShare;
   return RING_CAP.stepShare + (RING_JOIN_SHARE - RING_CAP.stepShare - landShare) * easeOverBeats('swell', since, RING_RUN.joinBeats - RING_RUN.landBeats / 2)
