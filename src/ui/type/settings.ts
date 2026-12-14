@@ -101,6 +101,15 @@ export const NEAR_CELL_SHADOW = { blurPx: 6, share: 0.9, times: 3 } as const;
  */
 export const NEAR_ROW_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } } as const;
 export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard', 'tornado'];
+/**
+ * A unit inside a box of that near ground (a reading on Now on a phone on its side, `NEAR_SHORT_KINDS`): the wide
+ * shadow by the unit's own size reaches half as far as its number's, and a pale band of the horizon shows at the
+ * unit's edge. MEASURED live on main 304ddf4d under Hurricane at 640x360, text size 1.15: "mph" 3.94 to 1 (ground
+ * 0.136). So the unit's wide shadow is this many em by its own size, about its number's reach; the layers and the
+ * shares are the row's. MEASURED there in three trials: 0.8 em 4.82 to 1 (ground 0.096), 0.6 em 4.53, eight wide
+ * layers at 0.4 em 4.15. Wider cures it, heavier does not.
+ */
+export const NEAR_ROW_UNIT_WIDE_EM = 0.8;
 /** The parts that wear it: the days of the week row on Now. */
 export const NEAR_ROW_PARTS = /^day:\d+$/;
 /**
