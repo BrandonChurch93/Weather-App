@@ -40,6 +40,11 @@ describe('what is read of the runtime', () => {
     expect(lateShares({ taken: true, share: 0.25 })).toEqual({ before: 0.75, numbers: 0.25 });
     expect(lateShares(NEVER_LATE)).toEqual({ before: 0, numbers: 1 });
   });
+  it('row 573: with the values that stood before in hand both pictures stand whole while they cross, then the numbers alone', () => {
+    expect(lateShares({ taken: true, share: 0.25, before: values })).toEqual({ before: 1, numbers: 1 });
+    expect(lateShares({ taken: true, share: 1, before: values })).toEqual({ before: 0, numbers: 1 });
+    expect(lateShares({ taken: false, share: 0, before: values })).toEqual({ before: 1, numbers: 0 });
+  });
 });
 
 describe('the values as they stood before the state\'s own came', () => {

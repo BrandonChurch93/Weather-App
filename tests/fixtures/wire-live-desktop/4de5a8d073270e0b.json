@@ -1,0 +1,540 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4959feec71aae97951911aa8c9ccb2a18ccd679f.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -95.12,
+                            30.94
+                        ],
+                        [
+                            -95.32,
+                            30.99
+                        ],
+                        [
+                            -95.16,
+                            31.57
+                        ],
+                        [
+                            -95.14,
+                            31.56
+                        ],
+                        [
+                            -95.14,
+                            31.54
+                        ],
+                        [
+                            -95.1,
+                            31.52
+                        ],
+                        [
+                            -95.09,
+                            31.5
+                        ],
+                        [
+                            -95.11,
+                            31.49
+                        ],
+                        [
+                            -95.1,
+                            31.47
+                        ],
+                        [
+                            -95.07,
+                            31.46
+                        ],
+                        [
+                            -95.07,
+                            31.47
+                        ],
+                        [
+                            -95.05,
+                            31.45
+                        ],
+                        [
+                            -95.01,
+                            31.44
+                        ],
+                        [
+                            -95.01,
+                            31.42
+                        ],
+                        [
+                            -94.98,
+                            31.41
+                        ],
+                        [
+                            -94.98,
+                            31.4
+                        ],
+                        [
+                            -94.95,
+                            31.38
+                        ],
+                        [
+                            -94.96,
+                            31.38
+                        ],
+                        [
+                            -94.96,
+                            31.34
+                        ],
+                        [
+                            -94.91,
+                            31.34
+                        ],
+                        [
+                            -95.12,
+                            30.94
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4959feec71aae97951911aa8c9ccb2a18ccd679f.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.4959feec71aae97951911aa8c9ccb2a18ccd679f.001.1",
+                "areaDesc": "Houston, TX; Trinity, TX",
+                "geocode": {
+                    "SAME": [
+                        "048225",
+                        "048455"
+                    ],
+                    "UGC": [
+                        "TXC225",
+                        "TXC455"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/TXC225",
+                    "https://api.weather.gov/zones/county/TXC455"
+                ],
+                "references": [],
+                "sent": "2026-12-13T17:32:00-06:00",
+                "effective": "2026-12-13T17:32:00-06:00",
+                "onset": "2026-12-13T17:32:00-06:00",
+                "expires": "2026-12-13T18:15:00-06:00",
+                "ends": "2026-12-13T18:15:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Houston/Galveston TX",
+                "headline": "Severe Thunderstorm Warning issued December 13 at 5:32PM CST until December 13 at 6:15PM CST by NWS Houston/Galveston TX",
+                "description": "SVRHGX\n\nThe National Weather Service in Houston/Galveston has issued a\n\n* Severe Thunderstorm Warning for...\nNortheastern Houston County in southeastern Texas...\nCentral Trinity County in southeastern Texas...\n\n* Until 615 PM CST.\n\n* At 532 PM CST, a severe thunderstorm was located near Groveton, or\n18 miles southwest of Apple Springs, moving north at 60 mph.\n\nHAZARD...Golf ball size hail and 60 mph wind gusts.\n\nSOURCE...Radar indicated.\n\nIMPACT...People and animals outdoors will be injured. Expect hail\ndamage to roofs, siding, windows, and vehicles. Expect\nwind damage to roofs, siding, and trees.\n\n* Locations impacted include...\nGroveton, Kennard, Centralia and Pennington.",
+                "instruction": "Anyone outdoors should move to shelter inside a well-built structure\nand stay away from windows. This storm is capable of producing\ndangerous hail and damaging winds.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRHGX"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS54 KHGX 132332"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-13T23:31:00-00:00...storm...197DEG...50KT...31.04,-95.21"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "1.75"
+                    ],
+                    "thunderstormDamageThreat": [
+                        "CONSIDERABLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KHGX.SV.W.0124.261213T2332Z-261214T0015Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-13T18:15:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5e66a9ce8b4d7b9fbcb3b83472cd437052b11ae8.002.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -95.47,
+                            31.03
+                        ],
+                        [
+                            -95.53,
+                            31.14
+                        ],
+                        [
+                            -95.13,
+                            31.54
+                        ],
+                        [
+                            -95.09,
+                            31.5
+                        ],
+                        [
+                            -95.11,
+                            31.49
+                        ],
+                        [
+                            -95.1,
+                            31.47
+                        ],
+                        [
+                            -95.07,
+                            31.47
+                        ],
+                        [
+                            -95.01,
+                            31.44
+                        ],
+                        [
+                            -95.01,
+                            31.42
+                        ],
+                        [
+                            -94.95,
+                            31.38
+                        ],
+                        [
+                            -94.96,
+                            31.34
+                        ],
+                        [
+                            -94.91,
+                            31.33
+                        ],
+                        [
+                            -94.88,
+                            31.29
+                        ],
+                        [
+                            -94.9,
+                            31.26
+                        ],
+                        [
+                            -94.86,
+                            31.23
+                        ],
+                        [
+                            -94.86,
+                            31.15
+                        ],
+                        [
+                            -94.84,
+                            31.15
+                        ],
+                        [
+                            -95.43,
+                            31.02
+                        ],
+                        [
+                            -95.43,
+                            31.06
+                        ],
+                        [
+                            -95.47,
+                            31.03
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5e66a9ce8b4d7b9fbcb3b83472cd437052b11ae8.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.5e66a9ce8b4d7b9fbcb3b83472cd437052b11ae8.002.1",
+                "areaDesc": "Houston, TX; Trinity, TX",
+                "geocode": {
+                    "SAME": [
+                        "048225",
+                        "048455"
+                    ],
+                    "UGC": [
+                        "TXC225",
+                        "TXC455"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/TXC225",
+                    "https://api.weather.gov/zones/county/TXC455"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.cd87ee0c625bf27cdfba0c9b65472b9a8f3f6a77.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.cd87ee0c625bf27cdfba0c9b65472b9a8f3f6a77.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-13T17:11:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-13T17:22:00-06:00",
+                "effective": "2026-12-13T17:22:00-06:00",
+                "onset": "2026-12-13T17:22:00-06:00",
+                "expires": "2026-12-13T18:00:00-06:00",
+                "ends": "2026-12-13T18:00:00-06:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Houston/Galveston TX",
+                "headline": "Severe Thunderstorm Warning issued December 13 at 5:22PM CST until December 13 at 6:00PM CST by NWS Houston/Galveston TX",
+                "description": "At 522 PM CST, a severe thunderstorm was located 8 miles northeast of\nLovelady, or 9 miles southeast of Crockett, moving northeast at 45\nmph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\nLocations impacted include...\nApple Springs, Lovelady, Kennard, Pennington and Centralia.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. This storm is capable of producing damaging winds and large\nhail.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSHGX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KHGX 132322"
+                    ],
+                    "NWSheadline": [
+                        "SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 6 PM CST FOR CENTRAL HOUSTON AND CENTRAL TRINITY COUNTIES"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-13T23:11:00-00:00...storm...238DEG...38KT...31.15,-95.47"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "1.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KHGX.SV.W.0123.000000T0000Z-261214T0000Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-13T18:00:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.aa3584ae107820c2c2be7e766c719bcd3a377b5d.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -95.41,
+                            30.8
+                        ],
+                        [
+                            -95.31,
+                            31.26
+                        ],
+                        [
+                            -94.8,
+                            31.04
+                        ],
+                        [
+                            -95.15,
+                            30.72
+                        ],
+                        [
+                            -95.41,
+                            30.8
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.aa3584ae107820c2c2be7e766c719bcd3a377b5d.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.aa3584ae107820c2c2be7e766c719bcd3a377b5d.001.1",
+                "areaDesc": "Houston, TX; Polk, TX; San Jacinto, TX; Trinity, TX; Walker, TX",
+                "geocode": {
+                    "SAME": [
+                        "048225",
+                        "048373",
+                        "048407",
+                        "048455",
+                        "048471"
+                    ],
+                    "UGC": [
+                        "TXC225",
+                        "TXC373",
+                        "TXC407",
+                        "TXC455",
+                        "TXC471"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/TXC225",
+                    "https://api.weather.gov/zones/county/TXC373",
+                    "https://api.weather.gov/zones/county/TXC407",
+                    "https://api.weather.gov/zones/county/TXC455",
+                    "https://api.weather.gov/zones/county/TXC471"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.021b3eafdbb493b094cbcf82c64e19ebd93a8c3f.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.021b3eafdbb493b094cbcf82c64e19ebd93a8c3f.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-13T17:02:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6fbf9e1da7f932ae5e8bef75c04c7e77a91d4d47.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.6fbf9e1da7f932ae5e8bef75c04c7e77a91d4d47.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-13T17:09:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-13T17:21:00-06:00",
+                "effective": "2026-12-13T17:21:00-06:00",
+                "onset": "2026-12-13T17:21:00-06:00",
+                "expires": "2026-12-13T17:45:00-06:00",
+                "ends": "2026-12-13T17:45:00-06:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Houston/Galveston TX",
+                "headline": "Severe Thunderstorm Warning issued December 13 at 5:21PM CST until December 13 at 5:45PM CST by NWS Houston/Galveston TX",
+                "description": "At 521 PM CST, a severe thunderstorm was located near Sebastopol, or\n21 miles northeast of Huntsville, moving northeast at 50 mph.\n\nHAZARD...Golf ball size hail and 60 mph wind gusts.\n\nSOURCE...Emergency management reported. At 459 PM, golf ball sized\nhail was reported at New Waverly Fire Station 75 between\nHuntsville and New Waverly.\n\nIMPACT...People and animals outdoors will be injured. Expect hail\ndamage to roofs, siding, windows, and vehicles. Expect wind\ndamage to roofs, siding, and trees.\n\nLocations impacted include...\nTrinity, Onalaska, Groveton, Point Blank, Riverside, Sebastopol and\nPennington.",
+                "instruction": "Anyone outdoors should move to shelter inside a well-built structure\nand stay away from windows. This storm has produced dangerous hail\nand is capable of producing damaging winds.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSHGX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KHGX 132321"
+                    ],
+                    "NWSheadline": [
+                        "SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 545 PM CST FOR SOUTHEASTERN HOUSTON, NORTHWESTERN POLK, NORTHWESTERN SAN JACINTO, TRINITY AND NORTHEASTERN WALKER COUNTIES"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-13T23:09:00-00:00...storm...211DEG...43KT...30.74,-95.33"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "OBSERVED"
+                    ],
+                    "maxHailSize": [
+                        "1.75"
+                    ],
+                    "thunderstormDamageThreat": [
+                        "CONSIDERABLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KHGX.SV.W.0122.000000T0000Z-261213T2345Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-13T17:45:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-13T23:38:52+00:00"
+}
