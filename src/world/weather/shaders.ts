@@ -213,7 +213,7 @@ void main(){
   float noBody = 1.0 - step(1e-6, smoothstep(uDropSeen.x, uDropSeen.y, max(max(bodyBright.r, bodyBright.g), bodyBright.b)));
   float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (mm - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
   if (boxed) streak = max(streak, uBoxOwn.x * boxedBy); // the longer runs of a high box (RAIN.box.run)
-  if (boxed && uBoxOwn.y > 0.0) streak *= 1.0 - (1.0 - uBoxForm.y) * boxedBy; // a boxed miniature's streak is a short dash (RAIN.box.streak; LAB, row 625)
+  if (boxed && uBoxOwn.y > 0.0) streak *= 1.0 - (1.0 - uBoxForm.y) * boxedBy; // a boxed miniature's streak is this share of its length, by layout (RAIN.box.layoutStreak; LAB, row 625)
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   float headLen = seen * (1.0 + 0.5 * hang) + taper;
   // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
@@ -334,7 +334,8 @@ void main(){
   // A fat drop is a teardrop (D217): round below, and above the ball its outline is drawn out thin to a point where
   // its thread begins. A speck closes as an egg does.
   float r = rs * mix(k0 * k0, safePow(max(1.0 - upK * upK, 0.0), mix(0.5, uBeadB.y, vKind.x)), ball);
-  float body = smoothstep(r + sb, r - sb, length(vec2(pxB / mix(1.0, uDropEdge.z, vKind.x), max(0.5 - h, 0.0) / pointK))) * mix(k0, 1.0, ball) * step(up, tap);
+  float bodyAt = length(vec2(pxB / mix(1.0, uDropEdge.z, vKind.x), max(0.5 - h, 0.0) / pointK)); // how far out of the body's middle, to be held against r
+  float body = smoothstep(r + sb, r - sb, bodyAt) * mix(k0, 1.0, ball) * step(up, tap);
   // No streak carries a ball at its foot (D155): a long streak's card is wider than its line, and a head drawn at
   // the card's width read as a bead on every one. The streak ends as a line does.
   body *= 1.0 - leadL * (1.0 - vKind.x);
@@ -546,14 +547,15 @@ void main(){
     float wy = (dq.y - uDropWedge.y) / max(uDropWedge.w, 1e-3);
     float wHalf = max(uDropWedge.z * (1.0 - uDropWedgeB.y * clamp(wy, 0.0, 1.0)), 1e-3);
     float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropEdge.w, wy) * smoothstep(1.0, 1.0 - uDropEdge.w, wy) * uDropWedgeB.z;
-    wedge = mix(wedge, smoothstep(uJarRim.x, uJarRim.y, dLen) * (1.0 - dropRim) * inBall * vKind.x, uJarRim.z); // a miniature's bead has its dark along its edge and not in its middle, but on the sun's side (RAIN.box.rim; LAB, row 625)
-    float dropLit = mix(uDropWedgeB.w, 1.0, dropRim); // the body's light falls from the sun's side to the far side
+    wedge = mix(wedge, smoothstep(uJarRim.x, uJarRim.y, bodyAt / max(r, 1e-3)) * (1.0 - max(dropRim, dropGlint)) * inBall * vKind.x, uJarRim.z); // a miniature's bead has its dark along its whole outline, the drawn-out point too, and not in its middle, but on the sun's side (RAIN.box.rim; LAB, row 625)
+    float wedgeHid = wedge; wedge = mix(wedge, min(wedge * ${f(RAIN.box.rim.whole)}, 1.0), uJarRim.z); // a miniature's dark is whole in colour from where it begins and only hides less toward its middle (RAIN.box.rim.whole; LAB, row 625)
+    float dropLit = mix(uDropWedgeB.w, 1.0, max(dropRim, dropGlint * uJarRim.z)); // the body's light falls from the sun's side to the far side
     vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
     dropCol += vNear * ${f(RAIN.near.body)}; // the body by the same small lights, by its own named share
     // Its outline is soft, and broken: the far side hides only a share of the ground, so the outline is lost there.
     float dropIn = max(inBall, inSwell);
     float dropA = clamp(dropIn * uDropEdge.y, 0.0, 1.0) * vLead.y * mix(1.0, min(vInfo.y, 1.0), vKind.x) * uDropB.y * dropSeen;
-    float dropK = mix(uDropEdge.x * uJarRim.w, 1.0, max(max(dropRim, wedge), dropGlint * uJarRim.z)) * safePow(dropIn, uDropEdge.y); // its light and its hiding fall together (a miniature's middle is clear by RAIN.box.rim.clear, but for its one glint)
+    float dropK = mix(uDropEdge.x * uJarRim.w, 1.0, max(max(dropRim, wedgeHid), dropGlint * uJarRim.z)) * safePow(dropIn, uDropEdge.y); // its light and its hiding fall together (a miniature's middle is clear by RAIN.box.rim.clear, but for its one glint)
     gl_FragColor = mix(gl_FragColor, vec4(dropCol * dropK, uDrop.z * dropK), dropA);
   }
   // A boxed rain over a land that comes late (fault 132): the mark's light and its hiding go by the land's share together.
