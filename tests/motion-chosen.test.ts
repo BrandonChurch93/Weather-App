@@ -34,14 +34,15 @@ const CHOSEN_PLACE = 'seattle-wa';
 const CHOSEN_DOME = SAVED.indexOf(CHOSEN_PLACE);
 const WEATHER = `places.dome.${CHOSEN_DOME}.weather`;
 /**
- * LAB (the lead's D1687 items 3 and 5 on KEEPER's reading for D1663; not for main until the lead rules). The most the handed
- * thing's opacity changes in one frame while it is kept (Now's sculpture, its own draw, on the jar's side of the half: the
- * lead's D1556 and D1590), and the most its opacity or its glass changes in the one frame its name changes. The lead's figure
- * of D1620 for a thing that thins.
+ * LAB (the lead's D1687 item 3 as D1738 restates it; not for main until the lead rules). The most a handed thing's opacity
+ * and its glass change in one frame of the hand-over: of a thing that stays, of the one thing across the frame its name
+ * changes, and of a thing as it joins or leaves the kept one. The lead's figure of D1620 for a thing that thins.
  */
 const KEPT_STEP = 0.1;
+/** Rounding of the hand-over's own sums: two opacities that are one whole, two places that are one seat (metres). */
+const KEPT_EPS = 1e-9;
 /**
- * LAB (D1687): the place read on each layout. The test's own (Seattle, the third jar) where the layout's first page stands its
+ * LAB (D1687, D1692): the place read on each layout. The test's own (Seattle, the third jar) where the layout's first page stands its
  * jar; on iPhone the first saved place, jar 0 (MEASURED Dec 14, 2026: Seattle's jar is not staged on iPhone here).
  */
 const CHOSEN_ON: Record<Layout, string> = { desktop: CHOSEN_PLACE, ipad: CHOSEN_PLACE, iphone: SAVED[0] };
@@ -99,8 +100,9 @@ describe('Places to Now (9.4): the weather inside the chosen dome is the showcas
   it("the chosen place's weather is handed on every frame of the bar, once, and is seen on every one", () => {
     for (const { share, staged } of walk) {
       const held = staged.objects.filter((one) => one.id === WEATHER || one.id === SCULPTURE);
-      expect(held.length, `share ${share}`).toBe(1);
-      expect(seen(held[0]), `share ${share}`).toBe(true);
+      // LAB (D1738): one thing, or two while one of them is kept; how the two stand is the kept law's, below.
+      expect([1, 2], `share ${share}`).toContain(held.length);
+      expect(held.some(seen), `share ${share}`).toBe(true);
     }
     // The lead's reading on the stage's clip: at the middle nothing of either screen was handed.
     const middle = walk[(walk.length - 1) / 2].staged;
@@ -163,9 +165,10 @@ describe('Places to Now (9.4): the weather inside the chosen dome is the showcas
     expect(glassBefore).toBeGreaterThan(1 - (2 / (walk.length - 1)) * FASTEST);
   });
 
-  // LAB (D1687 item 5): on iPhone as well as Desktop. The lift's one-frame step was read on Desktop alone (MEASURED Dec 14, 2026 on
-  // the land's cell b77d447a2, iPhone: the jar's lift falls 0.0307 m into F121 against 0.0145 m here; main 0.0052 m).
-  for (const [layout, name] of [['desktop', "the chosen dome's glass lifts off its plate and clears away over the whole bar, and never clouds over"], ['iphone', "iPhone: the chosen dome's glass lifts off its plate and clears away over the whole bar, and never clouds over"]] as const) it(name, () => {
+  // LAB (D1687 item 5, D1689 item 4, row 642 of D1692): on every layout, each with its own jar and its own bound. The lift's one-frame
+  // step was read on Desktop alone (MEASURED Dec 14, 2026, iPhone, start bar 3.37: main 0.0052 m against 0.0145 m; the land's cell
+  // b77d447a2 0.0307 m into F120 and F121).
+  for (const [layout, lead] of [['desktop', ''], ['ipad', 'iPad: '], ['iphone', 'iPhone: ']] as const) it(`${lead}the chosen dome's glass lifts off its plate and clears away over the whole bar, and never clouds over`, () => {
     const place = CHOSEN_ON[layout], jar = `places.dome.${SAVED.indexOf(place)}`;
     const from = shown(`/places?place=${place}`, layout);
     const lifted = frames(from, shown(`/now?place=${place}`, layout));
@@ -181,7 +184,7 @@ describe('Places to Now (9.4): the weather inside the chosen dome is the showcas
       const up = one.at.position[1] - dome.at.position[1];
       expect(arrival).toMatchObject({ way: 'unform', vapour: 0, glass: 1, weatherBorn: false });
       expect(up).toBeGreaterThanOrEqual(upBefore);
-      expect(up - upBefore).toBeLessThanOrEqual((tall * motion.motionSettings.LIFT_HEIGHT_SHARE / (lifted.length - 1)) * FASTEST);
+      expect(up - upBefore, `share ${share}`).toBeLessThanOrEqual((tall * motion.motionSettings.LIFT_HEIGHT_SHARE / (lifted.length - 1)) * FASTEST);
       expect(arrival.opacity).toBeLessThanOrEqual(opacityBefore);
       expect(arrival.opacity).toBeCloseTo(1 - up / (tall * motion.motionSettings.LIFT_HEIGHT_SHARE), 9);
       // Sideways and in depth it does not move: it lifts.
@@ -216,11 +219,12 @@ describe('Now to Places (9.4, going back): the same move run the other way', () 
   it('the showcase is handed on every frame and becomes the weather inside the dome of its place', () => {
     for (const { share, staged } of back) {
       const held = staged.objects.filter((one) => one.id === WEATHER || one.id === SCULPTURE);
-      expect(held.length, `share ${share}`).toBe(1);
-      expect(seen(held[0])).toBe(true);
+      // LAB (D1738): one thing, or two while one of them is kept; how the two stand is the kept law's, below.
+      expect([1, 2], `share ${share}`).toContain(held.length);
+      expect(held.some(seen)).toBe(true);
       // At the half itself it bears the name the way there bears at its half: the sculpture's.
       // LAB (D1687 item 3): to the half it is Now's; past the half the name changes once, by the kept law below.
-      if (share > 0 && share <= 0.5) expect(held[0].id).toBe(SCULPTURE);
+      if (share > 0 && share <= 0.5) expect(held.map((one) => one.id)).toEqual([SCULPTURE]);
     }
     expect(back[back.length - 1].staged).toEqual(real(places));
   });
@@ -243,12 +247,20 @@ describe('Now to Places (9.4, going back): the same move run the other way', () 
   });
 });
 
-// LAB (the lead's D1687 item 3 on KEEPER's reading for D1663; not for main until the lead rules). Lines 137 to 142 and 198 as the
-// kept law restates them (the lead's D1556 and D1590: Now's sculpture, its own draw, kept on the jar's side of the half and thinning
-// there). Read from Now's seat toward the jar's, so one law holds both ways. Every fault is collected, so one run says all of them.
-describe('LAB (D1687 item 3): the hand-over by the kept law, on the three layouts and both ways', () => {
+// LAB (the lead's D1687 item 3 as D1738 restates it, way B; not for main until the lead rules). Lines 137 to 142 and 198 by the kept
+// law (the lead's D1556 and D1590: Now's sculpture, its own draw, kept on the jar's side of the half and thinning there). In every
+// frame of the hand-over one thing is handed, or two only while one of them is the kept thing; both stand in one seat; their
+// opacities sum to 1; each opacity and each glass steps at most KEPT_STEP a frame; the name changes once and never back; no frame
+// with neither. By eye no two glass bodies read in one seat: the kept one is all vapour. Read from Now's seat toward the jar's, so
+// one law holds both ways. Every fault is collected, so one run says all of them.
+// How a step is counted (KEEPER's reading of D1738, said to the lead): a thing handed in both frames, by its own numbers; where one
+// thing stands before and one after under another name (main's way, the name changing on one thing), the one against the other;
+// a thing that joins a thing that stays comes in at KEPT_STEP of opacity at most, and one that leaves it goes from as little
+// (its glass is counted from the frame it is there).
+describe('LAB (D1738, way B): the hand-over by the kept law, on the three layouts and both ways', () => {
+  interface Held { id: string; opacity: number; glass: number; kept: boolean; at: readonly number[] }
   for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const there of [false, true]) {
-    it(`${layout}, ${there ? 'Now to Places' : 'Places to Now'}: one thing handed, Now's to the half, kept and thinning past it, the name changed once with no step`, () => {
+    it(`${layout}, ${there ? 'Now to Places' : 'Places to Now'}: one thing handed or two with one kept, in one seat, summing to whole, no step, the name changed once`, () => {
       const place = CHOSEN_ON[layout], weather = `places.dome.${SAVED.indexOf(place)}.weather`;
       const places = shown(`/places?place=${place}`, layout);
       const now = shown(`/now?place=${place}`, layout);
@@ -257,38 +269,67 @@ describe('LAB (D1687 item 3): the hand-over by the kept law, on the three layout
       const last = walk.length - 1, nowPart = byId(real(now), SCULPTURE)!.part;
       const faults: string[] = [];
       const hold = (ok: boolean, frame: number, said: string): void => { if (!ok) faults.push(`F${frame} ${said}`); };
-      let before: { id: string; opacity: number; glass: number } | null = null;
-      let changes = 0;
+      const f4 = (n: number): string => n.toFixed(4);
+      let before: Held[] | null = null;
+      // The frames each name is handed on, counted from Now's seat: each must be one run.
+      const worn: Record<string, number[]> = { [SCULPTURE]: [], [weather]: [] };
       for (let k = 0; k <= last; k += 1) {
         const i = there ? k : last - k;
-        const held = walk[i].staged.objects.filter((one) => one.id === weather || one.id === SCULPTURE);
-        hold(held.length === 1, i, `${held.length} things handed`);
-        if (held.length !== 1) continue;
-        const one = held[0], arrival = arrivalOf(one) as { way: string; vapour: number; glass: number; opacity: number; kept?: boolean } | undefined;
-        const opacity = arrival?.opacity ?? 1, glass = arrival?.glass ?? 1, kept = arrival?.kept === true;
+        const things = walk[i].staged.objects.filter((one) => one.id === weather || one.id === SCULPTURE);
+        const held: Held[] = things.map((one) => {
+          const arrival = arrivalOf(one) as { glass: number; opacity: number; kept?: boolean } | undefined;
+          return { id: one.id, opacity: arrival?.opacity ?? 1, glass: arrival?.glass ?? 1, kept: arrival?.kept === true, at: one.at.position };
+        });
+        for (const one of held) worn[one.id].push(k);
+        // One thing, or two; no frame with neither.
+        hold(held.length === 1 || held.length === 2, i, `${held.length} things handed`);
+        if (held.length < 1 || held.length > 2) { before = null; continue; }
+        const nows = held.find((one) => one.id === SCULPTURE), jars = held.find((one) => one.id === weather);
+        // Their opacities sum to 1.
+        hold(Math.abs(held.reduce((sum, one) => sum + one.opacity, 0) - 1) <= KEPT_EPS, i, `the opacities ${held.map((one) => f4(one.opacity)).join(' and ')} do not sum to 1`);
+        if (held.length === 2) {
+          // Two only while one of them is the kept thing: Now's, all vapour; the jar's own is not kept. Both in one seat.
+          hold(nows !== undefined && jars !== undefined && nows.kept && !jars.kept, i, `two handed: ${held.map((one) => `${one.id} kept ${one.kept}`).join(', ')}`);
+          hold(Math.hypot(...held[0].at.map((n, axis) => n - held[1].at[axis])) <= KEPT_EPS, i, `two handed ${f4(Math.hypot(...held[0].at.map((n, axis) => n - held[1].at[axis])))} m apart`);
+        }
         if (k > 0 && k < last) {
-          hold(arrival?.way === 'cloud' && arrival.vapour === 1, i, `way ${arrival?.way}, vapour ${arrival?.vapour}`);
-          // Now's side of the half, the half with it: Now's name and part, whole.
-          if (k / last <= HALF) hold(one.id === SCULPTURE && one.part === nowPart && opacity === 1 && !kept, i, `on Now's side ${one.id}, opacity ${opacity}, kept ${kept}`);
-          // The jar's side under Now's name: the kept thing, all vapour, never firmer toward the seat, and thinning by at most KEPT_STEP a frame.
-          else if (one.id === SCULPTURE) {
-            hold(kept && glass === 0 && opacity > 0, i, `under Now's name on the jar's side: kept ${kept}, glass ${glass}, opacity ${opacity}`);
-            if (before) hold(opacity <= before.opacity + 1e-9 && before.opacity - opacity <= KEPT_STEP, i, `the kept thing's opacity ${before.opacity.toFixed(4)} to ${opacity.toFixed(4)}`);
+          for (const one of things) {
+            const arrival = arrivalOf(one);
+            hold(arrival?.way === 'cloud' && arrival.vapour === 1, i, `${one.id} way ${arrival?.way}, vapour ${arrival?.vapour}`);
           }
-          // The jar's side under the jar's name: the jar's own part, whole.
-          else hold(one.part === 'dome-weather' && opacity === 1 && !kept, i, `under the jar's name: part ${one.part}, opacity ${opacity}, kept ${kept}`);
+          // Now's side of the half, the half with it: Now's name and part alone, whole, not kept.
+          if (k / last <= HALF) hold(held.length === 1 && nows !== undefined && things[0].part === nowPart && nows.opacity === 1 && !nows.kept, i, `on Now's side ${held.map((one) => `${one.id} opacity ${one.opacity} kept ${one.kept}`).join(', ')}`);
+          else {
+            // The jar's side: under Now's name the kept thing, all vapour; under the jar's name the jar's own part.
+            if (nows) hold(nows.kept && nows.glass === 0, i, `under Now's name on the jar's side: kept ${nows.kept}, glass ${nows.glass}`);
+            if (jars) hold(things.find((one) => one.id === weather)!.part === 'dome-weather' && !jars.kept, i, `under the jar's name: part ${things.find((one) => one.id === weather)!.part}, kept ${jars.kept}`);
+          }
         }
-        if (before && one.id !== before.id) {
-          changes += 1;
-          hold(before.id === SCULPTURE, i, "Now's name after the jar's");
-          // The lead's hold (D1687 item 3): in the one frame the name changes neither the opacity nor the glass steps by more than KEPT_STEP.
-          hold(Math.abs(opacity - before.opacity) <= KEPT_STEP, i, `the name changes with the opacity ${before.opacity.toFixed(4)} to ${opacity.toFixed(4)}`);
-          hold(Math.abs(glass - before.glass) <= KEPT_STEP, i, `the name changes with the glass ${before.glass.toFixed(4)} to ${glass.toFixed(4)}`);
+        if (before) {
+          const was = before;
+          for (const one of held) {
+            const same = was.find((old) => old.id === one.id);
+            if (same) {
+              // A thing that stays: its opacity and its glass step at most KEPT_STEP; the kept thing is never firmer toward the seat.
+              hold(Math.abs(one.opacity - same.opacity) <= KEPT_STEP, i, `${one.id} opacity ${f4(same.opacity)} to ${f4(one.opacity)}`);
+              hold(Math.abs(one.glass - same.glass) <= KEPT_STEP, i, `${one.id} glass ${f4(same.glass)} to ${f4(one.glass)}`);
+              if (one.id === SCULPTURE) hold(one.opacity <= same.opacity + KEPT_EPS, i, `Now's thing firmer toward the seat, ${f4(same.opacity)} to ${f4(one.opacity)}`);
+            } else if (was.length === 1 && held.length === 1) {
+              // The name changes on one thing: the one before against the one after.
+              hold(Math.abs(one.opacity - was[0].opacity) <= KEPT_STEP, i, `the name changes with the opacity ${f4(was[0].opacity)} to ${f4(one.opacity)}`);
+              hold(Math.abs(one.glass - was[0].glass) <= KEPT_STEP, i, `the name changes with the glass ${f4(was[0].glass)} to ${f4(one.glass)}`);
+            } else hold(one.opacity <= KEPT_STEP, i, `${one.id} joins at opacity ${f4(one.opacity)}`);
+          }
+          // A thing that leaves the one that stays goes from KEPT_STEP of opacity at most.
+          if (!(was.length === 1 && held.length === 1)) for (const old of was) if (!held.some((one) => one.id === old.id)) hold(old.opacity <= KEPT_STEP, i, `${old.id} leaves from opacity ${f4(old.opacity)}`);
         }
-        before = { id: one.id, opacity, glass };
+        before = held;
       }
-      hold(changes === 1, last, `the name changes ${changes} times`);
-      expect(faults, faults.slice(0, 8).join('; ')).toEqual([]);
+      // The name changes once and never back: Now's name from Now's seat in one run, the jar's in one run to the jar's seat.
+      const oneRun = (frames: number[]): boolean => frames.length > 0 && frames[frames.length - 1] - frames[0] + 1 === frames.length;
+      hold(oneRun(worn[SCULPTURE]) && worn[SCULPTURE][0] === 0, last, `Now's name is worn on ${worn[SCULPTURE].length} frames, not one run from Now's seat`);
+      hold(oneRun(worn[weather]) && worn[weather][worn[weather].length - 1] === last, last, `the jar's name is worn on ${worn[weather].length} frames, not one run to the jar's seat`);
+      expect(faults, `${faults.length} faults: ${faults.slice(0, 8).join('; ')}`).toEqual([]);
     });
   }
 });
@@ -432,4 +473,39 @@ describe('every row of 9.4 at its middle: what is handed there', () => {
     }
     expect(read).toBe(ROWS.length * 2 * 3);
   });
+});
+
+// LAB (D1710, on KEEPER's proposal for D1687 item 2; not for main until the lead rules). Line 115's figure kept in the world on the three
+// layouts and both ways: whatever raise a later form gives the handed thing, it steps one frame to the next by at most the straight way
+// between its two rest seats / frames x FASTEST (0.0092 m on Desktop and iPad, 0.0103 m on iPhone; MEASURED Dec 14, 2026, start bar 3.37:
+// main 304ddf4d4 most 0.0033 m and 0.0037 m, 2.78 times under). The share form of the jar's side (0.0350 of the way a frame) stands
+// beside it when it lands with the raise, the smaller of the two binding. It is not read against the jar's lifted seat: the jar's lift
+// has its own line.
+describe('LAB (D1710): the handed thing steps in the world by at most line 115\'s figure, on the three layouts and both ways', () => {
+  for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const there of [false, true]) {
+    it(`${layout}, ${there ? 'Now to Places' : 'Places to Now'}: one frame to the next at most the straight way between the rest seats / frames x FASTEST`, () => {
+      const place = CHOSEN_ON[layout], weather = `places.dome.${SAVED.indexOf(place)}.weather`;
+      const places = shown(`/places?place=${place}`, layout);
+      const now = shown(`/now?place=${place}`, layout);
+      const jarSeat = byId(real(places), weather)!, nowSeat = byId(real(now), SCULPTURE)!;
+      expect(jarSeat, 'the jar and its weather are staged').toBeDefined();
+      const far = Math.hypot(...nowSeat.at.position.map((n, i) => n - jarSeat.at.position[i]));
+      const walk = there ? frames(now, places) : frames(places, now);
+      const bound = (far / (walk.length - 1)) * FASTEST;
+      const over: string[] = [];
+      let before: WorldObject | undefined, most = 0, mostAt = -1;
+      walk.forEach(({ staged }, i) => {
+        const held = staged.objects.filter((one) => one.id === weather || one.id === SCULPTURE);
+        // One thing, or two in one seat (D1738): the first stands for both.
+        if (held.length < 1 || held.length > 2) { over.push(`F${i} ${held.length} things handed`); before = undefined; return; }
+        if (before) {
+          const step = Math.hypot(...held[0].at.position.map((n, at) => n - before!.at.position[at]));
+          if (step > most) { most = step; mostAt = i; }
+          if (step > bound) over.push(`F${i} ${step.toFixed(4)} m`);
+        }
+        before = held[0];
+      });
+      expect(over, `most ${most.toFixed(4)} m into F${mostAt} against ${bound.toFixed(4)} m; ${over.length} frames over: ${over.slice(0, 6).join('; ')}`).toEqual([]);
+    });
+  }
 });
