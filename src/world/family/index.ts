@@ -673,6 +673,8 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
 
 /** A piece with no image in the sea (`IconPiece.imaged` false) in the mirror's pass: the draw and the door leave it out alike, so its mirror program is never linked. */
 const unseen = (piece: IconPiece, pass: PartPass): boolean => piece.imaged === false && pass.name === 'mirror';
+/** The share of a bolt's pulse a pass draws (settings: BOLT.pulse.image): whole on the icon, held in its image in the sea, so the pulse does not lift the ground under the row's day word. */
+export const boltImage = (passName: string): number => (passName === 'mirror' ? BOLT.pulse.image : 1);
 
 /** The door's pass holds a camera no dress reads: the door draws nothing. */
 const DOOR_CAMERA = new Camera();
@@ -922,7 +924,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             if (piece.inner) {
               const e = stood[0].elements, list = piece.inner.lights(bySun(pass, moonShareTo(piece.inner.most)), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }).map((light) => ({ ...light, at: [light.at[0] + e[12], light.at[1] + e[13], light.at[2] + e[14]] as [number, number, number] }));
               // The bolt's own light, where the second part stands, while the dress has room for it (the glass's most).
-              if (piece.pulse && stood[1]) { const b = stood[1].elements, now = boltLight(loop, scale !== 'medium', frame.reducedMotion); for (const light of piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)))) if (list.length < GLASS.innerMost) list.push({ ...light, at: [light.at[0] + b[12], light.at[1] + b[13], light.at[2] + b[14]] }); }
+              if (piece.pulse && stood[1]) { const b = stood[1].elements, now = boltLight(loop, scale !== 'medium', frame.reducedMotion); for (const light of piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)) * boltImage(pass.name))) if (list.length < GLASS.innerMost) list.push({ ...light, at: [light.at[0] + b[12], light.at[1] + b[13], light.at[2] + b[14]] }); }
               one.dress.inner(list);
             }
             model.makeTranslation(x, y, z);
@@ -933,7 +935,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // A bolt's own light (BOLT.pulse), given anew for each draw: where it stands on the bolt at this share of the loop, at the share the hour's exposure leaves it.
           // I29's climbing light (SMOKE.climb), given anew for each draw, at the share the hour's exposure leaves it (as the bolt's).
           if (piece.climb) one.dress.inner(piece.climb.lights(loop, frame.reducedMotion, bySun(pass, moonShareTo(piece.climb.most)), frame.air.windMph));
-          if (piece.pulse && !piece.inner) { const now = boltLight(loop, scale !== 'medium', frame.reducedMotion); one.dress.inner(piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)))); }
+          if (piece.pulse && !piece.inner) { const now = boltLight(loop, scale !== 'medium', frame.reducedMotion); one.dress.inner(piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)) * boltImage(pass.name))); }
           // The piece's own light (a moon's), given anew for each draw at the share the hour's exposure leaves it.
           if (piece.inner) one.dress.inner(piece.inner.lights(bySun(pass, moonShareTo(piece.inner.most)), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }));
           const slide = scale !== 'medium' ? 0 : piece.place === 'back' ? CLOUD.backSlide * cloudSlide(loop) : (code === 'I03' || code === 'I09' || code === 'I02' || code === 'I08') && piece.name === 'cloud' ? cloudSlide(loop) : 0;
