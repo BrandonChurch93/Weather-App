@@ -56,7 +56,7 @@ describe('the pillars: the lit rim comes with the crown out of the sea (row 565)
     expect(seaRimTimes(0)).toBe(1);
     expect(seaRimTimes(-0.05)).toBe(1);
     expect(seaRimTimes(ROD.seaRim.fromShare)).toBe(1);
-    for (const over of [ROD.seaRim.fullShare, 0.5, 1]) expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(over)).toBe(ROD.domed.rim);
+    for (const over of [ROD.seaRim.fullShare, (ROD.seaRim.fullShare + 1) / 2, 1]) expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(over)).toBe(ROD.domed.rim);
     let last = 0;
     for (let k = 0; k <= 20; k += 1) { const now = seaRimTimes((ROD.seaRim.fullShare * k) / 20); expect(now).toBeGreaterThanOrEqual(last); last = now; }
   });

@@ -100,8 +100,14 @@ export const ROD = {
    * of a pillar's own height that stands over the water (the top of its box over the sea over its box's height; the same for
    * every pillar at a frame, src/motion/settings.ts UNDER_SEA_SHARE). 0.13 and 0.43 are cell C's 0.04 m and 0.13 m on a pillar
    * 0.73 of the tallest (0.299 m); on the lowest a week can stand (0.139 m) they are 18 mm and 60 mm. At rest the share is 1.
+   * LAB CELL (the lead's D1546, Dec 13, 2026; lands nowhere): `fullShare` 0.94 for 0.43. The row stands nearer the camera in the
+   * rise than at rest, so a whole rim was wider on the screen there than at rest (MEASURED on rows through the pillars' upright
+   * sides, css px at 230 and over: iPad 1.37 at frame 140 against 0.93 at rest, Desktop 1.37 at frame 148 against 0.81), and on
+   * iPhone the two whole rims either side of a 2 to 4 px slot read as a double white line at frames 124 to 140. With 0.94 the
+   * rim is whole from frame 188, where the row is within 105 mm of its rest place; at frames 124 to 140 it is 0.14 to 0.23 of
+   * its whole.
    */
-  seaRim: { low: 0.125, fromShare: 0.13, fullShare: 0.43, power: 3 },
+  seaRim: { low: 0.125, fromShare: 0.13, fullShare: 0.94, power: 3 },
   /**
    * LAB CELL (the lead's D1517 (a), Dec 13, 2026, row 629; lands nowhere): A PILLAR AMONG ITS NEIGHBOURS. The crowns rise
    * while the row is still as close as Now's plates stand, closer than a pillar is wide (MEASURED on the lab base: iPhone's
