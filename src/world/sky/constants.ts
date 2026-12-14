@@ -1534,6 +1534,19 @@ export const SHADE_FORM = { poolLeast: 0.6, poolMost: 3, countFrom: 0.5, needSof
 export const SHADE_FIELD_ON: boolean = true;
 
 /**
+ * Where a sculpture under vapour stands at one end of a page move only (src/scenes/shade.ts, `shadeKeepShare`, `lone`; kit/FAULTS.md
+ * row 610), the share of its going at which the field begins to cross to its form with no box, in place of the shared
+ * SHADE_CROSS_FROM (../shared/shade.ts) of 94 / 120. Source: the type judge's reading run inside the move, Now to Places and back
+ * on iPhone under rain, Dec 13, 2026 (a lab copy of the judge with the page-move switch, against b24ac9ba). Begun at 94 the ground
+ * under "Denver" stood at 0.190 at frame 100 (limit 0.183; b24ac9ba's 0.174) with the word still 1.38 to 1 on it, and "Rain" on
+ * 0.184 (1.37 to 1), and on the way back "Denver" on 0.190 at frame 140 (1.35 to 1). Begun at 98 no line is new at frames 100
+ * and 140. LACKS: "Denver" is still new at frames 104 to 112 (the word 1.27, 1.17, 1.10 to 1) and 128 to 132 (1.10, 1.17 to 1):
+ * on b24ac9ba its ground already stands 0.003 to 0.009 under the limit while the word itself fades. A later start is not drawn:
+ * the cross would have under 22 frames.
+ */
+export const SHADE_LONE_FROM = 98 / 120;
+
+/**
  * The field's share by kind (the lead's ruling of 2:55 PM MT, Dec 6, 2026, by eye on the sheets of every asking kind
  * with the field off beside on): 0 to 1, what a kind's blocks get of what they ask. 1: the field as the blocks ask
  * (on sunny, hot, haze, dust and snow it can hardly be seen). 0 for fog: its whole frame is pale and even in the
