@@ -4,11 +4,13 @@
 
 import { useEffect, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
-import { CONTROL, FIELD_PLACES, fieldLift } from './places';
+import { CONTROL, FIELD_PLACES, fieldLift, rowIn } from './places';
 import { arrowKeys, Press } from './Press';
 import { ringNow, watchActs } from './ring';
 import { typeClass } from '../type';
-import { TYPE_WHITE_VARIABLE } from '../type/settings';
+import { TEXT_SIZE_VARIABLE, TYPE_WHITE_VARIABLE } from '../type/settings';
+import { typeWidth } from '../type/width';
+import { textSizeNow } from '../screens/shared/textSize';
 import { FLAT } from './standIn';
 import styles from './controls.module.css';
 
@@ -334,15 +336,22 @@ export interface BottomRowProps<T extends string> {
   lit: T;
   onPage: (id: T) => void;
   spoken?: string;
+  /** Short: at a raised text size the row stays as wide as it stands at the text size 1 (`CONTROL.rowGapLeast`, `rowIn`). */
+  short?: boolean;
 }
 
-export function BottomRow<T extends string>({ s, phone, pages, lit, onPage, spoken }: BottomRowProps<T>) {
+export function BottomRow<T extends string>({ s, phone, pages, lit, onPage, spoken, short }: BottomRowProps<T>) {
   const size = (phone ? CONTROL.rowTypePhone : CONTROL.rowType) * s;
-  const gap = (phone ? CONTROL.rowGapPhone : CONTROL.rowGap) * s;
+  const f = short ? textSizeNow() : 1;
+  // At the factor 1 the row is the layout's own: nothing is worked and nothing is set. Over it the row keeps that width.
+  const wide = f > 1 ? pages.reduce((sum, page) => sum + typeWidth(page.word, size, page.id === lit ? 600 : 500), 0) : 0;
+  const gaps = pages.length - 1;
+  const held = f > 1 ? rowIn(wide, gaps, CONTROL.rowGapPhone * s, wide + gaps * CONTROL.rowGapPhone * s, f) : null;
+  const gap = held ? held.gap : (phone ? CONTROL.rowGapPhone : CONTROL.rowGap) * s;
   return (
     <nav
       className={styles.row}
-      style={{ gap, fontFamily: FLAT.type, fontSize: size, lineHeight: 1.4 }}
+      style={{ gap, fontFamily: FLAT.type, fontSize: size, lineHeight: 1.4, ...(held && held.f < f ? { [TEXT_SIZE_VARIABLE]: held.f } : null) }}
       aria-label={spoken}
       onKeyDown={(event) => {
         // R09: Left and Right move one page along the row, and the focus goes with the lit word.

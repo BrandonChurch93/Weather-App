@@ -42,6 +42,12 @@ export const CONTROL = {
   cancelWidth: 393 - 2 * 20 - 289 - 8,
   /** The bottom row: type size and the gap between words. */
   rowType: 15, rowTypePhone: 13, rowGap: 24, rowGapPhone: 22,
+  /**
+   * Short at a raised text size (R44): the row stays as wide as it stands at the text size 1, where it fills the text column
+   * (kit/spec/SCREENS.md line 57: 300 px wide; the screen's object fills the rest). The gap between two words gives way
+   * first, down to `rowGapLeast`; then the row's own text size is held (`rowIn`).
+   */
+  rowGapLeast: 14,
   /** The top of the bottom row in each reference frame. */
   rowTopDesktop: 715, rowTopIpad: 763, rowTopPhone: 742,
   /** The least touch target (SCREENS.md 9). */
@@ -132,6 +138,18 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
     cancel: route === 'search' ? { x: margin + CONTROL.searchPhone + CONTROL.cancelGap, y: shortTop, width: CONTROL.cancelWidth, height: pill, centred: false } : null,
     bottomRow: reading ? { x: margin, y: H - margin - CONTROL.rowTypePhone * 1.4, width: null, height: CONTROL.rowTypePhone * 1.4, centred: false } : null,
   };
+}
+
+/**
+ * The gap and the text size factor the row's words take in `room` px. `wide` is the words' own width at the factor 1 and
+ * `gaps` how many gaps stand between them. At the factor 1, or where the row holds them, both stay as they are; else the
+ * gap gives way, down to `CONTROL.rowGapLeast`, and past that the factor is held at the largest the room takes, never under 1.
+ */
+export function rowIn(wide: number, gaps: number, gap: number, room: number, f: number): { gap: number; f: number } {
+  if (f <= 1 || gaps <= 0 || wide <= 0 || wide * f + gaps * gap <= room) return { gap, f };
+  const least = Math.min(gap, CONTROL.rowGapLeast);
+  const left = (room - wide * f) / gaps;
+  return left >= least ? { gap: left, f } : { gap: least, f: Math.max(1, (room - gaps * least) / wide) };
 }
 
 /**
