@@ -12,7 +12,7 @@ import { FAR_ROUND_CALLS } from './farPressure';
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
 import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
@@ -397,7 +397,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   if (options.mapRead) {
     // The sentences are written over the headline cities alone (7.6); the chips keep every city read.
     // A storm place that is no headline city was read for its chip: it is left out of the cities a sentence may name.
-    const chipOnly = new Set(storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])).filter((id) => !headline.some((one) => one.id === id)));
+    // So is a place held for the view, not saved, that is no headline city.
+    const chipOnly = new Set([...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])), ...manifest.places.filter((place) => place.saved === false).map((place) => place.id)].filter((id) => !headline.some((one) => one.id === id)));
     const wordsRead: MapRead = chipOnly.size === 0 ? options.mapRead : { ...options.mapRead, cities: options.mapRead.cities.filter((city) => !chipOnly.has(city.id)) };
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
@@ -496,7 +497,10 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   for (const meta of manifest.places) {
     const own = places.find((p) => p.id === meta.id);
     const city = fieldOf(meta.id);
-    if (own && (saved.includes(meta.id) || meta.id === currentPlace)) {
+    // D8: a place shows its point values at NOW, "the same place must not show two temperatures". A place held for
+    // the view, not saved, is a place of the set as well: its Now screen shows its point's values, so its chip does.
+    // SEEN Dec 13, 2026, 7:18 PM MT, Live /map?place=boise-id: the chip read "Boise" with no number, beside "Denver 25°".
+    if (own) {
       for (const [field, from] of Object.entries(CITY_POINT)) {
         const value = own.values[from];
         if (value) city[field] = value;
@@ -1366,7 +1370,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
   /**
    * The cities that may get a chip, in the order of R24 (7.6): the place in view; the cities under a warning; the
    * cities the layer's headline or line names; the eleven anchors; then the other cities by population, as wide as
-   * the view is (7.6). With no view, or a view with no box, the view is the whole country, where no other city is a
+   * the view is (7.6). A city outside the country the Map draws has no chip (R23), the place in view too. With no view, or a view with no box, the view is the whole country, where no other city is a
    * candidate. With a box, a city other than the place in view is listed only when the box holds it. Only a city the
    * set knows is listed: the headline cities, so under 15 degrees of width the smaller cities of 7.6 are not there.
    */
@@ -1378,6 +1382,8 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
     const out: string[] = [];
     const held = (id: string): boolean => {
       const at = set.cityPoints?.[id];
+      // R23: the Map draws the lower 48 alone. A city outside it has no chip, the place in view among them.
+      if (at !== undefined && !inBox(MAP_COUNTRY, at.latitude, at.longitude)) return false;
       return box === null || id === placeId || (at !== undefined && inBox(box, at.latitude, at.longitude));
     };
     const least = leastPopulationIn(box);

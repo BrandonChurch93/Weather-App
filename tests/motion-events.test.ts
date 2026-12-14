@@ -549,7 +549,7 @@ describe("the rules a kind's own line adds to the schedule (3.1, 3.5, 3.21, 3.22
       return events.sort((a, b) => a.startBeat - b.startBeat);
     };
     const ruled = Object.keys(motion.KIND_EVENT_LINES).filter((kind) => motion.KIND_EVENT_LINES[kind].some((line) => line.starts || line.neverInside || line.apartBeats));
-    expect(ruled.sort()).toEqual(['clear_night', 'northern_lights', 'showers', 'stars', 'sunny']);
+    expect(ruled.sort()).toEqual(['clear_night', 'northern_lights', 'showers', 'stars', 'sunny', 'thunderstorm', 'tornado']); // restated Dec 13, 2026 (row 119): the two kinds with flashes keep 2.1's gap on the schedule itself
     for (const kind of Object.keys(motion.KIND_EVENT_LINES)) for (const seed of SEEDS) for (const reduced of [false, true]) {
       const lines = motion.linesFor(kind, reduced);
       const all = schedule(kind, seed, reduced);
