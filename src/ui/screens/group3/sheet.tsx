@@ -12,13 +12,13 @@ import type { ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { limitUnder } from '../../frame/ink';
 import { labelWide } from '../../frame/typeBox';
-import { holdSheet, sheetDrag, sheetHeld, sheetLetGo, sheetTop } from '../../frame/sheet';
+import { holdSheet, sheetDrag, sheetHeld, sheetLetGo, sheetTop, shortPanel } from '../../frame/sheet';
 import { factPieces } from '../reading/parts';
 import { partShown } from '../shared/move';
-import { textSizeNow } from '../shared/textSize';
+import { textSizeIn, textSizeNow } from '../shared/textSize';
 import { spring } from '../../../motion/ease';
 import { BEATS_PER_BAR } from './mapPlaces';
-import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
+import { HEADING, SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
 import { FactBlock, Heading, headingWords, stormFacts } from './storm';
 
 export interface WarningPart {
@@ -112,6 +112,22 @@ export function sheetHead(layout: Group3Layout, f: number): { rows: readonly [nu
   return { rows: [under(at.rows[0]), under(at.rows[1])], rule: under(at.rule), value: STORM_PLACES[layout].value * f, third: STORM_PLACES[layout].third * f };
 }
 
+/** The least room between the warning's name in the heading and the close button, reference px, by the name's safe width. */
+export const EVENT_CLOSE_CLEAR = 8;
+
+/**
+ * The text size the warning's name in the heading is set at, on a sheet `width` wide in reference px (R44). FOUND
+ * Dec 13, 2026, on Short 667 x 375, whose panel is 320 wide: the name stood 17 px from the close button at the text
+ * size 1, touched its ring at 1.15 and ran under its cross at 1.3. f where the name at f keeps `EVENT_CLOSE_CLEAR`
+ * before the button; else the largest factor at which it does, never under 1 (`textSizeIn`).
+ */
+export function eventGrow(layout: Group3Layout, event: string | undefined, width: number, f: number): number {
+  if (event === undefined) return f;
+  const at = SHEET[layout];
+  const room = width - at.pad - HEADING[layout].dot - HEADING[layout].dotGap - at.closeIn - at.close - EVENT_CLOSE_CLEAR;
+  return textSizeIn(labelWide(event, layout), room, f);
+}
+
 /** The word before the time in the office line (section 4, part 7). */
 const ISSUED = 'Issued';
 
@@ -159,6 +175,8 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const rows = Math.ceil(facts.length / 2);
   const f = textSizeNow();
   const head = sheetHead(layout, f);
+  // The sheet's width in the px its places are written in: the panel's on Short, the frame's on a phone, the box's on Desktop and iPad.
+  const wide = frame.layout === 'short' ? shortPanel(frame).width : layout !== 'iphone' ? at.box.width : frame.layout === 'iphone' ? frame.W / frame.s : frame.W;
   const pitch = head.rows[1] - head.rows[0];
   // With fewer rows of facts the rule and the text move up by the rows not there.
   const lift = (2 - rows) * pitch;
@@ -281,7 +299,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}
             {words.event !== undefined || words.place !== undefined || words.end !== undefined || words.note !== null ? (
               <h1 style={{ margin: 0, font: 'inherit', fontWeight: 'inherit' }}>
-                <Heading words={words} layout={layout} px={px} grow={f} />
+                <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f)} />
               </h1>
             ) : (
               <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 }}>{copy.screen.warning}</h1>

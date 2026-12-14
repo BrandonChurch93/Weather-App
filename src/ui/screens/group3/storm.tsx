@@ -8,6 +8,7 @@ import { loadConfig } from '../../../core/config';
 import { writeHeightNumber } from '../../../data/units';
 import { copy } from '../../copy';
 import { typeClass, unitClass } from '../../type';
+import { TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { limitUnder } from '../../frame/ink';
 import { labelWide, roleHigh } from '../../frame/typeBox';
 import { controlPlaces } from '../../controls/places';
@@ -64,15 +65,20 @@ export function headingAt(layout: Group3Layout, grow: number): HeadingPlaces {
   return { ...at, event: at.event * grow, place: at.place * grow, until: at.until * grow, height: at.height * grow };
 }
 
-/** The heading block. `px` turns reference px into px of the frame. A line with no words is left out; the lines keep their places. `grow`: the text size its lines stand apart by (`headingAt`). */
-export function Heading({ words, layout, px, grow = 1 }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number; grow?: number }): ReactNode {
+/**
+ * The heading block. `px` turns reference px into px of the frame. A line with no words is left out; the lines keep
+ * their places. `grow`: the text size its lines stand apart by (`headingAt`). `eventGrow`: the text size the
+ * warning's name is held at where the page's would carry it too far (the Warning sheet's close button).
+ */
+export function Heading({ words, layout, px, grow = 1, eventGrow }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number; grow?: number; eventGrow?: number }): ReactNode {
   const at = headingAt(layout, grow);
+  const event = <span className={typeClass('label', { lit: true })} style={ONE}>{words.event}</span>;
   return (
     <span className={styles.block} style={{ minHeight: px(at.height) }} data-heading="">
       {words.event !== undefined ? (
         <span className={styles.row} style={{ marginTop: px(at.event) }} data-heading-event="">
           <span className={styles.dot} style={{ width: px(at.dot), height: px(at.dot), marginRight: px(at.dotGap), background: words.ended ? WARNING_DOT_ENDED : WARNING_DOT_COLOUR }} data-warning-dot={words.ended ? 'ended' : 'live'} />
-          <span className={typeClass('label', { lit: true })} style={ONE}>{words.event}</span>
+          {eventGrow !== undefined && eventGrow < grow ? <span data-held-f="" style={{ display: 'contents', [TEXT_SIZE_VARIABLE]: eventGrow } as CSSProperties}>{event}</span> : event}
         </span>
       ) : null}
       {words.place !== undefined ? (

@@ -5,9 +5,9 @@
 // as high and every line stood where it stands at 1. The distances under the heading's top grow by f with the type.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { roleSize } from '../src/ui/frame/typeBox';
+import { labelWide, roleSize } from '../src/ui/frame/typeBox';
 import { HEADING, SHEET, STORM_PLACES } from '../src/ui/screens/group3/places';
-import { sheetHead } from '../src/ui/screens/group3/sheet';
+import { EVENT_CLOSE_CLEAR, eventGrow, sheetHead } from '../src/ui/screens/group3/sheet';
 import { headingAt } from '../src/ui/screens/group3/storm';
 
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
@@ -55,8 +55,44 @@ describe('the Warning sheet: the top block keeps its room at every text size', (
     expect(sheet).not.toMatch(/px\(at\.rows\[/);
     expect(sheet).not.toMatch(/px\(at\.rule - lift\)/);
     expect(sheet).toMatch(/px\(head\.rule - lift\)/);
-    expect(sheet).toMatch(/<Heading words=\{words\} layout=\{layout\} px=\{px\} grow=\{f\} \/>/);
+    expect(sheet).toMatch(/<Heading words=\{words\} layout=\{layout\} px=\{px\} grow=\{f\} /);
     const page = readFileSync(new URL('../src/ui/screens/storm.tsx', import.meta.url), 'utf8');
     expect(page).toMatch(/<Heading words=\{words\} layout=\{layout\} px=\{px\} \/>/);
+  });
+});
+
+describe('the Warning sheet: the warning\'s name keeps clear of the close button at every text size', () => {
+  const NAME = 'SEVERE THUNDERSTORM WARNING';
+  it('the case as found: on a Short panel 320 wide the name is held under 1.15, and at 1 it is not held', () => {
+    expect(eventGrow('ipad', NAME, 320, 1)).toBe(1);
+    expect(eventGrow('ipad', NAME, 320, 1.15)).toBeLessThan(1.15);
+    expect(eventGrow('ipad', NAME, 320, 1.3)).toBe(eventGrow('ipad', NAME, 320, 1.15));
+    expect(eventGrow('ipad', NAME, 320, 1.3)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('where the sheet is as wide as its picture the name grows with the page: Desktop, iPad and iPhone 393 at 1.3', () => {
+    expect(eventGrow('desktop', NAME, SHEET.desktop.box.width, 1.3)).toBe(1.3);
+    expect(eventGrow('ipad', NAME, SHEET.ipad.box.width, 1.3)).toBe(1.3);
+    expect(eventGrow('iphone', NAME, SHEET.iphone.box.width, 1.3)).toBe(1.3);
+  });
+
+  it('at every width from 320 and every text size the name at its factor ends the clear room before the button, or stands at 1', () => {
+    for (const layout of LAYOUTS) {
+      for (let width = 320; width <= 430; width += 10) {
+        for (const f of FACTORS) {
+          const grow = eventGrow(layout, NAME, width, f);
+          const at = SHEET[layout];
+          const ends = at.pad + HEADING[layout].dot + HEADING[layout].dotGap + labelWide(NAME, layout) * grow;
+          expect(grow).toBeLessThanOrEqual(f);
+          if (grow > 1) expect(ends + EVENT_CLOSE_CLEAR, `${layout} ${width} at ${f}`).toBeLessThanOrEqual(width - at.closeIn - at.close + 1e-9);
+        }
+      }
+    }
+  });
+
+  it('a sheet with no name holds nothing, and the sheet hands the heading the held size', () => {
+    expect(eventGrow('iphone', undefined, 320, 1.3)).toBe(1.3);
+    const sheet = readFileSync(new URL('../src/ui/screens/group3/sheet.tsx', import.meta.url), 'utf8');
+    expect(sheet).toMatch(/eventGrow=\{eventGrow\(layout, words\.event, wide, f\)\}/);
   });
 });
