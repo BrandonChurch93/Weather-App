@@ -13,12 +13,12 @@
 //
 // Going back runs the same table the other way (9.4, "Going back: the same move run the other way").
 
-import { PLATE_FACE_UNDER_WIDE, PLATE_TOP_UNDER_BOX } from './settings';
+import { CROWN_SEEN_OF_PLATE, PLATE_FACE_UNDER_WIDE, PLATE_TOP_UNDER_BOX } from './settings';
 
 export interface CarriedPair { traveller: string; one: string; other: string }
 export interface ChosenPair extends CarriedPair { holder: string; key: string }
 export interface LiftedThing { traveller: string; id: string; key: string }
-export interface SeaThing { traveller: string; id: string; beneath: string | null; /** The share of its own height its drawn top stands under its box's top. With one named it is seen whole while that top stands over the sea and is not drawn from the frame it is under, and it sinks until that top is as far under the sea as it stood over it at rest (none: its box's top, seen all its way, to `underM`). */ topUnder?: number; /** The share of its own width its dished face lies under its drawn top's rim (none: 0): with one named, the top that counts is that face, the last of it seen whole. */ faceUnderWide?: number; }
+export interface SeaThing { traveller: string; id: string; beneath: string | null; /** The share of its own height its drawn top stands under its box's top. With one named it is seen whole while that top stands over the sea and is not drawn from the frame it is under, and it sinks until that top is as far under the sea as it stood over it at rest (none: its box's top, seen all its way, to `underM`). */ topUnder?: number; /** The share of its own width its dished face lies under its drawn top's rim (none: 0): with one named, the top that counts is that face, the last of it seen whole. */ faceUnderWide?: number; /** For a thing that rises beneath another: the least share of that other's width the sea must cut its crown before it is drawn (none: drawn from the frame it is through). */ seenOfBeneath?: number; }
 export interface MakePair { one: string; other: string }
 
 /**
@@ -38,7 +38,7 @@ export const CARRIED: readonly CarriedPair[] = [
  * 9.4, Now to Map: "The slab rises out of the sea as a rigid whole."
  */
 export const OF_THE_SEA: readonly SeaThing[] = [
-  { traveller: 'pillars-rise', id: 'week.pillar.#', beneath: 'now.plate.#' },
+  { traveller: 'pillars-rise', id: 'week.pillar.#', beneath: 'now.plate.#', seenOfBeneath: CROWN_SEEN_OF_PLATE }, // LAB ONLY (D1797): never a speck (settings.ts, `CROWN_SEEN_OF_PLATE`)
   { traveller: 'plates-sink', id: 'now.plate.#', beneath: null, topUnder: PLATE_TOP_UNDER_BOX, faceUnderWide: PLATE_FACE_UNDER_WIDE }, // LAB ONLY (D1722): whole and rigid, by place alone (settings.ts, `PLATE_TOP_UNDER_BOX`; moves.ts, `WEEK_PLATES_UNDER_BEAT`)
   { traveller: 'slab-rises', id: 'map.slab', beneath: null },
 ];

@@ -291,6 +291,20 @@ export const PLATE_TOP_UNDER_BOX = 0.33;
  * bare white ring. With the face, the plate is drawn whole on its last frame over the sea and not at all on the next.
  */
 export const PLATE_FACE_UNDER_WIDE = 0.012;
+/**
+ * LAB ONLY (the lead's D1797 (4) and D1801 (2), Dec 14, 2026; kit/FAULTS.md row 594). A CROWN IS NOT DRAWN AS A SPECK. A thing that
+ * rises beneath another (This week's pillar beneath its plate) is not drawn until the sea cuts its crown at least this share of the
+ * width of the thing it rises beneath, and going back it is not drawn from the frame the cut is narrower. The cut is reckoned from
+ * the crown's own round form (a ball of the rod's radius times its `round`, stageMove.ts, `cutWideOf`), so it is the crown's place
+ * and form that say it and nothing fades. WHY: a dome breaks the sea as a point. MEASURED on the lab's cell with the lift on the
+ * grid (moves.ts, `WEEK_LIFT_ON_GRID_BEATS`): the first frame after the break stood the tallest pillar's top 1.7 mm over the sea
+ * and the shortest's 0.6 mm, cuts of 0.30 and 0.18 of Desktop's plate, and the lead's word is that a crown under about a third of
+ * its plate, on open water under an icon, is never seen. 0.32: about a third, and the most that keeps the frames with neither
+ * plate nor crown to 2 for the shortest pillar on Desktop (tests/stage-rise.test.ts holds both). The frames between are the water
+ * seat's ring to carry (D1798). The seven crowns still break the sea on one frame by place; a short one is drawn a frame or two
+ * after a tall one.
+ */
+export const CROWN_SEEN_OF_PLATE = 0.32;
 /** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-rise.test.ts). */
 export const CROWN_ROUND_KEY = 'round';
 /**

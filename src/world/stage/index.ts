@@ -208,6 +208,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         // before the step (MEASURED Dec 7, 2026, 9:54 PM MT, with the door met: the step to low still made the rod's four).
         if (!kept.has(keyOf(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout: pass.frame.format.layout, tier })).dress.warmBuffers();
         const one = made(rod, shape);
+        // LAB ONLY (the lead's D1797, row 594): a pillar the motion says is not seen (its crown still a speck at the sea, src/motion/settings.ts `CROWN_SEEN_OF_PLATE`) is not drawn at all.
+        if (!star && typeof rod.values[ROD.roundValue] === 'number' && rod.arrival && rod.arrival.opacity <= 0) continue;
         const [x, y, z] = rod.at.position, [rx, ry, rz] = rod.at.rotation;
         // THE MOON'S STARS RIDE THE BALL'S HOVER (a line of the small things' builder, Dec 12, 2026; ../small/moonstars.ts, settings MOON_TWINKLE; MOTION 6.5): the family's own
         // lift of the ball they stand in, at the ball's width, so star and ball rise and sink as one.
