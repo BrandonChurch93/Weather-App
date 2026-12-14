@@ -70,6 +70,11 @@ export function bandAt(x: number, y: number, loop: number, wind = 1, thick = 1, 
   return 1 - through;
 }
 
+/** How much of the band's drop stands at a sun height (settings: HAZE.night.drop): none from `dropDeg[0]` up, whole from `dropDeg[1]` down, eased between. */
+export function dropOf(sunDeg: unknown): number {
+  return typeof sunDeg === 'number' && Number.isFinite(sunDeg) ? smooth(HAZE.night.dropDeg[0], HAZE.night.dropDeg[1], sunDeg) : 0;
+}
+
 /** The night's share of the band's own glow by the sun's height: none at `wholeDeg` and over, whole at `goneDeg` and under. No height told: none. */
 export function nightOf(sunDeg: unknown): number {
   return typeof sunDeg === 'number' && Number.isFinite(sunDeg) ? 1 - smooth(HAZE.night.goneDeg, HAZE.night.wholeDeg, sunDeg) : 0;
@@ -95,14 +100,14 @@ const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(floa
 }`;
 /** uBand: the card's width in widths of the frame, its height in heights of the stage's box, the loop's share, the wind's word. uThick: the visibility's word. */
 export const HAZE_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform vec4 uBand; uniform float uThick; uniform float uNight; uniform vec4 uDisc;
+varying vec2 vUv; uniform vec4 uBand; uniform float uThick; uniform float uNight; uniform vec4 uDisc; uniform float uDrop;
 ${HAZE.layers.map(layerText).join('\n')}
 void main(){
   float x = (vUv.x - 0.5) * uBand.x, y = (vUv.y - 0.5) * uBand.y, loop = uBand.z, through = 1.0;
   // By night the thinner stretches are thinned less, so the lit ribbon runs on off both ends of a narrow frame.
   float thin = uNight > 0.0 ? ${f(HAZE.night.thin)} : 1.0;
   float rag = uNight > 0.0 ? ${f(HAZE.night.lumps)} : 1.0, firm = uNight > 0.0 ? ${f(HAZE.night.head)} : 1.0;
-  if (uNight > 0.0) y += ${f(HAZE.night.drop)};
+  y += uDrop;
 ${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loopBars * MOTION.beatsPerBar)} * uBand.w; through *= 1.0 - ${f(layer.cover)} * uThick * mix(layer${i}(x - creep * loop, y, thin, rag, firm), layer${i}(x - creep * (loop - 1.0), y, thin, rag, firm), loop); }`).join('\n')}
   float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
   float cover = (1.0 - through) * fade;
@@ -137,9 +142,9 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
   // What is drawn is multiplied into the frame: the frame's colour times this text's.
   const material = new ShaderMaterial({ vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
     blending: CustomBlending, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
-    uniforms: { uBand: { value: [1, 1, 0, 1] }, uThick: { value: 1 }, uNight: { value: 0 }, uDisc: { value: [0, 0, 1, 0] } } });
+    uniforms: { uBand: { value: [1, 1, 0, 1] }, uThick: { value: 1 }, uNight: { value: 0 }, uDisc: { value: [0, 0, 1, 0] }, uDrop: { value: 0 } } });
   // The night's draw of the same card and text: what is drawn is added to the frame (settings: HAZE.night).
-  const uniforms = material.uniforms as Record<'uBand' | 'uThick' | 'uNight' | 'uDisc', IUniform>;
+  const uniforms = material.uniforms as Record<'uBand' | 'uThick' | 'uNight' | 'uDisc' | 'uDrop', IUniform>;
   const takes = () => { material.blendSrc = ZeroFactor; material.blendDst = SrcColorFactor; uniforms.uNight.value = 0; };
   const adds = (night: number) => { material.blendSrc = OneFactor; material.blendDst = OneFactor; uniforms.uNight.value = night; };
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
@@ -180,6 +185,8 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
       if (front && !disc) return;
       if (disc && !front) disc[3] = -disc[3];
       uniforms.uDisc.value = disc ?? [0, 0, 1, 0]; material.depthTest = !front;
+      // As the night comes the whole band goes down, to lie under the Moon's foot before the Moon shows (settings: HAZE.night.drop).
+      uniforms.uDrop.value = HAZE.night.drop * (pass.shared.bySun ? pass.shared.bySun(dropOf) : dropOf(pass.shared.light?.sunAltitudeDeg));
       for (const object of pass.objects) {
         const wide = object.box[0] * object.at.scale[0], high = object.box[1] * object.at.scale[1];
         if (!(wide > 0) || !(high > 0)) continue;

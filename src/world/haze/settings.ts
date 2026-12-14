@@ -91,13 +91,15 @@ export const HAZE = {
    * `head` (the same lab): the share of the head's fall the night's draw keeps. SEEN at 10 PM at three times the
    * light: the day's firm head stood as one level line across the Moon's unlit side; a quarter is the head's fall as it
    * was before the day's head was made firm (6 to 1.5 on the near layer).
-   * `drop` (the same lab, 5:58 AM MT): how far under the day's band the night's lit ribbon lies, in heights of the
-   * stage's box. MEASURED at 10 PM with the ribbon where the day's band is, across the Moon's middle: the glass gathered
+   * `drop` (the same lab, 5:58 AM MT): how far under the day's place the band lies by night, in heights of the
+   * stage's box, the dark band and the lit ribbon alike; `dropDeg`: the sun's heights at which it begins and is whole,
+   * eased between, so it is down before the Moon begins to show at 3 degrees under (MEASURED at 8:50 PM with the dark
+   * band left at the Moon's middle: the crescent at its middle 37 where main's is 56). MEASURED at 10 PM with the ribbon where the day's band is, across the Moon's middle: the glass gathered
    * it into one level line across the unlit side again (the brightest row 3.1 levels over its neighbours on iPhone, 2.3
    * on iPad, 1.7 on Desktop; main's was 5). Dropped, it lies under the Moon's foot on every size, where main's lay on
    * Desktop alone.
    */
-  night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02, thin: 0.25, lumps: 0, head: 0.25, drop: 0.65 },
+  night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02, thin: 0.25, lumps: 0, head: 0.25, drop: 0.65, dropDeg: [0, -3] },
   /**
    * THE BAND ACROSS THE DISC (LAB, D1675, Dec 14, 2026, 4:56 AM MT). SEEN on the approved picture: the band lies across
    * the peach disc's lower half and takes from it as it takes from the sky (MEASURED there: the disc's lower half at
