@@ -267,7 +267,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform float uOpenAll; uniform vec4 uThread; uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec2 uPartTie; uniform vec4 uKnot, uKnotBy; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform float uOpenAll; uniform vec4 uThread; uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec2 uPartTie; uniform vec4 uKnot, uKnotBy; uniform float uSkirt; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand; varying float vCoat;
 // A thread's own light: the least share of it, the skew of its seed toward that least, and the whole's gain.
 float ownLight(vec3 by, float seed){ return by.z * mix(by.x, 1.0, safePow(seed, by.y)); }
@@ -379,7 +379,9 @@ void main(){
   // The line's soft edge dies before the card's own edge, so a wide part is never cut square.
   // A streak is a hair-thin line with a brighter core (the lead's order, D193): a narrow bright core of water inside
   // a soft pale line, not one blunt bar of even light. The core is this share of the line's light at its axis.
-  float line = exp(-across * across) * den / denF; line = mix(line, uCore.x * line + (1.0 - uCore.x) * exp(-acrossC * acrossC) * den * inversesqrt(uCore.y) / denC, leadL * (1.0 - uNightC.z * night)); // by night the stroke is soft: so much less of the narrow core
+  // LAB (row 503): the soft share of a long thread has a floor of its own, uSkirt of the core's (1: the same floor).
+  float denS = max(den, pxW * (1.0 + (uSkirt - 1.0) * leadL)); float acrossS = px / denS;
+  float line = exp(-acrossS * acrossS) * den / denS; line = mix(line, uCore.x * line + (1.0 - uCore.x) * exp(-acrossC * acrossC) * den * inversesqrt(uCore.y) / denC, leadL * (1.0 - uNightC.z * night)); // by night the stroke is soft: so much less of the narrow core
   float hair = line * smoothstep(0.5, 0.36, abs(px)) * mix(step(hb, h), smoothstep(0.0, mix(hb, endR, night), h), vLead.x) * vHead.z * mix(mix(1.0, mix(uHair.z, uLeadLight.z, vLead.x), safePow(fromBright, uHair.w)), riseL, nightGo)
     * mix(mix(1.0, ownLight(uThread.xyz, fract(vInfo.z * 17.3 + 0.29)), uThread.w * leadL), ownLight(uNightB.xyz, fract(vInfo.z * 17.3 + 0.29)), night); // LAB (row 503): by day a long thread has its own light by uThread.w (0: as it stands)
   // Where a thread swells into its drop it is one body of water: it does not break into parts there. It is glass,

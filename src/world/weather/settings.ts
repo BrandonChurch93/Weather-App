@@ -410,6 +410,8 @@ export const RAIN = {
   // the sun and every mark more of the zenith's fill (`sunRim[1]`, `streak.zenith`, with `layoutZenith` holding
   // iPad and iPhone where they were), still through light() alone; most threads are bare (`foot.share`); a thread
   // is lit in a few long runs and a gap keeps a share of the light, never cut (`parts.most`, `parts.gapLight`,
+  // LAB (row 503): `core.skirtPx`, the floor of a long thread's SOFT share alone, in `core.floorPx`s (1: as it stands):
+  // over 1 the soft share is drawn that much wider and dimmer by the same ratio, a pale skirt beside the narrow core.
   // `parts.shape.light`); a thread narrower than a pixel is drawn `core.floorPx` of a pixel wide and dimmed by the
   // same ratio, since a finer line met the pixels' middles only here and there and read as dashes. The foot's dark
   // half keeps `foot.lens.brown` of light().sun (a brown core, not black) and its bright half `foot.lens.sky` of
@@ -441,7 +443,7 @@ export const RAIN = {
   // colour is the sky's seen through it, and it takes no more of the sun than its thread. The warmth comes down
   // at its source on every size: `sun`, `edge.sun`, `foot.lens.sun`, `bead.sun` and `bead.glint.light` are lower,
   // `sky` and `edge.sky` are tree 32's again, and `layoutSun.iphone` is 1.
-  lead: { fromMm: 1.15, fullMm: 1.35, wide: 0.55, sun: 0.45, sky: 7.0, cover: 3.2, top: [0.5, 0.4], core: { soft: 0.4, narrow: 3.0, floorPx: 0.6 }, edge: { sky: 0.3, from: 0.3, to: 0.9, sun: 1.05 }, foot: { share: 0.3, wide: [3.0, 4.2], rim: 0.15, swell: 0.35, swellPow: 2.0, swellLight: 0.12, lens: { core: 0.6, coreAt: 0.3, glint: 1.6, sun: 0.46, brown: 0.1, sky: 0.98 } },
+  lead: { fromMm: 1.15, fullMm: 1.35, wide: 0.55, sun: 0.45, sky: 7.0, cover: 3.2, top: [0.5, 0.4], core: { soft: 0.4, narrow: 3.0, floorPx: 0.6, skirtPx: 1.0 }, edge: { sky: 0.3, from: 0.3, to: 0.9, sun: 1.05 }, foot: { share: 0.3, wide: [3.0, 4.2], rim: 0.15, swell: 0.35, swellPow: 2.0, swellLight: 0.12, lens: { core: 0.6, coreAt: 0.3, glint: 1.6, sun: 0.46, brown: 0.1, sky: 0.98 } },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.2,
