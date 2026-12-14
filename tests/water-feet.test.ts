@@ -8,6 +8,7 @@ import { MOTION } from '../src/world/shared/motion';
 import { feetOf, footSpentS, footSquare, footStamps, footStampsMost, type Foot } from '../src/world/water/feet';
 import { RING_STRIDE } from '../src/world/water/rings';
 import { FEET, HOLLOW, RINGS } from '../src/world/water/settings';
+import { RING_VERT } from '../src/world/water/shaders';
 
 const loopS = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds;
 const rim = config.camera.heroes.pillars.widthM / 2;
@@ -126,9 +127,32 @@ describe('the rings at the feet of what stands in the sea', () => {
     expect(FEET.lifeS / FEET.dark.fillS).toBeLessThan(0.001); // it does not fill
     const text = readFileSync('src/world/water/feet.ts', 'utf8');
     expect(text).toContain('ringMat.clone()'); // the rain's ring's own two texts, so its own program
-    expect(text).toContain('if (f.hangs !== true) put(f, FEET.lifeS, HOLLOW);'); // the hollow's stamp: at the end of its class's life, its ring draws nothing
+    // RESTATED with the lead's ruling D1772 (the code's text changed: the stamp's size now carries the foot's share over the water; the claim is kept).
+    expect(text).toContain('if (f.hangs !== true && unit(f.over ?? 1) > 0) put(f, FEET.lifeS, HOLLOW + 1 - unit(f.over ?? 1));'); // the hollow's stamp: at the end of its class's life, its ring draws nothing
     expect(text).toContain('uLife: { value: new Vector3(FEET.lifeS, P.lifeS, FEET.lifeS) }');
     expect(text).not.toMatch(/Material\(/); // no second material, no second mechanism (D88)
+  });
+
+  it('gives a sinking pillar as much of its dark as it stands over the water: none with its top at the sea, whole at rest, no step (D1772)', () => {
+    // The lead's ruling D1772: the dark was stamped whole for any pillar in the frame, a dark oval under a plate before its pillar showed.
+    const tall = 0.3, pillar = (y: number) => feetOf([{ part: 'pillars', at: { position: [0, y, 0] as const, scale: [1, 1, 1] as const }, box: [0.1, tall, 0.1] as const }])[0]!;
+    expect(pillar(tall / 2).over).toBeUndefined(); // at rest: whole, and the foot is the old one to the bit
+    expect(pillar(0).over).toBeCloseTo(0.5, 12); // half of it over the water
+    expect(pillar(-tall / 2).over).toBe(0); expect(pillar(-tall).over).toBe(0); // its top at the water, or under it: none
+    const hollows = (over?: number) => stampsAt([{ x: 0, z: 0, r: rim, ...(over === undefined ? {} : { over }) }], 0.3).filter((s) => s[3]! >= 2);
+    expect(hollows().map((s) => s[3])).toEqual([2]); expect(hollows(1).map((s) => s[3])).toEqual([2]); // whole: the size it always had
+    expect(hollows(0)).toEqual([]); // none of it over the water: no dark is stamped
+    let last = 3;
+    for (let k = 1; k <= 240; k++) { // a rise over 240 frames: every frame a little more of the dark, never a jump
+      const size = hollows(k / 240)[0]![3]!;
+      expect(size).toBeLessThan(last); expect(last - size).toBeLessThan(1.5 / 240); last = size;
+    }
+    expect(last).toBe(2);
+    // The stamp's program reads the share off the size: the depth and the reach both, and the rain's own stamps read none (its holder is 0, 0).
+    expect(RING_VERT).toContain('float hBy = clamp(1.0 - (mm - uHollowBy.x) * uHollowBy.y, 0.0, 1.0);');
+    expect(RING_VERT).toContain('* max(hBy, 1e-3) *'); expect(RING_VERT).toContain('? hBy * uHollowDepth *');
+    const text = readFileSync('src/world/water/feet.ts', 'utf8');
+    expect(text).toContain('ringMat.uniforms.uHollowBy ??= { value: new Vector2(0, 0) };'); expect(text).toContain('uHollowBy: { value: new Vector2(HOLLOW, 1) }');
   });
 
   it('is drawn by its own condition, read once a frame, beside the rain\'s', () => {
