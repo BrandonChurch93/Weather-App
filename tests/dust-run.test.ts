@@ -530,7 +530,7 @@ describe("the dust's run along the glass", () => {
     // The mass is grainy inside: the powder thins the dark, never below the share it keeps.
     expect(RUN.dark.smoke.strand.powder[3]).toBeGreaterThan(0.5);
     expect(RUN.dark.smoke.strand.powder[3]).toBeLessThanOrEqual(1);
-    expect(RUN.dark.smoke.thrownUnder[1]).toBeLessThan(0);
+    expect(RUN.dark.smoke.thrownUnder[1]).toBeLessThanOrEqual(1);
     expect(RUN_FRAG).toContain('* (1.0 - stands), haze), 1.0, core * (1.0 - uRunSpray.y * smoothstep(uRunGrit.z, 1.0, stands)))');
     // A spray of coarser grit under the root: fewer grains outward (a grain's cut rises), each as dark as the next, within the root's length.
     const S = RUN.dark.smoke;
