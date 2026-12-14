@@ -1,7 +1,7 @@
 // The sheet at twilight (src/world/sky/constants.ts DECK_SHEET.duskByKind): snow and ice at their own hour, the sun
 // 1.8 degrees under the horizon, where the sheet is lit by the sky over it. A stand-in, named as one in the setting.
 import { describe, expect, it } from 'vitest';
-import { deckDusk, deckSeen, fills, twilightLinger } from '../src/world/sky/air';
+import { deckDusk, deckSeen, fills, twilightLinger, twilightWas } from '../src/world/sky/air';
 import { DECK, DECK_SHEET } from '../src/world/sky/constants';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
 import showcase from '../config/showcase.json';
@@ -38,9 +38,13 @@ describe('the sheet at twilight', () => {
       expect(deckDusk(kind, -14)).toEqual([...under]);
       // Restated with the head of the dusk law (D1494 term 4): at 12 under the set was the kind's own, whole; where the
       // twilight's slower law lifts the air's light the sheet now gives back a part of it (DECK_SHEET.underGive).
-      const lift = twilightLinger(Math.sin(-12 * (Math.PI / 180)));
+      // Restated with (A) of the lead's D1530: the give is counted on the law's lift OVER the first form's (twilightWas),
+      // and its power is 0.9 where it was 0.3: at 12 under (the first form 1, the law 14.70) the set stood on 0.447 of
+      // the kind's own and now stands on 0.089; where the law is the first form's (2 under) the set is the kind's own, whole.
+      const lift = twilightLinger(Math.sin(-12 * (Math.PI / 180))) / twilightWas(Math.sin(-12 * (Math.PI / 180)));
       expect(lift).toBeGreaterThan(1);
       deckDusk(kind, -12).forEach((v, i) => expect(v).toBeCloseTo(under[i]! * Math.pow(lift, -DECK_SHEET.underGive), 12));
+      expect(deckDusk(kind, -2)).toEqual([...under]);
       expect(DECK_SHEET.underGive).toBeGreaterThan(0);
       expect(DECK_SHEET.underGive).toBeLessThan(1);
       const half = deckDusk(kind, (DECK_SHEET.underDeg[0] + DECK_SHEET.underDeg[1]) / 2);
