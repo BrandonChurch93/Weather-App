@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { isDay } from '../src/data/astro';
 import { piecesOf } from '../src/world/small';
-import { hourCode, hourLabelMs, hourOfId } from '../src/world/small/hournight';
-import { HAZE, HAZE_NIGHT } from '../src/world/small/settings';
+import { boxHourCode, hourCode, hourLabelMs, hourOfId, hourSky, ringHourCode } from '../src/world/small/hournight';
+import { HAZE, HAZE_NIGHT, HOUR_NIGHT } from '../src/world/small/settings';
 
 const SPAN = 0.02, HOUR = 3600000;
 const NAMPA = { id: 'nampa-id', latDeg: 43.5788, lonDeg: -116.5598, heightM: 760, utcOffsetMinutes: -420 };
@@ -48,5 +48,49 @@ describe('the small things: Haze by the hour\'s own night (LAB ONLY, D1765)', ()
       expect(bars.lanes!(moment).every((lane) => lane?.z === HAZE.before)).toBe(true);
       expect(night.some((piece) => piece.key.startsWith('sun') || piece.key.startsWith('ray'))).toBe(false);
     }
+  });
+  it('keeps every mass of the crescent (its lit rim) in the one dress, adds the bars\' frost before it, and lights each bar by night alone (D1784, 4 to 6)', () => {
+    for (const where of ['box', 'ring'] as const) for (const scale of ['small', 'medium'] as const) {
+      const px = scale === 'small' ? 30 : 64, night = piecesOf(HAZE_NIGHT.code, SPAN, scale, px, where)!, moon = piecesOf('I06', SPAN, scale, px, where)!;
+      const worn = night[0].join!.dress, own = moon[0].dress, count = own.milk!.lobes.length;
+      // One draw: every piece wears the one dress; the crescent takes it whole, the bars as lines of pale glass.
+      for (const piece of night) expect(piece.join!.dress).toBe(worn);
+      expect(night[0].join!.look).toEqual([1, 1]);
+      expect(night[night.length - 1].join!.look).toEqual([1, 0]);
+      expect(worn.milk!.lobes.slice(0, count)).toEqual(own.milk!.lobes);
+      expect({ ...worn.milk, lobes: 0 }).toEqual({ ...own.milk, lobes: 0 });
+      expect(worn.inner).toEqual(own.inner);
+      const frost = worn.milk!.lobes.slice(count);
+      expect(frost.length).toBeGreaterThan(HAZE.bars.length * 2);
+      expect(frost.every((lobe) => Math.abs(lobe[2] - HAZE.before * SPAN) < 1e-12)).toBe(true);
+      const bars = night[night.length - 1], at = (sunDeg: number) => bars.lights!({ loop: 0, px, windMph: 0, reduced: false, sunDeg });
+      expect(at(10).every((light) => light.amount === 0)).toBe(true);
+      expect(at(-40).map((light) => light.amount)).toEqual(HAZE.bars.map(() => HAZE_NIGHT.light.amount));
+      expect(at(-40).every((light) => light.along !== undefined && light.at[2] === HAZE.before * SPAN)).toBe(true);
+    }
+  });
+  it('takes each face\'s icon by its own address\'s instant and place in a move whose sky crosses over (D1784, 2)', () => {
+    // Denver at 8:50 PM MDT of June 18, 2026 is past its sunset; Nampa at the same instant is not.
+    const DENVER = { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 }, NAMPA_JUNE = { ...NAMPA, utcOffsetMinutes: -360 }, at = Date.UTC(2026, 5, 19, 2, 50);
+    expect(isDay(at, DENVER)).toBe(false);
+    expect(isDay(at, NAMPA_JUNE)).toBe(true);
+    const air = {} as never, end = (place: typeof DENVER) => ({ place, worldMs: at, headingDeg: 0, air });
+    const frame = (share: number) => ({ worldMs: at, place: NAMPA_JUNE, skyEnds: { from: end(DENVER), to: end(NAMPA_JUNE), share, startBars: 0 } });
+    const rest = { worldMs: at, place: DENVER, skyEnds: null };
+    // At rest: the frame's own.
+    expect(hourSky(rest, 'own')).toBe(rest);
+    expect(boxHourCode(rest, 'I28', 'hour:0:icon')).toBe(HAZE_NIGHT.code);
+    // Before the half the interface stands on the address left: its own icons are Denver's, the other face's Nampa's; from the half the other way round.
+    const early = frame(HOUR_NIGHT.half + 0.2), late = frame(HOUR_NIGHT.half - 0.2);
+    expect(boxHourCode(early, 'I28', 'hour:0:icon')).toBe(HAZE_NIGHT.code);
+    expect(boxHourCode(early, 'I28', 'other:hour:0:icon')).toBe('I28');
+    expect(boxHourCode(late, 'I28', 'hour:0:icon')).toBe('I28');
+    expect(boxHourCode(late, 'I28', 'other:hour:0:icon')).toBe(HAZE_NIGHT.code);
+    // A ring's hour belongs to the end it leaves or arrives with, at every share.
+    for (const one of [early, late]) {
+      expect(ringHourCode(one, 'I28', 0, 'unform')).toBe(HAZE_NIGHT.code);
+      expect(ringHourCode(one, 'I28', 0, 'form')).toBe('I28');
+    }
+    expect(ringHourCode(early, 'I01', 0, 'unform')).toBe('I01');
   });
 });
