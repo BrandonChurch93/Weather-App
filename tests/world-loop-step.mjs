@@ -10,6 +10,13 @@
 //   node tests/world-loop-step.mjs [--size desktop|ipad|iphone] [--reduced] [--query kind=sunny]
 // Stills go to out/work/world-loop-step/. The numbers the text runs by are held without a browser in
 // tests/glass-swirl-flow.test.ts.
+//
+// --closes: THE LOOP CLOSES ON THE RAW VIEW (kit/03-METHOD.md `loop-closes`; kit/spec/MOTION.md M5; the lead's D1489 of
+// Dec 13, 2026). The world alone, before the finishing grain (`diag=raw`), must draw the same picture again: with no
+// event running a frame and the frame two bars later (240 and 720), with events running a frame and the frame one
+// schedule later (1200 and 3120, eight bars on). It fails on one pixel that differs at all. The shown page cannot be
+// read this way: its finishing grain moves about three px in four by up to 3 of 255 from loop to loop.
+//   node tests/world-loop-step.mjs --closes [--size desktop|ipad|iphone] [--query kind=hurricane]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
@@ -18,7 +25,50 @@ import { readPng } from '../tools/lib/png.mjs';
 
 const args = process.argv.slice(2);
 const arg = (name, otherwise) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : otherwise);
-const size = arg('size', 'desktop'), reduced = args.includes('--reduced'), query = arg('query', 'kind=sunny');
+const closes = args.includes('--closes');
+const size = arg('size', 'desktop'), reduced = args.includes('--reduced'), query = arg('query', closes ? 'kind=hurricane' : 'kind=sunny');
+if (closes) {
+  // [the frame, the frame it must equal]. Frames are counted from bar 0, 240 a bar. Hurricane's showcase schedule starts
+  // nothing before beat 15 (frames 240 and 720 are beats 4 and 12); frame 1200 is beat 20, inside a gust that began on 18.
+  // MEASURED Dec 14, 2026, Desktop: main 037f69a62 0 px and 22,113 px (the gust's spray, seeded by a bar that did not go
+  // round with the schedule); VAPOUR's lab cada204c0 0 px and 0 px.
+  const PAIRS = [[240, 720], [1200, 3120]];
+  const out = join(process.cwd(), 'out', 'work', 'world-loop-step');
+  mkdirSync(out, { recursive: true });
+  const raw = new Map();
+  let pageErrors = 0;
+  await withApp(async ({ browser, origin }) => {
+    const app = await openCapture(browser, origin, { ...formatFor(readJson('config/showcase.json'), size), scale: 1 }, `${query}&diag=raw`, '');
+    for (const frame of PAIRS.flat()) {
+      await app.page.evaluate((n) => window.drawn.frame(n), frame);
+      const file = join(out, `closes-${size}-f${frame}.png`);
+      await app.page.screenshot({ path: file, type: 'png' });
+      raw.set(frame, readPng(file));
+    }
+    pageErrors = app.errors.length;
+    for (const one of app.errors.slice(0, 3)) console.log(`page error: ${String(one).slice(0, 300)}`);
+    await app.close();
+  });
+  let good = pageErrors === 0;
+  for (const [from, to] of PAIRS) {
+    const a = raw.get(from), b = raw.get(to);
+    let differ = 0, over = 0, largest = 0, left = a.width, right = -1, top = a.height, bottom = -1;
+    for (let at = 0, n = 0; at < a.data.length; at += 4, n += 1) {
+      const most = Math.max(Math.abs(a.data[at] - b.data[at]), Math.abs(a.data[at + 1] - b.data[at + 1]), Math.abs(a.data[at + 2] - b.data[at + 2]));
+      if (most === 0) continue;
+      differ += 1;
+      if (most > 24) over += 1;
+      largest = Math.max(largest, most);
+      const x = n % a.width, y = (n - x) / a.width;
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    good &&= differ === 0;
+    console.log(`${size} ${query} raw, frame ${from} beside frame ${to}: ${differ} of ${a.width * a.height} px differ at all (${over} by more than 24 of 255 in a channel, largest ${largest})${differ ? `, inside x ${left} to ${right}, y ${top} to ${bottom}` : ''}`);
+  }
+  console.log(`page errors ${pageErrors}`);
+  console.log(good ? 'world-loop-step: the loop closes on the raw view' : 'world-loop-step: FAILED, the loop does not close');
+  process.exit(good ? 0 : 1);
+}
 // The ball on Now at rest, in CSS px of the layout (the fire's body, not the clear shell round it): MEASURED on stills.
 const BALL = { desktop: { x: 672, y: 258, r: 58 }, ipad: { x: 595, y: 339, r: 38 }, iphone: { x: 197, y: 439, r: 25 } };
 // MEASURED Dec 13, 2026 (the head on main 5bde33d2; main 4b7d0fe1 beside it), px over 24 at 478-479 / 479-480 / 480-481:
