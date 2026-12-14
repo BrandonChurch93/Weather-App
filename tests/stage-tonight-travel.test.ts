@@ -8,7 +8,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import * as motion from '../src/motion';
-import { CARRIED, CARRIED_BY_VALUE, numberIn } from '../src/motion/travellers';
+import { CARRIED, CARRIED_BY_VALUE, CARRIED_UNDER_VAPOUR, numberIn } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
@@ -106,6 +106,43 @@ describe('LAB: Now into Tonight, the hours travel from the ring', () => {
       const last = frames[frames.length - 1];
       for (const { ring } of ends(b, a)) expect(last.find((object) => object.id === ring.id)).toEqual(b.objects.find((object) => object.id === ring.id));
       for (const objects of frames) expect(new Set(objects.map((object) => object.id)).size).toBe(objects.length);
+    });
+  }
+});
+
+describe('LAB: Now into Tonight, the showcase draws back and becomes the first hour', () => {
+  const pair = CARRIED.find((one) => one.traveller === 'showcase-to-first-hour')!;
+  const law = CARRIED_UNDER_VAPOUR.find((one) => one.traveller === pair.traveller)!;
+  it('its drawn width is read by the small things own share of the box', () => {
+    expect(law.spanOther).toBe(TONIGHT_HOURS_SHARE);
+    expect(law.at + law.over).toBeLessThanOrEqual(1);
+    expect(law.at - law.over).toBeGreaterThan(0.5);
+  });
+  for (const layout of ['desktop', 'ipad', 'iphone'] as Layout[]) {
+    it(`${layout}: no frame is without it, no frame swaps a whole body for another, and the two bodies are one size where both stand`, () => {
+      const { frames } = walk(shown('/now', layout), shown('/tonight', layout));
+      let together = 0, firstNew = -1, lastOld = -1;
+      for (const [f, objects] of frames.entries()) {
+        const was = objects.find((object) => object.id === pair.one), will = objects.find((object) => object.id === pair.other);
+        expect(Boolean(was) || Boolean(will), `frame ${f}`).toBe(true);
+        if (was) lastOld = f;
+        if (will && firstNew < 0) firstNew = f;
+        if (was && will) {
+          together += 1;
+          // Both stand as vapour alone, the one thinning as the other gathers, in one box as it is drawn.
+          expect(was.arrival?.glass, `frame ${f}`).toBe(0);
+          expect(will.arrival?.glass, `frame ${f}`).toBe(0);
+          expect((was.arrival?.vapour ?? 0) + (will.arrival?.vapour ?? 0), `frame ${f}`).toBeCloseTo(1, 9);
+          expect(was.box[0], `frame ${f}`).toBeCloseTo(will.box[0] * TONIGHT_HOURS_SHARE, 9);
+          expect(was.at.position, `frame ${f}`).toEqual(will.at.position);
+        }
+      }
+      expect(together).toBeGreaterThan(2);
+      expect(firstNew).toBeLessThan(lastOld);
+      // It draws back before it changes hands: where the new body is first seen the old one is nearer the hour's size than its own.
+      const start = frames[0].find((object) => object.id === pair.one)!, end = frames[frames.length - 1].find((object) => object.id === pair.other)!;
+      const atChange = frames[firstNew].find((object) => object.id === pair.one)!;
+      expect(Math.abs(atChange.box[0] - end.box[0] * TONIGHT_HOURS_SHARE)).toBeLessThan(Math.abs(atChange.box[0] - start.box[0]));
     });
   }
 });
