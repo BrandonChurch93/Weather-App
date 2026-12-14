@@ -337,7 +337,7 @@ export const HELD_LEAVES_SOFT = 1.1;
  * iPhone 98, Desktop 111 of 240), so that carry keeps its frames; `overShare` ends the catch on iPad before frame 119. Its
  * SIZE keeps its own way (`heldSize`).
  */
-export const HELD_CATCHES_UP = { fromM: 0.11, overShare: 0.126 } as const;
+export const HELD_CATCHES_UP = { fromM: 0.11, overShare: 0.31 } as const;
 /**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
