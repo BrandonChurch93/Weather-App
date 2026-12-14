@@ -29,13 +29,18 @@ describe('the bell jars of Places', () => {
     }
   });
 
-  it('it is closed (every edge is shared by two faces, once each way), with unit normals that look outward and faces counter-clockwise', () => {
+  it('it is open under its foot alone (every edge is shared by two faces, once each way, but the lowest ring\'s, which have one face each), with unit normals that look outward and faces counter-clockwise', () => {
     const edges = new Map<string, number>();
+    let open = 0;
     for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const key = `${I[t + e]} ${I[t + ((e + 1) % 3)]}`; edges.set(key, (edges.get(key) ?? 0) + 1); }
     for (const [key, count] of edges) {
       expect(count, key).toBe(1);
-      expect(edges.get(key.split(' ').reverse().join(' ')), key).toBe(1);
+      const [from, to] = key.split(' ').map(Number) as [number, number];
+      const rim = P[from * 3 + 1]! < -HEIGHT / 2 - 1e-9 && P[to * 3 + 1]! < -HEIGHT / 2 - 1e-9;
+      if (rim) open++;
+      expect(edges.get(key.split(' ').reverse().join(' ')), key).toBe(rim ? undefined : 1);
     }
+    expect(open).toBe(DOMES.steps);
     for (let v = 0; v < N.length; v += 3) expect(Math.hypot(N[v]!, N[v + 1]!, N[v + 2]!)).toBeCloseTo(1, 5);
     for (let t = 0; t < I.length; t += 3) {
       const [a, b, c] = [I[t]! * 3, I[t + 1]! * 3, I[t + 2]! * 3];
@@ -50,7 +55,7 @@ describe('the bell jars of Places', () => {
   });
 
   it('a jar is the triangles its settings say, and five are far under the stage\'s share', () => {
-    expect(I.length / 3).toBe(2 * DOMES.steps * (DOMES.arc + 2));
+    expect(I.length / 3).toBe(DOMES.steps * (2 * DOMES.arc + 1));
     expect((5 * I.length) / 3).toBeLessThan(10000);
   });
 
