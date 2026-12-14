@@ -4,7 +4,7 @@
 
 import type { AppConfig, Layout } from '../core/config';
 import type { WorldCamera, WorldFormat } from '../core/frame';
-import { CAMERA_FAR_M, CAMERA_NEAR_M, GLANCE_ROOM, NARROW_PHONE, SHORT_ROOM } from './settings';
+import { CAMERA_FAR_M, CAMERA_NEAR_M, GLANCE_ROOM, NARROW_PHONE, SHORT_REACH, SHORT_ROOM } from './settings';
 
 export interface RestValue {
   /** The hero's box on the reference frame, CSS px. */
@@ -208,7 +208,7 @@ export function shortFraming(config: AppConfig, format: FitFrame & Pick<WorldFor
     return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: (room.y0 + foot) * HALF - (box.y0 + box.y1) * HALF * scale };
   };
   const whole = laid(room.y1);
-  if (!now) return whole;
+  if (!now) return reachClear(config, format.layout, box, room, whole);
   // Now: what falls from the showcase ends over the days (`nowFallY`; lines written by the screens' builder, Dec 12, 2026).
   // Where the whole room's picture lets it fall into the days, the picture is laid with that row on its limit and no larger than
   // keeps the box under the hours row; where the days stand in one line the horizon is kept under the readings too, as far as
@@ -224,6 +224,29 @@ export function shortFraming(config: AppConfig, format: FitFrame & Pick<WorldFor
   // A frame so low that nothing clears the days keeps the whole room: the showcase is not laid at nothing.
   if (!(scale > 0)) return whole;
   return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: most - fall * scale };
+}
+
+/**
+ * The shared camera's reach kept clear of the text column on Short (settings.ts, `SHORT_REACH`; row 648). `box` is the box the
+ * framing was laid by and `whole` that framing. Where the box is not the shared camera's, and where the reach's left edge stands
+ * in the room, `whole` itself, to the bit. Else the picture is moved right by what is wanting and, where the reach is wider than
+ * the room, laid smaller so the reach takes the room's whole width; the box's middle row stays in the room's.
+ */
+function reachClear(config: AppConfig, layout: Layout, box: PxBox, room: { x0: number; x1: number; y0: number; y1: number }, whole: Framing): Framing {
+  const screens = cameraConfig(config).screens;
+  const shared = screens[SHORT_REACH.camera]?.[layout]?.box;
+  if (!shared || shared.x0 !== box.x0 || shared.x1 !== box.x1 || shared.y0 !== box.y0 || shared.y1 !== box.y1) return whole;
+  let x0 = box.x0, x1 = box.x1;
+  for (const page of SHORT_REACH.pages) {
+    const own = screens[page]?.[layout]?.box;
+    if (own) { x0 = Math.min(x0, own.x0); x1 = Math.max(x1, own.x1); }
+  }
+  if (x0 * whole.scale + whole.shiftX >= room.x0) return whole;
+  const scale = Math.min(whole.scale, (room.x1 - room.x0) / (x1 - x0));
+  const middle = (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale;
+  // The reach is no wider than the room now, so one of the two is 0: it stands at the room's left edge or at its right one, or between them where the box's middle puts it.
+  const shiftX = middle + Math.max(0, room.x0 - (x0 * scale + middle)) - Math.max(0, x1 * scale + middle - room.x1);
+  return { scale, shiftX, shiftY: (room.y0 + room.y1) * HALF - (box.y0 + box.y1) * HALF * scale };
 }
 
 /**
