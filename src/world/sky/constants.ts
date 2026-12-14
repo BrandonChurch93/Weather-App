@@ -306,6 +306,21 @@ export const NIGHT_FLOOR = { comeDeg: [-1.8, -6.4] as readonly [number, number] 
 export const LOW_SUN = {
   byKind: { sunny: 1, windy: 1, cold: 1, partly_cloudy: 1, showers: 0.8, cloudy: 0.4, clear_night: 1, stars: 1, full_moon: 1, partly_cloudy_night: 1, northern_lights: 1 } as Readonly<Record<string, number>>,
   sunDeg: [-6, 1, 3, 12] as readonly [number, number, number, number],
+  // bellFromDeg: where the BELL alone comes in (the ring all round keeps sunDeg[0]). With both from -6 no warm light
+  // was left on the sun's side with the sun 6.05 under (Denver, Dec 13, 2026, 35 minutes after sunset; the lead's
+  // D1409: "a blue dusk with a low glow on the sun's side must still read"); with both from -9 the whole line went
+  // toward brown (MEASURED on Desktop at that instant: low left 52, 28, 32 over 42, 47, 87 in the middle), which the
+  // lead ruled out (D1423: "The warm light stays on the sun's side"). So only the bell at the sun's own bearing
+  // stays longer. A LAB form, FITTED on the page at that instant and 15 minutes on (the sun 8.71 under), rows 440 to
+  // 480 of Desktop, low left then middle: from -9, 39, 31, 68 and 45, 55, 100, then nothing; from -11, 50, 27, 39 and
+  // 47, 54, 97, then 21, 17, 40 and 40, 48, 78; from -13, 58, 27, 19 and 49, 54, 95, then a brown 36, 17, 17 that
+  // reads as a smudge. -11 is taken. No measurement of a real sky is behind it. The lead's D1444: at -11 "the glow is
+  // a dull maroon in the left fifth". The maroon was the take (takes, below): with the sun under the horizon the bell
+  // stood on air whose own light it had taken away. The take now goes out with the ring (the shader's uLowSun.z), so
+  // the bell alone adds: MEASURED at the same instant, rows 440 to 480, low left then middle, 58, 46, 92 and 50, 57,
+  // 104 (a mauve over the blue), and 15 minutes on 25, 24, 61 and 40, 49, 80. From the sun 1 degree up (sunDeg[1])
+  // the take is whole and the day's band is as it was.
+  bellFromDeg: -11,
   ring: [0.156, 0.057, 0.028] as readonly [number, number, number], ringUpDeg: 4,
   bell: [0.61, 0.195, 0.043] as readonly [number, number, number], bellDeg: [45, 7, 5.5, 4.5] as readonly [number, number, number, number],
   hid: 0.6, levelDeg: 3.5,

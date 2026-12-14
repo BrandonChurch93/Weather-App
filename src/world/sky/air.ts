@@ -581,23 +581,29 @@ export function ownGlow(kind: string | null | undefined, sunDirection: readonly 
 
 // The low sun's colour (LOW_SUN): its mean over the horizon's ring by channel, the first 15 degrees up all round, as
 // the own glow's is reckoned above, so the horizon's fill takes it and what the fill lights is warm with the sky.
-const LOW_SUN_RING = LOW_SUN.ring.map((ring, c) => {
+const LOW_SUN_PARTS = LOW_SUN.ring.map((ring, c) => {
   let up = 0, bell = 0;
   for (let i = 0; i < 1500; i += 1) { const el = (i + 0.5) / 100; up += Math.exp(-el / LOW_SUN.ringUpDeg) / 100; bell += Math.exp(-0.5 * Math.pow(el / LOW_SUN.bellDeg[c + 1]!, 2)) / 100; }
-  return (ring * up) / 15 + (LOW_SUN.bell[c]! * LOW_SUN.bellDeg[0] * Math.sqrt(2 * Math.PI) * bell) / (360 * 15);
-}) as Rgb;
+  return [(ring * up) / 15, (LOW_SUN.bell[c]! * LOW_SUN.bellDeg[0] * Math.sqrt(2 * Math.PI) * bell) / (360 * 15)] as const;
+});
+const LOW_SUN_RING = LOW_SUN_PARTS.map(([ring, bell]) => ring + bell) as Rgb;
 /**
  * The low sun's colour for a kind (LOW_SUN): the sun's bearing in degrees as the shader reads it, its share by the
- * kind and the sun's height as the shader takes it (held level under the exposure) and as it stands before that, and
- * what it adds to the horizon's fill. Share 0 in a kind not named and at every hour outside sunDeg.
+ * kind and the sun's height as the shader takes it (held level under the exposure), the part of that share the ring
+ * all round still has (1 from sunDeg[1] up, 0 under sunDeg[0], where only the bell is left), and what it adds to the
+ * horizon's fill. Share 0 in a kind not named and at every hour outside sunDeg.
  */
 export function lowSunColour(kind: string | null | undefined, sunDirection: readonly number[], sunAltitudeDeg: number): { at: Rgb; ring: Rgb } {
   const step = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const share = (LOW_SUN.byKind[kind ?? ''] ?? 0) * step(LOW_SUN.sunDeg[0], LOW_SUN.sunDeg[1], sunAltitudeDeg) * (1 - step(LOW_SUN.sunDeg[2], LOW_SUN.sunDeg[3], sunAltitudeDeg));
+  const byKind = LOW_SUN.byKind[kind ?? ''] ?? 0, out = 1 - step(LOW_SUN.sunDeg[2], LOW_SUN.sunDeg[3], sunAltitudeDeg);
+  // The bell at the sun's bearing comes in from bellFromDeg, the ring all round from sunDeg[0]: under the horizon the
+  // warm light draws in to the sun's side. From sunDeg[1] up the two are one number and the ring's part is exactly 1.
+  const share = byKind * step(LOW_SUN.bellFromDeg, LOW_SUN.sunDeg[1], sunAltitudeDeg) * out;
+  const round = share > 0 ? (byKind * step(LOW_SUN.sunDeg[0], LOW_SUN.sunDeg[1], sunAltitudeDeg) * out) / share : 1;
   // Held level in the picture: the frame's exposure rises as the sun goes down (EXPOSURE_CURVE), so the light is given
   // as it stands with the sun at levelDeg and lessened by the exposure's own rise under it.
   const level = share > 0 ? share * Math.min(1, exposureOf(LOW_SUN.levelDeg) / exposureOf(sunAltitudeDeg)) : 0;
-  return { at: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, level, share], ring: LOW_SUN_RING.map((v) => v * level) as Rgb };
+  return { at: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, level, round], ring: (round === 1 ? LOW_SUN_RING.map((v) => v * level) : LOW_SUN_PARTS.map(([ring, bell]) => (ring * round + bell) * level)) as Rgb };
 }
 
 /**
