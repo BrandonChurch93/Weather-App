@@ -22,7 +22,7 @@ import { fieldLight, rainLight, rainOver, rainRates } from './field';
 import { FIELD } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
 import { heldLight, nightPicture, type NightPicture } from './night';
-import { linesKeptInFrame } from './reach';
+import { framePxPerM, glowOnSmall, linesKeptInFrame, WHOLE_GLOW } from './reach';
 import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
@@ -577,7 +577,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // not left in the dusk's tint at a morning hour. At no hours it is the frame's own, as before.
           const past = object.values?.hours, ahead = typeof past === 'number' && Number.isFinite(past) ? past : 0;
           const heldNow = ahead !== 0 && held && !ends ? heldLight(degOf(lightOf({ worldMs: pass.frame.worldMs + ahead * 3600000, place: pass.frame.place, camera: pass.frame.camera }).sunDirection[1]), nightSet) : held;
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => (wet < 1 ? { ...glow, share: glow.share * wet } : glow)); }), heldNow, left)) one.night.shown.needsUpdate = true;
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => { const small = rider.part === 'map-clouds' ? glowOnSmall(framePxPerM(pass.camera, rider.at.position[0], 0, rider.at.position[2], pass.frame.format.width, pass.frame.format.height)) : WHOLE_GLOW; return wet < 1 || small.share < 1 ? { ...glow, share: glow.share * wet * small.share, to: small.to < 1 ? [glow.to[0] * small.to, glow.to[1] * small.to, glow.to[2] * small.to] as const : glow.to } : glow; }); }), heldNow, left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
@@ -646,7 +646,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
               one.burst(rider.id, x, z, widthM).draw(pass.camera, model, lit);
             }
             // The field goes with its cloud (fault 376): its grains by their number, each at its own light; the glow at its middle by light.
-            field.draw(pass.camera, model, { ...lit, share: light, number: come.glow });
+            // On a small frame (kit/FAULTS.md row 569; ./reach.ts, `glowOnSmall`) a cloud's field keeps the share of its light told, its wide soft ones theirs.
+            const small = cell ? WHOLE_GLOW : glowOnSmall(framePxPerM(pass.camera, body.at.position[0], 0, body.at.position[2], pass.frame.format.width, pass.frame.format.height));
+            field.draw(pass.camera, model, { ...lit, share: light * small.field, cores: small.cores, number: come.glow * small.number });
           }
         });
       },

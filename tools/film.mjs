@@ -586,6 +586,17 @@ function framesOfShot(shot) {
   for (let f = Math.ceil(shot.from_frame / every) * every; f < shot.to_frame; f += every) frames.push(f);
   return frames;
 }
+// A recorded day (kit/spec/DATA.md 48): the id a frame is checked for. The frame's address names it, and a frame
+// inside a move counts only where the move leaves and arrives at that same day (a step of the Map's hours); a move
+// between two days, or into one, glides between two instants and is left out.
+// day:start
+function dayOfFrame(address, move) {
+  const of = (one) => /[?&]recorded=([^&]+)/.exec(String(one ?? ''))?.[1] ?? null;
+  const id = of(address);
+  if (id === null || move === null || move === undefined) return id;
+  return of(move.from) === id && of(move.to) === id ? id : null;
+}
+// day:end
 // Faults row 595 (the lead's D1172 and D1184, Dec 13, 2026). MEASURED on main 3bd133e7: for about half a second after
 // a move of size ends, a page that came through the move and a fresh page draw the rain and its splash row
 // differently (frame 2200: 10,330 px by over 24 of 255), and a page begun inside a move differs for about a second.
@@ -607,6 +618,8 @@ function heldByASizeMove(frames, sizes, clear = CLEAR_OF_A_SIZE_MOVE) {
 // A move of size takes a turn of its own: a turn that has run longer than this when it comes to the first frame of a
 // move ends there, so the turn that holds through the move is no longer than the move's stretch (the lead's D1220:
 // turns of 15 minutes at most). The frames a move begins on are the free frames whose next frame is held.
+// Only a turn that has recorded a frame ends there: a turn that begins on a move's first frame goes on, however long
+// the page took to open (else a slow start, over 60 s, would end turn after turn on the same frame with nothing drawn).
 const A_MOVE_BEGINS_A_TURN_AFTER = 60;
 function beginsAMove(frames, held) {
   return new Set(frames.filter((f, i) => !held.has(f) && held.has(frames[i + 1])));
@@ -976,6 +989,7 @@ async function record() {
   const sizeMoves = [];
   let turnsHeldOpen = 0;
   let roadsDrawnAgain = 0;
+  let recordedThisTurn = 0;
   say(`film: ${NAME}`);
   say(`cut list: ${cut.frames} frames at ${cut.fps} fps, ${cut.shots.length} shots, ${cut.cues.length} cues; ${every === 1 ? 'every frame' : `every ${every}th frame`}, ${fps} fps`);
 
@@ -1026,6 +1040,10 @@ async function record() {
   const timings = [];
   const worldTimes = [];
   const recordedDays = [];
+  // The frames of a recorded day, shot by shot, kept across turns (Dec 13, 2026: Preview 17 and 18 were recorded in
+  // turns, shot 6's last turn held 14 frames, all inside a step move, and the check below had nothing to read: the
+  // record's recordedDays was empty in both). Each row: the day's frames so far, their world times, what the page read.
+  const dayFrames = [];
   let promptRecord = null;
   const panesLaid = {};
   const orderPins = [];
@@ -1043,6 +1061,7 @@ async function record() {
     timings.push(...kept.timings);
     worldTimes.push(...kept.worldTimes);
     recordedDays.push(...kept.recordedDays);
+    dayFrames.push(...(kept.dayFrames ?? []));
     Object.assign(eventFrames, kept.eventFrames);
     Object.assign(eventWaits, kept.eventWaits);
     Object.assign(paneSizes, kept.paneSizes);
@@ -1054,7 +1073,7 @@ async function record() {
     writeJson(TURNS, {
       rule: 'a recording in turns (--turn): what its turns learned, for this commit and this build of the film page alone',
       buildHash, commit: here.commit, turns: (kept?.turns ?? 0) + 1, seconds: (kept?.seconds ?? 0) + (Date.now() - started) / 1000,
-      cueChecked, cuesSoFar: cueChecked ? [] : cuesSoFar, eventCues, promptRecord, orderPins, timings, worldTimes, recordedDays, eventFrames, eventWaits, paneSizes, outside, ended, saved: now(),
+      cueChecked, cuesSoFar: cueChecked ? [] : cuesSoFar, eventCues, promptRecord, orderPins, timings, worldTimes, recordedDays, dayFrames, eventFrames, eventWaits, paneSizes, outside, ended, saved: now(),
     });
   };
   const endTurn = (where) => {
@@ -1324,6 +1343,70 @@ async function record() {
       say(`order pin: shot ${pin.shot}, frame ${pin.frame}: byte for byte the frame a fresh page draws (${pin.recorded.slice(0, 12)})`);
     };
 
+    // A recorded day: world time is the manifest's instant and nothing else (kit/spec/DATA.md 48; the lead's ruling
+    // of Dec 5, 2026, 2:05 AM MT), on every frame of the day, in whichever turn it was recorded. Each frame is counted
+    // as it is recorded and the count is kept across turns; the check runs once a shot, when the shot is whole.
+    const countDay = (shot, f, at) => {
+      const day = dayOfFrame(at.address, at.move);
+      if (day === null) return;
+      let row = dayFrames.find((one) => one.shot === shot.shot && one.id === day);
+      if (!row) dayFrames.push(row = { shot: shot.shot, id: day, address: at.address, checked: [], worldTimes: {}, manifestRead: false, filesRead: 0, filesNotThere: [] });
+      if (row.checked.includes(f)) return;
+      row.checked.push(f);
+      row.worldTimes[at.worldTime] = (row.worldTimes[at.worldTime] ?? 0) + 1;
+      const asked = server.recordedAsked.filter((one) => one.path.startsWith(`/data/recorded/${day}/`));
+      row.manifestRead = row.manifestRead || asked.some((one) => one.there && one.path === `/data/recorded/${day}/manifest.json`);
+      row.filesRead = Math.max(row.filesRead, asked.filter((one) => one.there).length);
+      for (const one of asked) if (!one.there && !row.filesNotThere.includes(one.path)) row.filesNotThere.push(one.path);
+    };
+    const checkDays = async (shot, frames) => {
+      if (recordedDays.some((one) => one.shot === shot.shot)) return;
+      const states = await page.evaluate((list) => list.map((n) => { const state = window.drawn.filmState(n); return { address: String(state.address), move: state.move ? { from: state.move.from, to: state.move.to } : null }; }), frames);
+      const ofADay = frames.filter((f, i) => dayOfFrame(states[i].address, states[i].move) !== null);
+      // A shot whose address names a recorded day on some frame, and has no frame of it to check (every one inside a
+      // move into the day or out of it), stops the run: a day nobody checked is never recorded as played.
+      const named = [...new Set(states.map((one) => /[?&]recorded=([^&]+)/.exec(one.address)?.[1]).filter(Boolean))];
+      if (ofADay.length === 0 && named.length > 0) throw new Error(`Shot ${shot.shot} names the recorded day ${named.join(', ')} and has no frame of it to check: each of its frames is inside a move into the day or out of it.`);
+      if (ofADay.length === 0) return;
+      // A frame of the day that no turn counted (a turn cut off from outside before it saved, or frames another tree
+      // recorded and carried here without their rows) is drawn again on this page, not recorded, and counted.
+      const counted = new Set(dayFrames.filter((one) => one.shot === shot.shot).flatMap((one) => one.checked));
+      const uncounted = ofADay.filter((f) => !counted.has(f));
+      if (uncounted.length > 0) say(`shot ${shot.shot}: ${uncounted.length} of the ${ofADay.length} frames of its recorded day were not counted by the turn that recorded them; they are drawn again, not recorded, and counted`);
+      for (const f of uncounted) {
+        const at = await page.evaluate(async (n) => {
+          await window.drawn.frame(n);
+          const state = window.drawn.filmState(n);
+          const turned = window.drawn.hours.read();
+          return { address: String(state.address), move: state.move ? { from: state.move.from, to: state.move.to } : null, shown: window.drawn.info().worldTime, hoursTurned: turned ? turned.skyHoursFromNow : 0 };
+        }, f);
+        at.worldTime = instantUnderTheHand(at.shown, at.hoursTurned);
+        countDay(shot, f, at);
+      }
+      const rows = dayFrames.filter((one) => one.shot === shot.shot);
+      const left = ofADay.filter((f) => !rows.some((row) => row.checked.includes(f)));
+      if (rows.length === 0 || left.length > 0) throw new Error(`Shot ${shot.shot}: ${left.length} of the ${ofADay.length} frames of its recorded day were not checked (the first is ${left[0]}).`);
+      for (const row of rows) {
+        const manifest = join('data', 'recorded', row.id, 'manifest.json');
+        if (!existsSync(manifest)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${row.id}, and data/recorded/${row.id}/manifest.json is not there.`);
+        // The day is played only if the page read it: world time alone does not say so (the app shows a refused
+        // day's instant too). The manifest must have been read by the page in a turn that drew the day's frames.
+        if (!row.manifestRead) throw new Error(`Shot ${shot.shot} asks for the recorded day ${row.id}, and the film page never read data/recorded/${row.id}/manifest.json: the app would play the showcase day in its place.`);
+        const wanted = new Date(JSON.parse(readFileSync(manifest, 'utf8')).instant).toISOString();
+        const got = Object.keys(row.worldTimes);
+        const passes = got.length === 1 && got[0] === wanted;
+        const expected = EXPECTED_FAILS.find((fail) => fail.case === 'recorded day');
+        const first = Math.min(...row.checked);
+        const last = Math.max(...row.checked);
+        recordedDays.push({ shot: shot.shot, address: row.address, wanted, got: got.length === 1 ? got[0] : row.worldTimes, passes, frames: row.checked.length, first, last, filesRead: row.filesRead, filesNotThere: row.filesNotThere, expectedFail: expected ? expected.waitsOn : null });
+        if (passes && expected) say(`shot ${shot.shot}: the expected fail \`recorded day\` now passes (world time is ${wanted}); take it off EXPECTED_FAILS in tools/film.mjs`);
+        else if (!passes && expected) say(`shot ${shot.shot}: EXPECTED FAIL, recorded day: world time is ${got.join(', ')}, the manifest's instant is ${wanted}. Waits on: ${expected.waitsOn}`);
+        else if (!passes) throw new Error(`World time on the recorded day ${row.id} in shot ${shot.shot} is ${got.join(', ')}; the manifest's instant is ${wanted} (kit/spec/DATA.md 48).`);
+        else say(`shot ${shot.shot}: the recorded day ${row.id} played on ${row.checked.length} frames (${first} to ${last}), world time ${wanted} on each, ${row.filesRead} of its files read`);
+      }
+      saveTurns();
+    };
+
     for (const shot of shots) {
       const frames = framesOfShot(shot);
       mkdirSync(shotFolder(shot), { recursive: true });
@@ -1335,6 +1418,7 @@ async function record() {
         say(`shot ${shot.shot} ${shot.starts_on}: ${frames.length} frames already recorded`);
         progress.shots[shot.shot] = { frames: frames.length, done: true };
         saveProgress();
+        await checkDays(shot, frames);
         // Frames recorded by a run before this one are pinned too: they are this film's frames.
         await pinShot(shot, frames);
         continue;
@@ -1366,7 +1450,7 @@ async function record() {
       let heldOpen = false;
       const moveBegins = beginsAMove(frames, held);
       for (const f of missing) {
-        if (inTurns && moveBegins.has(f) && (Date.now() - started) / 1000 > A_MOVE_BEGINS_A_TURN_AFTER) {
+        if (inTurns && moveBegins.has(f) && recordedThisTurn > 0 && (Date.now() - started) / 1000 > A_MOVE_BEGINS_A_TURN_AFTER) {
           if (recordedNow > 0) addTiming(shot, recordedNow, (Date.now() - shotStarted) / 1000);
           endTurn(`shot ${shot.shot} is recorded up to frame ${f}; a move of size begins there and takes a turn of its own (faults row 595); ${missing.length - recordedNow} of its ${frames.length} frames are left`);
         }
@@ -1384,7 +1468,7 @@ async function record() {
           const info = window.drawn.info();
           const state = window.drawn.filmState(n);
           const turned = window.drawn.hours.read();
-          return { events: info.events ?? [], address: String(state.address).replace(/([?&])size=[^&]*&?/, '$1'), inMove: state.move !== null, shown: info.worldTime, hoursTurned: turned ? turned.skyHoursFromNow : 0, minutes: info.worldTimeMinutes };
+          return { events: info.events ?? [], address: String(state.address).replace(/([?&])size=[^&]*&?/, '$1'), inMove: state.move !== null, move: state.move ? { from: state.move.from, to: state.move.to } : null, shown: info.worldTime, hoursTurned: turned ? turned.skyHoursFromNow : 0, minutes: info.worldTimeMinutes };
         }, f);
         at.worldTime = instantUnderTheHand(at.shown, at.hoursTurned);
         // With the cues handed over, the natural schedule is held off through the whole film (kit/spec/MOTION.md M6).
@@ -1398,6 +1482,8 @@ async function record() {
           into[`${one.name} by ${one.by}`] = (into[`${one.name} by ${one.by}`] ?? 0) + 1;
         }
         if (at.hoursTurned !== 0) turnedByTheHand += 1;
+        // A recorded day's frames, a step move's among them, are counted for the check at the shot's end.
+        countDay(shot, f, at);
         const first = at.inMove ? at : instants.get(at.address);
         if (at.inMove) movedByCue += 1;
         else if (!first) instants.set(at.address, { frame: f, ...at });
@@ -1409,31 +1495,14 @@ async function record() {
         await page.screenshot({ path: part, ...FRAME.shot });
         execFileSync('mv', [part, frameFile(shot, f)]);
         recordedNow += 1;
+        recordedThisTurn += 1;
         madeInTurn += 1;
         if (errors.length > 0) throw new Error(`The page threw on frame ${f}: ${errors.join('; ')}`);
       }
       const seconds = (Date.now() - shotStarted) / 1000;
       addTiming(shot, missing.length, seconds);
       worldTimes.push({ shot: shot.shot, frames: missing.length, framesInAMove: movedByCue, framesTheHandTurned: turnedByTheHand, first: missing[0], last: missing[missing.length - 1], instants: [...instants.values()].map((one) => ({ address: one.address, worldTime: one.worldTime, minutesOfDay: one.minutes })) });
-      // A recorded day: world time is the manifest's instant and nothing else (kit/spec/DATA.md 48; the lead's ruling
-      // of Dec 5, 2026, 2:05 AM MT). A case on the list of expected fails is logged and recorded, not stopped on.
-      for (const one of instants.values()) {
-        const id = /[?&]recorded=([^&]+)/.exec(one.address)?.[1];
-        if (!id) continue;
-        const manifest = join('data', 'recorded', id, 'manifest.json');
-        if (!existsSync(manifest)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${id}, and data/recorded/${id}/manifest.json is not there.`);
-        // The day is played only if the page read it: world time alone does not say so (the app shows a refused
-        // day's instant too). The manifest and every file the manifest's day was asked for must have been there.
-        const asked = server.recordedAsked.filter((one) => one.path.startsWith(`/data/recorded/${id}/`));
-        if (!asked.some((one) => one.there && one.path === `/data/recorded/${id}/manifest.json`)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${id}, and the film page never read data/recorded/${id}/manifest.json: the app would play the showcase day under the real-data line (kit/spec/DATA.md 1.3).`);
-        const wanted = new Date(JSON.parse(readFileSync(manifest, 'utf8')).instant).toISOString();
-        const passes = one.worldTime === wanted;
-        const expected = EXPECTED_FAILS.find((fail) => fail.case === 'recorded day');
-        recordedDays.push({ shot: shot.shot, address: one.address, wanted, got: one.worldTime, passes, filesRead: asked.filter((one) => one.there).length, filesNotThere: asked.filter((one) => !one.there).map((one) => one.path), expectedFail: expected ? expected.waitsOn : null });
-        if (passes && expected) say(`shot ${shot.shot}: the expected fail \`recorded day\` now passes (world time is ${wanted}); take it off EXPECTED_FAILS in tools/film.mjs`);
-        else if (!passes && expected) say(`shot ${shot.shot}: EXPECTED FAIL, recorded day: world time is ${one.worldTime}, the manifest's instant is ${wanted}. Waits on: ${expected.waitsOn}`);
-        else if (!passes) throw new Error(`World time on the recorded day ${id} in shot ${shot.shot} is ${one.worldTime}; the manifest's instant is ${wanted} (kit/spec/DATA.md 48).`);
-      }
+      await checkDays(shot, frames);
       progress.shots[shot.shot] = { frames: frames.length, done: true };
       saveProgress();
       say(`shot ${shot.shot} done in ${seconds.toFixed(1)} s (${(seconds / missing.length).toFixed(2)} s a frame)`);

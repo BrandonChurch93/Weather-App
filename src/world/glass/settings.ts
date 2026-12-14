@@ -242,7 +242,10 @@ export const GLASS = {
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the
   // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.
-  faceSky: { lod: 4.0, gain: 2.0, middle: 0.1, tight: 3.5 },
+  // fog (Dec 13, 2026, the lead's D1357 of 3:17 PM MT): the share of the gain left in fog (by the air's share of fog's drops, written in ../pipeline.ts beside the clear body's
+  // blue). MEASURED on Desktop Now, Fog at 7:42 PM, frame 240, with the blue already off: the dome's clear patch (x 578-598, y 160-185) over the sky beside it (x 420-470, y 150-220)
+  // 1.60 with the gain whole, 1.43 at a half, 1.34 at 0.3, 1.14 at 0. A starting number.
+  faceSky: { lod: 4.0, gain: 2.0, middle: 0.1, tight: 3.5, fog: 0 },
   // Where a face looks for it: forward is the lean toward the view ray, low the share of the face's up or down kept
   // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself, under its share on a face that looks straight down (it is turned to the sea, darker than the sky; a crease under the body stays one thin line, not a band of sheen), seam its share at a seam between lobes where the face does not look up (the sky lights a shoulder; a crease at the side is one thin line).
   // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is;
@@ -520,7 +523,10 @@ export const GLASS = {
   // from and to this far inside the outline. day, sunDeg: by day the sky behind is as bright as the zenith and the
   // whole gain stood as a pale milk in the glass (iPad partly cloudy, drawn): with the sun over sunDeg[1] the share
   // `day` of it is left, all of it under sunDeg[0]. Starting numbers.
-  clearBlue: { gain: 2.5, hue: [0.9, 1.2, 1.0], depthM: [0.0, 0.04], day: 0.15, sunDeg: [10, 25] },
+  // fog (Dec 13, 2026, the lead's ruling of 2:36 PM MT): the share of the blue left in fog (by the air's share of fog's drops, written in ../pipeline.ts). MEASURED on main
+  // 4b7d0fe1, Desktop Now, Fog at 7:42 PM, frame 240: the dome's clear patch (x 578-598, y 160-185) 165,170,171 with the sky behind it 89,89,94; 143,143,148 with the blue off.
+  // A starting number.
+  clearBlue: { gain: 2.5, hue: [0.9, 1.2, 1.0], depthM: [0.0, 0.04], day: 0.15, sunDeg: [10, 25], fog: 0 },
   // seeds: seed bubbles cast in the large cloud's glass (kit/spec/MOTION.md: "Seed bubbles and flecks cast in the glass
   // are fixed in it. They only glint as the sculpture turns"; approved Desktop 01 has some dozens of white specks in the
   // dome and one bubble about 12 px across; ours had none). A first form, Dec 11, 2026. Each is a point of the body's
