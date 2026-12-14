@@ -291,7 +291,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec3 uJarRim; uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform vec4 uJarRim; uniform float uJarLine; uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand; varying float vCoat;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -487,7 +487,7 @@ void main(){
   // Every drop is lit from the sun's side (MOTION 3.6) by the one sun: a bead on its sun side, a hair by the mean.
   // A fat drop's body takes its own share of the same sun where it is brightest, low on the sun's side (D217).
   // A long streak is a rod of water lit from the side by the low sun: it takes more of the sun than a speck does.
-  col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x, vLead.x) * mix(1.0, uSwell.w, edgeK), uRim.x * sunEdge + uBeadB.w * beadLit + uBeadGlint.w * beadGlint, vKind.x * step(hair, body)) + uFootLens.w * footSun);
+  col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x, vLead.x) * mix(1.0, uSwell.w, edgeK), uRim.x * sunEdge + uBeadB.w * beadLit + uBeadGlint.w * beadGlint, vKind.x * step(hair, body)) + uFootLens.w * footSun + uJarLine * vLead.x * (1.0 - vKind.x)); // (the last term: a miniature's lines take more of the one sun, RAIN.box.lineSun; LAB, row 625)
   // The mark takes the small lights that stand by it, in their own colour (no tint), by the named share.
   col += vNear * ${f(RAIN.near.thread)};
   // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.
@@ -544,14 +544,14 @@ void main(){
     float wy = (dq.y - uDropWedge.y) / max(uDropWedge.w, 1e-3);
     float wHalf = max(uDropWedge.z * (1.0 - uDropWedgeB.y * clamp(wy, 0.0, 1.0)), 1e-3);
     float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropEdge.w, wy) * smoothstep(1.0, 1.0 - uDropEdge.w, wy) * uDropWedgeB.z;
-    wedge = max(wedge, uJarRim.z * smoothstep(uJarRim.x, uJarRim.y, dLen) * (1.0 - dropRim) * inBall * vKind.x); // a miniature's bead has its dark along its edge too, but on the sun's side (RAIN.box.rim; LAB, row 625)
+    wedge = mix(wedge, smoothstep(uJarRim.x, uJarRim.y, dLen) * (1.0 - dropRim) * inBall * vKind.x, uJarRim.z); // a miniature's bead has its dark along its edge and not in its middle, but on the sun's side (RAIN.box.rim; LAB, row 625)
     float dropLit = mix(uDropWedgeB.w, 1.0, dropRim); // the body's light falls from the sun's side to the far side
     vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
     dropCol += vNear * ${f(RAIN.near.body)}; // the body by the same small lights, by its own named share
     // Its outline is soft, and broken: the far side hides only a share of the ground, so the outline is lost there.
     float dropIn = max(inBall, inSwell);
     float dropA = clamp(dropIn * uDropEdge.y, 0.0, 1.0) * vLead.y * mix(1.0, min(vInfo.y, 1.0), vKind.x) * uDropB.y * dropSeen;
-    float dropK = mix(uDropEdge.x, 1.0, max(dropRim, wedge)) * safePow(dropIn, uDropEdge.y); // its light and its hiding fall together
+    float dropK = mix(uDropEdge.x * uJarRim.w, 1.0, max(dropRim, wedge)) * safePow(dropIn, uDropEdge.y); // its light and its hiding fall together (a miniature's middle is clear by RAIN.box.rim.clear)
     gl_FragColor = mix(gl_FragColor, vec4(dropCol * dropK, uDrop.z * dropK), dropA);
   }
   // A boxed rain over a land that comes late (fault 132): the mark's light and its hiding go by the land's share together.
