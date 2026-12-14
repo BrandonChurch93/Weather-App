@@ -90,17 +90,29 @@ describe('a frame is drawn from its own words alone (Q39)', () => {
     expect(off[0]).toBe(0.1); expect(off[1]).toBeCloseTo(0.05, 12); expect(off[2]).toBe(-0.2);
   });
 
-  it('a step of layout lets the pipeline before go in two steps: all but its materials, and its publish, before the next is made; its materials alone at the step after or with the seam', () => {
-    // The lead's GO of Dec 7, 2026, 4:08 PM MT (the step's mend): a pipeline let go whole before the next was made took
-    // every program with it, and the next linked each text the two share again.
+  it('a step of layout lets nothing go: the pipeline of each layout met is kept, a step back to one met makes none, and the seam at its end lets each go whole in the order made', () => {
+    // LAB (the lead's D1552, road 1, and D1584 term 2). Before, a step let the pipeline before go in two steps (the lead's GO of Dec 7, 2026, 4:08 PM MT, and
+    // D1088: all but its materials, and its publish, before the next was made; its materials at the step after), and made one at every step.
+    // What stands in its place: NOTHING is let go at a step. A layout or capture not yet met makes its pipeline, kept from then on; the one that was in hand
+    // rests. At the seam's end each kept pipeline is let go WHOLE (dispose with no word), in the order made. D1088's order of letting go keeps its meaning
+    // INSIDE that one call: the pictures, the targets, the buffers and the publish first, the materials last (the three text pins below).
     const one = seam();
     one.draw(frameWith([sculpture(0.3708)]));
     one.draw(frameWith([sculpture(0.3708)], { layout: 'ipad' }));
-    expect(one.letGo).toEqual(['0 false']); // the first step alone: pipeline 0's materials stand while 1 draws
+    expect(one.letGo).toEqual([]); // the first step: pipeline 0 rests, whole
     one.draw(frameWith([sculpture(0.3708)], { layout: 'iphone' }));
-    expect(one.letGo).toEqual(['0 false', '0 true', '1 false']);
+    expect(one.letGo).toEqual([]);
+    const back = one.draw(frameWith([sculpture(0.3708)], { layout: 'ipad' })); // a step back to a layout met
+    expect(one.letGo).toEqual([]);
+    expect(back.made).toBe(one.madeWith[1]); // drawn in the pipeline made for iPad at the first step
+    expect(one.madeWith.length).toBe(3); expect(one.info().made).toBe(3); // one a layout met, none for the step back
     one.dispose();
-    expect(one.letGo).toEqual(['0 false', '0 true', '1 false', '1 true', '2 undefined']); // the seam's end: the one before, then the one in hand whole
+    expect(one.letGo).toEqual(['0 undefined', '1 undefined', '2 undefined']); // the seam's end: each whole, in the order made
+    one.dispose();
+    expect(one.letGo.length).toBe(3); // and none twice
+    const seamText = readFileSync('src/world/pipeline.ts', 'utf8'); const seamOwn = seamText.slice(seamText.indexOf('export function createFramePipeline'), seamText.indexOf('/** Gives the registry'));
+    expect(seamOwn).toContain("    dispose() { kept.forEach((one) => one.dispose()); kept.clear(); inner = null; key = ''; },");
+    expect(seamOwn.match(/dispose\(/g)?.length).toBe(2); // the seam's own and the one call above: no pipeline is let go anywhere else in the seam
     const source = readFileSync('src/world/pipeline.ts', 'utf8');
     const whole = source.slice(source.indexOf('  function dispose(last?: boolean) {'), source.indexOf('  // What a step of level or a change of weather'));
     expect(whole.slice(0, whole.indexOf('    if (last !== false)'))).toContain('publishGlass(renderer, null);'); // in the first step, before the next pipeline publishes its own
@@ -112,7 +124,8 @@ describe('a frame is drawn from its own words alone (Q39)', () => {
     const source = readFileSync('src/world/pipeline.ts', 'utf8');
     const seamText = source.slice(source.indexOf('export function createFramePipeline'));
     expect(seamText).not.toMatch(/glassHeightM|\.box\[1\]/);
-    expect(seamText.match(/^\s*let \w+/gm)?.map((line) => line.trim())).toEqual(['let inner', 'let key', 'let madeCount', 'let old']);
+    expect(seamText.match(/^\s*let \w+/gm)?.map((line) => line.trim())).toEqual(['let inner', 'let key', 'let madeCount']); // LAB (D1552): no pipeline before is held for a second step
+    expect(seamText).toContain('  const kept = new Map<string, Pipeline>();'); // what the seam keeps from frame to frame instead: the pipelines themselves, by layout and capture, never a height
     expect(source).toContain('const offset = sculptureOffset(glass, LOW);');
   });
 });
