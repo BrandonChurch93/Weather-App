@@ -679,16 +679,20 @@ labPut(RAIN, labSet()); // LAB ONLY, never committed to a head
 export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<string, number>>> = {
   iphone: {
     'lead.top.0': 1.0, 'lead.top.1': 1.0, 'lead.fromMm': 0.9, 'lead.fullMm': 1.05, 'lead.sky': 17, 'layoutZenith.iphone': -3.2, // L27a: less of the grey sky and none of the deep blue fill, so the sun's cream shows (red over blue of the add 1.33 for the picture's 1.35)
-    'lead.core.floorPx': 0.9, 'lead.core.soft': 0.25, 'lead.core.skirtPx': 3.3, 'lead.wander.px': 0.8, 'lead.wander.turns.0': 0.2, 'lead.wander.turns.1': 0.5, // L37a: one soft bow a thread, never over half a wave. L34a: the core a little under a pixel, a pale skirt under half its height
+    'lead.core.floorPx': 1.0, 'lead.core.soft': 0.15, 'lead.core.skirtPx': 3.3, 'lead.wander.px': 0.8, 'lead.wander.turns.0': 0.2, 'lead.wander.turns.1': 0.5, // L37a: one soft bow a thread, never over half a wave. L34a: the core a little under a pixel, a pale skirt under half its height
     'lead.parts.share.0': 0.2, 'lead.parts.gapLight': 0.45, 'lead.parts.wide.0': 1.0, 'lead.parts.wide.1': 1.0,
     'lead.parts.softFloors': 0.3, 'lead.parts.cellFloors': 1.3, 'lead.parts.most': 4, // L48a: the pin's own number (tests/rain-look.test.ts line 30); every part carries one short fleck
     'lead.parts.bend.0': 0.4, 'lead.parts.bend.1': 2.4, 'lead.parts.shape.light': 0.5,
     'streak.speckSize.0': 0.45, 'streak.speckSize.1': 0.75, ringedMostMph: 7,
-    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 1.0, // L7b: two threads in three dim, one in ten bright, as the picture's
+    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 0.85, // L7b: two threads in three dim, one in ten bright, as the picture's
     // L22b: one unbroken dim hairline (no wide parts, no tie), and the flecks ride on it
-    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 6, 'lead.parts.knot.light': 0.40, /* L54a: the fleck's width in px as it was, on main's thread width 0.6 */ 'lead.parts.knot.longFloors': 1.2, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
+    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 5, 'lead.parts.knot.light': 0.75, /* L63b: a narrower, brighter fleck on a core of one px: the width's split 33/57/10 for the picture's 34/54/11 */ 'lead.parts.knot.longFloors': 1.2, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
   },
-  ipad: { 'lead.sky': 17, 'layoutZenith.ipad': -3.2, 'lead.core.floorPx': 0.9, 'lead.core.skirtPx': 2.5, 'lead.core.soft': 0.25 }, // L54P: colour and softness only, main's own string plan
+  ipad: {
+    'lead.sky': 17, 'layoutZenith.ipad': -3.2, 'lead.core.floorPx': 0.9, 'lead.core.skirtPx': 2.0, 'lead.core.soft': 0.25, // L54P: colour and softness, main's own string plan
+    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.25, 'lead.ownLight.skew': 1.5, 'lead.ownLight.light': 1.3, // L61P: each thread its own light, and a short narrow fleck on every part
+    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 3, 'lead.parts.knot.light': 0.5, 'lead.parts.knot.longFloors': 1.2, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
+  },
 };
 const labFor = new Map<string, typeof RAIN>();
 /** LAB ONLY: RAIN as one layout reads it: RAIN itself, or a copy with the layout's lab numbers laid over it (a lab knob still wins). */
