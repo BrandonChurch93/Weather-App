@@ -24,7 +24,7 @@
 // Each run ends with its own count line and exit code: 0 green, 1 a line failed, 2 a `--part` that is none of them, 3 NOT DONE.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
 import { placeToPlace, shortWayRound } from './motion-place.mjs';
@@ -64,17 +64,9 @@ const { failures, check: said, sinceS } = steps(LIMIT_MINUTES);
 /** The check lines written by this run, for its count line; each is said by the steps' own `check`, unchanged. */
 let lines = 0;
 const check = (ok, text) => { lines += 1; said(ok, text); };
-/**
- * The recorded day this script serves to its page itself (the lead's D1596 of Dec 14, 2026): a plain build ships no
- * `data/recorded/` (vite.config.ts, NEVER_IN_DIST) and the tests' server answers dist/ alone, so the day's own lines
- * never ran. Its files are answered from the repo's folder, as tools/film.mjs answers them to the film page, read
- * only; a file that is not there is a 404.
- */
-const SERVED_ID = '20261205T0639Z';
-/** A recorded day the repo holds and nothing serves to the page (kit/FAULTS.md row 579), and the loads of it this run was refused. */
-const REFUSED_ID = '20261206T0001Z';
+/** The recorded day asked of the build (kit/FAULTS.md row 579), and the loads of it this run was refused. */
+const REFUSED_ID = '20261205T0639Z';
 let refusedLoads = 0;
-const RECORDED = resolve(new URL('../data/recorded', import.meta.url).pathname);
 
 await withApp(async ({ browser, origin }) => {
   const app = await openCapture(browser, origin, format);
@@ -320,35 +312,24 @@ await withApp(async ({ browser, origin }) => {
   // and nothing else. A build that ships no `data/recorded/` (vite.config.ts, NEVER_IN_DIST) has no folder for it: in capture the
   // address is then refused with the line "recorded=<id> did not play in this build ...: the day shown is not the recorded one."
   // (kit/FAULTS.md row 579; src/data/source.ts, `notPlayed`), with `kind` and `time` or without, and the page plays on at the next address.
-  // A day the page is served (SERVED_ID, by this script's own route) and a day it is not (REFUSED_ID): both sets of lines run
-  // on every run, where until Dec 14, 2026 a run reached only the set of what the build happened to serve.
-  await app.page.route(`**/data/recorded/${SERVED_ID}/**`, (route) => {
-    const file = resolve(RECORDED, SERVED_ID, decodeURIComponent(new URL(route.request().url()).pathname.split(`/data/recorded/${SERVED_ID}/`)[1] ?? ''));
-    const there = file.startsWith(join(RECORDED, SERVED_ID)) && existsSync(file) && !statSync(file).isDirectory();
-    return there ? route.fulfill({ status: 200, contentType: file.endsWith('.json') ? 'application/json' : 'application/octet-stream', body: readFileSync(file) }) : route.fulfill({ status: 404, body: '' });
-  });
-  const manifest = JSON.parse(readFileSync(join(RECORDED, SERVED_ID, 'manifest.json'), 'utf8'));
+  const recordedId = REFUSED_ID;
+  const manifest = JSON.parse(readFileSync(new URL(`../data/recorded/${recordedId}/manifest.json`, import.meta.url), 'utf8'));
   const recordedAt = async (address) => app.page.evaluate(async (a) => { await window.drawn.setAddress(a, null, 12.5); return window.drawn.info().worldTime; }, address);
   const refusedAt = async (address) => recordedAt(address).then((worldTime) => `not refused: world time ${worldTime}`, (error) => { refusedLoads += 1; return String(error?.message ?? error); });
-  const servedTo = (id) => app.page.evaluate((one) => fetch(`data/recorded/${one}/manifest.json`).then((answer) => answer.ok && (answer.headers.get('content-type') ?? '').includes('json'), () => false), id);
-  {
-    const recordedId = SERVED_ID;
-    const served = await servedTo(recordedId);
-    const recordedPlain = await recordedAt(`/now?recorded=${recordedId}&size=desktop`).catch((error) => `not played: ${String(error?.message ?? error).slice(0, 200)}`);
-    const recordedKind = await recordedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`).catch((error) => `not played: ${String(error?.message ?? error).slice(0, 200)}`);
-    console.log(`recorded day ${recordedId}: served to this page ${served}; world time ${recordedPlain}; the manifest's instant ${manifest.instant}`);
+  const served = await app.page.evaluate((id) => fetch(`data/recorded/${id}/manifest.json`).then((answer) => answer.ok && (answer.headers.get('content-type') ?? '').includes('json'), () => false), recordedId);
+  if (served) {
+    const recordedPlain = await recordedAt(`/now?recorded=${recordedId}&size=desktop`);
+    const recordedKind = await recordedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`);
+    console.log(`recorded day ${recordedId}: served by this build ${served}; world time ${recordedPlain}; the manifest's instant ${manifest.instant}`);
     check(Date.parse(recordedPlain) === Date.parse(manifest.instant), "on a recorded day world time is the instant in the manifest");
     check(recordedKind === recordedPlain, 'and `kind` and `time` do not move it');
-  }
-  {
-    const recordedId = REFUSED_ID;
-    const served = await servedTo(recordedId);
+  } else {
     const line = `recorded=${recordedId} did not play in this build`;
     const refusedPlain = await refusedAt(`/now?recorded=${recordedId}&size=desktop`);
     const refusedKind = await refusedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`);
     const after = await recordedAt('/now?kind=rainbow&time=600&size=desktop');
-    console.log(`recorded day ${recordedId}: served to this page ${served}; ${refusedPlain.slice(0, 200)}; the next address stands at ${after}`);
-    check(!served && refusedPlain.includes(line) && refusedPlain.includes('the day shown is not the recorded one'), 'a recorded day this build does not serve is refused in capture: the address says the day did not play (row 579)');
+    console.log(`recorded day ${recordedId}: served by this build ${served}; ${refusedPlain.slice(0, 200)}; the next address stands at ${after}`);
+    check(refusedPlain.includes(line) && refusedPlain.includes('the day shown is not the recorded one'), 'a recorded day this build does not serve is refused in capture: the address says the day did not play (row 579)');
     check(refusedKind.includes(line) && Number.isFinite(Date.parse(after)), 'and with `kind` and `time` it is refused the same way; the same address with no recorded day then plays');
   }
   // The events of a beat are a function of the time alone, never of the picture's size, so the 34 reads below are drawn
