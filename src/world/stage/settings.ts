@@ -107,10 +107,13 @@ export const ROD = {
    * 0.995 the rim is whole from frame 204, where the row is within 10 mm of its rest place; at frames 124 to 140 it is 0.14 to
    * 0.21 of its whole. First try 0.94 (whole from frame 188): Desktop read 0.84 to 0.86 at frames 172 to 188 against 0.81.
    */
-  // LAB CELL, the lead's pick D1812 (Dec 14, 2026, 11:03 AM MT, row 594), rung B of four drawn side by side: the rim at 0.25 from the
-  // first frame a crown is seen and whole at 0.6 of the height, so the first crowns are a clear step brighter. Before it (rung A):
-  // low 0.125, fromShare 0.13, fullShare 0.995, power 3, whose first crowns the lead found thin and dim. Not passed by eye.
-  seaRim: { low: 0.25, fromShare: 0.02, fullShare: 0.6, power: 1.5 },
+  // LAB CELL, the lead's D1818 (Dec 14, 2026, 11:44 AM MT, row 594), rung B2: the rim at 0.25 of its whole from the first frame a crown
+  // is seen (rung B's start, the lead's pick D1812, for first crowns less thin and dim than rung A's 0.125 from 0.13 of the height),
+  // and held low until the row opens: whole at 0.995 of the height with the power 4 (0.36 of its whole at 0.62 of the height, about
+  // frame 150 of Now to This Week). Rung B (whole at 0.6, power 1.5) is set down: MEASURED on iPhone, px over luma 235 in one crop,
+  // rung A then B: 866 and 3,950 at frame 140, 926 and 4,841 at frame 150; whole white rims on neighbours a slot apart, D1546's
+  // doubled line. Rung B2 there: 896 and 1,017. Not passed by eye.
+  seaRim: { low: 0.25, fromShare: 0.02, fullShare: 0.995, power: 4 },
   /**
    * LAB CELL (the lead's D1517 (a), Dec 13, 2026, row 629; lands nowhere): A PILLAR AMONG ITS NEIGHBOURS. The crowns rise
    * while the row is still as close as Now's plates stand, closer than a pillar is wide (MEASURED on the lab base: iPhone's
