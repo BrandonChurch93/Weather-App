@@ -688,7 +688,8 @@ export function cloudFootOver(code: string, spanM: number): number | null {
 }
 
 /** LAB (D1777 A): the dress of a jar's icon: its cloud in the jar's own numbers (`JAR_CLOUD`, where they stand); every other piece as it is. A lab page's numbers lie over them (`window.__LAB.jar`). */
-const labJar = (): Partial<typeof JAR_CLOUD> | undefined => (globalThis as { __LAB?: { jar?: Partial<typeof JAR_CLOUD> } }).__LAB?.jar;
+type LabJar = Partial<typeof JAR_CLOUD> & { dress?: Partial<GlassDressOptions>; milk?: Partial<NonNullable<GlassDressOptions['milk']>>; tube?: Partial<NonNullable<GlassDressOptions['tube']>> };
+const labJar = (): LabJar | undefined => (globalThis as { __LAB?: { jar?: LabJar } }).__LAB?.jar;
 /** The jar's cloud in its own form (`JAR_CLOUD.form`): the icon's cloud piece with the mesh built again as wide as it was; every other piece as it is. */
 const jarPieces = (pieces: IconPiece[], scale: Scale): IconPiece[] => pieces.map((piece) => {
   if (piece.name !== 'cloud' || !piece.milk) return piece;
@@ -700,10 +701,10 @@ const jarPieces = (pieces: IconPiece[], scale: Scale): IconPiece[] => pieces.map
 const jarTag = (): string => `|jar${labJar() ? JSON.stringify(labJar()) : ''}`;
 const jarDress = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => {
   if (piece.name !== 'cloud' || !dress.milk) return dress;
-  const J = { ...JAR_CLOUD, ...(labJar() ?? {}) };
-  const out: GlassDressOptions = { ...dress, rim: J.rim, rimThin: J.rimThin, sheen: J.sheen, milk: { ...dress.milk, cover: dress.milk.cover * J.coverShare, bright: dress.milk.bright * J.brightShare }, ...(dress.tube ? { tube: { ...dress.tube, amount: dress.tube.amount * J.tubeShare, ...(dress.tube.widthM ? { widthM: dress.tube.widthM * J.tubeWide } : {}) } } : {}) };
-  if (!J.cream) { delete out.rimTint; delete out.rimFacing; delete out.rimFar; }
-  return out;
+  const L = labJar(), J = { ...JAR_CLOUD, ...(L ?? {}), milk: { ...JAR_CLOUD.milk, ...(L?.milk ?? {}) } };
+  const out: GlassDressOptions = { ...dress, rim: J.rim, rimThin: J.rimThin, sheen: J.sheen, rimLit: J.rimLit, milk: { ...dress.milk, ...J.milk }, ...(dress.tube ? { tube: { ...dress.tube, amount: dress.tube.amount * J.tubeShare, ...(dress.tube.widthM ? { widthM: dress.tube.widthM * J.tubeWide } : {}), ...(L?.tube ?? {}) } } : {}) };
+  if (!J.cream) { delete out.rimTint; delete out.rimFar; }
+  return { ...out, rimFacing: J.rimFacing, ...(L?.dress ?? {}) };
 };
 
 /** A piece with no image in the sea (`IconPiece.imaged` false) in the mirror's pass: the draw and the door leave it out alike, so its mirror program is never linked. */

@@ -1369,13 +1369,18 @@ export const CLOUD = {
 // about 16 px in radius.
 /**
  * LAB (the lead's D1777 A, Dec 14, 2026; lands nowhere until the look passes): THE CLOUD OF A JAR'S ICON. In a jar of Places the icon's cloud stood as a flat grey card in a hard cream line; approved 16's
- * is a body of clear glass with soft lit heads and no outline. The icon's own cloud, its dress laid over by these: `coverShare` and `brightShare` of its white body's cover and brightness; `rim` and
+ * is a body of clear glass with soft lit heads and no outline. The icon's own cloud, its dress laid over by these: (rounds 1 and 2: `coverShare` and `brightShare` of its white body's cover and brightness, since round 3 `milk`); `rim` and
  * `rimThin` the bright lines' amount and thinning; `tubeShare` of its inner line's amount and `tubeWide` times its wall's width (wider: the line follows the heads of the body, as the heads of a blown cloud show); `sheen` the sky's mirror on its face; `cream` false: the wall's cream (`CLOUD.wall`) is left out and the lines are the
  * glass's own. By the glass's own settings, no text of its own.
  */
 // Round 2: `form`: the jar's cloud is the icon's lobes by the same builder, each set toward or from the eye (`z`, shares of the cloud's width) and joined less roundly (`smoothShare`, the icon's is 0.09),
 // so one head stands before another and the foot is round.
-export const JAR_CLOUD = { coverShare: 0.9, brightShare: 0.2, rim: 5, rimThin: 5, tubeShare: 1.4, tubeWide: 1.4, sheen: 3, cream: false, form: { z: [-0.02, 0.0, -0.06, -0.03, 0.1, 0.06, 0.05], smoothShare: 0.03 } };
+// Round 3 (the lead on round 2: "the faces are still flat and pale in thin lines with no gloss or glints"): the body is a whole vapour lit by light() with its heads modelled, not a thin haze: `milk`, the glass's own
+// numbers laid over the cloud's (`depthAcross` 1.3 to 6 and `cover` to 0.95: the body fills the heads; `billow` 0.35 to 3 and no `shade`: each head's near face is lit by its own slope, so the side to the sun is
+// lit and the far side stands in the sky's fill); the lines are not even all round: bright and swollen on the side to the sun, dim on the far side (`rimLit`, `rimFacing`), and the inner line weaker (`tubeShare` 1.4 to 0.5).
+// The body takes the light from overhead and little of the sun (`fill` 3, 0.1, 0.1, `sun` 0.1, `bright` 5): a cool blue grey body, as the picture's, where the sun's share at 0.7 stood it as pale cream. By eye, Desktop, F240 and F620.
+// `coverShare` and `brightShare` of rounds 1 and 2 are gone: `milk` names the two whole.
+export const JAR_CLOUD = { rim: 5, rimThin: 5, tubeShare: 0.5, tubeWide: 1.4, sheen: 3, cream: false, rimLit: 1, rimFacing: { share: 1, floor: 0.2 }, milk: { depthAcross: 6, cover: 0.95, bright: 5, fill: [3, 0.1, 0.1] as readonly [number, number, number], billow: 3, sun: 0.1, shade: 0 }, form: { z: [-0.02, 0.0, -0.06, -0.03, 0.1, 0.06, 0.05], smoothShare: 0.03 } };
 
 export const DROPS = {
   /**
