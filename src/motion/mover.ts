@@ -26,7 +26,11 @@ export interface Shown {
   under?: Address | null;
 }
 /** One move running. */
-export interface Leg { from: Shown; to: Shown; move: MoveSpec; startedAtBars: MotionBars; film: boolean }
+export interface Leg {
+  from: Shown; to: Shown; move: MoveSpec; startedAtBars: MotionBars; film: boolean;
+  /** The way back of a move between two screens turned back inside itself (`startLeg`): the move it turned in, which it is staged by, read backward (`moverStaged`). */
+  turned?: MoveSpec;
+}
 export interface Mover {
   /** The state under every running move: the one shown when none runs. */
   shown: Shown;
@@ -99,6 +103,19 @@ export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats, underFi
 export function legState(leg: Leg, nowBars: MotionBars): MoveState {
   return moveState(leg.move, leg.startedAtBars, nowBars, { film: leg.film });
 }
+/**
+ * The way back of a move turned back inside itself (`startLeg`) is that move read backward: this is its frame, as far past its start
+ * as the way back is before its end. Null for every other leg, and where the way back is not running.
+ */
+export function turnedState(leg: Leg, nowBars: MotionBars): MoveState | null {
+  const state = leg.turned ? legState(leg, nowBars) : null;
+  return state?.running ? moveState(leg.turned!, leg.startedAtBars, leg.startedAtBars + state.endBars - nowBars, { film: true }) : null;
+}
+/** Whether a running leg's words stand on the end it arrives at (`changedHands`): for a way back turned inside its move, where that move's did not yet. */
+export function legHanded(leg: Leg, state: MoveState, nowBars: MotionBars): boolean {
+  const there = turnedState(leg, nowBars);
+  return there ? !changedHands(there) : changedHands(state);
+}
 
 function startLeg(mover: Mover, to: Shown, nowBars: MotionBars, underFinger = false): Mover {
   const from = moverTarget({ ...mover, queued: null });
@@ -115,11 +132,19 @@ function startLeg(mover: Mover, to: Shown, nowBars: MotionBars, underFinger = fa
   // and not lengthened to a beat: every clock that reads the newest move reads the mirror of the instant it turned at, so no body
   // goes back to its first beat and none stands whole in one frame. Under reduced motion the fade is as before.
   const last = mover.legs[mover.legs.length - 1];
-  const ran = last && !mover.reducedMotion && last.move.name === move.name && move.name === 'size-to-size' && sameShown(last.from, to) ? legState(last, nowBars) : null;
+  const sized = move.name === 'size-to-size';
+  // Row 570 (Dec 14, 2026): the same for a move between two screens whose way back is its mirror (`MoveSpec.back`: one of the two is the other
+  // run the other way), where it is the one move running. As two legs one over the other, Now to Tonight turned back at a fifth of its way took
+  // the showcase and the ring in one frame, stood Tonight's interface whole in one frame, and was about 5 beats coming home.
+  const mirrors = sized || (mover.legs.length === 1 && !move.back !== !last.move.back);
+  const ran = last && !mover.reducedMotion && last.move.name === move.name && mirrors && sameShown(last.from, to) ? legState(last, nowBars) : null;
   if (ran?.running) {
-    const arrived: Leg = { ...last, startedAtBars: last.startedAtBars - barsOfBeats(last.move.lengthBeats), film: true };
     const back: Leg = { from, to, move, startedAtBars: nowBars - barsOfBeats((1 - ran.share) * move.lengthBeats), film: true };
-    return { ...mover, legs: [...mover.legs.slice(0, -1), arrived, back], queued: null };
+    if (sized) return { ...mover, legs: [...mover.legs.slice(0, -1), { ...last, startedAtBars: last.startedAtBars - barsOfBeats(last.move.lengthBeats), film: true }, back], queued: null };
+    // Turned a second time, the way is the first move again, as a film leg that far on. Else the way back is staged by the move it turned in
+    // read backward (`turnedState`: the fall's two words, the air, the numbers and the hands with the things). The state under it is the
+    // one that move was going to.
+    return { ...mover, shown: last.to, legs: [last.turned ? back : { ...back, turned: last.move }], queued: null };
   }
   const leg: Leg = { from, to, move: mover.reducedMotion ? reducedMove(move) : move, startedAtBars: nowBars, film: false };
   return { ...mover, legs: [...mover.legs, leg], queued: null };
@@ -138,7 +163,8 @@ export function moverSettle(mover: Mover, nowBars: MotionBars, underFinger = fal
     if (legState(leg, nowBars).done) lastDone = i;
   });
   // A move dropped as done is kept aside while its fall may still be in the air; one whose words have gone is forgotten.
-  const landed = [...(mover.landed ?? []), ...mover.legs.slice(0, lastDone + 1)].filter((leg) => fallInTheAir(legState(leg, nowBars)));
+  // A way back turned inside its move ends with its fall whole again (`moverStaged`): it leaves no word of a fall behind it.
+  const landed = [...(mover.landed ?? []), ...mover.legs.slice(0, lastDone + 1)].filter((leg) => !leg.turned && fallInTheAir(legState(leg, nowBars)));
   const kept: Mover = landed.length ? { ...mover, landed } : withoutLanded(mover);
   let next: Mover = lastDone < 0 ? kept : { ...kept, shown: mover.legs[lastDone].to, legs: mover.legs.slice(lastDone + 1) };
   if (next.queued && next.legs.length < (underFinger ? 1 : MAX_RUNNING_MOVES)) next = startLeg(next, next.queued, nowBars, underFinger);
@@ -231,6 +257,17 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
   for (const leg of mover.legs) {
     const state = legState(leg, nowBars);
     const plain = plainOf(leg.to);
+    if (leg.turned) {
+      // The way back of a move turned inside itself is that move's own frame (`turnedState`), from the state it left to the one it was
+      // going to: the fall it stopped is not started anew at the turn and nothing in the air goes in one frame; the beats since the
+      // stop run back to none, and at home the fall is whole.
+      const there = turnedState(leg, nowBars);
+      if (there) {
+        const away = plainOf(leg.from), stops = fallStops(plain, away) ? fallWords(plain.air.kind, there) : null;
+        staged = stageMove(plain, stops ? stage(leg.from, stops) : away, there, crossOver, { from: leg.to.address.place, to: leg.from.address.place });
+      } else staged = plain;
+      continue;
+    }
     const words = fallStops(staged, plain) ? fallWords(staged.air.kind, state) : null;
     staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, { from: leg.from.address.place, to: leg.to.address.place });
   }
@@ -245,7 +282,8 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
 export function moverNumber(mover: Mover, nowBars: MotionBars, of: (shown: Shown) => number, crossOver = false): number {
   let value = of(mover.shown);
   for (const leg of mover.legs) {
-    const place = numberPlace(legState(leg, nowBars), crossOver);
+    const there = turnedState(leg, nowBars);
+    const place = there ? 1 - numberPlace(there, crossOver) : numberPlace(legState(leg, nowBars), crossOver);
     const to = of(leg.to);
     value = value === to ? value : value + (to - value) * place;
   }
@@ -307,7 +345,7 @@ export function moverPlace(mover: Mover, nowBars: MotionBars, of: (shown: Shown)
     const state = legState(leg, nowBars);
     // Under reduced motion the frame is the arrived one whole as soon as the fade has begun (`stageMove`): so is its place.
     // In a cross-over (O27) the frame's place is the arriving end's whole, its name with it, from the move's first frame.
-    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : crossOver && skyCrosses(state.move) ? state.running : changedHands(state))) id = of(leg.to).id;
+    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : crossOver && skyCrosses(state.move) ? state.running : legHanded(leg, state, nowBars))) id = of(leg.to).id;
   }
   return {
     id,
