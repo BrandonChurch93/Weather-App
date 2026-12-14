@@ -8,7 +8,7 @@
 //   the air (the fog, a mist at the foot): the valleys' lines (./valleys.ts), a body of this file's own make (airMesh);
 //   the small lights inside (the storm's, the sun's): light()'s near lights, a group of their own in the stated order
 //     (../light/near.ts), entered in the frame's first pass, so the plate and the glass take the weather's light.
-import { Matrix4, Vector2, Vector3 } from 'three';
+import { Matrix4, Vector2 } from 'three';
 import { createBolt } from '../light/bolt';
 import { setNear, type NearLight } from '../light/bodies';
 import { createIconsDrawer, glassHere, makeOf } from '../family/index';
@@ -18,7 +18,6 @@ import type { AppConfig } from '../../core/config';
 import type { WorldObject } from '../../core/frame';
 import { glassOfFrame } from '../glass/dress';
 import { drawnSize, warmScene } from './door';
-import { LUMP_PICTURE } from './lump-picture';
 import { JARS } from './settings';
 import { drawValleys, type ValleyRibbons, type ValleysDrawn } from './valleys';
 
@@ -54,6 +53,13 @@ export const jarIconsSmallPart: PartFactory = (context) => createDomeWeatherDraw
 
 /** The jars' fall boxes among a frame's objects: the lights and the bolt are placed by them. */
 const falls = (objects: readonly WorldObject[]): WorldObject[] => objects.filter((one) => one.part === DOME_WEATHER && one.values.piece === 'fall');
+/** How far a jar's bolt is let in by the jar's own cloud of vapour (the same name as its fall's box, ending `cloud`), 0 to 1: by that cloud's vapour there, from `JARS.bolt.under[0]` of it to `under[1]`; whole where the frame holds no such cloud or it has no arrival (a rest). */
+export function boltUnder(fall: WorldObject, objects: readonly WorldObject[]): number {
+  const cloud = objects.find((each) => each.id === fall.id.replace(/fall$/, 'cloud'))?.arrival;
+  if (!cloud) return 1;
+  const t = Math.min(1, Math.max(0, (cloud.vapour * cloud.opacity - JARS.bolt.under[0]) / (JARS.bolt.under[1] - JARS.bolt.under[0])));
+  return t * t * (3 - 2 * t);
+}
 
 /** The jars' lights of a frame: one for each jar whose kind has one, `at` of the fall's box up from the plate. */
 function jarLights(objects: readonly WorldObject[]): NearLight[] {
@@ -107,87 +113,6 @@ export function airMesh(widthM: number, heightM: number, of: Air): ValleyRibbons
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: n };
 }
 
-const eased = (from: number, to: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
-/**
- * How far the lump of vapour stands in a jar's body box (kit/FAULTS.md row 610; the lead's D1381): the stage hands the chosen
- * place's weather on under its own vapour (src/motion/stageMove.ts, `chosenBetween`: way `cloud`, the old part clouding over to
- * the half of the way and the new one clearing from there), and of the two parts the dome's drew no vapour, so the thing was
- * gone in one frame at the half. By the arrival alone: whole where no glass is clear, nothing from `goneBy` of it clear
- * on, and nothing for any object that is not the body's box under a cloud.
- */
-export function lumpCover(one: WorldObject, hand: string | null = null, goneBy: number = JARS.lump.least): number {
-  const arrival = one.arrival;
-  // Both ends of the hand: the jar's body box, and the sculpture the stage hands it to or takes it from (the part `glass`,
-  // and only with `hand`, the frame's kind: the frame holds jars, so it is that hand and no change of kind on Now, which clouds the same way),
-  // so the one lump stands over the half of the way and no frame changes hands bare. And only for a kind of `JARS.lump.kinds`, the body's
-  // own or the frame's: the lump is a picture of the rain's cloud (SEEN Dec 13, 2026: under `sunny` it stood as a grey cloud where the sun had been).
-  const kinds: readonly string[] = JARS.lump.kinds, sculpture = hand !== null && one.part === 'glass', ours = (one.part === DOME_WEATHER && one.values.piece === 'body') || sculpture;
-  if (!ours || arrival?.way !== 'cloud' || !kinds.includes(sculpture ? hand! : String(one.values.kind))) return 0;
-  // Over the sculpture it comes in only as the last `JARS.lump.inBy` of its glass clouds (the lead's D1421: a short window before
-  // the half; before it the frame is the sculpture as the stage clouds it, and no grey stands over it).
-  // In the jar's body box it thins to nothing by `goneBy` of its glass cleared, which is that share of its way from the half to its
-  // seat (the lead's D1525, Dec 13, 2026: no frame shows a body crossing the jar's glass): gone before it meets the wall (`lumpGoneBy`).
-  const there = sculpture ? 1 - eased(0, JARS.lump.inBy, arrival.glass) : 1 - eased(0, goneBy, arrival.glass);
-  return Math.min(1, Math.max(0, arrival.vapour * there * arrival.opacity));
-}
-
-/**
- * The share of a jar's body's glass cleared by which its lump is gone (D1525): the stage carries the body's box straight from its
- * place at the half to its seat on the jar's axis, `glass` of that way gone, so the box's near edge meets the jar's wall where
- * the way left is half the jar's width and half the box's: `JARS.lump.before` of that share. Where the stage has the box at
- * the wall by the half already (the iPhone's two by two: SEEN Dec 13, 2026, the Now sculpture across the wall at frames 116
- * and 120, on main as well), or with no jar of its own in the frame: `JARS.lump.least`, a few frames in place, so the thing is
- * not gone in one.
- */
-export function lumpGoneBy(one: WorldObject, objects: readonly WorldObject[]): number {
-  const L = JARS.lump, jar = one.part === DOME_WEATHER ? objects.find((each) => each.part === 'domes' && each.values.index === one.values.index) : undefined, glass = one.arrival?.glass ?? 1;
-  if (!jar || glass >= 0.999) return L.least;
-  const whole = Math.hypot(one.at.position[0] - jar.at.position[0], one.at.position[2] - jar.at.position[2]) / (1 - glass);
-  const meets = whole > 0 ? 1 - (jar.box[0] / 2 + (one.box[0] * (one.at.scale?.[0] ?? 1)) / 2) / whole : 0;
-  return Math.max(L.least, L.before * meets);
-}
-/** How far a jar's bolt is let in by the jar's own cloud of vapour (the same name as its fall's box, ending `cloud`), 0 to 1: by that cloud's vapour there, from `JARS.bolt.under[0]` of it to `under[1]`; whole at a rest and with no such cloud. */
-export function boltUnder(fall: WorldObject, objects: readonly WorldObject[]): number {
-  const cloud = objects.find((each) => each.id === fall.id.replace(/fall$/, 'cloud'))?.arrival;
-  return cloud ? eased(JARS.bolt.under[0], JARS.bolt.under[1], cloud.vapour * cloud.opacity) : 1;
-}
-/** Where the lump stands in a frame, how wide and high, and how far it is there. */
-export interface LumpStand { cover: number; at: readonly [number, number, number]; wide: number; high: number }
-/**
- * The lump of one object in a frame, or null where it has none. The sculpture's end: over the sculpture. The jar's end: on the
- * box the stage carries from the sculpture's seat toward the jar's own cloud's, at the stage's own pace, and gone (`lumpCover`)
- * before that box meets the jar's wall, while the jar's own weather forms at its seat by the stage's `form` (the lead's D1525:
- * no body crosses the glass, the two hand over in a short cross and no frame holds both whole; kit/spec/MOTION.md 9.4, Places
- * to Now: "The weather that was inside it is the showcase", and 9.3: the rest of the new screen "arrives by `form`").
- */
-export function lumpStand(one: WorldObject, objects: readonly WorldObject[], kind = ''): LumpStand | null {
-  const cover = lumpCover(one, objects.some((each) => each.part === 'domes') ? kind : null, lumpGoneBy(one, objects));
-  return cover <= 0 ? null : { cover, at: one.at.position, wide: one.box[0] * (one.at.scale?.[0] ?? 1), high: one.box[1] * (one.at.scale?.[1] ?? 1) };
-}
-
-/**
- * The lump (./lump-picture.ts, BAKED): the Now sculpture's own lump as a picture, a grid of corners in one upright plane, in a
- * box one wide and one high about its middle; the drawer turns it to the eye and gives it the body's box, so one body serves
- * every size the stage hands on. Drawn by the valleys' program as the air is, twice: its dark tone, then its pale tone over
- * that. At a corner where the lump covers `cover` of the sky and is `tone` of the way from dark to pale, the pale body covers
- * cover * tone and the dark body what, under it, makes the two cover `cover` together.
- */
-export function lumpMesh(pale = false, of: { cols: number; rows: number; left: number; top: number; step: readonly [number, number]; letters: string; cover: string; tone: string } = LUMP_PICTURE): ValleyRibbons {
-  const position: number[] = [], across: number[] = [], index: number[] = [], shown: number[] = [];
-  for (let j = 0; j < of.rows; j++) for (let i = 0; i < of.cols; i++) {
-    const at = j * of.cols + i, cover = of.letters.indexOf(of.cover[at]!) / 63, lit = (cover * of.letters.indexOf(of.tone[at]!)) / 63;
-    const own = pale ? lit : lit >= 1 ? 0 : (cover - lit) / (1 - lit);
-    position.push(of.left + i * of.step[0], of.top - j * of.step[1], 0); across.push(Math.sqrt(1 - Math.sqrt(own))); shown.push(own);
-  }
-  // A square of the grid is drawn where any of its corners is.
-  for (let j = 0; j + 1 < of.rows; j++) for (let i = 0; i + 1 < of.cols; i++) {
-    const a = j * of.cols + i, b = a + 1, c = a + of.cols, d = c + 1;
-    if (shown[a]! + shown[b]! + shown[c]! + shown[d]! > 0) index.push(a, c, b, b, c, d);
-  }
-  const at = new Float32Array(position);
-  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: 1 };
-}
-
 /** A number from 0 to 1 told by a drop's number and a second one alone: the same every time (no chance in it). */
 const told = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -220,7 +145,7 @@ export function dropsMesh(widthM: number, heightM: number, count: number): Valle
 
 export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const bolts = new Map<string, ReturnType<typeof createBolt>>(), size = new Vector2();
-  const airs = new Map<string, ValleysDrawn>(), model = new Matrix4(), size3 = new Vector3();
+  const airs = new Map<string, ValleysDrawn>(), model = new Matrix4();
   /** The air of a jar's kind and height: one body a kind and a height, made where there is none; a jar whose kind holds no air has none. */
   const airOf = (jar: WorldObject): ValleysDrawn | undefined => {
     const of = airOfKind(jar.values.kind, context.config.kinds), key = jar.values.kind + ' ' + jar.box[1];
@@ -236,9 +161,6 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     return drops;
   };
   const jars = (objects: readonly WorldObject[]) => objects.filter((one) => one.part === 'domes');
-  /** The lump of vapour, its dark tone and its pale tone over it, the same two bodies for every jar and size: made where there are none. */
-  let lump: readonly ValleysDrawn[] | undefined;
-  const lumpOf = (): readonly ValleysDrawn[] => (lump ??= [[false, LUMP_PICTURE.dark] as const, [true, LUMP_PICTURE.pale] as const].map(([pale, colour]) => drawValleys(context.renderer, lumpMesh(pale), { widthM: 0, liftM: 0, cuts: 1, colour, gain: 1, leastPx: 1, over: true, most: JARS.lump.litMost * Math.max(colour[0], colour[1], colour[2]) })));
   let draws = 0, lights = 0;
   /** A storm jar's channel, laid from the body's belly to the plate by the size of what is drawn into; made where there is none. */
   const boltOf = (one: WorldObject, here: number) => {
@@ -272,17 +194,6 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         const [x, y, z] = jar.at.position;
         dropsOf(jar).draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar), undefined, light); draws += 1;
       }
-      // The chosen place's weather under its cloud (row 610): the lump in the body's box as the stage hands it on, turned to the eye.
-      if (light) for (const one of pass.frame.objects) {
-        const stand = lumpStand(one, pass.frame.objects, pass.frame.air.kind);
-        if (!stand) continue;
-        const [x, y, z] = stand.at, { cover, wide, high } = stand;
-        // Nearer the eye than the thing it covers by a share of its width, so the sculpture's own depth does not cut it.
-        const away = Math.hypot(eye.x - x, eye.y - y, eye.z - z) || 1, near = (JARS.lump.nearer * wide) / away;
-        model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).scale(size3.set(wide, high, 1)).setPosition(x + (eye.x - x) * near, y + (eye.y - y) * near, z + (eye.z - z) * near);
-        // The dark tone, then the pale tone over it.
-        for (const body of lumpOf()) { body.draw(pass.camera, model, cover, undefined, light); draws += 1; }
-      }
       // The channel's light goes by its own jar's glass (the stage's line, Dec 11, 2026: a leaving jar's fall is handed whole to the half, and its bolt stood alone over the sea).
       for (const one of struck(pass.objects)) {
         // And by its own cloud (the lead's D1525: nothing falls under no cloud. SEEN Dec 13, 2026, Now to Places under thunderstorm: the bolt whole at
@@ -299,13 +210,12 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     warmBuffers(_renderer, _layout, frame) {
       for (const jar of jars(frame?.objects ?? [])) if (airOf(jar)?.warm()) return true;
       for (const jar of jars(frame?.objects ?? [])) if (dropsOf(jar).warm()) return true;
-      for (const body of lumpOf()) if (body.warm()) return true;
       const next = struck(frame?.objects ?? []).find((one) => !bolts.has(one.id));
       if (!next) return false;
       warmScene(context.renderer, boltOf(next, 1).scene);
       return true;
     },
     info: () => ({ draws, lights }),
-    dispose: () => { bolts.forEach((bolt) => bolt.dispose()); airs.forEach((air) => air.dispose()); lump?.forEach((body) => body.dispose()); },
+    dispose: () => { bolts.forEach((bolt) => bolt.dispose()); airs.forEach((air) => air.dispose()); },
   };
 };

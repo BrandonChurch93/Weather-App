@@ -726,8 +726,16 @@ export const JARS = {
   inside: { rainbow: 'I12' },
   lights: { thunderstorm: { colour: [65, 35, 150], at: 0.6 }, sunny: { colour: [30, 15, 4.5], at: 1.35 } },
   lightRadiusM: 0.06,
-  // The bolt's `under`: the shares of its jar's own cloud's vapour there from which the bolt comes in and by which it is whole (./dome-inside.ts, `boltUnder`; working).
-  bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2, under: [0.6, 1] },
+  // `under`: the shares of the jar's own cloud's vapour between which the bolt comes in under it (./dome-inside.ts, `boltUnder`; D1525: nothing falls under no cloud; working).
+  bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2, under: [0.8, 1] },
+  // THE HAND-OVER OF THE CHOSEN PLACE'S WEATHER (./hand.ts; kit/FAULTS.md row 610; the lead's D1525, D1550, D1556; LAB): Now's sculpture, its own draw, kept on the
+  // jar's side of the half of the way between Now and Places. All shares of that side of the way (0 at the half, 1 on the jar's seat). All working.
+  // `before`: how far short of the meeting of its edge with the jar's wall it stops, a share of the way to that meeting (MEASURED Dec 13, 2026 on the iPad: the
+  // meeting at 0.35, frame 148 of 240). `slowFrom`: the share of its way to that stop from which it slows. `least`: the least share over which it thins, where
+  // the stage has it at the wall by the half, and there the share over which it is brought inside the wall (the iPhone). `cloudBy`: the shares over which it thins where the jar's own weather is a body of
+  // vapour, seen late (the storm's, the fog's): the first of them is where that body begins to be seen (MEASURED Dec 14, 2026 on the iPad: the storm's from 0.44, frame 156 of 240).
+  // `inside`: the share by which it has thinned to nothing inside the jar where it stands inside the wall and the jar holds an icon (the iPhone).
+  hand: { before: 0.85, slowFrom: 0.5, least: 0.1, cloudBy: [0.42, 0.62], inside: 0.3 },
   air: {
     rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
     mist: { cover: [0.95, 0.85, 0.85], fall: 1.1, lift: 0.2, lump: 1.4, round: 0.5, rise: 0, edge: 1.3, most: 1, bumps: 0 },
@@ -738,28 +746,6 @@ export const JARS = {
       sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.35, rise: 0, edge: 1 },
     },
     wet: { top: 0.5, colour: [1.2, 1.2, 1.3] },
-  },
-  // THE CHOSEN PLACE'S WEATHER UNDER ITS CLOUD (kit/FAULTS.md row 610; the lead's D1381 and D1451; ./dome-inside.ts, `lumpMesh`): the
-  // Now sculpture's own lump of vapour, as a picture of it (./lump-picture.ts, BAKED from main's frame at the half of Now to
-  // Places under rain), in the body's box while the stage hands the thing on under its cloud: one form through the half.
-  // `litMost`: the light of the frame up to which the picture's two tones rise together (working). It holds each tone's
-  // most over 1, where the valleys' drawer lays a body by its cover (./valleys.ts, `most`): under that the dark tone is
-  // not laid over the sky but added to it, and the lump stands pale and thin (seen in the lab's second build).
-  lump: {
-    litMost: 6,
-    // `nearer`: how far before the thing's middle it stands toward the eye, a share of its width (working).
-    nearer: 0.8,
-    // `before`: how far before its box's edge meets the jar's wall the lump has thinned to nothing, a share of the body's glass cleared
-    // by that meeting (./dome-inside.ts, `lumpGoneBy`; the lead's D1525: no body crosses the jar's glass. MEASURED Dec 13, 2026 on
-    // the iPad: the meeting at 0.35 of the glass, frame 148 of 240, the lump gone by 0.3, frame 144; working).
-    before: 0.85,
-    // `least`: the least share of the glass over which it thins, where the stage has the box at the wall by the half (the iPhone; 0.1 is 8 frames; working).
-    least: 0.1,
-    // `kinds`: the kinds whose weather is handed on under the lump: those whose Now sculpture is a cloud the picture stands for, each SEEN beside it
-    // (Dec 13, 2026; the snow's is paler than the picture). Any other kind: no lump, the two parts change hands at the half as before.
-    kinds: ['rain', 'thunderstorm', 'snow'],
-    // `inBy`: the share of the sculpture's glass still clear at which the lump begins to come in over it (0.15 is 12 frames before the half; working).
-    inBy: 0.15,
   },
   drops: { count: 90, wet: 190, sizeM: [0.004, 0.011], tall: 2, colour: [8, 8.5, 10], cover: 0.75, ring: 0.995, from: 0.04, to: 0.86, sides: 0.07 },
 } as const;

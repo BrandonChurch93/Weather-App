@@ -28,6 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
+import { handOver } from '../world/land/hand';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
@@ -251,11 +252,21 @@ function carriedBetween(from: MovedObject, to: MovedObject, way: Share, late: bo
  * sculpture): it goes all the way as one object, and it changes hands under its own vapour at the half of its way, the old part
  * clouding over to there and the new one clearing from there, so no frame is without it and none steps. Two ends of one part go whole.
  */
-function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Share): MovedObject {
+function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Share, jar?: { one: MovedObject; old: boolean; cloud: boolean }): MovedObject {
   const late = way >= HALF;
+  const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
+  // LAB (the lead's D1556, row 610; LAND's line, not for main): on the jar's side of the half the thing keeps the other end's name and part (Now's sculpture, its
+  // own draw) until the jars' own share says it is gone (src/world/land/hand.ts, numbers only): all vapour, its opacity falling, and standing where that share
+  // says, short of the jar's wall. From there it is the jar's body as before. `jar.old`: the jar is the leaving screen's (Places to Now), its side the early one.
+  if (jar && from.part !== to.part && jar.old !== late) {
+    const half = poseBetween(from.at, to.at, HALF), wide = mix(from.box[0] * from.at.scale[0], to.box[0] * to.at.scale[0], HALF);
+    const handed = handOver(1 - clouded, Math.hypot(half.position[0] - jar.one.at.position[0], half.position[2] - jar.one.at.position[2]), jar.one.box[0], wide, jar.cloud);
+    // Its share is held at the half: the field's keep of the sculpture's box reads how far the move is from its half (src/scenes/shade.ts, `shadeKeepShare`) and has
+    // crossed to no box there. MEASURED Dec 14, 2026, iPad, rain, with the move's own share: the box came back as the sculpture thinned and went in one frame, 101,520 px over 8 levels.
+    if (handed.cover > 0) return withArrival(carriedBetween(from, to, late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF, jar.old), { way: 'cloud', share: HALF, vapour: 1, glass: 0, opacity: handed.cover, weatherBorn: jar.old });
+  }
   const carried = carriedBetween(from, to, way, late);
   if (from.part === to.part) return withArrival(carried, carriedOn(from.arrival, way));
-  const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
   return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: late });
 }
 
@@ -323,7 +334,8 @@ function runsBack(from: Staged, to: Staged): boolean {
 
 /** An arrival of the forward move, said of the move going back: what unforms there forms here and what forms there unforms here, with the same glass, vapour and opacity. */
 function arrivalBack(arrival: ObjectArrival, share: Share): ObjectArrival {
-  if (arrival.way === 'cloud') return { ...arrival, share };
+  // LAB (D1556): a thing kept past the half as part glass holds its share at the half this way too (`chosenBetween`).
+  if (arrival.way === 'cloud') return arrival.share === HALF && arrival.glass === 0 && arrival.opacity < 1 ? arrival : { ...arrival, share };
   const done = 1 - arrival.share;
   // Glass that only lifts and clears (no vapour) holds no weather; else the weather starts as the glass clears (`form`).
   if (arrival.way === 'unform') return { ...arrival, way: 'form', share: done, weatherBorn: arrival.vapour > 0 && form(done * FORM_BEATS).weatherBorn };
@@ -408,7 +420,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
   }
   // A pair carried of the place chosen (9.4, Places to Now): the one dome of the place the other screen is of, its weather Now's sculpture.
-  const chosen = new Map<string, { next: MovedObject; way: Share }>();
+  const chosen = new Map<string, { next: MovedObject; way: Share; jar?: { one: MovedObject; old: boolean; cloud: boolean } }>();
   // The number of the object of that name, on that side, whose value is the place the other side is of.
   const numberChosen = (side: readonly MovedObject[], name: string, key: string, place: string): string | null => {
     for (const object of side) {
@@ -428,7 +440,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const old = fromById.get(idOf(here, number));
       const next = toById.get(idOf(there, number));
       if (!old || !next || toById.has(old.id) || fromIds.has(next.id) || pairs.has(old.id) || carriedTo.has(next.id)) continue;
-      chosen.set(old.id, { next, way });
+      // LAB (D1556): the jar the thing is of, on which side it stands, and whether its own weather is a body of vapour (the id ending `cloud`).
+      const side = leaves !== null ? fromById : toById, holder = side.get(idOf(pair.holder, number));
+      chosen.set(old.id, { next, way, jar: holder ? { one: holder, old: leaves !== null, cloud: side.has(idOf(pair.holder, number) + '.cloud') } : undefined });
       carriedTo.add(next.id);
     }
   }
@@ -497,7 +511,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const one = next ? undefined : chosen.get(old.id);
     if (one) {
       // One thing with two names, of the place chosen: handed on every frame of the move.
-      objects.push(chosenBetween(old, one.next, one.way, state.share));
+      objects.push(chosenBetween(old, one.next, one.way, state.share, one.jar));
       continue;
     }
     const lifts = next ? null : liftWay(old, places?.to);
