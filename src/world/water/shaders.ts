@@ -416,7 +416,9 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // kept, and a glint keeps the whole of its light.
     vec4 mTight = m; // Tonight's hours (uTight): the tight image as the mirror holds it, neither dimmed as a plate's nor given to the column
     m.rgb *= mix(uPlateDim.x, 1.0, smoothstep(uPlateDim.y, uPlateDim.z, max(m.r, max(m.g, m.b))));
-    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep * mix(1.0, mix(${f(WATER.columnOwn.strip)}, 1.0, colOwn), (1.0 - behind) * (1.0 - close)), ${f(WATER.columnUnderPlate)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
+    // LAB (D1627): the mark alone, kept for the shade below; the mirror's own share of the tight image is plateShade.mirror (0: none of it).
+    float tightAt = plate * own * (1.0 - behind);
+    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep * mix(1.0, mix(${f(WATER.columnOwn.strip)}, 1.0, colOwn), (1.0 - behind) * (1.0 - close)), ${f(WATER.columnUnderPlate)} * nearPlate), 1.0 - tightAt * ${f(WATER.plateShade.mirror)});
     mTight.rgb *= mix(1.0, ${f(WATER.tightFoot.least)}, uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y))); // quiet under the interface's rows (see settings, tightFoot)
     m = mix(m, mTight, uTight);
     if(uTightMost > 0.0){ // Week: no fleck of light in the pillars' image, by either of its two ways; the ceiling follows the quiet under the words (see settings, tightFoot.weekMost)
@@ -504,6 +506,9 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       float warm = smoothstep(uHorizonWarm.x, uHorizonWarm.y, safeAtan(row.r, row.b)); // red over blue, as an angle
       col = mix(col, row, rowShare * mix(uHorizonWarm.z, 1.0, warm));
     }
+    // LAB (D1627): a plate's image is a shade of the sea's own colour under it, by the mark alone: a darkening by a fixed share,
+    // never an added light, so it stands darker than its sea whatever light the sky has. Not on Tonight's hours (uTight).
+    col *= 1.0 - ${f(WATER.plateShade.share)} * tightAt * (1.0 - uTight);
     // The join (see settings, horizonSoft): over its first rows under the horizon the sea passes into the sky's
     // lowest row, whole at the line itself, so the two meet without a step whatever light the sky has.
     float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9); // the frame's height is 2 * uInvProj[1][1] in the ray's rise over run

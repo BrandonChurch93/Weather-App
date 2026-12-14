@@ -588,6 +588,11 @@ export const WATER = {
   // no light of its own: at the flash's trough it stood 2 levels from the water without it (87,61,31 against 88,63,33 under
   // MON's plate in Dust), so what the eye took for the image there were its steps and dots, and with those cured the
   // plate read as floating. With 0.4 the plate's wall has a soft grey image at every frame. Desktop and iPad keep 0.15.
+  // LAB (D1627, Dec 14, 2026; lab only, no head): a plate's image as a shade of the sea's own colour. The mirror's image under a
+  // plate replaced the sky's light there by the plate's dimmed light: where the two were level the image was gone (F840 on main,
+  // F885 with the share at 0.4), and its edge wore the mirror's texels. share: how much of the sea's colour the mark takes away
+  // at its middle; mirror: the share of the mirror's own tight image still mixed in (0: none).
+  plateShade: { share: 0.45, mirror: 0 },
   plateImageDimBy: { desktop: 0.15, ipad: 0.15, iphone: 0.4 } as Record<'desktop' | 'ipad' | 'iphone', number>,
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
