@@ -51,12 +51,15 @@ const pillarsAt = (from: string, to: string, layout: Layout, frame: number): Wor
 };
 
 describe('the pillars: the lit rim comes with the crown out of the sea (row 565)', () => {
+  // Restated Dec 13, 2026 (lab cell E): the standing rim was the dress's own number to the bit; it is `ROD.seaRim.whole` of it.
   // Restated Dec 13, 2026 (lab cell D): the rim was keyed to the crown's height in metres (`fromM`, `fullM`); it is keyed to the share of the pillar's own height over the water.
-  it('up to `fromShare` the rim is its low share, from `fullShare` up it is the rim\'s own number to the bit, and it never falls on the way', () => {
+  it('up to `fromShare` the rim is its low share, from `fullShare` up it is `whole` of the rim\'s own number, and it never falls on the way', () => {
     expect(seaRimTimes(0)).toBe(1);
     expect(seaRimTimes(-0.05)).toBe(1);
     expect(seaRimTimes(ROD.seaRim.fromShare)).toBe(1);
-    for (const over of [ROD.seaRim.fullShare, 0.5, 1]) expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(over)).toBe(ROD.domed.rim);
+    for (const over of [ROD.seaRim.fullShare, 0.5, 1]) expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(over)).toBeCloseTo(ROD.domed.rim * ROD.seaRim.whole, 12);
+    expect(ROD.seaRim.whole).toBeGreaterThan(ROD.seaRim.low);
+    expect(ROD.seaRim.whole).toBeLessThanOrEqual(1);
     let last = 0;
     for (let k = 0; k <= 20; k += 1) { const now = seaRimTimes((ROD.seaRim.fullShare * k) / 20); expect(now).toBeGreaterThanOrEqual(last); last = now; }
   });
