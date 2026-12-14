@@ -154,9 +154,13 @@ export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; 
   const m = frame.between, a = frame.arrival;
   // A body kept in a jar goes to the row of the body that forms in its place as it falls (settings.ts, THE KEPT BODY PALES); whole, its own row to the bit.
   const as = a && a.kept === true && frame.kind !== undefined ? (VAPOUR.kept.as as Record<string, string | undefined>)[frame.kind] : undefined;
+  const moved = !!m && typeof m.from === 'string' && typeof m.to === 'string' && m.from !== m.to && typeof m.share === 'number';
   if (m && typeof m.from === 'string' && typeof m.to === 'string' && m.from !== m.to && typeof m.share === 'number') setKind(m.from, u, m.to, m.share);
   else if (a && as !== undefined) setKind(frame.kind, u, as, (1 - clamp01(a.opacity)) ** VAPOUR.kept.asBy);
   else setKind(frame.kind, u);
+  // A body of a kind that is kept in a jar stands looser as its glass goes (settings.ts, THE KEPT BODY LOOSENS): its row's density less
+  // `VAPOUR.kept.loose` of itself with no glass left. By the glass alone, so it does not step on the frame the body is first kept. In its glass, and in a move between two kinds, to the bit.
+  if (!moved && a && frame.kind !== undefined && (VAPOUR.kept.as as Record<string, string | undefined>)[frame.kind] !== undefined && a.glass < 1) (u.uVKind.value as THREE.Vector4).x *= 1 - VAPOUR.kept.loose * (1 - clamp01(a.glass)) ** VAPOUR.kept.looseBy;
   (u.uVArrival.value as THREE.Vector3).set(a ? clamp01(a.glass) : 1, a ? clamp01(a.vapour) : 1, a ? clamp01(a.opacity) : 1);
   // The body's tone (uVTone): none (held 0) unless the drawer hands one (a free body forming in a kept body's place).
   const tone = frame.tone; (u.uVTone.value as THREE.Vector4).set(tone ? tone[0] : 1, tone ? tone[1] : 1, tone ? tone[2] : 1, tone ? tone[3] : 0);

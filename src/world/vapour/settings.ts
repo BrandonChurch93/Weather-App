@@ -88,6 +88,7 @@ export const VAPOUR = {
    * lumps within 7 frames and they sink into it; `soft`, the power on the kept body's cover its vapour is thinned by (./index.ts,
    * glassVapourArrival), so it is thin under the heap by frame 208. With them `rise` 0.3 where 0.5 stood, `asBy` 3 where 2.5.
    * SEEN, Fog 1 PM: iPad one slate heap from frame 208, paling from 218; iPhone the heap reads from frame 207 where 210 stood.
+   * (Since 2:45 PM MT the forming is by size and not by thinning, and `full` 0.09, `rise` 0.5: THE PUFF COMES IN WHOLE AND SWELLS below.)
    * A kept body's cover is the stage's and the pipeline's: a faster fall handed to the march's own cover changed only its row (the
    * lumps came up white inside the heap, frames 207 to 228, SEEN), so it is not done here.
    * NO FLAT CARD, NO PLAIN WHITE BALL (lab, the lead's D1834, Dec 14, 2026, 1:55 PM MT: "a flat dark slate cloud shape", "a flat mid-grey
@@ -98,10 +99,21 @@ export const VAPOUR = {
    * `bright` is 0.45: a shaded heap from its first frame to rest. The stage's faster fall (the land's, the kept cover 0 by frame 214)
    * came with it, so `soft` is 2 where 8 stood. The dark strands at the heap's foot were the puff's own shade under the flat tone, not
    * the kept body (SEEN with the faster fall in: they stayed).
-   * WRONG STILL: the kept body is whole and hard at frame 200 and reads to frame 204 (the stage's rise begins at frame 200); the heap
-   * darkens between frames 206 and 208 as its share comes whole.
+   * THE KEPT BODY LOOSENS (lab, the lead's D1834, Dec 14, 2026, 2:45 PM MT: "at frame 200 a dark hard-edged blocky lump low in the jar").
+   * A body of a kind named in `as` stands looser as its glass goes: its row's density less `loose` of itself with no glass left, by
+   * `looseBy`, the power on the glass gone (./index.ts, updateVapourUniforms). By the glass alone, so nothing steps on the frame the
+   * body is first kept. SEEN, iPad Fog 1 PM, frame 200, the fog row's density tried at 1 and 0.3 of 3.5: soft dark smoke where three
+   * hard lumps stood. It is this kind's body on every way its glass clouds over, not in the jar alone.
+   * THE PUFF COMES IN WHOLE AND SWELLS (the same ruling: "a flat dark slate cloud shape", "a flat mid-grey card"). A dark body let in by
+   * its cover over pale air has no form until it is whole: the air behind it drowns its light and shade (SEEN, iPad frames 201 to 205,
+   * thinned and by its answer's share alike; whole at frame 206 it was a shaded heap). So the body that forms is marched whole from its
+   * first frames and drawn SMALLER: `full`, the share of the stage's rise by which it is formed (./parts.ts, bodyFormedOf: the rise over
+   * `full`, held at 1, to the power `rise`); `small`, its size at none formed, about its masses' own middle, in a line to all of it
+   * (./body.ts); `cover`, the share of the forming by which its answer is whole (../glass/vapour.ts, uVArrival.z). SEEN, Fog 1 PM: a
+   * small shaded cloud over the kept smoke at frame 202 that swells to its whole size at frame 206, on iPad and iPhone.
+   * WRONG STILL: on an iPhone the kept smoke is slate on the slate sea and reads faintly at frames 200 and 201.
    */
-  kept: { lift: 1.5, rise: 0.3, full: 0.15, pale: 2.2, as: { fog: 'jar-puff' }, asBy: 3, soft: 2 },
+  kept: { lift: 1.5, rise: 0.5, full: 0.09, pale: 2.2, as: { fog: 'jar-puff' }, asBy: 3, soft: 2, loose: 0.7, looseBy: 1, small: 0.4, cover: 0.3 },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall

@@ -16,7 +16,7 @@ import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, glassVapourArrival, handedOf, handedOn, jarredOn, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
-import { bodyArrivalOf, bodyToneOf, bodyModel, bodyRowsInOrder, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, riseOf, travelOf } from '../src/world/vapour/parts';
+import { bodyArrivalOf, bodyFormedOf, bodyToneOf, bodyModel, bodyRowsInOrder, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, riseOf, travelOf } from '../src/world/vapour/parts';
 import { JARRED } from '../src/world/vapour/settings';
 import { WATER } from '../src/world/water/settings';
 
@@ -980,13 +980,16 @@ describe("a free body's kept share (lab, the lead's D1664 item 1, Dec 14, 2026; 
     // Held at none the text's answer is its own: a straight mix by the held share, the answer held under 1 over that share of its cover.
     expect(VAPOUR_FRAG).toContain('vec4(col * mix(vec3(1.0), uVTone.rgb, uVTone.a), cover)');
   });
-  it("where the stage hands a rise the body's share is the rise, whatever is kept, so the kept body's fall and the body's forming overlap (the lead's D1757, Dec 14, 2026)", () => {
+  it("where the stage hands a rise the body is formed by the rise, whatever is kept, and marched whole, so the kept body's fall and the body's forming overlap (the lead's D1757 and D1834, Dec 14, 2026)", () => {
     for (const values of [{}, { rise: 'x' }, { rise: null }, { rise: Number.NaN }] as WorldObject['values'][]) expect(riseOf({ values })).toBeNull();
     expect(riseOf({ values: { rise: 0 } })).toBe(0); expect(riseOf({ values: { rise: -2 } })).toBe(0); expect(riseOf({ values: { rise: 3 } })).toBe(1);
     // With the kept body whole the body still forms, by the rise alone; with no rise it goes by the kept share as before.
-    for (let rise = 0; rise <= 1; rise += 0.125) for (const kept of [0, 0.5, 1]) expect(bodyArrivalOf({ values: { rise, kept } })!.vapour).toBeCloseTo(Math.min(1, rise / VAPOUR.kept.full) ** VAPOUR.kept.rise, 12);
-    expect(bodyArrivalOf({ values: { rise: 0.5, kept: 1 }, arrival })).toEqual({ glass: 0.4, vapour: 0.8 * Math.min(1, 0.5 / VAPOUR.kept.full) ** VAPOUR.kept.rise, opacity: 0.5 });
-    expect(bodyArrivalOf({ values: { rise: 0 } })).toEqual({ glass: 1, vapour: 0, opacity: 1 });
+    // Restated Dec 14, 2026, 2:50 PM MT (lab, D1834): the body was thinned by the rise (its vapour's share); thinned over pale air it was a flat shape, so
+    // it is marched whole and formed by its size and its answer's share (bodyFormedOf). The number that goes by the rise is the same one.
+    for (let rise = 0; rise <= 1; rise += 0.125) for (const kept of [0, 0.5, 1]) { expect(bodyArrivalOf({ values: { rise, kept } })!.vapour).toBe(1); expect(bodyFormedOf({ values: { rise, kept } })).toBeCloseTo(Math.min(1, rise / VAPOUR.kept.full) ** VAPOUR.kept.rise, 12); }
+    expect(bodyArrivalOf({ values: { rise: 0.5, kept: 1 }, arrival })).toEqual({ glass: 0.4, vapour: 0.8, opacity: 0.5 });
+    expect(bodyArrivalOf({ values: { rise: 0 } })).toEqual({ glass: 1, vapour: 1, opacity: 1 });
+    expect(bodyFormedOf({ values: { rise: 0 } })).toBe(0); expect(bodyFormedOf({ values: {} })).toBe(1); expect(bodyFormedOf({ values: { kept: 1 } })).toBe(1);
     expect(bodyArrivalOf({ values: { kept: 1 } })!.vapour).toBe(0);
   });
 });
@@ -1054,7 +1057,15 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     // round the kept body's lumps within 7 frames); none at the rise's start, and it never falls as the rise goes on.
     expect(VAPOUR.kept.full).toBeGreaterThan(0); expect(VAPOUR.kept.full).toBeLessThan(1); expect(VAPOUR.kept.rise).toBeGreaterThan(0);
     let share = 0;
-    for (let i = 0; i <= 80; i++) { const now = bodyArrivalOf({ values: { rise: i / 80, kept: 1 } })!.vapour; expect(now).toBeGreaterThanOrEqual(share); if (i / 80 >= VAPOUR.kept.full) expect(now).toBe(1); else expect(now).toBeLessThan(1); share = now; }
+    for (let i = 0; i <= 80; i++) { const now = bodyFormedOf({ values: { rise: i / 80, kept: 1 } }); expect(now).toBeGreaterThanOrEqual(share); if (i / 80 >= VAPOUR.kept.full) expect(now).toBe(1); else expect(now).toBeLessThan(1); share = now; }
+  });
+  it("the body that forms comes in whole and swells: smaller about its masses' middle, its answer's share read by a free body alone (the lead's D1834, Dec 14, 2026)", () => {
+    expect(VAPOUR.kept.small).toBeGreaterThan(0); expect(VAPOUR.kept.small).toBeLessThan(1);
+    expect(VAPOUR.kept.cover).toBeGreaterThan(0); expect(VAPOUR.kept.cover).toBeLessThanOrEqual(1);
+    // The share is read once, inside the free body's own block: the glass's vapour does not read it (its object's opacity is the pipeline's).
+    expect(VAPOUR_FRAG.split('clamp(uVArrival.z').length - 1).toBe(1);
+    const at = VAPOUR_FRAG.indexOf('gl_FragColor *= clamp(uVArrival.z, 0.0, 1.0);'), open = VAPOUR_FRAG.lastIndexOf('#ifdef VAPOUR_FREE', at);
+    expect(at).toBeGreaterThan(0); expect(open).toBeGreaterThan(0); expect(VAPOUR_FRAG.slice(open, at)).not.toContain('#endif');
   });
   it("the kept tone is a dimming of the body's own answer: a share under 1 on every channel, the answer's light and shade kept, no light handed (the lead's D1834, Dec 14, 2026)", () => {
     const row = VAPOUR.bodies['jar-puff']!.keptTone!;
@@ -1081,17 +1092,25 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     for (let i = 39; i >= 0; i--) { const now = glassVapourArrival({ glass: 0, vapour: 1, opacity: i / 40, kept: true }, { values: {} })!; expect(now.vapour).toBeLessThan(thin); expect(thin - now.vapour).toBeLessThanOrEqual(Math.max(VAPOUR.kept.soft, 1) / 40 + 1e-9); expect(now.opacity).toBe(i / 40); thin = now.vapour; }
     expect(glassVapourArrival({ glass: 0, vapour: 1, opacity: 0.5 }, { values: {} })).toEqual({ glass: 0, vapour: 1, opacity: 0.5 });
     // Whole: the kind's own row to the bit. Not kept: its own row at any cover.
-    updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 0, vapour: 1, opacity: 1, kept: true } }); expect(rowOf(own)).toEqual(rowOf(fog));
-    updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 0, vapour: 1, opacity: 0.3 } }); expect(rowOf(own)).toEqual(rowOf(fog));
+    // Restated Dec 14, 2026, 2:50 PM MT (lab, D1834; settings.ts, THE KEPT BODY LOOSENS): with its glass gone the row's density (the first number) is less
+    // `loose` of itself, kept or not; every other number as before. In its glass the row is the kind's own to the bit.
+    const loosened = (row: number[], glass = 0): number[] => row.map((x, k) => (k === 0 ? x * (1 - VAPOUR.kept.loose * (1 - glass) ** VAPOUR.kept.looseBy) : x));
+    expect(VAPOUR.kept.loose).toBeGreaterThan(0); expect(VAPOUR.kept.loose).toBeLessThan(1);
+    updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 1, vapour: 1, opacity: 1 } }); expect(rowOf(own)).toEqual(rowOf(fog));
+    updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 0, vapour: 1, opacity: 1, kept: true } }); expect(rowOf(own)).toEqual(loosened(rowOf(fog)));
+    updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 0, vapour: 1, opacity: 0.3 } }); expect(rowOf(own)).toEqual(loosened(rowOf(fog)));
+    // By the glass alone and with no step: a frame of 40 of the glass's going takes the density down by no more than `loose` over 40 of itself (at looseBy 1).
+    let dense = rowOf(fog)[0]!;
+    for (let i = 39; i >= 0; i--) { updateVapourUniforms(own, { kind: 'fog', arrival: { glass: i / 40, vapour: 1, opacity: 1 } }); const now = rowOf(own)[0]!; expect(now).toBeLessThan(dense); expect(dense - now).toBeLessThanOrEqual(rowOf(fog)[0]! * VAPOUR.kept.loose * Math.max(VAPOUR.kept.looseBy, 1) / 40 + 1e-9); dense = now; }
     // Falling: between the two rows by what it has lost to the power asBy, never past either, and with no step (a frame of 40 moves under asBy / 40 of the way).
     let before = 0;
     for (let i = 39; i >= 0; i--) {
       updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 0, vapour: 1, opacity: i / 40, kept: true } });
       const share = (1 - i / 40) ** VAPOUR.kept.asBy, row = rowOf(own), a = rowOf(fog), b = rowOf(puff);
-      row.forEach((x, k) => expect(x).toBeCloseTo(a[k]! + (b[k]! - a[k]!) * share, 6));
+      loosened(a.map((x, k) => x + (b[k]! - x) * share)).forEach((x, k) => expect(row[k]).toBeCloseTo(x, 6));
       expect(share).toBeGreaterThan(before); expect(share - before).toBeLessThanOrEqual(Math.max(VAPOUR.kept.asBy, 1) / 40 + 1e-9); before = share;
     }
-    updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 0, vapour: 1, opacity: 0, kept: true } }); rowOf(own).forEach((x, k) => expect(x).toBeCloseTo(rowOf(puff)[k]!, 6));
+    updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 0, vapour: 1, opacity: 0, kept: true } }); rowOf(own).forEach((x, k) => expect(x).toBeCloseTo(loosened(rowOf(puff))[k]!, 6));
     // A kind with no word: its own row, kept or not. A move between two kinds goes by the move's own share.
     const storm = vapourUniforms({ ...ctx, kind: 'thunderstorm' }, made);
     updateVapourUniforms(own, { kind: 'thunderstorm', arrival: { glass: 0, vapour: 1, opacity: 0.3, kept: true } }); expect(rowOf(own)).toEqual(rowOf(storm));
