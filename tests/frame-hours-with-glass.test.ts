@@ -73,7 +73,7 @@ describe('the hours come with the glass (lab)', () => {
     const first = RING_ENTRANCE.ringFrom - ringForwardBeats('ipad');
     console.log(`ipad: the first bead on beat ${first.toFixed(3)} of the way in (${(first / SIZE_RING.beats).toFixed(3)} of the move)`);
     expect(first).toBeGreaterThanOrEqual(1.5);
-    expect(ringForwardBeats('iphone')).toBe(1.5);
+    expect(ringForwardBeats('iphone')).toBe(0.7); // LAB CELL, the mirror road at iPhone (D1779): 1.5 before, on the lab of 9ea8679c
     for (let seat = 0; seat < SEATS; seat += 1) expect(seatSeen(false, seat, 1.5 / SIZE_RING.beats, 0, 'ipad')).toBe(0);
   });
 });

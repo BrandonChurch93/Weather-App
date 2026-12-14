@@ -110,7 +110,7 @@ export const RING_SEATS_AT_ONCE = 3;
  * standing). `seatFromBeats`: the beat of the entrance's clock at which the head stands `turnDeg` round from NOW's point, clockwise
  * (0 to 360; found by halving, to a thousandth of a film frame). `on`: false gives the entrance as it was.
  */
-export const RING_WITH_GLASS = { on: true, forwardBeats: { iphone: 1.5, ipad: 0.35 } } as const;
+export const RING_WITH_GLASS = { on: true, forwardBeats: { iphone: 0.7, ipad: 0.35 } } as const;
 /**
  * LAB CELL, THE FIRST GLASS COMES SOONER (the lead's D1589 item 4 of Dec 14, 2026, 1:09 AM MT; lab only, no head). MEASURED on a visitor's
  * own window, Desktop made iPhone (walk jk16 on the lab of 1930e3a4): the move runs 7.9 s and nothing of the ring is seen before 2.3 s,
@@ -122,6 +122,12 @@ export const RING_WITH_GLASS = { on: true, forwardBeats: { iphone: 1.5, ipad: 0.
  * on the lab of 7fdc145c), the room carries the ring's top through the tab pill in the room's first 1.5 beats on the way in and its last
  * 1.5 on the way out: the tube's first piece stood above the pill and the first hour's words lay over it. So at iPad the clock runs only
  * 0.35 sooner, the first bead on beat 1.517, when the ring's top stands clear below the pill; iPhone keeps 1.5 (its pill is at the foot).
+ * LAB CELL, THE MIRROR ROAD AT IPHONE (the lead's D1779 of Dec 14, 2026, 8:28 AM MT; the stage seat's word of 8:38 AM MT; lab only, no
+ * head): MEASURED on a visitor's own window, iPhone made Desktop with 1.5 (walks kd1 and kd2 on the lab of 9ea8679c): the ring's last glass
+ * lay on the tab pill at share 0.844 of the move and over it at 0.864, because the way out reads this clock backward and the room's last
+ * two beats carry the ring's top up to Desktop's pill. With 0.7 both ways the last glass is gone by beat 4.833 (share 0.806), before the
+ * ring's top reaches the pill, and the way out stays the way in's mirror, so a turn back steps nothing; the first bead then begins on
+ * beat 1.167 and the glass on 1.3.
  */
 export const ringForwardBeats = (ring: string): number => !RING_WITH_GLASS.on ? 0 : ring === 'ipad' ? RING_WITH_GLASS.forwardBeats.ipad : RING_WITH_GLASS.forwardBeats.iphone;
 export const ringClockBeats = (beat: number, ring: string): number => beat + ringForwardBeats(ring);
