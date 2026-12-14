@@ -963,16 +963,30 @@ describe("a free body's kept share (lab, the lead's D1664 item 1, Dec 14, 2026; 
     for (let kept = 0; kept <= 1; kept += 0.125) expect(bodyArrivalOf({ values: { kept } })?.vapour ?? 1).toBeCloseTo(1 - kept, 12);
   });
   it("a body that forms in a kept body's place starts at that body's tone and reaches its own as the kept share falls to none (the lead's D1697 item 2); with no share it has no tone, and the text's tone is 1", () => {
-    for (const values of [{}, { kept: 0 }, { kept: -1 }, { kept: 'x' }] as Record<string, number | string>[]) expect(bodyToneOf({ values })).toBeNull();
-    expect(bodyToneOf({ values: { kept: 1 } })).toEqual(VAPOUR.kept.tone);
-    const at = bodyToneOf({ values: { kept: VAPOUR.kept.by } })!;
-    for (let c = 0; c < 3; c++) expect(at[c]).toBeCloseTo(VAPOUR.kept.tone[c]!, 12);
+    const slate = VAPOUR.bodies['jar-puff']!.keptTone!;
+    for (const values of [{}, { kept: 0 }, { kept: -1 }, { kept: 'x' }] as Record<string, number | string>[]) expect(bodyToneOf({ values }, slate)).toBeNull();
+    // A row with no kept tone has none whatever is kept (the thunderstorm's jar; D1757: the tone is the Fog jar's own).
+    expect(VAPOUR.bodies['jar-thunder']!.keptTone).toBeUndefined();
+    expect(bodyToneOf({ values: { kept: 1 } }, undefined)).toBeNull();
+    // Held whole at the kept tone while the kept body is whole; let go slowly at first, wholly by the last kept frame, and never back.
+    expect(bodyToneOf({ values: { kept: 1 } }, slate)).toEqual([...slate, 1]);
     let before = 1;
-    for (let i = 1; i <= 30; i++) { const tone = bodyToneOf({ values: { kept: (i / 30) * VAPOUR.kept.by } })!; expect(tone[0]).toBeLessThan(before); expect(before - tone[0]).toBeLessThan(0.07); before = tone[0]; }
+    for (let i = 29; i >= 1; i--) { const tone = bodyToneOf({ values: { kept: i / 30 } }, slate)!; expect(tone.slice(0, 3)).toEqual([...slate]); expect(tone[3]).toBeLessThan(before); expect(before - tone[3]).toBeLessThan(VAPOUR.kept.lift / 30 + 1e-9); before = tone[3]; }
+    expect(1 - bodyToneOf({ values: { kept: 29 / 30 } }, slate)![3]).toBeLessThan(1 / 30);
     const own = vapourUniforms({ seed: 7, widthM: 0.6, lowM: -0.1, heightM: 0.2, kind: 'jar-puff' }, { noise: { value: null }, blue: { value: null } });
-    expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([1, 1, 1]);
-    updateVapourUniforms(own, { kind: 'jar-puff', tone: [0.2, 0.3, 0.4] }); expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([0.2, 0.3, 0.4]);
-    updateVapourUniforms(own, { kind: 'jar-puff' }); expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([1, 1, 1]);
-    expect(VAPOUR_FRAG).toContain('col * uVTone');
+    expect((own.uVTone!.value as THREE.Vector4).toArray()).toEqual([1, 1, 1, 0]);
+    updateVapourUniforms(own, { kind: 'jar-puff', tone: [0.2, 0.3, 0.4, 0.5] }); expect((own.uVTone!.value as THREE.Vector4).toArray()).toEqual([0.2, 0.3, 0.4, 0.5]);
+    updateVapourUniforms(own, { kind: 'jar-puff' }); expect((own.uVTone!.value as THREE.Vector4).toArray()).toEqual([1, 1, 1, 0]);
+    // Held at none the text's answer is its own: a straight mix by the held share, the answer held under 1 over that share of its cover.
+    expect(VAPOUR_FRAG).toContain('mix(min(col, vec3(cover / max(uVTone.a, 0.0001))), uVTone.rgb * cover, uVTone.a)');
+  });
+  it("where the stage hands a rise the body's share is the rise, whatever is kept, so the kept body's fall and the body's forming overlap (the lead's D1757, Dec 14, 2026)", () => {
+    for (const values of [{}, { rise: 'x' }, { rise: null }, { rise: Number.NaN }] as WorldObject['values'][]) expect(riseOf({ values })).toBeNull();
+    expect(riseOf({ values: { rise: 0 } })).toBe(0); expect(riseOf({ values: { rise: -2 } })).toBe(0); expect(riseOf({ values: { rise: 3 } })).toBe(1);
+    // With the kept body whole the body still forms, by the rise alone; with no rise it goes by the kept share as before.
+    for (let rise = 0; rise <= 1; rise += 0.125) for (const kept of [0, 0.5, 1]) expect(bodyArrivalOf({ values: { rise, kept } })!.vapour).toBeCloseTo(rise ** VAPOUR.kept.rise, 12);
+    expect(bodyArrivalOf({ values: { rise: 0.5, kept: 1 }, arrival })).toEqual({ glass: 0.4, vapour: 0.8 * 0.5 ** VAPOUR.kept.rise, opacity: 0.5 });
+    expect(bodyArrivalOf({ values: { rise: 0 } })).toEqual({ glass: 1, vapour: 0, opacity: 1 });
+    expect(bodyArrivalOf({ values: { kept: 1 } })!.vapour).toBe(0);
   });
 });

@@ -122,8 +122,8 @@ export interface BodyGiven {
   masses: readonly BodyLobe[];
   /** The object's arrival, or none: the body stands whole. */
   arrival?: VapourArrival | null;
-  /** The body's tone over its whole answer (red, green, blue), or none: its own. */
-  tone?: readonly [number, number, number] | null;
+  /** A kept body's tone (red, green, blue) and how far the body is held at it (0 to 1), or none: its own answer. */
+  tone?: readonly [number, number, number, number] | null;
   /** How many whole lengths of its pattern the body's read travels a loop, toward +x of its own frame (MOTION 2: a Stream). None or 0: it stands. */
   travel?: number;
   /** How far the body has left with the view's tilt, 0 to 1 (./parts.ts, goneOf): its vapour's share is taken down by that much. None or 0: all of it stands. At 1 nothing is drawn. */

@@ -88,7 +88,7 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
     uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVFace: FACE, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVEven: { value: 0 }, uVWide: { value: 1 }, uVUp: { value: new THREE.Vector2() }, uVKind: { value: new THREE.Vector4() },
     uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() }, uVHaze: { value: 1 }, uVMilk: { value: 0 }, uVAir: { value: 0 }, uVGrain: { value: 0 }, uVClear: { value: 0 },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
-    uVTone: { value: new THREE.Vector3(1, 1, 1) },
+    uVTone: { value: new THREE.Vector4(1, 1, 1, 0) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
     uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) },
@@ -101,15 +101,15 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
 }
 
 /** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uVLoop (its uLoop at full motion; at half rate over two loops under the reduced word). */
-export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; between?: VapourBetween | null; loopSeconds?: number; arrival?: VapourArrival | null; tone?: readonly [number, number, number] | null }): void {
+export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; between?: VapourBetween | null; loopSeconds?: number; arrival?: VapourArrival | null; tone?: readonly [number, number, number, number] | null }): void {
   const m = frame.between;
   if (m && typeof m.from === 'string' && typeof m.to === 'string' && m.from !== m.to && typeof m.share === 'number') setKind(m.from, u, m.to, m.share);
   else setKind(frame.kind, u);
   // The object's arrival, as the frame carries it (WorldArrival in src/core/frame.ts). None: the object stands whole.
   const a = frame.arrival;
   (u.uVArrival.value as THREE.Vector3).set(a ? clamp01(a.glass) : 1, a ? clamp01(a.vapour) : 1, a ? clamp01(a.opacity) : 1);
-  // The body's tone (uVTone): 1 unless the drawer hands one (a free body forming in a kept body's place).
-  const tone = frame.tone; (u.uVTone.value as THREE.Vector3).set(tone ? tone[0] : 1, tone ? tone[1] : 1, tone ? tone[2] : 1);
+  // The body's tone (uVTone): none (held 0) unless the drawer hands one (a free body forming in a kept body's place).
+  const tone = frame.tone; (u.uVTone.value as THREE.Vector4).set(tone ? tone[0] : 1, tone ? tone[1] : 1, tone ? tone[2] : 1, tone ? tone[3] : 0);
   // The loop's length in seconds, where the drawer knows it (in the film a loop is 2 bars of the music): the flow keeps its metres a second.
   if (frame.loopSeconds !== undefined) u.uVLoopSec.value = frame.loopSeconds;
 }
