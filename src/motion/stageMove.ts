@@ -292,7 +292,7 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
  * the kept share (./kept.ts, `keptInJar`), its glass share with it, so neither name steps when the kept one is gone (MEASURED on 5667444e: 1.0000 and 0.6093 in one frame). Null
  * where the thing is whole (the jar comes empty), where it is gone (`chosenBetween` hands the body alone), and off the jar's side. `share`: how much of the kept thing is there.
  */
-function ownBetween(from: MovedObject, to: MovedObject, way: Share, share: Share, jar: { one: MovedObject; old: boolean; cloud: boolean }): { body: MovedObject | null; kept: number; rise: number } | null {
+function ownBetween(from: MovedObject, to: MovedObject, way: Share, share: Share, jar: { one: MovedObject; old: boolean; cloud: boolean }): { body: MovedObject | null; kept: number; rise: number; others: number } | null {
   const late = way >= HALF;
   if (from.part === to.part || jar.old === late) return null;
   const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
@@ -302,8 +302,11 @@ function ownBetween(from: MovedObject, to: MovedObject, way: Share, share: Share
   const kept = keptInJar(1 - clouded, jar.cloud), stood = late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF;
   // LAB (the lead's D1758): the jar's body of vapour rises from before the thing thins (./kept.ts, `riseInJar`).
   const rise = jar.cloud ? riseInJar(1 - clouded) : 0;
-  if (kept >= 1) return { body: null, kept, rise };
-  return { body: withArrival(carriedBetween(from, to, stood, late), { way: 'cloud', share, vapour: 1, glass: (1 - clouded) * (1 - kept), opacity: 1 - kept, weatherBorn: late }), kept, rise };
+  // LAB (the vapour seat's ask of Dec 14, 2026, 10:33 AM MT, and LAND's yes): in a jar with a body of vapour the kept thing falls with that body's rise (`KEPT.cloudBy`), under a glass
+  // still coming down. Every OTHER name of the jar keeps the number of a jar with none (`KEPT.iconBy`, from the glass at rest): `others`. The jar comes empty of them (D1713 item 2).
+  const others = jar.cloud ? keptInJar(1 - clouded, false) : kept;
+  if (others >= 1) return { body: null, kept, rise, others };
+  return { body: withArrival(carriedBetween(from, to, stood, late), { way: 'cloud', share, vapour: 1, glass: (1 - clouded) * (1 - others), opacity: 1 - others, weatherBorn: late }), kept, rise, others };
 }
 
 /** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
@@ -415,15 +418,16 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // LAB (the lead's D1713 item 2): the jar comes EMPTY and holds ONE body. While the kept thing is whole (the number 1) nothing of the jar's own is staged; from the frame it
   // begins to thin in the jar its own things are staged with the number, and its own body (`ownBetween`) at 1 less it. `keptNow`: by a jar's name, this frame's number.
   // LAB (the lead's D1758, over D1713 item 2 for this one thing): the jar's body of vapour (`.cloud`) is in the list from where its own number is over 0 (`riseNow`, under `RISE_SHARE`), before the thing thins.
-  const keptNow = new Map<string, number>(), riseNow = new Map<string, number>();
+  const keptNow = new Map<string, number>(), riseNow = new Map<string, number>(), othersNow = new Map<string, number>();
   const withKept = (all: MovedObject[]): MovedObject[] => {
     let out = all;
     for (const [jar, share] of keptNow) {
       // The fall under the body (`.fall`) alone stays in the list while the number is 1: it reads the number and draws nothing at 1, and it leaves and comes by the stage's own law.
-      const rise = riseNow.get(jar) ?? 0;
-      if (share >= 1) out = out.filter((each) => !each.id.startsWith(`${jar}.`) || each.id === `${jar}.fall` || (rise > 0 && each.id === `${jar}.cloud`));
+      // `others`: the number of every name of the jar but its body of vapour (`ownBetween`); that body alone bears the kept thing's own.
+      const rise = riseNow.get(jar) ?? 0, others = othersNow.get(jar) ?? share;
+      if (others >= 1) out = out.filter((each) => !each.id.startsWith(`${jar}.`) || each.id === `${jar}.fall` || (rise > 0 && each.id === `${jar}.cloud`));
       if (rise > 0) out = out.map((each) => (each.id === `${jar}.cloud` ? { ...each, values: { ...each.values, [RISE_SHARE]: Math.min(1, rise) } } : each));
-      out = out.map((each) => (each.id.startsWith(`${jar}.`) && !handedNames.has(each.id) ? { ...each, values: { ...each.values, [KEPT_SHARE]: Math.min(1, share) } } : each));
+      out = out.map((each) => (each.id.startsWith(`${jar}.`) && !handedNames.has(each.id) ? { ...each, values: { ...each.values, [KEPT_SHARE]: Math.min(1, each.id === `${jar}.cloud` ? share : others) } } : each));
     }
     return out;
   };
@@ -658,7 +662,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       objects.push(chosenBetween(old, one.next, one.way, state.share, one.jar));
       handedNames.add(old.id).add(one.next.id);
       const own = one.jar ? ownBetween(old, one.next, one.way, state.share, one.jar) : null;
-      if (own) { keptNow.set(one.jar!.one.id, own.kept); riseNow.set(one.jar!.one.id, own.rise); if (own.body) objects.push(own.body); }
+      if (own) { keptNow.set(one.jar!.one.id, own.kept); riseNow.set(one.jar!.one.id, own.rise); othersNow.set(one.jar!.one.id, own.others); if (own.body) objects.push(own.body); }
       continue;
     }
     const lifts = next ? null : liftWay(old, places?.to);
