@@ -25,6 +25,7 @@ import { glassOfFrame } from '../glass/dress';
 import { TYPE_PX_AT } from '../glass/vapour';
 import { GUARD } from '../shared/glsl';
 import { SHADE_GLSL } from '../shared/shade';
+import { handedOn } from './index';
 import { bodyModel } from './parts';
 
 /** The sheet's numbers. */
@@ -830,7 +831,7 @@ export const createLayersSheetDrawer = (context: PartContext): PartDrawer => she
   const sky = skyTone(u), { camera: eye, format } = pass.frame, from = L.levelFrom[format.tier];
   for (const o of pass.frame.objects) {
     if (o.part !== L.of) continue;
-    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1) * (1 - LULL.layers * lullOf(pass.frame));
+    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1) * (1 - LULL.layers * lullOf(pass.frame)) * (1 - handedOn(pass.frame.objects)); // less what the sculpture is handed on by (./index.ts, handedOn; lab, D1767 item 3)
     L.rows.forEach(([deep, up, tall, , , seed, share, grey], n) => {
       if (n < from || !(k > 0)) return;
       const z = o.at.position[2] + deep * o.box[2] * o.at.scale[2];
@@ -873,7 +874,7 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
   const bank = pass.frame.objects.find((one) => one.part === V.of);
   if (!bank) return;
   u.uThin!.value = V.thin;
-  const arrival = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1), k = arrival * (1 - LULL.veil * lullOf(pass.frame)), tier = pass.frame.format.tier;
+  const arrival = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1) * (1 - handedOn(pass.frame.objects)) /* less what the sculpture is handed on by (./index.ts, handedOn; lab, D1767 item 3) */, k = arrival * (1 - LULL.veil * lullOf(pass.frame)), tier = pass.frame.format.tier;
   // NO LEVEL OF ITS OWN: the text's light is a fixed level times the tone and the night's share, so the tone handed is the horizon's own light over those two, and a card gives back `grey` of the light the sky hands on, at every hour.
   const sky = skyTone(u);
   for (const o of pass.frame.objects) {

@@ -14,7 +14,7 @@ import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
 import { MOTION } from '../src/world/shared/motion';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
-import { VAPOUR, glassVapourArrival, handedOf, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
+import { VAPOUR, glassVapourArrival, handedOf, handedOn, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
 import { bodyArrivalOf, bodyToneOf, bodyModel, bodyRowsInOrder, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, riseOf, travelOf } from '../src/world/vapour/parts';
 import { JARRED } from '../src/world/vapour/settings';
@@ -1007,5 +1007,14 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     expect(glassVapourArrival(arrival, { values: { handed: 1 } })!.vapour).toBe(0);
     expect(handedOf({ values: { handed: 7 } })).toBe(1);
     for (let handed = 0.125; handed <= 1; handed += 0.125) expect(glassVapourArrival(null, { values: { handed } })!.vapour).toBeCloseTo(1 - handed, 12);
+  });
+  it("Fog's bank, layers and veil leave by the most any object of the frame is handed on by: none where none carries the word", () => {
+    expect(handedOn([])).toBe(0);
+    expect(handedOn(undefined)).toBe(0);
+    expect(handedOn([{ values: {} }, { values: { handed: 'x' } }])).toBe(0);
+    expect(handedOn([{ values: {} }, { values: { handed: 0.25 } }, { values: { handed: 0.75 } }])).toBe(0.75);
+    expect(handedOn([{ values: { handed: 4 } }])).toBe(1);
+    // Fog's bank is the one row of bodies that leaves; the jars' bodies never do.
+    expect(VAPOUR.bodies['fog-bank']!.gone).toBeGreaterThan(0); expect(VAPOUR.bodies['jar-puff']!.gone).toBeUndefined();
   });
 });
