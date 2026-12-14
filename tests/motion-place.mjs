@@ -3,7 +3,7 @@
 // the frame hands the world is the place of the instant. On the move's first frame it is the left place's own, so the
 // sun and the light do not step and the start of the move is the left address drawn alone; at its end it is the arrived
 // place's; between, it glides with the sky. And the camera's heading in a move goes the short way round.
-// Called by tests/motion-move.mjs; run alone it takes about 3 minutes.
+// Called by tests/motion-move.mjs; run alone it takes about 6 and a half minutes (MEASURED Dec 14, 2026: see `LIMIT_MINUTES`).
 import { pathToFileURL } from 'node:url';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
@@ -100,8 +100,14 @@ export async function shortWayRound(page, check) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
-  const LIMIT_MINUTES = 6;
+  /**
+   * The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). 8, not the 6 it was (the lead's
+   * D1614 A.3, Dec 14, 2026): the watch case (`PLACE_WATCH_STARTED_AT_BARS`) adds one more move to the run. MEASURED Dec 14, 2026,
+   * each file alone in the lock on the build of keeper/joined 0a53ae01d: the file as it stood on main 304ddf4d4 ended in 359 s
+   * (every line ok; under its limit of 6 the same file was cut at 360 s in its close, every line ok); this file ended in 379 s
+   * (every line ok; under 6 it was cut at 360 s with the short way round unread). Between 5.5 and 8 minutes, so 8.
+   */
+  const LIMIT_MINUTES = 8;
   const { failures, check } = steps(LIMIT_MINUTES);
   const config = readJson('config/showcase.json');
   await withApp(async ({ browser, origin }) => {
