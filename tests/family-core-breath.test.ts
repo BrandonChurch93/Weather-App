@@ -91,7 +91,7 @@ describe('family-core-breath: Sunny\'s core breathes 4% either way, one cycle a 
 
   it('the icon\'s sun has 12 rays as a kind\'s and turns one spacing of 12 a loop (the lead\'s rulings of Dec 8, 2026, 10:27, 10:58 and 11:48 PM MT: RAYS TWELVE, one count for every sun of the family; 14 before, fault 260)', () => {
     // The count's ruler: lab/family/rays.py, T 12, FRI's sun on approved Desktop, iPad and iPhone 01 Now: 12 tops on each.
-    expect(SUN.rays).toBe(12); expect(SUN.reach.length).toBe(12); expect(SUN.bend.length).toBe(12);
+    expect(SUN.rays).toBe(12); expect(SUN.reach.length).toBe(12); expect('bend' in SUN).toBe(false); // the bends left with the lead's ruling D1188 (Dec 13, 2026): the rays are built alike
     expect(raysTurn(1)).toBeCloseTo((2 * Math.PI) / 12, 12);
     expect(SUN.kindRays).toBe(12); expect(raysTurn(1, SUN.kindRays)).toBeCloseTo((2 * Math.PI) / 12, 12);
     // The icon's 12 rays are cut as a kind's at medium size (1,680 triangles: four rings a side); every kind's sun is cut with 12 and its four rings.
