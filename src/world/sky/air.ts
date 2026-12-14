@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, SUN_GLOW, NIGHT, AURORA } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, SUN_GLOW, NIGHT, NIGHT_HELD, AURORA } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -362,6 +362,56 @@ export function duskShare(sunAltitudeDeg: number): number {
   return DUSK.most * step(DUSK.riseDeg[0], DUSK.riseDeg[1]) * lift * (1 - step(DUSK.fallDeg[0], DUSK.fallDeg[1]));
 }
 
+/**
+ * LAB (NIGHT_HELD.meetDeg): how far the settled night has come in for a kind at a sun height: 0 over the first
+ * height, 1 from the second down to the exposure's first row; 0 from that row down (the settled night itself), for a
+ * kind in NIGHT_HELD.ownHour and with no kind.
+ */
+export function nightMeet(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  if (!kind || NIGHT_HELD.ownHour.includes(kind) || !(sunAltitudeDeg > EXPOSURE_CURVE[0]![0])) return 0;
+  const [from, whole] = NIGHT_HELD.meetDeg;
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (whole - from)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * A share (or a gain) drawn toward the one that is SHOWN as the settled night shows a whole one, by nightMeet.
+ * `kept`: the share of its light a colour laid over it leaves (1: none), so that the level met is the level seen.
+ */
+function met(own: number, kind: string | null | undefined, sunAltitudeDeg: number, kept = 1): number {
+  const meet = nightMeet(kind, sunAltitudeDeg);
+  return meet > 0 ? own + meet * (EXPOSURE_CURVE[0]![1] / (exposureOf(sunAltitudeDeg) * kept) - own) : own;
+}
+
+/**
+ * LAB (NIGHT_HELD): the least share of the night's ground for a kind at a sun height; 0 where nothing is held.
+ * With the settled night coming in (nightMeet) it is the ground's own share drawn to the settled night's level.
+ * Else, between the two heights of holdDeg (B1), the share that shows the ground falling evenly from what the first
+ * height shows to what the night's own shows at the second.
+ */
+export function nightHold(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  if (nightMeet(kind, sunAltitudeDeg) > 0) {
+    // The dusk's blue (DUSK.tint) takes a share of the ground it colours: the mean of its three, by the dusk's share.
+    const dusk = duskShare(sunAltitudeDeg), kept = 1 + Math.min(dusk / DUSK.most, 1) * ((DUSK.tint[0] + DUSK.tint[1] + DUSK.tint[2]) / 3 - 1);
+    return met(Math.max(dusk, nightShare(sunAltitudeDeg)), kind, sunAltitudeDeg, kept);
+  }
+  const [from, to] = NIGHT_HELD.holdDeg;
+  if ((kind && !NIGHT_HELD.ownHour.includes(kind)) || !(sunAltitudeDeg < from) || !(sunAltitudeDeg > to)) return 0;
+  const t = (sunAltitudeDeg - from) / (to - from), s = t * t * (3 - 2 * t);
+  const first = Math.max(duskShare(from), nightShare(from)) * exposureOf(from), last = nightShare(to) * exposureOf(to);
+  return (first + (last - first) * s) / exposureOf(sunAltitudeDeg);
+}
+
+/** The night's share a kind shows: the night's own, drawn to the settled night's level as that comes in (nightMeet). FOR THE WATER'S far lift. */
+export function nightShareOf(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  return met(nightShare(sunAltitudeDeg), kind, sunAltitudeDeg);
+}
+
+/** How many times the night's floor stands under the fills for a kind: 1, drawn to the settled night's level as that comes in (nightMeet). */
+export function nightFloorHeld(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  return met(1, kind, sunAltitudeDeg);
+}
+
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */
 /**
  * The sun through the deck's sheet (DECK_SHEET): the share of the sun where it meets the layer that stands on the
@@ -431,7 +481,7 @@ export function deckShare(kind: string | null | undefined): number {
  * meets the layer; it lights the sheet's under side, so it stands in the light from overhead by the cover. 0: the
  * fills as they were, to the bit. `dusk`: the sheet at twilight (deckDusk), shares of the clear zenith's light.
  */
-export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number | Rgb = 0, through: number = 0, dusk: Rgb = [0, 0, 0]): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number | Rgb = 0, through: number = 0, dusk: Rgb = [0, 0, 0], nightKind: string | null = null): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
   const alt = sunAltitudeDeg * RAD;
   const sun = [0, Math.sin(alt), -Math.cos(alt)];
   const mean = (lowDeg: number, highDeg: number): Rgb => {
@@ -457,13 +507,15 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   const sheet: Rgb = through > 0 ? (sunDirect(sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm).map((v) => v * through) as Rgb) : [0, 0, 0];
   const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * (DECK.throughShare + dusk[i]) + sheet[i]) * cover) as Rgb;
   const horizonDay = mean(0, 15);
-  const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]!)) as Rgb;
-  const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]!)) as Rgb;
+  // LAB (NIGHT_HELD): with a kind named, its floor is shown at the settled night's level as that comes in; 1 else.
+  const lift = nightFloorHeld(nightKind, sunAltitudeDeg);
+  const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]! * lift)) as Rgb;
+  const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]! * lift)) as Rgb;
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
   // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
   const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * SEA_FROM_OVERHEAD + horizonDay[i] * (1 - SEA_FROM_OVERHEAD) + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
-  const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]!)) as Rgb;
+  const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]! * lift)) as Rgb;
   return { zenith, horizon, seaUp };
 }
 

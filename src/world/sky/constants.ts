@@ -237,6 +237,30 @@ export const DUSK = {
 } as const;
 
 /**
+ * LAB (the lead's D1661, Dec 14, 2026; D1530 B1): the night as it is SHOWN (a light's share times the exposure).
+ * The exposure climbs until the sun is 18 under (EXPOSURE_CURVE), so on main the night's ground stands on 3.6 with
+ * the sun 10 under, dips to 2.14 at 12 under, is 3.18 at 13.458 under and 6.0 from 18 under down, and the fills'
+ * floor is shown by 2.4 at 6 under and by 6.0 at 18 under: the frame falls under its own settled night after dusk
+ * and comes up again (MEASURED on main 304ddf4d, Snow on Desktop: the whole frame's mean 27.4 an hour after sunset,
+ * 39.2 at +90 minutes, 42.3 at 10 PM).
+ * meetDeg: between these two sun heights the night's ground, its light on the cloud and the fills' floor come in
+ * to the level they are SHOWN at in the settled night (the exposure's first row), and keep it from the second down;
+ * from the exposure's first row down nothing is changed, so the settled night stands to the bit. Where the dusk's
+ * blue (DUSK.tint) colours the ground, the ground is entered over the share that tint leaves, so the level met is the
+ * level seen. FITTED on the page (Snow on Desktop, every 5 minutes after sunset, the whole frame's mean: with -5 and
+ * -8.3 it reads 58.7 at 5:25 PM, 51.8, 47.6, 46.2, 46.0, 44.2, 43.3, 42.9, 42.6, 42.5 at 6:10 PM and 42.3 at 6:30 PM,
+ * where main reads 58.7, 51.2, 42.4, 34.5, 29.5, 28.6, 29.1, 27.4, 22.1, 26.0 and 39.2; with -5.4 and -8.5 it rose
+ * again by 1.1 at 5:45 PM). No measurement of a real twilight is behind the two heights.
+ * ownHour: the kinds whose approved picture stands at an hour inside that window (13.458 under); they take none of
+ * it, so their own hour stands to the bit, and they rise to the settled night after it as before.
+ * holdDeg (B1), for those kinds and with no kind: between these two heights the ground's share is held so that it
+ * is shown falling evenly from what it shows at the first to what the night's own shows at the second. The second
+ * stands just OVER those kinds' own hour, so at that hour nothing is held.
+ * The exposure curve and the stars are not touched: the stars come out by the night's own share, not the ground's.
+ */
+export const NIGHT_HELD = { meetDeg: [-5, -8.3] as readonly [number, number], ownHour: ['clear_night', 'partly_cloudy_night', 'thunderstorm'] as readonly string[], holdDeg: [-10, -13.45] as readonly [number, number] } as const;
+
+/**
  * The low sun's colour in the open sky, a FIRST FORM (the lead's fault of 4:41 PM MT, Dec 11, 2026: "no dusk colour 22
  * minutes before sunset on live Denver"). AUTHORED, not physics, as the low glow of D148 is: with the sun 3.5 degrees
  * up the model's one scatter draws a level violet blue from the top of the frame to a thin rose line (MEASURED on
