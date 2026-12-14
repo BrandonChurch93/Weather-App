@@ -126,6 +126,7 @@ uniform float uDeckGrey;
 uniform float uOzoneSeen;
 uniform float uDusk;
 uniform float uNightHeld;
+uniform vec3 uNightHue;
 // What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
 uniform vec3 uClearDay, uClearDayLow, uHeaps;
 // How much of the high cloud's streaks the kind has now (CIRRUS).
@@ -817,6 +818,8 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
     night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), min(uDusk * ${f(1 / DUSK.most)}, 1.0)) * (1.0 + ${f(DUSK.low)} * exp(-low / ${f(DUSK.lowUp)}) * exp(-${f(DUSK.lowTight)} * (1.0 - toward)));
     night += uDusk * vec3(${DUSK.rose.map(f).join(', ')}) * exp(-low / ${f(DUSK.roseUp)}) * exp(-${f(DUSK.roseTight)} * (1.0 - toward));
   }
+  // LAB (NIGHT_HELD.hue): the dusk's blue on the night's part through the fall after sunset; 1, 1, 1 else.
+  night *= uNightHue;
   // The northern lights stand behind the sky's cloud; the dark shore stands before everything (AURORA, SHORE).
   if(uAurora.x > 0.0) night += skyAurora(up) * (1.0 - cloud.a * uNightCloud.x);
   if(uAurora.y > 0.0){ float shore = skyShore(up); foot *= shore; night *= shore; }

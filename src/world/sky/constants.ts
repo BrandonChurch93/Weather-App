@@ -251,14 +251,37 @@ export const DUSK = {
  * -8.3 it reads 58.7 at 5:25 PM, 51.8, 47.6, 46.2, 46.0, 44.2, 43.3, 42.9, 42.6, 42.5 at 6:10 PM and 42.3 at 6:30 PM,
  * where main reads 58.7, 51.2, 42.4, 34.5, 29.5, 28.6, 29.1, 27.4, 22.1, 26.0 and 39.2; with -5.4 and -8.5 it rose
  * again by 1.1 at 5:45 PM). No measurement of a real twilight is behind the two heights.
- * ownHour: the kinds whose approved picture stands at an hour inside that window (13.458 under); they take none of
- * it, so their own hour stands to the bit, and they rise to the settled night after it as before.
- * holdDeg (B1), for those kinds and with no kind: between these two heights the ground's share is held so that it
- * is shown falling evenly from what it shows at the first to what the night's own shows at the second. The second
- * stands just OVER those kinds' own hour, so at that hour nothing is held.
+ * THE FALL (the lead's D1699 and D1700, Dec 14, 2026, LAB): the level met is not the settled night's at once (that
+ * drew the settled grey night 35 minutes after sunset, where main still shows a deep blue dusk) but a course down to
+ * it, and every kind follows it, the kinds whose picture stands at 10 PM too (D1700: no kind darker between sunset
+ * and 10 PM than its settled night; with them left out Clear Night read 22.1 at 10 PM against 32.0 at 1 AM).
+ * fallDeg: the sun's heights the fall runs between: Snow's sun 30 and 75 minutes after its sunset (Jan 15, 5:30 PM
+ * and 6:15 PM by the kit's sun), so on the showcase day of June the same heights stand later after sunset.
+ * course: the level the night's part is shown at against the settled night's, at nine even steps down the fall, and
+ * 1 at its end. FITTED on the page so that the whole frame falls evenly (Snow on Desktop, the frame's mean every 5
+ * minutes from +30 to +75: 52.3, 51.1, 50.0, 49.0, 47.8, 46.7, 45.6, 44.4, 43.4, 42.2). Its first number stands where
+ * the settled night has come in by a fifth only; from the second on none is under 1.
+ * sea: the same for the water's far lift and the floor of the light the sea throws up, FITTED so that the sea's
+ * part of the frame falls evenly too (rows 62 to 98 in 100 of the same frames: 41.3, 41.1, 40.5, 40.2, 39.8, 39.3,
+ * 38.9, 38.4, 38.0, 37.6). Under 1 because the dusk's own light is still on the water and the sea mirrors a sky
+ * that stands over its settled level; with the sky's course on the sea it rose by 1.9 over the first ten minutes.
+ * hue, hueKeep: the dusk's blue on the night's part, by channel (taken to a mean of 1, so the level is the
+ * course's), whole at the fall's start and 1, 1, 1 at its end: its share is 1 less the fall's share to the power
+ * hueKeep, so half way down three quarters of it stand. AUTHORED by eye against main's dusk 30 minutes after
+ * sunset (blue over red of the whole frame 2.93 there).
+ * holdDeg (B1), with no kind: between these two heights the ground's share is held so that it is shown falling
+ * evenly from what it shows at the first to what the night's own shows at the second.
  * The exposure curve and the stars are not touched: the stars come out by the night's own share, not the ground's.
  */
-export const NIGHT_HELD = { meetDeg: [-5, -8.3] as readonly [number, number], ownHour: ['clear_night', 'partly_cloudy_night', 'thunderstorm'] as readonly string[], holdDeg: [-10, -13.45] as readonly [number, number] } as const;
+export const NIGHT_HELD = {
+  meetDeg: [-5, -7.25] as readonly [number, number],
+  fallDeg: [-5.45, -13.68] as readonly [number, number],
+  course: [0.98, 1.073, 1.077, 1.17, 1.181, 1.159, 1.122, 1.075, 1.037] as readonly number[],
+  sea: [0.7, 0.573, 0.605, 0.663, 0.729, 0.78, 0.816, 0.899, 0.933] as readonly number[],
+  hue: [0.74, 0.97, 1.2] as readonly [number, number, number],
+  hueKeep: 2,
+  holdDeg: [-10, -13.45] as readonly [number, number],
+} as const;
 
 /**
  * The low sun's colour in the open sky, a FIRST FORM (the lead's fault of 4:41 PM MT, Dec 11, 2026: "no dusk colour 22
