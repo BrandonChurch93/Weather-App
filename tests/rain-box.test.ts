@@ -13,6 +13,7 @@ import { FALL_BOXED, FALL_BOXED_VALUE, FALL_OPEN } from '../src/scenes/map/setti
 import { SCULPTURE_BOXES, SCULPTURE_ID, SLAB_TOP_M } from '../src/scenes/storm/settings';
 import { GLASS } from '../src/world/glass/settings';
 import type { Lobe } from '../src/world/glass/shape';
+import { JARS } from '../src/world/land/settings';
 import { BIRTHS_WHOLE, slotBorn } from '../src/world/weather/births';
 import { flightParts, partInFlight, sayBoxedAir } from '../src/world/weather/flight';
 import { RAIN } from '../src/world/weather/settings';
@@ -120,18 +121,27 @@ describe('the boxed rain', () => {
     // a share past its ends is held to them
     expect(rainHeld([base, mk({ [RAIN.box.share]: -0.2 })])).toBeNull(); expect(rainHeld([base, mk({ [RAIN.box.share]: 1.4 })])?.share).toBe(1);
     // the shader: each value is its open one by what is left of the share and its boxed one by the share, written out, so 1 is the boxed value to the bit
-    for (const text of ['y0 = y0 * openBy + uBox.x * boxedBy;', 'born = born * openBy + (uBoxOwn.y > 0.0 ? jarPlace(float(gl_InstanceID)) : aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy;', 'place = place * openBy + vec3(uBoxFoot.z, uBox.y, uBoxFoot.w) * boxedBy;', 'live *= step(abs(c.x) * boxedBy, uBox.w);']) expect(RAIN_VERT, text).toContain(text);
+    for (const text of ['y0 = y0 * openBy + uBox.x * boxedBy;', 'born = born * openBy + (uBoxOwn.z > 1.0 ? jarPlace(jarTurn()) : aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy;', 'place = place * openBy + vec3(uBoxFoot.z, uBox.y, uBoxFoot.w) * boxedBy;', 'live *= step(abs(c.x) * boxedBy, uBox.w);']) expect(RAIN_VERT, text).toContain(text);
     expect(RAIN_VERT).not.toMatch(/mix\([^;]*boxedBy/); // no mix() by the share: a driver may write it as a + (b - a) * t, which is not b at 1
-    // LAB (row 625): a miniature's drops stand apart. The same arithmetic as the shader's jarPlace: of any five born in a row no two
-    // stand nearer than 0.14 of the oval's width, a drop and the next over a third of it, and every drop stands inside the oval.
+    // LAB (row 625): a miniature's drops stand apart. The same arithmetic as the shader's jarShare, jarTurn, jarFalls and jarPlace. A
+    // miniature whole takes its share of the run by turn: the drops that fall are numbered 0, 1, 2 and on with none left out, and of
+    // any ten turns in a row the share's own count falls, give or take one. Of any five that fall one after the other no two stand
+    // nearer than 0.14 of the oval's width, a drop and the next over a third of it, and every drop stands inside the oval.
     const S = RAIN.box.spread, frac = (v: number) => v - Math.floor(v);
     const across = (turn: number) => frac(turn * S.by[0] + S.from[0]) * 2 - 1, deep = (turn: number) => (frac(turn * S.by[1] + S.from[1]) * 2 - 1) * Math.sqrt(Math.max(1 - across(turn) ** 2, 0));
+    for (const share of [JARS.rain.born, JARS.rain.born * RAIN.reduced.countK, 1]) {
+      const falls = (id: number) => frac((id + 0.5) * share) >= 1 - share, turnOf = (id: number) => Math.floor((id + 0.5) * share);
+      const fallen = Array.from({ length: 400 }, (_, id) => id).filter(falls);
+      expect(fallen.map(turnOf), `share ${share}`).toEqual(fallen.map((_, n) => n));
+      for (let id = 0; id + 10 <= 400; id++) expect(Math.abs(fallen.filter((one) => one >= id && one < id + 10).length - 10 * share), `share ${share} from ${id}`).toBeLessThanOrEqual(1);
+    }
     for (let turn = 0; turn < 400; turn++) {
       expect(Math.abs(across(turn) - across(turn + 1)) / 2).toBeGreaterThan(0.33);
       for (let next = 1; next <= 4; next++) expect(Math.abs(across(turn) - across(turn + next)) / 2, `${turn} and ${turn + next}`).toBeGreaterThan(0.14);
       expect(across(turn) ** 2 + deep(turn) ** 2).toBeLessThanOrEqual(1 + 1e-9);
     }
     expect(S.wide).toBeGreaterThan(0); expect(S.wide).toBeLessThanOrEqual(1);
+    expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.z > 1.0) live *= jarFalls();');
     expect(RAIN_VERT).toContain('vec2 jarPlace(float turn){'); expect(RAIN_VERT.match(/jarPlace\(/g)?.length).toBe(2); // made once, read once, by a miniature alone
   });
 

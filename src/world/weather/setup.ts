@@ -278,7 +278,8 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
     u.uLeanTop.value = 0; // and no gust: a jar holds no wind
     say(undefined); // a boxed rain keeps its own rate: no swing and no burst in a box
     const boxed = rainBirths(held.rain, at);
-    u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
+    // A miniature whole takes its share of its one run by turn (the shaders' jarFalls, RAIN.box.spread): the share is said below 0, so no rank cuts a drop.
+    u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), u.uBoxOwn.value.z > 1 ? -Math.min(boxed.countK, 1) : 1 - boxed.countK, boxed.rateK);
     sayListsFalling(boxed.countK);
     sayBoxedAir(boxedAirShare(held.rain.box[1], at.loopSeconds), u.uBoxOwn.value.z > 1);
     return held.share < 1 ? boxed : { ...boxed, atSea: false }; // through a move the landings at the sea stand until the rain is boxed whole
