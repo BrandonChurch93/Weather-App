@@ -722,18 +722,14 @@ export const JARS = {
     },
     wet: { top: 0.5, colour: [1.2, 1.2, 1.3] },
   },
-  // THE CHOSEN PLACE'S WEATHER UNDER ITS CLOUD (kit/FAULTS.md row 610; the lead's D1381; ./dome-inside.ts, `lumpMesh`): a lump of
-  // vapour in the body's box while the stage hands the thing on under its cloud. `masses`: each round's middle (x in the box's
-  // half widths, y in its half heights), its reach in half widths and its cover at its middle; `tall`: a round's height by its
-  // width, in the box's own measures; `core`: the share of a round's reach that is as whole as its middle; `steps`: the corners of a round; `colour` and `most`: as the fog's body (JARS.air).
-  // FITTED (the lead's D1421 c): `masses`, `light.masses`, `core` and the two colours, to the sculpture's lump as main draws it at
-  // the half of Now to Places under rain (iPad 1194x834, frame 120, the box x 160 to 400, y 340 to 500): the rounds by a search
-  // against that picture, the tones by measure of it (dark 87, 90, 95; pale 141, 144, 148 of 255). `tall`, `steps`, `most`: working.
-  // `light`: the rounds of its lit top and their colour, laid over the others (the sculpture's lump stands pale above and dark below).
+  // THE CHOSEN PLACE'S WEATHER UNDER ITS CLOUD (kit/FAULTS.md row 610; the lead's D1381 and D1451; ./dome-inside.ts, `lumpMesh`): the
+  // Now sculpture's own lump of vapour, as a picture of it (./lump-picture.ts, BAKED from main's frame at the half of Now to
+  // Places under rain), in the body's box while the stage hands the thing on under its cloud: one form through the half.
+  // `litMost`: the light of the frame up to which the picture's two tones rise together (working). It holds each tone's
+  // most over 1, where the valleys' drawer lays a body by its cover (./valleys.ts, `most`): under that the dark tone is
+  // not laid over the sky but added to it, and the lump stands pale and thin (seen in the lab's second build).
   lump: {
-    masses: [[-0.58, -0.35, 0.21, 0.95], [-0.46, -0.36, 0.28, 0.95], [0.13, -0.31, 0.33, 0.95], [0.4, -0.41, 0.3, 0.95], [0.64, -0.39, 0.22, 0.95], [-0.04, 0.31, 0.44, 0.95], [0.01, -0.01, 0.44, 0.95], [-0.37, -0.58, 0.16, 0.95], [0.69, -0.45, 0.15, 0.95]],
-    light: { masses: [[-0.19, 0.61, 0.27, 0.9], [0.05, 0.12, 0.27, 0.9], [0.12, 0.53, 0.29, 0.9], [0.39, 0.07, 0.29, 0.9], [-0.39, 0.12, 0.29, 0.9]], colour: [2.03, 2.08, 2.17] },
-    tall: 1.4, core: 0.5, steps: 24, colour: [0.7, 0.73, 0.8], most: 1.7,
+    litMost: 6,
     // `nearer`: how far before the thing's middle it stands toward the eye, a share of its width (working).
     nearer: 0.8,
     // `seatBy`: the share of the body's glass cleared by which the lump has left the carried box for the seat of the jar's own cloud (working).

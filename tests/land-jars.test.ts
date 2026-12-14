@@ -14,6 +14,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
 import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, lumpCover, lumpLets, lumpStand, lumpMesh, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
+import { LUMP_PICTURE } from '../src/world/land/lump-picture';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
 import { config, LAYOUTS } from './camera-shared';
@@ -350,18 +351,31 @@ describe('what stands inside the jars of Places', () => {
     // Over the sculpture: nothing until the last `inBy` of its glass clouds.
     expect(lumpCover(body(cloud(JARS.lump.inBy), 'body', 'glass'), true)).toBe(0);
     expect(lumpCover(body(cloud(JARS.lump.inBy / 2), 'body', 'glass'), true)).toBeCloseTo(0.5, 9);
-    // The body: one round a mass, in a box one wide and one high about its middle, whole by its cover over each core and nothing at every rim.
-    const L = JARS.lump, each = 2 * L.steps + 1;
-    expect(lumpMesh().pieces).toBe(L.masses.length);
-    for (const masses of [L.masses, L.light.masses]) for (let mesh = lumpMesh(masses), i = 0; i < mesh.position.length / 3; i++) {
-      expect(mesh.position.length / 3).toBe(masses.length * each);
-      expect(mesh.index.length / 3).toBe(masses.length * L.steps * 3);
-      expect(Math.abs(mesh.position[i * 3]!), `${i}`).toBeLessThanOrEqual(0.5 + 1e-6);
-      expect(Math.abs(mesh.position[i * 3 + 1]!), `${i}`).toBeLessThanOrEqual(0.5 + 1e-6);
-      expect(mesh.position[i * 3 + 2]).toBe(0);
-      const soft = 1 - mesh.across[i]! ** 2, cover = soft * soft;
-      // A mass's middle and its core's rim (every second corner after the middle) are whole by its cover; its own rim is nothing.
-      if (i % each === 0 || (i % each) % 2 === 1) expect(cover, `${i}`).toBeCloseTo(masses[Math.floor(i / each)]![3]!, 5); else expect(cover, `${i}`).toBe(0);
+    // The body: the lump's own picture (./lump-picture.ts, baked), a grid of corners in a box one wide and one high about its
+    // middle; where the lump covers the sky wholly the dark tone and the pale tone over it cover it wholly together, and
+    // where it is not, neither is there.
+    const P = LUMP_PICTURE, dark = lumpMesh(false), pale = lumpMesh(true);
+    // Each tone is laid by its cover (the valleys' drawer: a `most` over 1), the dark one too.
+    for (const tone of [P.dark, P.pale]) expect(JARS.lump.litMost * Math.max(...tone)).toBeGreaterThan(1);
+    expect(P.cover.length).toBe(P.cols * P.rows);
+    expect(P.tone.length).toBe(P.cols * P.rows);
+    expect(dark.position.length / 3).toBe(P.cols * P.rows);
+    let whole = 0, none = 0;
+    for (let i = 0; i < P.cols * P.rows; i++) {
+      expect(Math.abs(dark.position[i * 3]!), `${i}`).toBeLessThanOrEqual(0.5 + 1e-6);
+      expect(Math.abs(dark.position[i * 3 + 1]!), `${i}`).toBeLessThanOrEqual(0.5 + 1e-6);
+      expect(dark.position[i * 3 + 2]).toBe(0);
+      const of = (mesh: typeof dark) => (1 - mesh.across[i]! ** 2) ** 2, cover = P.letters.indexOf(P.cover[i]!) / 63;
+      expect(1 - (1 - of(pale)) * (1 - of(dark)), `${i}`).toBeCloseTo(cover, 5);
+      expect(of(pale), `${i}`).toBeCloseTo((cover * P.letters.indexOf(P.tone[i]!)) / 63, 5);
+      if (cover === 1) whole += 1;
+      if (cover === 0) none += 1;
     }
+    // The picture holds a lump, and bare sky about it: its rim (the grid's outermost corners) is nothing.
+    expect(whole).toBeGreaterThan(500);
+    expect(none).toBeGreaterThan(500);
+    for (let i = 0; i < P.cols; i++) { expect(P.cover[i]).toBe('A'); expect(P.cover[(P.rows - 1) * P.cols + i]).toBe('A'); }
+    for (let j = 0; j < P.rows; j++) { expect(P.cover[j * P.cols]).toBe('A'); expect(P.cover[j * P.cols + P.cols - 1]).toBe('A'); }
+    expect(P.pale[0]).toBeGreaterThan(P.dark[0]);
   });
 });

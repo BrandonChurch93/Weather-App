@@ -18,6 +18,7 @@ import type { AppConfig } from '../../core/config';
 import type { WorldObject } from '../../core/frame';
 import { glassOfFrame } from '../glass/dress';
 import { drawnSize, warmScene } from './door';
+import { LUMP_PICTURE } from './lump-picture';
 import { JARS } from './settings';
 import { drawValleys, type ValleyRibbons, type ValleysDrawn } from './valleys';
 
@@ -184,25 +185,26 @@ export function lumpStand(one: WorldObject, objects: readonly WorldObject[]): Lu
 }
 
 /**
- * The lump (JARS.lump): a few rounds in one upright plane, each whole by its cover over its core and nothing at its rim, in a
+ * The lump (./lump-picture.ts, BAKED): the Now sculpture's own lump as a picture, a grid of corners in one upright plane, in a
  * box one wide and one high about its middle; the drawer turns it to the eye and gives it the body's box, so one body serves
- * every size the stage hands on. Drawn by the valleys' program as the air is.
+ * every size the stage hands on. Drawn by the valleys' program as the air is, twice: its dark tone, then its pale tone over
+ * that. At a corner where the lump covers `cover` of the sky and is `tone` of the way from dark to pale, the pale body covers
+ * cover * tone and the dark body what, under it, makes the two cover `cover` together.
  */
-export function lumpMesh(masses: readonly (readonly number[])[] = JARS.lump.masses): ValleyRibbons {
-  const L = JARS.lump, n = L.steps, position: number[] = [], across: number[] = [], index: number[] = [];
-  for (const [x = 0, y = 0, reach = 0, cover = 0] of masses) {
-    const first = position.length / 3;
-    const whole = Math.sqrt(1 - Math.sqrt(cover));
-    position.push(x / 2, y / 2, 0); across.push(whole);
-    // Each corner twice: on the core's rim, as whole as the middle, and on the round's own rim, nothing.
-    for (let i = 0; i < n; i++) {
-      const t = (2 * Math.PI * i) / n, cx = reach * Math.cos(t), cy = reach * L.tall * Math.sin(t), a = first + 1 + 2 * i, b = first + 1 + 2 * ((i + 1) % n);
-      position.push((x + cx * L.core) / 2, (y + cy * L.core) / 2, 0, (x + cx) / 2, (y + cy) / 2, 0); across.push(whole, 1);
-      index.push(first, a, b, a, a + 1, b + 1, a, b + 1, b);
-    }
+export function lumpMesh(pale = false, of: { cols: number; rows: number; left: number; top: number; step: readonly [number, number]; letters: string; cover: string; tone: string } = LUMP_PICTURE): ValleyRibbons {
+  const position: number[] = [], across: number[] = [], index: number[] = [], shown: number[] = [];
+  for (let j = 0; j < of.rows; j++) for (let i = 0; i < of.cols; i++) {
+    const at = j * of.cols + i, cover = of.letters.indexOf(of.cover[at]!) / 63, lit = (cover * of.letters.indexOf(of.tone[at]!)) / 63;
+    const own = pale ? lit : lit >= 1 ? 0 : (cover - lit) / (1 - lit);
+    position.push(of.left + i * of.step[0], of.top - j * of.step[1], 0); across.push(Math.sqrt(1 - Math.sqrt(own))); shown.push(own);
+  }
+  // A square of the grid is drawn where any of its corners is.
+  for (let j = 0; j + 1 < of.rows; j++) for (let i = 0; i + 1 < of.cols; i++) {
+    const a = j * of.cols + i, b = a + 1, c = a + of.cols, d = c + 1;
+    if (shown[a]! + shown[b]! + shown[c]! + shown[d]! > 0) index.push(a, c, b, b, c, d);
   }
   const at = new Float32Array(position);
-  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: masses.length };
+  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: 1 };
 }
 
 /** A number from 0 to 1 told by a drop's number and a second one alone: the same every time (no chance in it). */
@@ -253,9 +255,9 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     return drops;
   };
   const jars = (objects: readonly WorldObject[]) => objects.filter((one) => one.part === 'domes');
-  /** The lump of vapour, its dark rounds and its lit top, the same two bodies for every jar and size: made where there are none. */
+  /** The lump of vapour, its dark tone and its pale tone over it, the same two bodies for every jar and size: made where there are none. */
   let lump: readonly ValleysDrawn[] | undefined;
-  const lumpOf = (): readonly ValleysDrawn[] => (lump ??= [[JARS.lump.masses, JARS.lump.colour] as const, [JARS.lump.light.masses, JARS.lump.light.colour] as const].map(([masses, colour]) => drawValleys(context.renderer, lumpMesh(masses), { widthM: 0, liftM: 0, cuts: 1, colour, gain: 1, leastPx: 1, over: true, most: JARS.lump.most })));
+  const lumpOf = (): readonly ValleysDrawn[] => (lump ??= [[false, LUMP_PICTURE.dark] as const, [true, LUMP_PICTURE.pale] as const].map(([pale, colour]) => drawValleys(context.renderer, lumpMesh(pale), { widthM: 0, liftM: 0, cuts: 1, colour, gain: 1, leastPx: 1, over: true, most: JARS.lump.litMost * Math.max(colour[0], colour[1], colour[2]) })));
   let draws = 0, lights = 0;
   /** A storm jar's channel, laid from the body's belly to the plate by the size of what is drawn into; made where there is none. */
   const boltOf = (one: WorldObject, here: number) => {
@@ -297,7 +299,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         // Nearer the eye than the thing it covers by a share of its width, so the sculpture's own depth does not cut it.
         const away = Math.hypot(eye.x - x, eye.y - y, eye.z - z) || 1, near = (JARS.lump.nearer * wide) / away;
         model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).scale(size3.set(wide, high, 1)).setPosition(x + (eye.x - x) * near, y + (eye.y - y) * near, z + (eye.z - z) * near);
-        // The dark rounds, then the lit top over them.
+        // The dark tone, then the pale tone over it.
         for (const body of lumpOf()) { body.draw(pass.camera, model, cover, undefined, light); draws += 1; }
       }
       // The channel's light goes by its own jar's glass (the stage's line, Dec 11, 2026: a leaving jar's fall is handed whole to the half, and its bolt stood alone over the sea).
