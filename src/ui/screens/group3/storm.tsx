@@ -70,16 +70,15 @@ export function headingAt(layout: Group3Layout, grow: number): HeadingPlaces {
  * their places. `grow`: the text size its lines stand apart by (`headingAt`). `eventGrow`: the text size the
  * warning's name is held at where the page's would carry it too far (the Warning sheet's close button).
  */
-export function Heading({ words: given, layout, px, grow = 1, eventGrow, show = 'all' }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number; grow?: number; eventGrow?: number; show?: 'all' | 'name' | 'rest' }): ReactNode {
+export function Heading({ words: given, layout, px, grow = 1, eventGrow, show = 'all' }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number; grow?: number; eventGrow?: number; show?: 'all' | 'name' }): ReactNode {
   const at = headingAt(layout, grow);
-  // `show`: 'name' draws the warning's line alone (the Warning sheet holds it at the sheet's top while the rest
-  // scrolls); 'rest' keeps that line in its place for a reader's device and draws none of it.
+  // `show`: 'name' draws the warning's line alone (the Warning sheet holds it at its top once its words scroll).
   const words: HeadingWords = show === 'name' ? { event: given.event, place: undefined, end: undefined, ended: given.ended, note: null } : given;
   const event = <span className={typeClass('label', { lit: true })} style={ONE}>{words.event}</span>;
   return (
     <span className={styles.block} style={{ minHeight: px(at.height) }} data-heading="">
       {words.event !== undefined ? (
-        <span className={styles.row} style={show === 'rest' ? { marginTop: px(at.event), opacity: 0 } : { marginTop: px(at.event) }} data-heading-event="" data-unseen={show === 'rest' ? '' : undefined}>
+        <span className={styles.row} style={{ marginTop: px(at.event) }} data-heading-event="">
           <span className={styles.dot} style={{ width: px(at.dot), height: px(at.dot), marginRight: px(at.dotGap), background: words.ended ? WARNING_DOT_ENDED : WARNING_DOT_COLOUR }} data-warning-dot={words.ended ? 'ended' : 'live'} />
           {eventGrow !== undefined && eventGrow < grow ? <span data-held-f="" style={{ display: 'contents', [TEXT_SIZE_VARIABLE]: eventGrow } as CSSProperties}>{event}</span> : event}
         </span>

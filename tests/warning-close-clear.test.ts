@@ -5,8 +5,10 @@
 // the button, and the words that scroll stop at its foot.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { roleSize } from '../src/ui/frame/typeBox';
 import { SHEET } from '../src/ui/screens/group3/places';
 import { barClip, EVENT_CLOSE_CLEAR, sheetBar } from '../src/ui/screens/group3/sheet';
+import { headingAt } from '../src/ui/screens/group3/storm';
 
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
 const FACTORS = [1, 1.15, 1.3];
@@ -35,17 +37,24 @@ describe('the Warning sheet: scrolled words stop under the held bar', () => {
     expect(barClip(1, 61.4, 60)).toBe('inset(61px 0 0 0)');
   });
 
-  it('the sheet holds the name at the scroller\'s top, clips the words as they scroll, and keeps the name in the heading for a reader\'s device', () => {
+  it('the sheet draws the held name only once its words have scrolled, and clips the words as they scroll', () => {
     const sheet = readFileSync(new URL('../src/ui/screens/group3/sheet.tsx', import.meta.url), 'utf8');
-    expect(sheet).toMatch(/<div style=\{\{ position: 'sticky', top: 0, height: 0, pointerEvents: 'none' \}\} aria-hidden="true" data-sheet-name="">/);
+    expect(sheet).toMatch(/\{scrolled && words\.event !== undefined \? \(/);
+    expect(sheet).toMatch(/aria-hidden="true" data-sheet-name="">/);
     expect(sheet).toMatch(/show="name" \/>/);
-    expect(sheet).toMatch(/show="rest" \/>/);
-    expect(sheet).toMatch(/scrolling\.current\.style\.clipPath = barClip\(event\.currentTarget\.scrollTop, px\(bar\.first\), px\(bar\.bar\)\);/);
+    expect(sheet).toMatch(/scrolling\.current\.style\.clipPath = barClip\(top, px\(bar\.first\), px\(bar\.bar\)\); setScrolled\(top > 0\);/);
     expect(sheet).toMatch(/<div ref=\{scrolling\} data-sheet-words="">/);
-    // The held name stands in the scroller, before the words: at rest the sheet is drawn in the order it was.
-    expect(sheet.indexOf('data-sheet-scroll=""')).toBeLessThan(sheet.indexOf('data-sheet-name=""'));
-    expect(sheet.indexOf('data-sheet-name=""')).toBeLessThan(sheet.indexOf('data-sheet-words=""'));
-    const heading = readFileSync(new URL('../src/ui/screens/group3/storm.tsx', import.meta.url), 'utf8');
-    expect(heading).toMatch(/show === 'rest' \? \{ marginTop: px\(at\.event\), opacity: 0 \}/);
+    expect(sheet).toMatch(/const \[scrolled, setScrolled\] = useState\(false\);/);
+    // The name in the words is whole and in the heading at rest: nothing of it is taken away for a reader's device.
+    expect(sheet).not.toMatch(/show="rest"/);
   });
+
+  it.each(LAYOUTS)('%s: the first px scrolled puts the clip under the foot of the name in the words, so the name is never seen twice', (layout) => {
+    for (const f of FACTORS) {
+      const { bar, first } = sheetBar(layout, f);
+      const foot = SHEET[layout].heading + headingAt(layout, f).event + roleSize('label', layout) * f;
+      expect(Math.min(bar, Math.min(first, bar) + 1), `${f}`).toBeGreaterThan(foot - 1);
+    }
+  });
+});
 });
