@@ -51,7 +51,7 @@ export function keptShareOf(object: Pick<WorldObject, 'values'>): number {
  * then came in over 9 frames; the jar may not read empty at any frame; the kept body's fall and the puff's rise overlap as ONE vapour that
  * starts at the kept body's slate and pales). The one who stages the puff hands `rise` among its object's values: 0 at the puff's first
  * frame to 1 at the last before rest, even in time, 0.033 a frame at most (the land's: from frame 200, where it was 223). Where the word
- * stands the puff's share is the rise, by `VAPOUR.kept.rise`, and no longer 1 less the kept share: the two overlap, the puff at the kept
+ * stands the puff's share is the rise over `VAPOUR.kept.full`, held at 1, by `VAPOUR.kept.rise`, and no longer 1 less the kept share: the two overlap, the puff at the kept
  * body's tone while that body is whole. No word, or not a number: none, and the share goes by the kept share as before.
  */
 export function riseOf(object: Pick<WorldObject, 'values'>): number | null {
@@ -74,7 +74,7 @@ export function bodyToneOf(object: Pick<WorldObject, 'values'>, keptTone: readon
 export function bodyArrivalOf(object: { values: WorldObject['values']; arrival?: { glass: number; vapour: number; opacity: number } | null }): BodyGiven['arrival'] {
   const a = object.arrival, kept = keptShareOf(object), rise = riseOf(object);
   if (!a && kept === 0 && rise === null) return null;
-  return { glass: a ? a.glass : 1, vapour: (a ? a.vapour : 1) * (rise !== null ? rise ** VAPOUR.kept.rise : 1 - kept), opacity: a ? a.opacity : 1 };
+  return { glass: a ? a.glass : 1, vapour: (a ? a.vapour : 1) * (rise !== null ? Math.min(1, rise / VAPOUR.kept.full) ** VAPOUR.kept.rise : 1 - kept), opacity: a ? a.opacity : 1 };
 }
 
 /**
