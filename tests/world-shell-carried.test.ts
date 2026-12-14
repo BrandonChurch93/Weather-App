@@ -62,12 +62,12 @@ describe('the shell carried past the half of Now to Places (LAB, D1465)', () => 
     expect(read([jar(-2.214), body(-1.5, 0.3), icon(-2.214)])!.arrival).toMatchObject({ glass: 0, opacity: 0.7 });
   });
 
-  it('step 2: the jar\'s own cloud is out until the shell is on the seat, then up by the rest of the body\'s glass, over its own forming', () => {
+  it('step 2: the jar\'s own cloud is out until the shell is on the seat, then up by the root of the rest of the body\'s glass, over its own forming', () => {
     const up = (glass: number, opacity = 1) => seat([jar(-2.214), body(-1.5, glass), icon(-2.214, opacity)])!;
     for (const glass of [0, 0.2, SHELL_SEAT_BY]) expect(up(glass).arrival!.opacity).toBe(0);
-    expect(up(0.725).arrival!.opacity).toBeCloseTo(0.5, 12);
+    expect(up(0.725).arrival!.opacity).toBeCloseTo(Math.sqrt(0.5), 12);
     expect(up(1).arrival!.opacity).toBe(1);
-    expect(up(0.725, 0.5).arrival!.opacity).toBeCloseTo(0.25, 12);
+    expect(up(0.725, 0.5).arrival!.opacity).toBeCloseTo(Math.sqrt(0.5) / 2, 12);
     expect(up(0.725)).toMatchObject({ id: 'places.dome.0.icon', part: 'jar-icons', at: at(-2.214, 0.94, 0), arrival: { way: 'form', vapour: 0.5, glass: 0 } });
     // None with no shell carried (rest; a body on its own jar; another kind) and none where the jar holds no cloud of its own.
     expect(seat([jar(-2.214), body(-2.214, null), icon(-2.214)])).toBeUndefined();

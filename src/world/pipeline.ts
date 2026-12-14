@@ -1680,12 +1680,12 @@ export function carriedShell(objects: readonly WorldObject[]): WorldObject | und
 }
 /**
  * LAB (D1465, step 2): the jar's own cloud under the carried shell, held: out while the shell is on its way to the seat, then up by the rest of the body's
- * glass share (0 at SHELL_SEAT_BY, whole on the move's last frame), over its own forming. None where no shell is carried or the jar holds no such cloud.
+ * glass share, by its square root (0 at SHELL_SEAT_BY, whole on the move's last frame; the root is working: MEASURED, by the share alone the cloud stood thin about frame 170), over its own forming. None where no shell is carried or the jar holds no such cloud.
  */
 export function heldSeat(objects: readonly WorldObject[]): WorldObject | undefined {
   const found = carriedBody(objects);
   if (!found?.seat || !found.body.arrival) return undefined;
-  const glass = Math.min(Math.max(found.body.arrival.glass, 0), 1), up = Math.min(Math.max((glass - SHELL_SEAT_BY) / (1 - SHELL_SEAT_BY), 0), 1);
+  const glass = Math.min(Math.max(found.body.arrival.glass, 0), 1), up = Math.sqrt(Math.min(Math.max((glass - SHELL_SEAT_BY) / (1 - SHELL_SEAT_BY), 0), 1));
   const own = found.seat.arrival ?? { way: 'form' as const, share: 1, vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
   return { ...found.seat, arrival: { ...own, opacity: own.opacity * up } };
 }
