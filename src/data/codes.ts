@@ -193,6 +193,15 @@ export function intensityOfGrid(words: { intensity: string | null }[]): Intensit
  * snow). The hour's own words say which: such an hour is read as `rain_snow`.
  */
 export const saysRainAndSnow = (words: string | null | undefined): boolean => /\brain and snow\b/i.test(words ?? '');
+/**
+ * The words of the part of a period that speaks. A period worded in one piece ("Rain And Snow", `snow,90/snow,30`)
+ * says it of every part; one worded "A then B" with two parts says A of the first and B of the second. Else null.
+ */
+export function wordsOfPart(address: IconAddress | null, shortForecast: string | null | undefined): string | null {
+  const said = (shortForecast ?? '').split(/ then /i);
+  if (said.length === 1) return said[0] || null;
+  return address && said.length === address.parts.length ? (said[address.parts.indexOf(chosenPart(address, 'hour'))] ?? null) : null;
+}
 /** When there is no code (4.6, D13): the grid's weather word, when its coverage is likely or definite. */
 export function codeOfGridWeather(words: { coverage: string | null; weather: string | null }[]): string | null {
   const sure = words.filter((w) => w.coverage === 'likely' || w.coverage === 'definite').map((w) => w.weather ?? '');

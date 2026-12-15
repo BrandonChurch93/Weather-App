@@ -4,7 +4,7 @@
 // `placeValues` is one pure function: it makes no call and reads no clock.
 // The instant is passed in, and so is the sky (the sun and moon port).
 import { copy } from '../ui/copy';
-import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, saysRainAndSnow, type Intensity, type Kind, type Look, type MoonInput } from './codes';
+import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, saysRainAndSnow, wordsOfPart, type Intensity, type Kind, type Look, type MoonInput } from './codes';
 import { MOON_WORDS, moonSentence } from './moonWords';
 import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
 import type { SkyPlace, SkyPort } from './skyPort';
@@ -685,7 +685,10 @@ export function placeValues(input: ValueInputs): PlaceValues {
       const iconPeriod = dayPeriod ?? (d === 0 ? (upcoming[0] ?? null) : null);
       let look: Look | null = null;
       if (iconPeriod) {
-        const code = codeAt(iconPeriod.icon, iconPeriod.start, 'hour');
+        const iconCode = codeAt(iconPeriod.icon, iconPeriod.start, 'hour');
+        // A day drawn `snow` and worded rain and snow is rain and snow, as an hour is. A day of two parts ("Patchy Fog then
+        // Rain And Snow Showers Likely", `snow,40/snow,70`) is read by the words of the part that speaks.
+        const code = iconCode?.code === 'snow' && saysRainAndSnow(wordsOfPart(parseIconAddress(iconPeriod.icon), iconPeriod.shortForecast)) ? { ...iconCode, code: 'rain_snow' } : iconCode;
         const day = dayPeriod ? true : isDay(instantMs, code?.word ?? null);
         const strongest = intensityOfGrid((grid?.weather ?? []).filter((w) => w.start < iconPeriod.end && w.end > Math.max(iconPeriod.start, instantMs)).flatMap((w) => w.value)) ?? 'moderate';
         const t = fahrenheit(iconPeriod.temperature);
