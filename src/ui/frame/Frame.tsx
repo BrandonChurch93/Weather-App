@@ -585,8 +585,11 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const stoodShown = changedParts && partShare ? (name: string): number => (changedParts.has(name) ? partShare.before : 0) : null;
   const ownShown = changedParts && partShare ? (name: string): number => (stormShown ? stormShown(name) : 1) * (changedParts.has(name) ? partShare.numbers : 1) : stormShown;
   // The numbers' cross of a move (cross.ts): the move's other side, the same screen on the other address and values.
-  const otherProps: ScreenProps | null = other && frame.layout !== 'glance' ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
-  const otherRegistered = otherProps ? SCREENS[routeDrawn(otherProps.address.route, otherProps.state.name)] : null;
+  // LAB (D1962 (6), Dec 14, 2026): Glance drew one side only, so in a change of place or of kind the words arrived at stood whole in one
+  // frame at the move's half. It draws the other side too where the words differ (the place or the kind), as Now's parts like its own side.
+  const glance = frame.layout === 'glance';
+  const otherProps: ScreenProps | null = other && (!glance || other.address.place !== address.place || other.address.kind !== address.kind) ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
+  const otherRegistered = otherProps ? SCREENS[glance ? 'now' : routeDrawn(otherProps.address.route, otherProps.state.name)] : null;
   const otherDefinition = otherRegistered ? (otherRegistered.not?.includes(frame.layout) ? standInScreen(otherRegistered.route, otherRegistered.title) : otherRegistered) : null;
   // In a reduced fade the other side's Back pill and bottom row are drawn with it, where the side stood on has not
   // the same one (a control both sides have stays whole, once).
