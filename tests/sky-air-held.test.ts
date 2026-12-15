@@ -158,14 +158,17 @@ describe('the air held through the fall after sunset (AIR_HELD, lab)', () => {
 
   it('keeps the air\'s light on the things of the scene by the kind\'s row (the lead\'s D1839), and by nothing at its own hour and by day', () => {
     const row = AIR_HELD.byKind.snow!.lit!;
-    expect(row).toHaveLength(9);
+    // 18 numbers since the lead's D1927 (one every 4 minutes: nine left the hero cloud a shelf, a cliff and a shelf).
+    // FITTED place by place to the hero cloud's even fall, so it may dip a little (it does, at its sixth
+    // number); it never goes under 1 and never drops by 0.1.
+    expect(row).toHaveLength(18);
     expect(row[0]).toBe(1);
-    for (let i = 1; i < row.length; i++) expect(row[i]!).toBeGreaterThanOrEqual(row[i - 1]!);
+    for (let i = 1; i < row.length; i++) { expect(row[i]!).toBeGreaterThanOrEqual(1); expect(row[i]!).toBeGreaterThan(row[i - 1]! - 0.1); expect(row[i]!).toBeLessThan(7); }
     // 1 at the row's first height and over it, at its last and under it, and in a kind with no row.
     for (const deg of [20, 0, -1.776, from, to, -20.28, -40]) expect(airLit('snow', deg)).toBe(1);
     for (const kind of ['rain', 'clear', null, undefined]) expect(airLit(kind, -8.16)).toBe(1);
-    expect(airLit('snow', -8.16)).toBeGreaterThan(row[4]!);
-    expect(airLit('snow', -8.16)).toBeLessThan(row[5]!);
+    expect(airLit('snow', -8.16)).toBeGreaterThan(row[8]!);
+    expect(airLit('snow', -8.16)).toBeLessThan(row[9]!);
     // It goes back to 1 at the fall's end, where the night's own light is all there is.
     expect(airLit('snow', -18)).toBe(1);
     expect(airLit('snow', -19)).toBe(1);
