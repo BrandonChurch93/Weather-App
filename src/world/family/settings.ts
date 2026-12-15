@@ -1670,7 +1670,8 @@ export const BOLT = {
 // own lights hidden by its own vapour) lets the light stand in the cloud's middle again, UNDER the smoke: one soft bell (`ring` 0.72 to 0, `radius` 0.025 to 0.12, `half` 0.1 to 0.15, `amount` 0.06 to 0.1,
 // `under` 1). LAB cells B (Desktop F300, Now at 10 PM): the band on the outer lobes is gone, a soft light stands round and between the smoke's layers; the cloud's darkest hundredth 2.9 to 14.0 beside a sky
 // of 29.3; its brightest hundredth 107 to 115. At `amount` 0.5 and 1 a pale fog. By day (`day` 0.1) no change seen.
-export const STORM_GLOW = { rgbTimes: 2.5, sway: [0.12, 0.03] as readonly [number, number], radius: 0.12, half: 0.15, amount: 0.1, day: 0.1, breath: 0.05, most: 64, under: 1 } as const; // sitting 23: the lit wall's numbers (`ring`, `ringHalf`, `run`, `footUp`, `footHalf`, `footShare`) and its path are gone; nothing read them since sitting 21
+// Sitting 47 (lab only): the light kept inside the wall. At sway 0.12 and half 0.15 it stood past the inner line as a lilac haze on the clear glass (the smoke is in the middle since sitting 44); `amount` 0.1 to 0.14 keeps the knot's luma.
+export const STORM_GLOW = { rgbTimes: 2.5, sway: [0.04, 0.03] as readonly [number, number], radius: 0.12, half: 0.05, amount: 0.14, day: 0.1, breath: 0.05, most: 64, under: 1 } as const; // sitting 23: the lit wall's numbers (`ring`, `ringHalf`, `run`, `footUp`, `footHalf`, `footShare`) and its path are gone; nothing read them since sitting 21
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
