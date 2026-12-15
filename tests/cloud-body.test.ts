@@ -201,18 +201,28 @@ describe("the vapour's body: the half-size march (the lead's ruling of 8:27 PM M
     // The stage's terms of 8:52 AM MT, Dec 8, 2026 and the lead's rulings of 8:46 and 10:42 AM (SCREENS 8: every layer behind type gives up light under it).
     const blocks = [...VAPOUR_FRAG.matchAll(/#ifdef VAPOUR_FREE\n([\s\S]*?)#endif/g)].map((m) => m[1]);
     expect(blocks.length).toBe(2); // the chunk with the body's one word, and the lines in main
-    expect(blocks[0]).toBe(SHADE_GLSL + '\nuniform float uVField;\n'); // imported whole, never copied
+    expect(blocks[0]).toBe(SHADE_GLSL + '\nuniform float uVField, uVType;\n'); // imported whole, never copied; restated Dec 15, 2026 (old: `uniform float uVField;`): the row's second word, below
     expect(VAPOUR_FRAG.split(SHADE_GLSL).length - 1).toBe(1);
-    expect(blocks[1]).toContain('if(uVField > 0.0 && uSoftShadeDepth > 0.0 && gl_FragColor.a > 0.0){');
+    // Restated Dec 15, 2026, 3:45 PM MT (order 278; old: `if(uVField > 0.0 && uSoftShadeDepth > 0.0 && gl_FragColor.a > 0.0){`): a row with `type` is
+    // taken in at no depth too (the sky's find: Cold's smoke stood under the sun reading's words at up to 0.165 of 0.109 round sunset and sunrise,
+    // when the scene's shade has no depth); a row without it is left exactly as it was, by the same test of the depth.
+    expect(blocks[1]).toContain('if(uVField > 0.0 && (uSoftShadeDepth > 0.0 || uVType > 0.0) && gl_FragColor.a > 0.0){');
     expect(blocks[1]).toContain('vec3 own = gl_FragColor.rgb / gl_FragColor.a;\n    ' + shadeSceneLine('own') + '\n'); // the line as the stage wrote it, on the straight colour, then the cover
     // Restated Dec 11, 2026 (order 278; old: `* (1.0 - min(need, 1.0))`): the need is times uVField, the share of it the body gives up, 1 where the row keeps none under type (VAPOUR.bodies, under).
-    expect(blocks[1]).toContain('gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - uVField * min(need, 1.0));');
+    // Restated Dec 15, 2026 (old: `* (1.0 - uVField * min(need, 1.0))`): the greater of that and the row's share of where type itself stands.
+    expect(blocks[1]).toContain(`gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - max(uVField * need, uVType * smoothstep(${VAPOUR.typeNear[0]}, ${VAPOUR.typeNear[1]}, softShadeStands(at))));`);
+    expect(VAPOUR.typeNear).toEqual([0.25, 0.97]);
     // THE LIFT UNDER TYPE: the field at the place over the field far out on the same line from the showcase's middle, taken upward, both with no ceiling.
-    expect(blocks[1]).toContain('float need = softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6);');
+    // Restated Dec 15, 2026 (old: `float need = softShadeScene(at, 1e9) / max(…, 1e-6);`, its ceiling of 1 in the line above): the same two readings, the ceiling here, and none at no depth.
+    expect(blocks[1]).toContain('float need = uSoftShadeDepth <= 0.0 ? 0.0 : min(softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6), 1.0);');
     // Outside the two blocks the text names nothing of the shade's; a free body reads the scene's field and neither of the two that are not a layer's.
     const plain = VAPOUR_FRAG.replace(/#ifdef VAPOUR_FREE\n[\s\S]*?#endif/g, '');
     expect(plain).not.toMatch(/SoftShade|softShade|uVField/);
-    expect(blocks[1]).not.toMatch(/softShadeField|softShadeStands/);
+    // Restated Dec 15, 2026 (old: `not.toMatch(/softShadeField|softShadeStands/)`): the field with its keep-outs is still not read; where type stands is
+    // read once, in the row's own term alone, and by no row without `type` (the stage's chunk as it stands, src/world/shared/shade.ts: "a drawer that asks only where type stands").
+    expect(blocks[1]).not.toMatch(/softShadeField/);
+    expect(blocks[1].replace(/\/\/.*$/gm, '').split('softShadeStands').length - 1).toBe(1);
+    expect(Object.entries(VAPOUR.bodies).filter(([, row]) => (row.type ?? 0) > 0).map(([name]) => name)).toEqual(['cold-sea-smoke']);
     expect(blocks[1].replace(/\/\/.*$/gm, '')).not.toContain('`');
     // The drawer: the define by the body's own row, the word and the numbers by the pass.
     const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
