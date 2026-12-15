@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { setValues, screenValues, type RawSet } from '../src/data/load';
 import { parseAlerts } from '../src/data/parse';
-import { MAX_STORMS, namesInWords, parseMotion, placesSummary, sentenceCase, sortStorms, stormValues } from '../src/data/storm';
+import { MAX_STORMS, middleOfLine, namesInWords, parseMotion, placesSummary, sentenceCase, sortStorms, stormValues } from '../src/data/storm';
 import * as u from '../src/data/units';
 import { RECORDED, diskSet } from './dataSet';
 
@@ -97,6 +97,17 @@ describe('what a warning writes (3.9, 10.7)', () => {
     expect(bare['storm.hail']).toBeUndefined();
     expect(bare['storm.gust']).toBeUndefined();
     expect(bare['storm.dir']).toBeUndefined();
+  });
+  it('a line of storms stands at the middle of its line, not at its last point', () => {
+    // SEEN Dec 14, 2026, 9:11 AM EST: "severe thunderstorms were located along a line from 8 miles west of Wildwood to over Pebble Creek".
+    const line = parseMotion('2026-12-14T14:11:00-00:00...storm...260DEG...30KT...28.81,-82.17 28.48,-82.2 28.2,-82.36')!;
+    expect([line.latitude, line.longitude]).toEqual([28.4888, -82.1992]);
+    expect(line).toMatchObject({ fromDeg: 260, knots: 30 });
+    // One pair is itself; four pairs on one parallel meet at the middle one's mark; a line of no length is its point.
+    expect(middleOfLine([[32.39, -84.89]])).toEqual([32.39, -84.89]);
+    expect(middleOfLine([[30, -90], [30, -91], [30, -92], [30, -93]])).toEqual([30, -91.5]);
+    expect(middleOfLine([[30, -90], [30, -90]])).toEqual([30, -90]);
+    expect(middleOfLine([])).toBeNull();
   });
 });
 
