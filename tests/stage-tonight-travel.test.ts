@@ -259,12 +259,14 @@ describe('LAB: Now into Tonight, the showcase draws back and becomes the first h
         }
         const by = body.box[0] / restBody.box[0];
         if (by >= 1) continue;
-        for (const rest of pieces) {
-          const piece = objects.find((object) => object.id === rest.id);
+        // The old screen as it stands on this frame's own beat (a piece hovers by its own start, src/scenes/hover.ts): the piece's place about the body is read there.
+        const now = real(of('/now'), START_BARS + f * FRAME_BARS).objects, nowBody = now.find((object) => object.id === pair.one)!;
+        for (const still of pieces) {
+          const piece = objects.find((object) => object.id === still.id), rest = now.find((object) => object.id === still.id)!;
           if (!piece) continue;
           moved += 1;
           for (const i of [0, 1, 2]) {
-            expect(piece.at.position[i] - body.at.position[i], `frame ${f} ${rest.id} place ${i}`).toBeCloseTo((rest.at.position[i] - restBody.at.position[i]) * by, 9);
+            expect(piece.at.position[i] - body.at.position[i], `frame ${f} ${rest.id} place ${i}`).toBeCloseTo((rest.at.position[i] - nowBody.at.position[i]) * by, 9);
             expect(piece.box[i], `frame ${f} ${rest.id} box ${i}`).toBeCloseTo(rest.box[i] * by, 9);
           }
           expect(piece.arrival?.glass ?? 1, `frame ${f} ${rest.id} glass`).toBeCloseTo(body.arrival?.glass ?? 1, 9);
