@@ -124,7 +124,7 @@ function jarLights(objects: readonly WorldObject[]): NearLight[] {
 export const jarLightsAsked = (objects: readonly WorldObject[]): number => jarLights(objects).length;
 
 /** A kind's air: its top as a share of the jar's height, its colour in the frame's horizon light, and its form (JARS.air.mist's words). */
-export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[] };
+export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number };
 
 /** The air a jar of this kind holds: the kind's own, or the wet one of a kind that rains; none for any other kind, and none where its top is 0. */
 export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undefined {
@@ -145,19 +145,23 @@ export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undef
 export function airMesh(widthM: number, heightM: number, of: Air): ValleyRibbons {
   const A = JARS.air, n = A.steps, R = widthM / 2, position: number[] = [], across: number[] = [], index: number[] = [];
   A.rings.forEach((ring, wall) => {
-    for (let i = 0; i <= n; i++) {
-      const t = (Math.PI * i) / n, side = Math.sin(t) ** (wall ? 1 + of.edge : of.edge);
+    // LAB (Dec 14, 2026): a body with `back` goes on round the far side by its outer wall, covering `back` of what the near side does. A half wall alone is the body's
+    // near face: seen from above (iPhone) it stood over the jar's floor and no higher, and the far part of the jar was empty over the pale floor (SEEN, Fog at 1 PM).
+    const last = wall === 0 && of.back ? 2 * n : n;
+    for (let i = 0; i <= last; i++) {
+      const t = (Math.PI * i) / n, side = Math.abs(Math.sin(t)) ** (wall ? 1 + of.edge : of.edge) * (i > n ? of.back! : 1);
       const wave = (turns: number, k: number): number => Math.sin(turns * 2 * t + wall * A.phase[0] + k * A.phase[1]);
       // The top's lift: a mist's goes by the way along its wall, each wall's begun apart; a body with `bumps` has that many round
       // heads from glass to glass, the three walls' nearly one over another, so they are seen as heads and do not cancel.
       const heads = of.bumps ? Math.sin(Math.PI * of.bumps * (ring * Math.cos(t) + 1) + wall * A.lean) : wave(A.waves[0], 0);
-      const top = Math.min(heightM - R, of.top * heightM * (of.tops ?? A.tops)[wall]! * (1 + of.lift * heads) * Math.sin(t) ** of.round);
+      const top = Math.min(heightM - R, of.top * heightM * (of.tops ?? A.tops)[wall]! * (1 + of.lift * heads) * Math.abs(Math.sin(t)) ** of.round);
       for (let j = 0; j <= A.rows; j++) {
         const up = j / A.rows, cover = of.cover[wall]! * side * (1 - up) ** of.fall * (1 + up * (of.rise + of.lump * wave(A.waves[1], j))), first = position.length / 3, next = first + A.rows + 1;
         position.push(ring * R * Math.cos(t), top * up, ring * R * Math.sin(t));
         // A cover (0 nothing, 1 whole) as the program takes it: how far across a line the place lies.
         across.push(Math.sqrt(1 - Math.sqrt(Math.min(1, Math.max(0, cover)))));
-        if (i < n && j < A.rows) index.push(first, first + 1, next + 1, first, next + 1, next);
+        // The far side's faces are turned the other way round, so they too face the eye (the drawer draws no back face).
+        if (i < last && j < A.rows) index.push(...(i < n ? [first, first + 1, next + 1, first, next + 1, next] : [first, next + 1, first + 1, first, next, next + 1]));
       }
     }
   });

@@ -778,14 +778,22 @@ export const JARS = {
       // pillar up to the cloud: the outer wall carries the body); `tops` of its own (the outer wall the tallest: with the shared tops the middle wall stood over the others
       // as a hump under the cloud); `top` 0.68 to 0.52; `lift` 0.3 to 0.08 (at 0.25 with three heads the top stood as three peaks); `edge` 0.6 to 0.15 (the walls less
       // thinned to their ends: a pool, not a mound). Starting numbers, by eye beside approved 16.
-      fog: { top: 0.52, tops: [1, 0.95, 0.85], colour: [32, 32.5, 34], most: 1.45, bumps: 2, cover: [0.95, 0.45, 0.35], fall: 0.9, lift: 0.08, lump: 1, round: 0.1, rise: 0, edge: 0.15 },
+      // SOFTER, AND ROUND THE FAR SIDE (LAB, Dec 14, 2026, evening): at covers 0.95, 0.45, 0.35 and `fall` 0.9 the three walls, one before another, were whole to near the
+      // top and the pool stood as a flat grey fill with a line for a top (SEEN at 7:42 PM beside approved 16, whose fog thins over a third of the jar and lets the horizon
+      // through its upper part). So: the inner covers 0.45, 0.35 to 0.3, 0.25; `fall` 0.9 to 1.5; `top` 0.52 to 0.62 (the body thins over a longer way and ends as high
+      // to the eye); `lift` 0.08 to 0.1. With the outer cover at 0.8 the jar's pale floor showed through at the plate by day (SEEN), so it stays 0.95. `back` 0.6: the
+      // outer wall goes on round the far side at this share of the near side's cover (./dome-inside.ts, airMesh): on iPhone, seen from above, the half wall stood over
+      // the jar's floor and no higher, and the jar was empty over it (SEEN, Fog at 1 PM); with it the fog stands to under the cloud. Starting numbers, by eye.
+      fog: { top: 0.62, tops: [1, 0.95, 0.85], colour: [32, 32.5, 34], most: 1.45, bumps: 2, cover: [0.95, 0.3, 0.25], fall: 1.5, lift: 0.1, lump: 1, round: 0.1, rise: 0, edge: 0.15, back: 0.6 },
       thunderstorm: { top: 0.36, colour: [1.4, 1, 2.4] },
       clear_night: { top: 0.42, colour: [0.1, 0.3, 0.7] },
       sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },
     },
     wet: { top: 0.3, colour: [1.2, 1.2, 1.3] },
   },
-  drops: { count: 30, wet: 64, sizeM: [0.016, 0.05], tall: 1.25, corners: 8, colour: [40, 38, 36], cover: 0.95, ring: 1.004, from: 0.04, to: 0.86, sides: 0.07, point: 0.42, rim: { colour: [0.12, 0.13, 0.18], cover: 0.92, up: 0.04 } },
+  // `rim.cover` 0.92 to 0.5 (LAB, Dec 14, 2026, evening): by day under Fog a bead's bright point is the sky's own white and only its dark was seen, a dark speck on the
+  // glass (SEEN, Fog at 1 PM, iPad and iPhone); at 0.5 it is a faint ring. Starting number, by eye.
+  drops: { count: 30, wet: 64, sizeM: [0.016, 0.05], tall: 1.25, corners: 8, colour: [40, 38, 36], cover: 0.95, ring: 1.004, from: 0.04, to: 0.86, sides: 0.07, point: 0.42, rim: { colour: [0.12, 0.13, 0.18], cover: 0.5, up: 0.04 } },
 } as const;
 
 /**
