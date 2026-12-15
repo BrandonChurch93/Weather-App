@@ -75,6 +75,35 @@ export interface EventMove {
   startBars: MotionBars; endBars: MotionBars; spec: MoveSpec; fromKind: string | null; toKind: string | null; reduced: boolean;
   /** The bar the schedule is held off from, where it is not the move's own start: the opening holds it off from before it began (`FROM_BEFORE`). */
   heldFromBars?: MotionBars;
+  /**
+   * A move turned back inside itself (src/motion/mover.ts, `Leg.turned`): the bar it would have ended on. `endBars` is then the bar it
+   * is home on. Until then what it brings is read backward, as its picture is; home, it brings nothing: nothing arrived.
+   */
+  turnedEndBars?: MotionBars;
+  /** Turned a second time, the move goes on again to its end (`endBars`), read on its first clock as far as that end and as any move after it. */
+  again?: boolean;
+  /** The start of the leg that carries the record since a turn (`moveTold`): the leg's own start is not the record's. */
+  byBars?: MotionBars;
+}
+/** A running move as the events are told of it (src/motion/mover.ts, `Leg`). */
+export interface ToldLeg { startedAtBars: MotionBars; move: MoveSpec; turned?: MoveSpec }
+/**
+ * The record of `leg` among `moves`: undefined where the events are not yet told of it. Row 570: a way back turned inside its move
+ * (`leg.turned`) has no record of its own: it takes the record of the move it turned in, still running, and that record is from then
+ * read backward (`turnedEndBars`). Turned again, the leg that goes on takes the same record (`again`), where it is the one move
+ * running (`alone`). So one move turned any number of times is one record: the schedule is held off from its first start to its
+ * last end, and it brings its events once. The caller sets the record's `endBars` to the leg's end.
+ */
+export function moveTold(moves: readonly EventMove[], leg: ToldLeg, motionBars: MotionBars, alone: boolean): EventMove | undefined {
+  const own = moves.find((one) => (one.byBars === undefined ? one.startBars === leg.startedAtBars && one.spec === leg.move : one.byBars === leg.startedAtBars));
+  if (own || !(leg.turned || alone)) return own;
+  const live = moves.find((one) => one.endBars > motionBars && (one.turnedEndBars !== undefined || (leg.turned !== undefined && one.spec === leg.turned)));
+  if (!live) return undefined;
+  live.turnedEndBars ??= live.endBars;
+  live.byBars = leg.startedAtBars;
+  if (leg.turned) delete live.again;
+  else live.again = true;
+  return live;
 }
 /**
  * The opening is where the app begins (9.3): no event of the schedule began before it. The schedule repeats, so
@@ -267,10 +296,20 @@ export function eventsOfFrame(input: EventsInput): RunningEvent[] {
     const screens = screenLinesFor(input.screen, input.reducedMotion);
     if (screens.length > 0) natural(`screen:${input.screen}`, screens);
   }
-  for (const move of input.moves) {
-    const bow = cued.has('bow.shoot') ? null : bowShootAt(move, input.motionBars);
+  for (const told of input.moves) {
+    const left = told.endBars - input.motionBars;
+    // Turned and home: nothing arrived. Turned again and ended: a move as any other.
+    if (told.turnedEndBars !== undefined && !told.again && left <= 0) continue;
+    // Turned, and on its way: the move as it was first told, at the bar it stood on when its picture was this one. It ran by its own clock
+    // (a live move is lengthened to end on a beat), a turned way runs by its written beats: `pace` is the one over the other. Turned back
+    // it is read from its start, that far from home; turned again, from its end, that far from it.
+    const first = told.turnedEndBars !== undefined && left > 0;
+    const move = first ? { ...told, endBars: told.turnedEndBars! } : told;
+    const pace = (move.endBars - told.startBars) / barsOfBeats(told.spec.lengthBeats);
+    const at = first ? (told.again ? move.endBars - left * pace : told.startBars + left * pace) : input.motionBars;
+    const bow = cued.has('bow.shoot') ? null : bowShootAt(move, at);
     if (bow) running.push(bow);
-    for (const one of arrivalEventsAt(move, input.motionBars)) if (!cued.has(one.name)) running.push(one);
+    for (const one of arrivalEventsAt(move, at)) if (!cued.has(one.name)) running.push(one);
   }
   return running;
 }
