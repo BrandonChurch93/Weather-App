@@ -91,13 +91,15 @@ export const ROD = {
  * outline (`turn`).
  * `boss`: its width and its thickness in shaft thicknesses, and how finely it is made. `tail`: the barb's length, width and thickness in
  * shaft thicknesses, and how far from the tail's end it stands.
- * `dress`: words of the glass's own dress (src/world/glass/dress.ts), no shader text of the stage's: never darker than what stands behind
- * it (`clear`, the arch's word), the leaving ray landed as the pillars' is (`reachM`), a warm line all round (the pillars' colour, wider and
- * brighter, swollen on the sun's side by `rimLit`), the outline covered over 1.5 px (`edgeCoverPx`: at none the far line stood as dots), and
- * a light inside (`inner`, with no colour of its own: the sun's of light(), dark when it is; the arrow does not glow). `body`: that light,
- * given each draw at the body's middle: its reach in box lengths and its amount. TRIED AND LEFT OUT (trials K61 to K76 on Desktop, each a
- * still beside approved 04): `blur` 0.2 to 0.6, `glint` and `sheen` changed nothing that was seen; a body light of 0.07 and over is a flat
- * mauve cut-out; flat faces with one normal each lit the whole upper half of the head as a cream wedge.
+ * `dress`: words of the glass's own dress (src/world/glass/dress.ts), no shader text of the stage's, by the world seat's answer of Dec 15,
+ * 2026, 11:57 AM MT: each face bends by its body's own radius (`floorM` under it; the rod's own floor is half the box's width), the leaving
+ * ray lands a metre on (`reachM`), so the sky and the sea behind stand squeezed across the blade as its dark and bright streaks; the glass
+ * takes no colour of its own (`absorbPerM`); a warm line all round (the pillars' colour, wider and brighter, swollen on the sun's side by
+ * `rimLit`); the outline covered over 1.5 px (`edgeCoverPx`: at none the far line stood as dots).
+ * TRIED AND LEFT OUT (trials K61 to K82 on Desktop, each a still beside approved 04): `clear` with a light inside (the cell's first
+ * form, 20fc9733f: a flat pale cut-out, and `clear` allows no dark streak by its own law); `blur` 0.2 to 0.6, `glint` and `sheen` changed
+ * nothing that was seen; `reachM` 0.06 and 0.15 left only the two rim lines; `tube` with `blur` filled the blade cream; the rod's own
+ * dress with no reach named is a dark body; flat faces with one normal each lit the whole upper half of the head as a cream wedge.
  */
 export const ARROW = {
   part: 'wind-arrow',
@@ -106,8 +108,7 @@ export const ARROW = {
   head: { notch: 0.3, deep: 2, round: { ridge: 0.15, edge: 0.9, tip: 0.9 }, edge: 0.22, turn: [0.8, 0.1] },
   boss: { wide: 5, deep: 1.6, steps: 6, sides: 24 },
   tail: { long: 3.5, wide: 3, deep: 0.8, at: 1.2 },
-  dress: { clear: true, reachM: 0.3, rim: 5, rimThin: 1.9, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 }, rimLit: 0.6, inner: {}, edgeCoverPx: 1.5 },
-  body: { reach: 1, amount: 0.02 },
+  dress: { floorM: 0.0002, reachM: 1, absorbPerM: [0, 0, 0], rim: 5, rimThin: 1.9, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 }, rimLit: 0.6, edgeCoverPx: 1.5 },
 } as const;
 
 /**

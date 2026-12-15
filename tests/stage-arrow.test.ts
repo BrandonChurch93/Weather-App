@@ -93,10 +93,14 @@ describe('LAB: the two bodies of Wind\'s arrow', () => {
     }
   });
 
-  it('wears the rod\'s dress with clear glass and the pillars\' warm line over it', () => {
+  it('wears the rod\'s dress with its faces bent by their own radius, a long reach, no colour of its own and the pillars\' warm line', () => {
     expect(ARROW.part).toBe('wind-arrow');
     expect(ROD.parts).toContain(ARROW.part);
-    expect(ARROW.dress.clear).toBe(true);
+    // `clear` is a lab word of the dress that allows no dark streak: the arrow does not wear it.
+    expect('clear' in ARROW.dress).toBe(false);
+    expect(ARROW.dress.floorM).toBeLessThan(0.001);
+    expect(ARROW.dress.reachM).toBeGreaterThanOrEqual(1);
+    expect(ARROW.dress.absorbPerM).toEqual([0, 0, 0]);
     expect(ARROW.dress.rimTint).toEqual(ROD.domed.rimTint);
   });
 });
