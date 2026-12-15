@@ -44,6 +44,28 @@ export const PHONE_RISE_BEATS = 2;
 /** Shot 20: the hand lowers the phone from `return:hand` to `return:bow`. */
 export const PHONE_LOWER_TO_CUE = 'return:bow';
 
+/**
+ * LAB (D1922, Dec 14, 2026): how a phone page stands in the film frame. A page as tall as the frame is 249 px wide
+ * of 960 and cannot be read at preview size, so where a phone page is what the shot shows it stands closer, about
+ * 386 to 448 px wide of 960, and the frame's top and foot fall in gaps of the page, never through a row.
+ * `rows`: the rows of iPhone Now as shares of the page's height (MEASURED on a still of frame 1400 at 1.8 times,
+ * Dec 14, 2026): the place and the search button, the temperature and its readings, the condition, the line "Feels
+ * like", the ring of hours with its labels, the week's row, the bar at the foot.
+ * `now`: the ruled framing of iPhone Now, from over the temperature to under the whole ring (page shares 0.124 to
+ * 0.769; the page is 386 px wide of 960; at 0.118 the top cut the foot of the date line and of the search button
+ * by 3 px of 1080, SEEN on the still of frame 1302). `week`: the framing at the page's foot, from over the ring to under the
+ * bar at the foot (0.321 to 0.99; 372 px), where the week's row is whole. `whole`: the page as tall as the frame.
+ * `travel`: in the one phone shot of 4 bars (the ring of hours), the frame travels once from the ring to `week`,
+ * eased at both ends: it starts `fromBeats` after `fromCue` (the bow is at rest there) and takes `beats`.
+ */
+export const PHONE_FRAMING = {
+  rows: [[0.0746, 0.121], [0.1451, 0.2428], [0.2629, 0.287], [0.2963, 0.3107], [0.3369, 0.745], [0.773, 0.92], [0.92, 0.98]] as readonly (readonly [number, number])[],
+  now: { scale: 1.55, centreY: 0.4466 },
+  week: { scale: 1.495, centreY: 0.6555 },
+  whole: { scale: 1, centreY: 0.5 },
+  travel: { fromCue: 'hand:bow', fromBeats: 2, beats: 6 },
+} as const;
+
 /** Stand-in home screen: a grid of dark icons on the pane, one of them in colour. Pane units (CSS px of the iPhone frame). */
 export const HOME_SCREEN = {
   columns: 4,

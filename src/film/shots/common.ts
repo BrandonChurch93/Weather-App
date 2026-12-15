@@ -4,7 +4,7 @@
 
 import type { StreetFrame } from '../street';
 import { CUTLIST, cueFrame } from '../timeline';
-import { APP_FRAMES, BODIES_SHOWN, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
+import { APP_FRAMES, BODIES_SHOWN, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_FRAMING, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
 
 /** Film px on the page of 1920 by 1080. */
 export interface Rect {
@@ -164,6 +164,29 @@ export function phoneBody(pane: Rect): Rect {
 /** An app frame of `width` by `height` CSS px, as tall as the film frame and centred. */
 export function fillsHeight(width: number, height: number): Rect {
   return placed((FILM_PAGE.height * width) / height, FILM_PAGE.height);
+}
+
+/** A framing of a page: how many times the film frame's height the page stands, and the share of its height held on the frame's middle. */
+export type Framing = { readonly scale: number; readonly centreY: number };
+
+/** A page of `width` by `height` in a framing (settings: PHONE_FRAMING): centred across, `centreY` of it on the frame's middle. */
+export function framed(width: number, height: number, framing: Framing): Rect {
+  const tall = FILM_PAGE.height * framing.scale;
+  return placed((tall * width) / height, tall, { x: 0.5, y: framing.centreY }, CENTRE);
+}
+
+/** Between two framings: the scale by its logarithm, so the move is even to the eye. */
+export function framingBetween(a: Framing, b: Framing, t: number): Framing {
+  return { scale: Math.exp(lerp(Math.log(a.scale), Math.log(b.scale), t)), centreY: lerp(a.centreY, b.centreY, t) };
+}
+
+/**
+ * The framing through a change of size: `u` is the widening's share (0 the phone, 0.5 the iPad, 1 the desktop). The
+ * phone's page stands in `phone`; the frame eases back as the pane widens and the page is as tall as the frame from
+ * the iPad on, so the pane never passes the frame's sides and meets them at the desktop as before.
+ */
+export function framingThroughSizes(u: number, phone: Framing): Framing {
+  return framingBetween(phone, PHONE_FRAMING.whole, swell(clamp01(u * 2)));
 }
 
 /** An address of the app: a route and its queries, in the order given. */

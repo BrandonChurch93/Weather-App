@@ -1,11 +1,11 @@
 // Part 4, `hand` (the name waits for the kit's correction; D1815): frames 1509 to 2056. LAB, street-free: closer
 // on the app's ring of hours, the iPhone frame larger than the film frame, on the frosted stage; the ring's point
-// is carried and NOW is tapped by the app's own scripted hand; then the frame eases back until the pane is the
-// frame's whole height on `sizes:phone` (a join, not a cut). No phone, no street, no thumb.
+// is carried and NOW is tapped by the app's own scripted hand; then the frame travels once down to the week's row
+// at the page's foot and holds there to `sizes:phone` (D1922; a join, not a cut). No phone, no street, no thumb.
 
 import { cueFrame, shotAt } from '../timeline';
-import { FILM_PAGE, HAND_HOURS, NOW_TAP, STAGE, TOUCH_RING } from '../settings';
-import { APP_STAND_IN, BEAT_FRAMES, CENTRE, addressOf, drift, emptyLayer, lerp, placed, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
+import { HAND_HOURS, NOW_TAP, PHONE_FRAMING, STAGE, TOUCH_RING } from '../settings';
+import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, framed, framingBetween, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
 
 /**
  * LAB: how much larger than the film frame's height the iPhone frame stands while the ring is turned, and the share of
@@ -37,26 +37,36 @@ function touchAt(frame: number): FilmLayer['touch'] {
   return null;
 }
 
+/** The frames between which the frame travels from the ring to the week's row (settings: PHONE_FRAMING.travel). */
+export function weekTravel(): [number, number] {
+  const { fromCue, fromBeats, beats } = PHONE_FRAMING.travel;
+  const from = cueFrame(fromCue) + Math.round(BEAT_FRAMES * fromBeats);
+  return [from, Math.min(cueFrame('sizes:phone'), from + Math.round(BEAT_FRAMES * beats))];
+}
+
 export function shotState(frame: number): ShotState {
-  const push = cueFrame('hand:push');
+  const [from, to] = weekTravel();
   const size = sizeOf('iphone');
-  const back = swell(share(frame, push, cueFrame('sizes:phone')));
-  const held = RING_CLOSE.scale * drift(Math.min(frame, push), cueFrame('hand:close'));
-  const scale = lerp(held, 1, back);
-  const height = FILM_PAGE.height * scale;
-  const pane = placed((height * size.width) / size.height, height, { x: 0.5, y: lerp(RING_CLOSE.centreY, 0.5, back) }, CENTRE);
+  // D1922 (4): this is the one phone page that holds the screen 4 bars. Once the bow is at rest the frame travels
+  // once, eased at both ends, from the ring down to the page's foot, where the ring and the week's row are whole,
+  // and holds there to `sizes:phone` (a join, not a cut). It was an ease back to the page as tall as the frame.
+  const back = swell(share(frame, from, to));
+  const held = { scale: RING_CLOSE.scale * drift(Math.min(frame, from), cueFrame('hand:close')), centreY: RING_CLOSE.centreY };
+  const pane = framed(size.width, size.height, framingBetween(held, PHONE_FRAMING.week, back));
+  const height = pane.height;
   const layer = emptyLayer();
   // D1851 (5): in the close the pane's top and foot are outside the frame, and the stage's line of light on the
   // pane's edge stood as a thin upright line on its two sides, brighter as the line's run of light passed (frames
   // 1516 to 1564 of Preview 20's recording). No line there; it comes back by degrees as the frame eases back.
-  layer.stage = { corner: (STAGE.corner.iphone * height) / size.height, line: back };
+  // The pane's top and foot stay outside the frame through the whole part now: no line on its two sides.
+  layer.stage = { corner: (STAGE.corner.iphone * height) / size.height, line: 0 };
   layer.touch = touchAt(frame);
   layer.standIns = ['frosted stage', APP_STAND_IN];
   return state(frame, 'hand', shotAt(frame).shot, {
     address: addressOf('now', { size: 'iphone' }),
     appFrame: size,
     hoursAhead: hoursAhead(frame),
-    camera: { move: frame < push ? 'drift' : 'pull back', lensMm: null, distanceM: null, share: frame < push ? share(frame, cueFrame('hand:close'), push) : share(frame, push, cueFrame('sizes:phone')), pane },
+    camera: { move: frame < from ? 'drift' : frame < to ? 'pull back' : 'hold', lensMm: null, distanceM: null, share: frame < from ? share(frame, cueFrame('hand:close'), from) : frame < to ? share(frame, from, to) : share(frame, to, cueFrame('sizes:phone')), pane },
     layer,
   });
 }

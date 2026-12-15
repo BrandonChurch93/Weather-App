@@ -12,8 +12,9 @@ const hand = (days: string[] = recorded) => Object.assign(globalThis, { __FILM_B
 hand();
 import { parseAddress, ROUTES } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
-import { APP_FRAMES, APP_PIXELS_MOST, FILM_PAGE, HAND_HOURS, NOW_TAP, OPENING_VIEW, REAL_DATA_LINE, REAL_DATA_SCREEN, STAGE, TOUCH_RING } from '../src/film/settings';
+import { APP_FRAMES, APP_PIXELS_MOST, FILM_PAGE, HAND_HOURS, NOW_TAP, OPENING_VIEW, PHONE_FRAMING, REAL_DATA_LINE, REAL_DATA_SCREEN, STAGE, TOUCH_RING } from '../src/film/settings';
 import { ENLARGED_STAND_IN } from '../src/film/shots/closeups';
+import { BEAT_FRAMES } from '../src/film/shots/common';
 import { openingNear, openingShare, openingWay } from '../src/film/shots/street';
 import { edgeCss, lineCss } from '../src/film/stage';
 import { layerTexts } from '../src/film/texts';
@@ -65,8 +66,23 @@ describe('film-shots', () => {
     }
   });
 
-  it('the joins that are not cuts meet: the push ends on the whole height, the widening on the whole frame', () => {
-    expect(shotState(cueFrame('sizes:phone')).camera.pane!.height).toBe(FILM_PAGE.height);
+  it('the joins that are not cuts meet: the ring\'s part ends on the framing of the week\'s row, where the widening begins; the widening ends on the whole frame', () => {
+    // D1922: the phone's page stands closer than the frame's height; the widening eases back to the whole page by the iPad.
+    const before = shotState(cueFrame('sizes:phone') - 1).camera.pane!;
+    const join = shotState(cueFrame('sizes:phone')).camera.pane!;
+    expect(join.height).toBeCloseTo(FILM_PAGE.height * PHONE_FRAMING.week.scale, 6);
+    for (const side of ['x', 'y', 'width', 'height'] as const) expect(join[side]).toBeCloseTo(before[side], 6);
+    expect(shotState(cueFrame('sizes:ipad')).camera.pane!.height).toBeCloseTo(FILM_PAGE.height, 6);
+    for (let frame = cueFrame('sizes:phone') + 1; frame <= cueFrame('sizes:desktop'); frame += 1) {
+      const a = shotState(frame - 1).camera.pane!;
+      const b = shotState(frame).camera.pane!;
+      // The pane only widens and the page only eases back: no step, and never past the frame's sides.
+      // (To a thousandth of a film px: the app's frame is a whole number of px, so the first frames keep the phone's.)
+      expect(b.width).toBeGreaterThanOrEqual(a.width - 1e-3);
+      expect(b.height).toBeLessThanOrEqual(a.height + 1e-9);
+      expect((b.width - a.width) / a.width).toBeLessThan(0.05);
+      expect(b.width).toBeLessThanOrEqual(FILM_PAGE.width + 1e-6);
+    }
     expect(shotState(cueFrame('sizes:phone')).address).toContain('size=iphone');
     expect(shotState(cueFrame('sizes:ipad')).address).toContain('size=ipad');
     expect(shotState(cueFrame('sizes:desktop')).address).toContain('size=desktop');
@@ -74,7 +90,7 @@ describe('film-shots', () => {
     expect(shotState(cueFrame('closeups:desktop')).camera.pane).toEqual({ x: 0, y: 0, width: FILM_PAGE.width, height: FILM_PAGE.height });
     expect(shotState(cueFrame('closeups:ipad')).address).toContain('size=ipad');
     expect(shotState(cueFrame('closeups:iphone')).address).toContain('size=iphone');
-    expect(shotState(cueFrame('closeups:iphone')).camera.pane!.height).toBe(FILM_PAGE.height);
+    expect(shotState(cueFrame('closeups:iphone')).camera.pane!.height).toBeCloseTo(FILM_PAGE.height * PHONE_FRAMING.now.scale, 6);
     // Into the screen and out of it, the pane never jumps by more than a twentieth of the frame from one frame to the next.
     for (const [from, to] of [[cueFrame('hand:push'), cueFrame('sizes:desktop')], [cueFrame('closeups:desktop'), cueFrame('return:hand')], [cueFrame('desk:dive'), cueFrame('closeups:sunny') - 1]]) {
       for (let frame = from + 1; frame <= to; frame += 1) {
@@ -174,25 +190,19 @@ describe('film-shots', () => {
     const arrive = shotState(cueFrame('opens:arrive'));
     expect(arrive.address).toContain('size=iphone');
     expect(arrive.interface).toBe(true);
-    expect(arrive.camera.pane!.height).toBe(FILM_PAGE.height);
+    expect(arrive.camera.pane!.height).toBeCloseTo(FILM_PAGE.height * PHONE_FRAMING.now.scale, 6);
     expect(arrive.layer.stage).not.toBeNull();
     expect(arrive.layer.phone).toBeNull();
     expect(arrive.layer.icon).toBeNull();
   });
 
-  it('in the ring\'s close the stage draws no line on the pane\'s edge, and it comes back by degrees as the frame eases back (D1851, 5)', () => {
-    for (let frame = cueFrame('hand:close'); frame <= cueFrame('hand:push'); frame += 1) expect(shotState(frame).layer.stage!.line).toBe(0);
-    let last = 0;
-    for (let frame = cueFrame('hand:push') + 1; frame < cueFrame('sizes:phone'); frame += 1) {
-      const line = shotState(frame).layer.stage!.line!;
-      expect(line).toBeGreaterThanOrEqual(last);
-      expect(line - last).toBeLessThan(0.03);
-      last = line;
-    }
-    expect(last).toBeGreaterThan(0.99);
-    // Everywhere else the stage's line is whole (not given).
-    expect(shotState(cueFrame('opens:arrive')).layer.stage!.line ?? 1).toBe(1);
-    expect(shotState(cueFrame('sizes:phone')).layer.stage!.line ?? 1).toBe(1);
+  it('where the pane\'s top and foot are outside the frame the stage draws no line on the pane\'s edge (D1851, 5; D1922)', () => {
+    for (let frame = cueFrame('opens:arrive'); frame <= cueFrame('sizes:phone'); frame += 1) expect(shotState(frame).layer.stage!.line).toBe(0);
+    for (let frame = cueFrame('closeups:iphone'); frame <= cueFrame('return:hand'); frame += 1) expect(shotState(frame).layer.stage!.line).toBe(0);
+    // Where the page is as tall as the frame the stage's line is whole.
+    expect(shotState(cueFrame('sizes:ipad')).layer.stage!.line ?? 1).toBe(1);
+    expect(shotState(cueFrame('closeups:ipad')).layer.stage!.line ?? 1).toBe(1);
+    expect(shotState(cueFrame('tour:night')).layer.stage!.line ?? 1).toBe(1);
     expect(edgeCss(1)).toBe(STAGE.edge);
     expect(edgeCss(0)).toBe('rgba(255,255,255,0.0000)');
     expect(lineCss(10, 3, 0.5)).toContain(`,${STAGE.line.strength * 0.5})`);
@@ -225,10 +235,11 @@ describe('film-shots', () => {
   });
 
   it('the ring of hours is seen close with no word cut: the frame\'s edges lie between the app\'s rows, through the drift', async () => {
-    const { RING_CLOSE } = await import('../src/film/shots/hand');
+    const { RING_CLOSE, weekTravel } = await import('../src/film/shots/hand');
+    const [from, to] = weekTravel();
     // Measured Dec 14, 2026 on the still of frame 2057, in shares of the iPhone frame's height: the line "Feels like"
     // ends at 0.31, the hours' labels stand from 0.332 to 0.745, the week's row begins at 0.773.
-    for (let frame = cueFrame('hand:close'); frame <= cueFrame('hand:push'); frame += 1) {
+    for (let frame = cueFrame('hand:close'); frame <= from; frame += 1) {
       const pane = shotState(frame).camera.pane!;
       const top = (0 - pane.y) / pane.height;
       const bottom = (FILM_PAGE.height - pane.y) / pane.height;
@@ -238,14 +249,57 @@ describe('film-shots', () => {
       expect(bottom).toBeLessThan(0.773);
     }
     expect(RING_CLOSE.scale).toBeGreaterThan(2);
-    // It eases back with no step, and the whole iPhone frame stands in the film frame on `sizes:phone`.
-    for (let frame = cueFrame('hand:push') + 1; frame <= cueFrame('sizes:phone'); frame += 1) {
+    // D1922 (4): once the bow is at rest the frame travels once, with no step, down to the week's row at the page's
+    // foot, eased at both ends, and holds there to `sizes:phone`. The bow is at rest 2 beats after `hand:bow`.
+    expect(from).toBe(cueFrame('hand:bow') + Math.round(2 * BEAT_FRAMES));
+    expect(to).toBeLessThan(cueFrame('sizes:phone'));
+    let fastest = 0;
+    for (let frame = from + 1; frame <= cueFrame('sizes:phone'); frame += 1) {
       const a = shotState(frame - 1).camera.pane!;
       const b = shotState(frame).camera.pane!;
       expect(b.height).toBeLessThanOrEqual(a.height + 1e-9);
-      expect((a.height - b.height) / a.height).toBeLessThan(0.05);
+      expect((a.height - b.height) / a.height).toBeLessThan(0.01);
+      // The page never moves down in the frame: the travel is one way.
+      expect(b.y).toBeLessThanOrEqual(a.y + 1e-9 + (a.height - b.height));
+      fastest = Math.max(fastest, Math.abs((b.y + b.height) - (a.y + a.height)));
     }
-    expect(shotState(cueFrame('sizes:phone')).camera.pane!.height).toBeCloseTo(FILM_PAGE.height, 6);
+    // Never faster than the words can be read: the page's foot moves under 6 film px a frame (3 px at 960x540).
+    expect(fastest).toBeLessThan(6);
+    const first = shotState(from + 1).camera.pane!;
+    const second = shotState(from + 2).camera.pane!;
+    expect(first.height - second.height).toBeLessThan(0.5); // eased at its start
+    const held = shotState(to).camera.pane!;
+    expect(held.height).toBeCloseTo(FILM_PAGE.height * PHONE_FRAMING.week.scale, 6);
+    expect(shotState(cueFrame('sizes:phone') - 1).camera.pane).toEqual(held);
+  });
+
+  it('every framing of a phone page has its top and its foot in a gap between the page\'s rows, and the page stands about 386 to 448 px wide of 960 (D1922)', async () => {
+    const { RING_CLOSE } = await import('../src/film/shots/hand');
+    const inAGap = (y: number) => PHONE_FRAMING.rows.every(([from, to]) => y < from || y > to);
+    for (const framing of [PHONE_FRAMING.now, PHONE_FRAMING.week, RING_CLOSE]) {
+      const top = framing.centreY - 0.5 / framing.scale;
+      const foot = framing.centreY + 0.5 / framing.scale;
+      expect(inAGap(top)).toBe(true);
+      expect(inAGap(foot)).toBe(true);
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(foot).toBeLessThanOrEqual(1);
+      const width = (((FILM_PAGE.height * framing.scale * 393) / 852) * 960) / FILM_PAGE.width;
+      expect(width).toBeGreaterThan(370);
+    }
+    // The ruled framing of iPhone Now: the temperature, its readings and the ring in its labels are whole.
+    const now = [PHONE_FRAMING.now.centreY - 0.5 / PHONE_FRAMING.now.scale, PHONE_FRAMING.now.centreY + 0.5 / PHONE_FRAMING.now.scale];
+    expect(now[0]).toBeLessThan(0.1451);
+    expect(now[1]).toBeGreaterThan(0.745);
+    expect((249 * PHONE_FRAMING.now.scale)).toBeGreaterThan(385);
+    // The week's framing: the ring and the week's row are whole.
+    const week = [PHONE_FRAMING.week.centreY - 0.5 / PHONE_FRAMING.week.scale, PHONE_FRAMING.week.centreY + 0.5 / PHONE_FRAMING.week.scale];
+    expect(week[0]).toBeLessThan(0.3369);
+    expect(week[1]).toBeGreaterThan(0.98);
+    // The shots that hold a phone page stand in these framings.
+    for (const frame of [cueFrame('opens:arrive'), cueFrame('opens:arrive') + 200, cueFrame('closeups:iphone'), cueFrame('return:hand')]) {
+      expect(shotState(frame).camera.pane!.height).toBeCloseTo(FILM_PAGE.height * PHONE_FRAMING.now.scale, 6);
+      expect(shotState(frame).camera.pane!.y).toBeCloseTo(540 - FILM_PAGE.height * PHONE_FRAMING.now.scale * PHONE_FRAMING.now.centreY, 6);
+    }
   });
 
   it('nothing is touched before the ring: the first touch is the taking of the point on hand:close, then the tap on NOW', () => {
@@ -272,11 +326,20 @@ describe('film-shots', () => {
   it('at the end the pane widens from iPhone size to the whole frame over two beats with no step, and the last shot holds the whole frame', () => {
     const hand = cueFrame('return:hand');
     const bow = cueFrame('return:bow');
-    expect(shotState(hand).camera.pane!.height).toBe(FILM_PAGE.height);
+    expect(shotState(hand).camera.pane!.height).toBeCloseTo(FILM_PAGE.height * PHONE_FRAMING.now.scale, 6);
+    // The narrowing before it closes in on the phone's page with no step, from the iPad on.
+    for (let frame = cueFrame('closeups:desktop') + 2; frame <= cueFrame('closeups:iphone'); frame += 1) {
+      const a = shotState(frame - 1).camera.pane!;
+      const b = shotState(frame).camera.pane!;
+      expect(b.width).toBeLessThanOrEqual(a.width + 1e-3);
+      expect((a.width - b.width) / a.width).toBeLessThan(0.05);
+      expect(b.height).toBeGreaterThanOrEqual(a.height - 1e-9);
+    }
+    expect(shotState(cueFrame('closeups:iphone') - 1).camera.pane!.height).toBeGreaterThan(FILM_PAGE.height * PHONE_FRAMING.now.scale * 0.97);
     for (let frame = hand + 1; frame <= bow; frame += 1) {
       const a = shotState(frame - 1).camera.pane!;
       const b = shotState(frame).camera.pane!;
-      expect(b.width).toBeGreaterThanOrEqual(a.width);
+      expect(b.width).toBeGreaterThanOrEqual(a.width - 1e-3);
       expect((b.width - a.width) / a.width).toBeLessThan(0.05);
     }
     for (const frame of [bow, bow + 1, FILM_FRAMES - 1]) {
