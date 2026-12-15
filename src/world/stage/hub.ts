@@ -14,8 +14,12 @@ import { turned, type ProfilePoint } from './geometry';
  * of its radius that rounds down to the face; `button`, a smaller boss on it (its radius a share of the boss's, its
  * height a share of the boss's). `edgeShare`: the rounding of the rim as a share of the thickness. `sides`: the faces
  * round it. `dress`: the words the hub wears over the ring's dress (the glass's own words, no text of the stage's):
- * the bright lines' amount and their power, the sheen, and ONE pale line colour on the side toward the sun and on the
- * side turned from it.
+ * the bright lines' amount and their power, the sheen, ONE pale line colour on the side toward the sun and on the
+ * side turned from it, the leaving ray landed a metre on (`reachM`) and no colour of the glass's own (`absorbPerM`).
+ * LAB TRIALS K83 TO K85, Dec 15, 2026 (Desktop and iPhone at 1 to 1 beside approved 06): at `rim` 2.4 with the sheen
+ * the hub is a pale white plate; at 1.2 it is still a plate; at 0.7 with no sheen, the reach and no colour the disc is
+ * clear with thin rings and a bright band across it, the nearest of the three to the picture. Thin lines by `rimThin`
+ * 2.5 broke the rings into dots with dark wedges.
  * READ BY EYE on approved 06 at 1 to 1 on three sizes: 12 to 15 fine pale rings between the boss and a plain band at
  * the rim, the boss about a fifth of the disc with a smaller round on it.
  * MEASURED BY CELLS, Dec 13, 2026 (the Pressure page at rest, Desktop and iPhone at 1 to 1 and at 4x):
@@ -25,14 +29,14 @@ import { turned, type ProfilePoint } from './geometry';
  *   at 0.5 it is a band all round. The faces round it (128 against 64), the sheen (0 against 4) and the two faces
  *   together (back flat) each changed nothing in the dots;
  * - five points a rib bring the dots back; six hold.
- * LACKS, by eye beside the picture: stray single white pixels on the rings; the rings whiter and harder than the
- * picture's; the disc is seen face on where the picture's is turned and shows its thickness; the boss reads a white C.
+ * LACKS, by eye beside the picture: the rings break into dots at the left and right; a dark crescent stands on the
+ * upper rim; the disc is seen face on where the picture's is turned and shows its thickness; the boss reads a white C.
  */
 export const HUB = {
   ribs: 13, ribDeep: 0.5, ribSteps: 6,
   boss: { radius: 0.22, high: 0.7, steps: 8, shoulder: 0.3, button: { radius: 0.42, high: 0.6 } },
   edgeShare: 0.5, edgeSteps: 5, sides: 48,
-  dress: { rim: 2.4, rimThin: 1.15, sheen: 4, rimTint: [1.25, 1.1, 1.05], rimFar: { rgb: [1.25, 1.1, 1.05], share: 1 } },
+  dress: { rim: 0.7, rimThin: 1.15, sheen: 0, reachM: 1, absorbPerM: [0, 0, 0], rimTint: [1.25, 1.1, 1.05], rimFar: { rgb: [1.25, 1.1, 1.05], share: 1 } },
 } as const;
 
 /** The profile of half the hub's face from the middle outward: the boss, then the ribs, heights over the flat face. */
