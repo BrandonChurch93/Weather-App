@@ -86,24 +86,28 @@ export const ROD = {
  * barb about 40 px long at the tail). The staged boxes stay as they are (src/scenes/wind/index.ts: the shaft and the head); the drawer of
  * rods makes this part's two bodies by `arrowBody` (./geometry.ts) and dresses them by `dress` over the rod's own. Starting numbers, by eye.
  * `shaft`: its radius at the tail and at the head as shares of the box's. `head`: the notch's depth as a share of the head's length, its
- * thickness at the notch in box depths (`deep`), how far a face leans off the ridge (`ridge`), the outline's wedge as a share of the way
- * from a barb to the ridge's foot (`edge`) and how far its normals stand out of the plane at its inner line and at the outline (`turn`).
+ * thickness at the notch in box depths (`deep`), how far a face's normals turn at its three corners (`round`), the outline's wedge as a
+ * share of the way from a barb to the ridge's foot (`edge`) and how far its normals stand out of the plane at its inner line and at the
+ * outline (`turn`).
  * `boss`: its width and its thickness in shaft thicknesses, and how finely it is made. `tail`: the barb's length, width and thickness in
  * shaft thicknesses, and how far from the tail's end it stands.
  * `dress`: words of the glass's own dress (src/world/glass/dress.ts), no shader text of the stage's: never darker than what stands behind
- * it (`clear`, the arch's word), the picture behind seen nearly straight (`reachM`), a warm line all round (the pillars' colour, wider and
- * brighter, swollen on the sun's side by `rimLit`), and a light inside (`inner`, with no colour of its own: the sun's of light(), dark when
- * it is; the arrow does not glow). `body`: that light, given each draw at the body's middle: its reach in box lengths and its amount.
+ * it (`clear`, the arch's word), the leaving ray landed as the pillars' is (`reachM`), a warm line all round (the pillars' colour, wider and
+ * brighter, swollen on the sun's side by `rimLit`), the outline covered over 1.5 px (`edgeCoverPx`: at none the far line stood as dots), and
+ * a light inside (`inner`, with no colour of its own: the sun's of light(), dark when it is; the arrow does not glow). `body`: that light,
+ * given each draw at the body's middle: its reach in box lengths and its amount. TRIED AND LEFT OUT (trials K61 to K76 on Desktop, each a
+ * still beside approved 04): `blur` 0.2 to 0.6, `glint` and `sheen` changed nothing that was seen; a body light of 0.07 and over is a flat
+ * mauve cut-out; flat faces with one normal each lit the whole upper half of the head as a cream wedge.
  */
 export const ARROW = {
   part: 'wind-arrow',
   hubValue: 'hub',
   shaft: { foot: 1.2, tip: 0.75 },
-  head: { notch: 0.3, deep: 2, ridge: 0.35, edge: 0.14, turn: [1.5, 0.15] },
+  head: { notch: 0.3, deep: 2, round: { ridge: 0.15, edge: 0.9, tip: 0.9 }, edge: 0.22, turn: [0.8, 0.1] },
   boss: { wide: 5, deep: 1.6, steps: 6, sides: 24 },
   tail: { long: 3.5, wide: 3, deep: 0.8, at: 1.2 },
-  dress: { clear: true, reachM: 0.05, rim: 5, rimThin: 1.9, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 }, rimLit: 0.6, inner: {} },
-  body: { reach: 1, amount: 0.25 },
+  dress: { clear: true, reachM: 0.3, rim: 5, rimThin: 1.9, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 }, rimLit: 0.6, inner: {}, edgeCoverPx: 1.5 },
+  body: { reach: 1, amount: 0.02 },
 } as const;
 
 /**
