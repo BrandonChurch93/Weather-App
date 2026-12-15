@@ -586,8 +586,10 @@ export const RAIN = {
   // `px`: the px a metre fills at the drop's birth place (the lens over the eye's distance, px of the layout's frame)
   // from where the law begins to where it is whole. Desktop Now stands under about 800, the tablet 478, the phone 320,
   // the close view about 1,090: so on Now nothing here is read. `lead`: the share `lead.fromMm` and `lead.fullMm` fall
-  // to when it is whole. `len`: how many times as long a thread is then. None in a box.
-  nigh: { px: [810, 900], lead: 0.6, len: 1.5 },
+  // to when it is whole. `len`: how many times as long a thread is then. `sun`: how many times its share of the sun's
+  // own light a thread takes then (MEASURED on the close view, mean stroke colour: the picture 175 154 168, ours
+  // 145 134 150, cool where the picture is warm). None in a box.
+  nigh: { px: [810, 900], lead: 0.6, len: 1.5, sun: 2.0 },
   // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
