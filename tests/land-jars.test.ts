@@ -383,6 +383,8 @@ describe('what stands inside the jars of Places', () => {
           expect(L.sun.power, kind).toBeGreaterThanOrEqual(L.rim.power);
           expect(L.sun.least, kind).toBeGreaterThan(0);
           expect(L.sun.least, kind).toBeLessThan(1);
+          expect(L.high, kind).toBeGreaterThan(0);
+          expect(L.high, kind).toBeLessThan(JARS.air.heaps.sink.high);
           expect(L.sun.tint, kind).toBeGreaterThan(L.rim.tint);
           expect(L.most, kind).toBeGreaterThan(1);
           expect(L.per, kind).toBeGreaterThan(0);

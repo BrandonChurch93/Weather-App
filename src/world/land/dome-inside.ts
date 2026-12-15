@@ -553,7 +553,9 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
             return model;
           };
           // THE POOL'S LIT SIDES (sidesMesh; Dec 15, 2026, 7:49 AM MT, then 8:15 AM MT): where direct sun reaches the stage (the frame's uSunShare; none under a covered
-          // sky, so Fog at 1 PM is as it was), and less to an eye over the jar, as the pool's shade is. The rim's pale light, broad, on both sides, over the body and its
+          // sky, so Fog at 1 PM is as it was), and less to an eye over the jar by a figure of their own (JARS.air.heaps.sides.high; Dec 15, 2026, 9:15 AM MT: SEEN on
+          // iPhone at head ab2c5877, Places page 2 at 7:42 PM: by the pool's dark's figure they were not drawn at all there, 0 px by a knock-out, and the pool stood
+          // unlit beside the glass's warm rim). The rim's pale light, broad, on both sides, over the body and its
           // shade and UNDER the heaps and their shades (SEEN at head 7257d14d: over the heaps it was a smooth veil, and the heaps by the glass told less). The sun's
           // warm light LAST, over the heaps, at a lesser cover (SEEN at head 8d8a1fac: under the heaps too, the sides by the glass stood tan and short of the picture's
           // pale pink two and three steps in): the side that looks toward the sun as the sky shows it (uSunDir turned by uSkyTurn, as the sky's shader turns it) the
@@ -565,7 +567,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           if (pools && shut < 1 && sunCol) {
             const L = H.sides, sun = frameLight?.uSunDir?.value as { x: number; z: number } | undefined, sky = (frameLight?.uSkyTurn?.value as ArrayLike<number> | undefined) ?? [1, 0];
             const sx = sun ? sun.x * sky[0]! - sun.z * sky[1]! : 0, sz = sun ? sun.x * sky[1]! + sun.z * sky[0]! : 0, flat = Math.hypot(sx, sz), toward = flat > 0 ? (sx * Math.cos(turn) - sz * Math.sin(turn)) / flat : 0;
-            const strong = Math.max(sunCol[0]!, sunCol[1]!, sunCol[2]!), by = Math.min(1, strong * L.per), whole = by * seen * (1 - shut) * Math.max(0, 1 - H.sink.high * Math.max(0, high - H.lower.from));
+            const strong = Math.max(sunCol[0]!, sunCol[1]!, sunCol[2]!), by = Math.min(1, strong * L.per), whole = by * seen * (1 - shut) * Math.max(0, 1 - L.high * Math.max(0, high - H.lower.from));
             const hue = strong > 0 ? [(sunCol[0]! / strong) * by, (sunCol[1]! / strong) * by, (sunCol[2]! / strong) * by] : [0, 0, 0];
             sidesBy = whole; sidesToward = toward; sidesHue = hue;
             if (whole > 0) for (const side of [1, -1] as const) {
