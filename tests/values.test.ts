@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ALERTS_ADDRESS, ALLOWED_HOSTS, RETRY_WAITS_MS, courteous, liveSet, pointAddress, recordedFolder, screenValues, setValues, type RawSet, type SetValues } from '../src/data/load';
-import { saysRainAndSnow } from '../src/data/codes';
+import { parseIconAddress, saysRainAndSnow, wordsOfPart } from '../src/data/codes';
 import { AuthoredError } from '../src/data/parse';
 import type { Values } from '../src/ui/screens/contract';
 import { sky } from '../src/data/sky';
@@ -327,6 +327,27 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
     expect(text(d, `hour[${at('10 AM')}].icon`)).toBe('I20');
     expect(['Chance Rain And Snow Showers', 'Rain And Snow Likely', 'rain and snow'].map(saysRainAndSnow)).toEqual([true, true, true]);
     expect(['Snow Showers', 'Chance Rain Showers', 'Patchy Fog', 'Snow And Freezing Rain', null].map(saysRainAndSnow)).toEqual([false, false, false, false, false]);
+  });
+  it('a day drawn `snow` and worded rain and snow is rain and snow, by the part that speaks (LAB, Dec 15, 2026)', async () => {
+    // READ in data/recorded/20261205T0639Z/forecast/denver-co.json: Saturday "Patchy Fog then Rain And Snow Showers Likely",
+    // icon `snow,40/snow,70`: the second part speaks (70 percent), and its words are rain and snow. Before: I20.
+    const d = place('denver-co');
+    expect([text(d, 'day[1].name'), text(d, 'day[1].icon'), d.values['day[1].icon']?.spoken]).toEqual(['SAT', 'I22', 'rain and snow']);
+    // The other days keep the code of their icon.
+    for (const k of [2, 3, 4, 5, 6]) expect(text(d, `day[${k}].icon`), `day ${k}`).not.toBe('I22');
+    // SEEN Dec 15, 2026, api.weather.gov: Missoula Today "Rain And Snow", `snow,90/snow,30`: one piece of words for both parts.
+    const icon = (parts: string) => parseIconAddress(`https://api.weather.gov/icons/land/day/${parts}?size=medium`);
+    expect(wordsOfPart(icon('snow,90/snow,30'), 'Rain And Snow')).toBe('Rain And Snow');
+    // Boise Today "Chance Rain And Snow Showers then Partly Sunny", `snow,40/bkn`: the first part speaks. Friday, `bkn/snow,50`: the second.
+    expect(wordsOfPart(icon('snow,40/bkn'), 'Chance Rain And Snow Showers then Partly Sunny')).toBe('Chance Rain And Snow Showers');
+    expect(wordsOfPart(icon('bkn/snow,50'), 'Mostly Cloudy then Chance Rain And Snow Showers')).toBe('Chance Rain And Snow Showers');
+    // Salt Lake City "Slight Chance Light Rain then Chance Rain And Snow", `rain,20/snow,30`: the second speaks.
+    expect(wordsOfPart(icon('rain,20/snow,30'), 'Slight Chance Light Rain then Chance Rain And Snow')).toBe('Chance Rain And Snow');
+    // Two pieces of words and one part: not told, so the icon's code stands.
+    expect([wordsOfPart(icon('snow,40'), 'Snow then Rain And Snow'), wordsOfPart(null, null)]).toEqual([null, null]);
+    // READ in data/recorded/20261206T0001Z/forecast/denver-co.json: This Afternoon "Rain And Snow", icon `snow,90`.
+    const two = setValues(await diskSet(join(RECORDED, '..', '20261206T0001Z')), 'recorded').places.find((p) => p.id === 'denver-co')!;
+    expect(text(two, 'day[0].icon')).toBe('I22');
   });
   it('39: a place rain-free by an hour has no rain icon at that hour', () => {
     for (const p of day.places) {
