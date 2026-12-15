@@ -513,15 +513,17 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (far && far.clouds && old.part !== far.next.part) {
       // LAB: a pair carried whose two parts are not alike (`CARRIED_UNDER_VAPOUR`): the old part whole on most of its way, drawing back to
       // the new one's drawn size; late and small it changes hands under vapour, both bodies in the one travelling box.
-      const { at, over, cross, spanOther, glassUntil } = far.clouds, way = far.way, to = far.next, riseOne = far.clouds.risesFor.includes(old.part) ? far.clouds.riseOne : 0;
+      const { at, over, cross, spanOther, glassUntil } = far.clouds, way = far.way, to = far.next, own = far.clouds.endsFor[old.part];
+      const riseOne = own ? own.rise : far.clouds.risesFor.includes(old.part) ? far.clouds.riseOne : 0, asideOne = own ? own.aside : 0, endSpan = own ? own.span : spanOther;
       if (way <= 0 || way >= 1) { objects.push(way <= 0 ? old : to); continue; }
-      const small = (box: Vec3): Vec3 => [box[0] * spanOther, box[1] * spanOther, box[2] * spanOther], large = (box: Vec3): Vec3 => [box[0] / spanOther, box[1] / spanOther, box[2] / spanOther];
+      const large = (box: Vec3): Vec3 => [box[0] / spanOther, box[1] / spanOther, box[2] / spanOther];
       const off = (way - at) / over, both = cross;
       // The old body: its glass clouds over from the first clouding to `glassUntil`, its vapour thins to nothing through the cross. It ends `riseOne` above the new one's place, so the two vapours stand in one place.
+      // A part named in `endsFor` ends at its own span, rise and aside (travellers.ts), so that it stands on the new one's drawn middle at its drawn size.
       const wasGlass = clamp01((glassUntil - off) / (1 + glassUntil)), was = clamp01((both - off) / (2 * both));
       // The new body: its vapour gathers through the cross, its glass clears from the cross's end to the way's `at + over`.
       const will = clamp01((off + both) / (2 * both)), willGlass = clamp01((off - both) / (1 - both));
-      if (was > 0) objects.push(withArrival({ ...objectBetween(old, { ...to, box: small(to.box), at: { ...to.at, position: [to.at.position[0], to.at.position[1] + riseOne * to.box[1] * to.at.scale[1], to.at.position[2]] } }, way, false), id: old.id }, off <= -1 ? carriedOn(old.arrival, way) : { way: 'cloud', share: state.share, vapour: was, glass: wasGlass, opacity: 1, weatherBorn: true }));
+      if (was > 0) objects.push(withArrival({ ...objectBetween(old, { ...to, box: [to.box[0] * endSpan, to.box[1] * endSpan, to.box[2] * endSpan], at: { ...to.at, position: [to.at.position[0] + asideOne * to.box[0] * to.at.scale[0], to.at.position[1] + riseOne * to.box[1] * to.at.scale[1], to.at.position[2]] } }, way, false), id: old.id }, off <= -1 ? carriedOn(old.arrival, way) : { way: 'cloud', share: state.share, vapour: was, glass: wasGlass, opacity: 1, weatherBorn: true }));
       if (will > 0) objects.push(withArrival({ ...objectBetween({ ...old, box: large(old.box) }, to, way, true), id: to.id }, off >= 1 ? undefined : { way: 'cloud', share: state.share, vapour: will, glass: willGlass, opacity: 1, weatherBorn: true }));
       continue;
     }

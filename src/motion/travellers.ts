@@ -70,6 +70,15 @@ export const CARRIED: readonly CarriedPair[] = [
  * `risesFor`: the parts of `one` that take the rise: the family's cloud alone. A crescent, a sun, a moon or a star stands in the middle
  * of its box at both ends, so it ends on `other`'s own seat and the hand is one body in one place (asked by the small things' seat
  * with the lead's word D1898, Dec 14, 2026: on clear night the showcase's crescent ended one rise above the first hour's crescent).
+ * `endsFor`: the parts of `one` that end their way at a size and a place of their own, so that the body stands on `other`'s drawn middle
+ * at `other`'s drawn size where the two change hands. `span`: in place of `spanOther` for the old body's end; `rise` and `aside`: shares
+ * of `other`'s box height and width, up and to the right, in place of `riseOne`. The showcase's crescent is drawn larger in its box
+ * and lower left of its middle than the first hour's crescent: MEASURED on d0e855932, a phone 320 wide, clear night, both bodies whole
+ * (a scratch build that handed over on one frame), the old one stood 35 px tall and 33 wide at frame 90 with its middle at x 81.0,
+ * y 385.9, the hour's 31 tall and 29 wide at frame 91 at x 83.9, y 382.0. Tried at span 0.55, rise 0.12, aside 0.07: 30 tall, 27 wide
+ * at x 84.8, y 380.9 (the body drifts 0.9 px left and 0.4 px down a frame). START values 0.57, 0.1 and 0.07 by those measures and no
+ * picture. Asked by the small things' seat (Dec 14, 2026, 10:12 PM: the hour's size is held at rest, so the showcase ends on it). The
+ * tilt (131 against 119 degrees) and the colour are the parts' own drawing and are not set here.
  * `glassUntil`: where `one`'s glass is wholly clouded over, in shares of `over` from the middle; its clouding begins at the first
  * clouding (-1) and runs straight to here. At `-cross` the glass is gone before its vapour begins to thin, the letter of the
  * kit's `unform` (kit/spec/MOTION.md 9.1: "Beat 1: the glass clouds over into vapour. Beat 2: the vapour thins away."): MEASURED
@@ -82,9 +91,9 @@ export const CARRIED: readonly CarriedPair[] = [
  * over into vapour. Beat 2: the same vapour moves into the new outline.") set the glass before the vapour. The joined form is this one
  * number at `cross`, for the lead's ruling.
  */
-export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number; risesFor: readonly string[]; glassUntil: number }
+export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number; risesFor: readonly string[]; endsFor: Readonly<Record<string, { span: number; rise: number; aside: number }>>; glassUntil: number }
 export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
-  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4, risesFor: ['glass'], glassUntil: -0.5 },
+  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4, risesFor: ['glass'], endsFor: { 'clear-night-crescent': { span: 0.57, rise: 0.1, aside: 0.07 } }, glassUntil: -0.5 },
 ];
 /**
  * LAB: the way of a traveller of `CARRIED_UNDER_VAPOUR` at which its old body's vapour begins to thin (`at - over * cross`; with

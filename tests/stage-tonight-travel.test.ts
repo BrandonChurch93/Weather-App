@@ -207,19 +207,32 @@ describe('LAB: Now into Tonight, the showcase draws back and becomes the first h
       expect(Math.abs(atChange.box[0] - end.box[0] * TONIGHT_HOURS_SHARE)).toBeLessThan(Math.abs(atChange.box[0] - start.box[0]));
     });
   }
-  it('the rise is the cloud alone (risesFor): a crescent ends on the first hour own seat', () => {
+  it('the rise is the cloud own (risesFor); a crescent ends by its own span, rise and aside (endsFor)', () => {
     const of = (path: string, kind: string): motion.Shown => ({ address: parseAddress(`${path}?mode=capture&kind=${kind}`, config), layout: 'iphone' });
     expect(law.risesFor).toEqual(['glass']);
-    for (const [kind, rises] of [['clear_night', false], ['cloudy', true]] as const) {
+    const own = law.endsFor['clear-night-crescent'];
+    expect(own.span).toBeGreaterThan(0);
+    expect(own.span).toBeLessThan(law.spanOther);
+    expect(own.rise).toBeGreaterThan(0);
+    expect(own.rise).toBeLessThan(law.riseOne);
+    for (const [kind, rise, aside, span] of [['clear_night', own.rise, own.aside, own.span], ['cloudy', law.riseOne, 0, law.spanOther]] as const) {
       const { frames } = walk(of('/now', kind), of('/tonight', kind));
-      let together = 0, most = 0;
+      const end = frames[frames.length - 1].find((object) => object.id === pair.other)!;
+      type One = (typeof frames)[number][number];
+      let together = 0, last: { was: One; will: One } | undefined;
       for (const objects of frames) {
         const was = objects.find((object) => object.id === pair.one), will = objects.find((object) => object.id === pair.other);
-        if (was && will) { together += 1; most = Math.max(most, Math.abs(was.at.position[1] - will.at.position[1])); }
+        if (was && will) { together += 1; last = { was, will }; }
       }
       expect(together, kind).toBeGreaterThan(2);
-      if (rises) expect(most, kind).toBeGreaterThan(0);
-      else expect(most, kind).toBeCloseTo(0, 9);
+      // The old body draws toward the hour's place lifted by its rise and set aside by its aside, and toward the hour's box at its span:
+      // on the last frame the two stand together it is over the hour's middle, right of it only where an aside is named, and never under its span.
+      const up = last!.was.at.position[1] - last!.will.at.position[1], right = last!.was.at.position[0] - last!.will.at.position[0];
+      expect(rise, kind).toBeGreaterThan(0);
+      expect(up, kind).toBeGreaterThan(0);
+      if (aside === 0) expect(right, kind).toBeCloseTo(0, 9);
+      else expect(right, kind).toBeGreaterThan(0);
+      expect(last!.was.box[0], kind).toBeGreaterThanOrEqual(end.box[0] * span);
     }
   });
 });
