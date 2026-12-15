@@ -16,8 +16,8 @@ import { MAP_PLACES } from '../ui/screens/group3/mapPlaces';
 import { TYPE_ROLES } from '../ui/type';
 import { typeWidth } from '../ui/type/width';
 import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
-import { rainSeatsOf, regionOfState, regionWords, type RainSeat } from './regions';
+import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, WINDY_FROM_MPH, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { rainSeatsOf, regionOfCells, regionOfState, regionWords, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
 import { STORM_PLACE_MILES, milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
@@ -457,7 +457,25 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     // A storm place that is no headline city was read for its chip: it is left out of the cities a sentence may name.
     // So is a place held for the view, not saved, that is no headline city.
     const chipOnly = new Set([...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])), ...(town ? [town.id] : []), ...manifest.places.filter((place) => place.saved === false).map((place) => place.id)].filter((id) => !headline.some((one) => one.id === id)));
-    const wordsRead: MapRead = chipOnly.size === 0 ? options.mapRead : { ...options.mapRead, cities: options.mapRead.cities.filter((city) => !chipOnly.has(city.id)) };
+    // ONE PLACE, ONE NUMBER (D8, in the sentences too). A place of the set shows on its chip its own reading at NOW, so
+    // a sentence that names it says that reading and not the field's under it. SEEN Dec 15, 2026, on the recorded day
+    // 20261206T0001Z: the line read "35° in Denver." over the chip "Denver 34°". The way the wind comes from is the
+    // reading's too where it has one; the field's gust stays the field's.
+    const ownAtNow = (city: MapRead['cities'][number]): MapRead['cities'][number] => {
+      const own = places.find((p) => p.id === city.id)?.values;
+      const [temp, speed, from, cover] = [own?.[CITY_POINT.temp!]?.raw, own?.[CITY_POINT.wind!]?.raw, own?.['wind.dir']?.raw, own?.[CITY_POINT.cloud!]?.raw];
+      if (typeof temp !== 'number' && typeof speed !== 'number' && typeof cover !== 'number') return city;
+      // Whole numbers, as the field's are and as the chip writes them.
+      const wind = typeof speed === 'number' ? { mph: u.roundMph(speed), fromDeg: typeof from === 'number' ? u.roundDegrees(from) : u.isCalm(speed) ? null : (city.wind?.fromDeg ?? null), gustMph: city.wind?.gustMph ?? null } : city.wind;
+      return { ...city, tempF: typeof temp === 'number' ? u.roundTemp(temp) : city.tempF, wind, cloud: typeof cover === 'number' ? (u.roundPercent(cover) ?? city.cloud) : city.cloud };
+    };
+    const fieldCities = options.mapRead.cities.filter((city) => !chipOnly.has(city.id));
+    const wordCities = fieldCities.map(ownAtNow);
+    // The wind's region is read only when no city reaches 20 mph. Where the field alone made one reach it and its own
+    // reading does not, the region is read here, from the same cells.
+    const reaching = (cities: MapRead['cities']): boolean => cities.some((city) => (city.wind?.mph ?? 0) >= WINDY_FROM_MPH);
+    const windy = options.mapRead.cells?.windy ?? null;
+    const wordsRead: MapRead = { ...options.mapRead, cities: wordCities, ...(windy !== null && reaching(fieldCities) && !reaching(wordCities) ? { windRegion: regionOfCells(windy, () => true) } : {}) };
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
     const temp = here?.values['now.temp']?.raw;
