@@ -331,6 +331,9 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // THE BODY BY NIGHT (lab, Dec 14, 2026; settings.ts, `nightLit`): a row that says so takes more of its own light as the night
       // share of a fixed light falls (the glass's uNight, read and never written): 1 by day, to the bit.
       if (row.nightLit) { const day = typeof frame.uNight?.value === 'number' ? Math.min(Math.max(frame.uNight.value, 0), 1) : 1; (made.own.uVKind.value as THREE.Vector4).w *= 1 + row.nightLit * (1 - day); }
+      // THE EGG ACROSS THE PUFF (settings.ts, `noFar`): a row that says so leaves out that share of the long shade, which is counted
+      // through the sculpture's ring of round bodies and not through this body's own masses. None said: 0, to the bit.
+      made.own.uVNoFar.value = row.noFar ?? 0;
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;

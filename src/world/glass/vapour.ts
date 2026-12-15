@@ -42,6 +42,8 @@ uniform float uVGrain; // a kind's own share of a step by which its rays are off
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; read by a free body alone, as its whole answer's share, at the text's end). All 1 at rest: then every line below is the old one.
 uniform vec3 uVArrival;
+uniform float uVNoFar; // the share of the long shade a body of its own leaves out (settings.ts, THE EGG ACROSS THE PUFF); 0 where none is said
+uniform float uVSmooth; // the share of its folds' shade and creases a kept body out of its glass loses (settings.ts, THE KEPT BODY STANDS SMOOTH); 0 where none is said
 uniform float uVNight; // the share of itself a body's light grows by with the sun well under the horizon (settings.ts, THE KEPT BODY BY NIGHT); 0 in its glass and where none is said
 uniform vec4 uVTone; // a kept body's dimming and how far this body is held at it (0 at rest: its own answer to the bit, 1: its own answer times that share, light and shade kept): a free body that forms in a kept body's place starts as dark as that body and pales (../vapour/parts.ts, THE KEPT SHARE)
 // How far the glass is gone, 0 at rest to 1 with no glass left, and how far the vapour is thinned away, 0 to 1.
@@ -387,6 +389,7 @@ ${V.litEven > 0 ? `    // The sun's side is one body (the picture's lit left is 
       float far0 = max((sqrt(max(eb0 * eb0 - ea0 * ec0, 0.0)) - eb0) / ea0, 0.0);
       vLit = ${f(V.litEven)} * exp(-far0 * sigma * ${f(V.shadeMean)} * safePow(far0 / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)}) * ${f(V.litReach)}); }
 ` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump, slope = vSlope; float here = len;
+    fold *= 1.0 - uVSmooth; crease *= 1.0 - uVSmooth; // a kept body out of its glass loses its folds' shade and its creases by this share (settings.ts, THE KEPT BODY STANDS SMOOTH); 0 in its glass and where none is said, to the bit
     held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
 #if defined(VAPOUR_BACK) && !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)
     // NO LONG STEP ON A FILM FRAME (the stair's cure, fault 289; the lead's ruling of 3:31 AM MT, Dec 9, 2026, in place of
@@ -437,6 +440,7 @@ ${FORM_N > 0 && V.shadeForm >= 0.5 ? `        // Through the mass's own smooth s
           if(hh > 0.0) far = max(far, (sqrt(hh) - b) * min(hh / (R * R * ${f(V.shadeGraze)} + 1e-6), 1.0));
         }`}
         far = max(far + ${f(V.shadeRoughM)} * (uVMassR.x / ${f(V.massRefM)}) * (bump - 0.5), 0.0); // the shadow's edge follows the billows, not a ruled line
+        far *= 1.0 - uVNoFar; // a body that says so takes no long shade: the ring's round bodies are not its own form (settings.ts, THE EGG ACROSS THE PUFF); 0 where none is said, to the bit
 ${V.glowFarM > 0 ? '        farL = far;\n' : ''}        tauL = far * sigma * ${f(V.shadeMean)} * safePow(far / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)});
         // Deep in that shadow the six steps would find nothing more: they are not taken, and the place counts as shaded.
         if(tauL < ${f(V.shadeSkip)}){

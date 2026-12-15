@@ -90,6 +90,8 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVTone: { value: new THREE.Vector4(1, 1, 1, 0) },
     uVNight: { value: 0 },
+    uVSmooth: { value: 0 },
+    uVNoFar: { value: 0 },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
     uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) },
@@ -168,6 +170,7 @@ export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; 
   // By night such a body takes more of its own light, by the same share of its glass gone (settings.ts, THE KEPT BODY BY NIGHT; the
   // shader reads the sun's height). In its glass, in a move between two kinds and for every other kind: none.
   u.uVNight.value = !moved && a && frame.kind !== undefined && (VAPOUR.kept.as as Record<string, string | undefined>)[frame.kind] !== undefined && a.glass < 1 ? VAPOUR.kept.night * (1 - clamp01(a.glass)) ** VAPOUR.kept.looseBy : 0;
+  u.uVSmooth.value = !moved && a && frame.kind !== undefined && (VAPOUR.kept.as as Record<string, string | undefined>)[frame.kind] !== undefined && a.glass < 1 ? VAPOUR.kept.smooth * (1 - clamp01(a.glass)) ** VAPOUR.kept.looseBy : 0;
   (u.uVArrival.value as THREE.Vector3).set(a ? clamp01(a.glass) : 1, a ? clamp01(a.vapour) : 1, a ? clamp01(a.opacity) : 1);
   // The body's tone (uVTone): none (held 0) unless the drawer hands one (a free body forming in a kept body's place).
   const tone = frame.tone; (u.uVTone.value as THREE.Vector4).set(tone ? tone[0] : 1, tone ? tone[1] : 1, tone ? tone[2] : 1, tone ? tone[3] : 0);
