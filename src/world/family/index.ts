@@ -979,7 +979,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // A bolt's own light (BOLT.pulse), given anew for each draw: where it stands on the bolt at this share of the loop, at the share the hour's exposure leaves it.
           // I29's climbing light (SMOKE.climb), given anew for each draw, at the share the hour's exposure leaves it (as the bolt's).
           // LAB (I17 sitting 49): the vessel's smoke by the hour (`CLOUD.vessel.milk.night`), given anew for each draw: a dark mass by night, not a black hole.
-          if (piece.milk?.night) { const m = piece.milk; one.dress.milkLight(m.bright + (m.night! - m.bright) * bySun(pass, nightShare), m.cover, m.sun, m.shade ?? 0, m.fill!); }
+          if (piece.milk?.night) { const m = piece.milk; one.dress.milkLight(m.bright + (m.night! - m.bright) * bySun(pass, nightShare), m.cover, m.sun, 0, m.fill!); }
           if (piece.climb) one.dress.inner(piece.climb.lights(loop, frame.reducedMotion, bySun(pass, moonShareTo(piece.climb.most)) * (piece.place === 'cloud' ? boltImage(pass.name) * (stormDay() + (1 - stormDay()) * bySun(pass, nightShare)) : 1), frame.air.windMph)); // the storm cloud's light (STORM_GLOW): the bolt's share in the image in the sea (D1388), and by day its `day` share alone
           if (piece.pulse && !piece.inner) { const now = boltLight(loop, scale !== 'medium', frame.reducedMotion); one.dress.inner(piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)) * boltImage(pass.name))); }
           // The piece's own light (a moon's), given anew for each draw at the share the hour's exposure leaves it.

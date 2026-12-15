@@ -509,7 +509,6 @@ function cloudBuilt(detail: number, form?: CloudForm) {
   const tag = form ? `${detail}|${form.smoothShare}` : detail, kept = builtClouds.get(tag);
   if (kept) return kept;
   const lobes = CLOUD.lobes.map((L): Lobe => [L[0] * CLOUD.builtWidthM, L[1] * CLOUD.builtWidthM, L[2] * CLOUD.builtWidthM, L[3] * CLOUD.builtWidthM]);
-  if (form && builtClouds.size > 24) builtClouds.clear();
   const { geometry } = buildCloudGeometry(lobes, (form ? form.smoothShare : CLOUD.smoothShare) * CLOUD.builtWidthM, detail);
   const p = geometry.getAttribute('position').array as Float32Array, nn = geometry.getAttribute('normal').array as Float32Array, rr = geometry.getAttribute('aRadius').array as Float32Array;
   // Weld: the builder gives each triangle its own corners; corners at one place become one vertex.
