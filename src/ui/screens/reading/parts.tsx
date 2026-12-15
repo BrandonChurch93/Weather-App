@@ -372,6 +372,20 @@ export function shortChartFits(frame: FrameLayout): boolean {
 export const CHART_VALUE_CLEAR = 4;
 const heldGrow = (grow: number, f: number): number | undefined => (grow < f ? grow : undefined);
 
+/**
+ * The text size factor a one-row line of a reading page is held at on a phone, or nothing where it stands at the
+ * page's own. The line and the sentence do not wrap, and a phone's type does not narrow with its window, so at a
+ * larger text size a long row ended past the window. FOUND Dec 15, 2026 on Sun at 320 x 640 at 1.3: "Golden light
+ * until the sun goes down." was cut at the window's edge, 32.6 px past the right margin. `wide` is the row at the
+ * factor 1 and `room` the width from the left margin to the right one, both reference px. The row keeps the largest
+ * factor at which it ends on the right margin, never under 1 (`textSizeIn`); the other layouts are not held.
+ */
+export function rowGrow(wide: number, room: number, layout: FrameLayout['layout'], f: number): number | undefined {
+  if (layout !== 'iphone') return undefined;
+  return heldGrow(textSizeIn(wide, room, f), f);
+}
+const rowHeld = (grow: number | undefined): CSSProperties | undefined => (grow !== undefined ? ({ [TEXT_SIZE_VARIABLE]: grow } as CSSProperties) : undefined);
+
 /** The parts of a reading page in the layout in view. */
 export function readingParts({ frame, state, values }: ScreenProps, spec: ReadingSpec): ScreenPart[] {
   const places = placesOf(frame);
@@ -415,13 +429,17 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
 
   const words = state.slot === 'line' && state.words.length > 0 ? state.words.join(' ') : bare ? undefined : spec.line;
   // R49: on a reading page the data note follows the line under the reading, after a raised dot.
+  // R44 on a narrow phone: the line and the sentence are one row each, so each grows as far as its row holds it (`rowGrow`).
+  const f = textSizeNow();
+  const rowRoom = (reference ? frame.area.width / frame.s : frame.W) - 2 * left;
+  const lineGrow = rowGrow(roleWide(`${words ?? ''}${state.note !== null ? `   ${state.note}` : ''}`, 'line', frame.layout), rowRoom, frame.layout, f);
   if (words !== undefined || state.note !== null) {
     parts.push({
       name: 'own:line',
       at: at(left, places.line - closed),
       block: { y: -1, width: roleWide(`${words ?? ''}${state.note !== null ? `   ${state.note}` : ''}`, 'line', frame.layout), height: roleHigh('line', frame.layout), limit: limitUnder(words !== undefined ? 'line' : null, state.note !== null ? 'body' : null) },
       content: (
-        <p className={`${styles.row} ${typeClass('line')}`} data-reading-line="">
+        <p className={`${styles.row} ${typeClass('line')}`} style={rowHeld(lineGrow)} data-reading-line="" data-held-f={lineGrow !== undefined ? '' : undefined}>
           {words}
           {state.note !== null ? <StateNote note={state.note} after={words !== undefined} /> : null}
         </p>
@@ -431,7 +449,8 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   if (bare) return parts;
 
   if (spec.sentence !== undefined) {
-    parts.push({ name: 'own:sentence', at: at(left, places.sentence - closed), block: { width: roleWide(spec.sentence.text, 'sentence', frame.layout), height: roleHigh('sentence', frame.layout) }, content: <p className={`${styles.row} ${typeClass('sentence')}`} data-reading-sentence="">{spec.sentence.text}</p> });
+    const sentenceGrow = rowGrow(roleWide(spec.sentence.text, 'sentence', frame.layout), rowRoom, frame.layout, f);
+    parts.push({ name: 'own:sentence', at: at(left, places.sentence - closed), block: { width: roleWide(spec.sentence.text, 'sentence', frame.layout), height: roleHigh('sentence', frame.layout) }, content: <p className={`${styles.row} ${typeClass('sentence')}`} style={rowHeld(sentenceGrow)} data-reading-sentence="" data-held-f={sentenceGrow !== undefined ? '' : undefined}>{spec.sentence.text}</p> });
   }
 
   // A phone narrower than the reference frame (360 and 375 px wide, section 9) keeps the scale of 1,
@@ -447,7 +466,6 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   const needs = shown.map(({ texts }, place) => Math.ceil(Math.max(labels[place]!, roleWide(texts.join(' '), 'value', frame.layout))));
   // Three even columns, or as the facts' widths and the text size need (`factSeats`).
   const phone = frame.layout === 'iphone';
-  const f = textSizeNow();
   const sized = factSeats(needs, shown.map((_, place) => ({ x: left + factWidth * place, width: factWidth })), phone ? room - factsRight : left + FACTS_ACROSS * factWidth, f, phone, labels);
   shown.forEach(({ fact, i, texts }, place) => {
     const seat = sized.seats[place]!;
