@@ -170,8 +170,9 @@ describe('the chip\'s words by the step and the storm\'s own city', () => {
 // Recorded day two (ruling B's test): the first storm is a tornado warning at Waurika, Oklahoma (33.98, -98.10),
 // nowhere near Atlanta. The storm's city is not typed here: it is worked out from the day's own alerts and the place
 // list by DATA 8.1 (line 783; the lead's ruling D262 g): the largest place whose point lies inside the first storm's
-// polygon, else the largest within 30 miles of the storm's point. The storm's chip names it; the values' headline names
-// the nearest headline city, Fort Worth, as on main (the lead's ruling of 11:10 PM MT on DATA 3.11 and 7.6).
+// polygon, else the largest within 30 miles of the storm's point. The storm's chip names it, and so does the values'
+// headline (D1876: Fort Worth, the nearest headline city, stands about 96 miles off, further than 30 miles; before
+// D1876 the headline named it, by the lead's ruling of 11:10 PM MT on DATA 3.11 and 7.6).
 // Read through the app's own source from the day's folder, as the page reads it. The folder comes with main;
 // until it is there this block is skipped.
 const DAY_TWO = '20261206T0001Z';
@@ -202,15 +203,19 @@ describe.skipIf(!existsSync(join(__dirname, '..', 'data', 'recorded', DAY_TWO, '
     }
   });
 
-  it('the values tell the storm\'s place and name its city by 8.1; their headline names the nearest headline city (DATA 3.11 with 7.6)', () => {
+  it('the values tell the storm\'s place and name its city by 8.1; their headline names that city, no headline city standing within 30 miles (DATA 3.11 with 7.6 as D1876 amends them)', () => {
     const rain = given.rain!;
-    expect(rain.get('map.headline')?.text).toBe('Storms over Fort Worth.');
+    // Before D1876: 'Storms over Fort Worth.'
+    // D1883 (before it, by D1876: 'Storms over Waurika.', the storm's own place, 1,842 people): the largest place within
+    // 30 miles of the storm is named where the storm's own has fewer than 10,000 people. The storm's city stays Waurika.
+    expect(place.name).toBe('Waurika');
+    expect(rain.get('map.headline')?.text).toBe('Storms over Wichita Falls.');
     expect(rain.get('storm.lat')?.raw).toBeCloseTo(33.98, 2);
     expect(rain.get('storm.lon')?.raw).toBeCloseTo(-98.1, 2);
     expect([rain.get('storm.lat')?.raw, rain.get('storm.lon')?.raw]).toEqual([stormAt.latitude, stormAt.longitude]);
     expect(stormCityNamed(rain)).toBe(CITY);
     expect(rain.ids('city')).toContain(CITY);
-    // The storm's own city is no city far from the storm: Fort Worth, about 96 miles off, is the headline's alone.
+    // The storm's own city is no city far from the storm: Fort Worth, about 96 miles off, is named by nothing.
     expect(CITY).not.toBe('atlanta-ga');
     expect(CITY).not.toBe('fort-worth-tx');
   });

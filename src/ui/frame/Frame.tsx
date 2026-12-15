@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { LAYERS, type Address, type Route } from '../../app/address';
 import { BACK_TREE, READING_PAGES, tabOfRoute, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
-import { CONTROL, controlPlaces, type Box } from '../controls/places';
+import { CONTROL, controlPlaces, rowFit, type Box, type RowFit } from '../controls/places';
 import { createLookBook, FocusShown, LookShown, LooksWorn, LookTime, nearestControl } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
 import { controlName, copy } from '../copy';
@@ -40,6 +40,7 @@ import { lateShares, NEVER_LATE, partCross, partsChanged, valuesStood, type Late
 import { addressDrawn, routeDrawn } from './states';
 import { GLASS_HOVER_WHITE, GLASS_PRESSED_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGHTNESS } from './settings';
 import { fontWordWidth } from './wordWidth';
+import { textSizeNow } from '../screens/shared/textSize';
 import styles from './Frame.module.css';
 
 export interface FrameProps {
@@ -588,6 +589,14 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const otherProps: ScreenProps | null = other && frame.layout !== 'glance' ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
   const otherRegistered = otherProps ? SCREENS[routeDrawn(otherProps.address.route, otherProps.state.name)] : null;
   const otherDefinition = otherRegistered ? (otherRegistered.not?.includes(frame.layout) ? standInScreen(otherRegistered.route, otherRegistered.title) : otherRegistered) : null;
+  // The centred bottom row (a phone) at a text size in a window too narrow for it (places.ts, `rowFit`): its gap gives way, then its words' size.
+  // The widths are the font's own at the page's text size (wordWidth.ts); with no canvas to measure with (capture, a test) the row is the layout's.
+  const rowFitOf = (box: Box, lit: string): RowFit | null => {
+    const f = textSizeNow();
+    const wide = box.centred && f > 1 ? fontWordWidth(frame.layout) : null;
+    if (!wide) return null;
+    return rowFit(PAGES.map((page) => (wide(page.word, page.id === lit) * frame.s) / f), W - 2 * CONTROL.rowEdge * frame.s, CONTROL.rowGapPhone * frame.s, CONTROL.rowGapLeast * frame.s, f);
+  };
   // In a reduced fade the other side's Back pill and bottom row are drawn with it, where the side stood on has not
   // the same one (a control both sides have stays whole, once).
   const otherRoute = fade && otherProps ? otherProps.address.route : null;
@@ -646,7 +655,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           <ScreenHost key={underDefinition.route} definition={underDefinition} props={underPropsOf(screenProps, underAddress)} land={land} />
           {underPlaces.bottomRow ? (
             <div className={styles.part} style={boxStyle(underPlaces.bottomRow)}>
-              <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={underAddress.route as (typeof READING_PAGES)[number]} onPage={() => undefined} />
+              <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={underAddress.route as (typeof READING_PAGES)[number]} onPage={() => undefined} fit={rowFitOf(underPlaces.bottomRow, underAddress.route)} />
             </div>
           ) : null}
         </div>
@@ -745,7 +754,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
           {otherPlaces && otherThrough && otherPlaces.bottomRow && otherThrough.bottomRow < 1 ? (
             <div className={styles.part} style={fading(boxStyle(otherPlaces.bottomRow), otherThrough.bottomRow)} data-other-part="bottom-row">
-              <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={otherProps.address.route as (typeof READING_PAGES)[number]} onPage={() => undefined} />
+              <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={otherProps.address.route as (typeof READING_PAGES)[number]} onPage={() => undefined} fit={rowFitOf(otherPlaces.bottomRow, otherProps.address.route)} />
             </div>
           ) : null}
         </div>
@@ -753,7 +762,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
       <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={ownShown} saidRow={searching ? litRowNow : undefined} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow * leaves.bottomRow)} data-part="bottom-row">
-          <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
+          <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} fit={rowFitOf(places.bottomRow, route)} />
         </div>
       ) : null}
       {/* The Warning sheet on its way while the frame stands on Storm's side (sheet.ts): over every part and control of Storm's, out of reach. */}
