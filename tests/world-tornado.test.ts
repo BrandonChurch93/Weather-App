@@ -63,17 +63,17 @@ describe('Tornado\'s funnel and spiral', () => {
     const glowing = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true }), threaded = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true, threads: 2 });
     expect(glowing).not.toContain('uMilkThread');
     expect(glowing).not.toContain('uMilkStrand');
-    expect(threaded).toContain(' uniform vec4 uMilkThread, uMilkTorn, uMilkBreak, uMilkSmoke, uMilkGrain; uniform vec2 uMilkGap; uniform vec4 uMilkStrand[2];'); // restated Dec 14, 2026 (D1874): the smoke and the grain carry the ring in their fourth; old: uniform vec3 uMilkSmoke, uMilkGrain
+    expect(threaded).toContain(' uniform vec4 uMilkThread, uMilkTorn, uMilkBreak, uMilkSmoke; uniform vec3 uMilkGap; uniform vec4 uMilkStrand[2];'); // restated Dec 14, 2026 (LAB 6): the grain's uniform is gone and the ring's outer end rides in uMilkGap.z; old: ..., uMilkSmoke, uMilkGrain; uniform vec2 uMilkGap; (D1874: the smoke and the grain carried the ring in their fourth); old: uniform vec3 uMilkSmoke, uMilkGrain
     expect(threaded).toContain('{ vec4 ts = uMilkStrand[0]; tf = max(tf, ts.w * safePow(');
     expect(threaded).toContain('{ vec4 ts = uMilkStrand[1]; tf = max(tf, ts.w * safePow(');
     expect(threaded).toContain('smoothstep(uMilkBreak.z - uMilkBreak.w, uMilkBreak.z + uMilkBreak.w, tb.x))); }'); // D1823: each strand is broken by its own part of the noise
     expect(threaded).toContain('smoothstep(uMilkBreak.z - uMilkBreak.w, uMilkBreak.z + uMilkBreak.w, tb.y))); }');
     expect(threaded).toContain('hs *= mix(uMilkThread.y, 1.0, tf); Lm *= (uMilkTint.rgb * tk + uMilkHeart.rgb * hs) * td;'); // restated Dec 14, 2026 (D1874): the body's own light comes in round a dark ring (tk); old: uMilkTint.rgb + ...
-    expect(threaded).toContain('tk = smoothstep(uMilkSmoke.w, uMilkGrain.w, tr);'); // D1823: the dark smoke between the arms
+    expect(threaded).toContain('tk = smoothstep(uMilkSmoke.w, uMilkGap.z, tr);'); // D1823: the dark smoke between the arms. Restated Dec 14, 2026 (LAB 6); old: uMilkGrain.w
     expect(threaded).toContain('/ (1.0 + dot(hp, hp) * uMilkGlow.y) * mix(uMilkGap.y, 1.0, tf) * td); if(uMilkGlow.w > 0.0) Lm /= 1.0 + max(Lm.r, max(Lm.g, Lm.b)) / uMilkGlow.w; }');
     const dress = read('src/world/glass/dress.ts'), pipeline = read('src/world/pipeline.ts');
     expect(dress).toContain('...(bodied && opts.milk?.tint && opts.milk.threads ? { threads: opts.milk.threads.strands.length } : {}),');
-    expect(dress).toContain('own.uMilkThread = { value: new THREE.Vector4(t.sharp, t.floor, t.core[0], t.core[1]) }; own.uMilkGap = { value: new THREE.Vector2(t.gap, t.glowFloor) };');
+    expect(dress).toContain('own.uMilkThread = { value: new THREE.Vector4(t.sharp, t.floor, t.core[0], t.core[1]) }; own.uMilkGap = { value: new THREE.Vector3(t.gap, t.glowFloor, t.ring?.[1] ?? 0) };'); // restated Dec 14, 2026 (LAB 6); old: new THREE.Vector2(t.gap, t.glowFloor)
     expect(pipeline).toContain('spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));'); // restated Dec 14, 2026: the lab's other numbers (__labGlow) are out of the draw
     expect(pipeline).not.toContain('__labGlow');
   });
@@ -199,7 +199,7 @@ describe('Tornado\'s funnel and spiral', () => {
     const threaded = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true, threads: 2 });
     expect(threaded).toContain('float tu = ta + uMilkTorn.z * tl;'); // old: 2.0 * (...), every volume twice round
     expect(threaded).toContain('td = 1.0 - (1.0 - uMilkSmoke.x) * tin * smoothstep(uMilkSmoke.y, uMilkSmoke.z, tw.x); }'); // old: times the grain, a third read of the noise
-    expect(threaded).not.toContain('uMilkGrain.x');
+    expect(threaded).not.toContain('uMilkGrain');
     expect(TORNADO.spiral.threads).not.toHaveProperty('grain');
     expect(TORNADO.wallM).toBeGreaterThan(GLASS.wallM);
     expect(pipeline).toContain("const w = (k?: string | null) => k === 'tornado' ? TORNADO.wallM : GLASS.wallM, s = airBetween.kindShare; glassU.uWallM.value = typeof s === 'number' ? w(airBetween.kindFrom) * (1 - s) + w(airBetween.kindTo) * s : w(frame.air.kind);");
