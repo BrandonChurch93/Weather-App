@@ -64,16 +64,13 @@ export const CARRIED: readonly CarriedPair[] = [
  * 12 px under the new cloud's; at 0.25, on aab572f16, about 5 px under still). The body goes whole and rigid to that place; it is not
  * seen at its way's end. Tried at 0.25 and 0.4 (aab572f16, f8ac9b176), the vapours stood in one place,
  * but where the large body lies over the small cloud the small cloud is not drawn through it: a sky-coloured hollow in the cloud on
- * frames 94 to 98, closing whole at 100. With `behindOne` the trial at 0.4 is drawn again.
- * `behindOne`: `one`'s body ends its way this share of `other`'s box depth behind `other`'s place (away from the rest view, which
- * looks along -z). LAB trial (Dec 14, 2026, 6:42 PM MT): the large body is drawn first and writes its depth; standing level with the
- * small one it hid the small cloud and its drops where it lay over them (the hollow above; the small things seat's measure of
- * 6:37 PM: the drops whole from frame 94 with no depth test, else two specks to frame 99). Behind it, the small body is drawn
- * over it whole, and the rise can stand.
+ * frames 94 to 98, closing whole at 100. That hollow is the world seat's to cure (the leaving body's depth write, its lab
+ * agent/world-leaving-depth-lab 8b49247b, by the lead's word of 6:44 PM and 7:06 PM); a trial that set the old body behind the new
+ * one (`behindOne`, bf1e3bf3a) was a dodge and is taken out. The rise stands at 0.4 only beside the world's lab.
  */
-export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number; behindOne: number }
+export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number }
 export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
-  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4, behindOne: 1.5 },
+  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4 },
 ];
 /**
  * LAB: the way of a traveller of `CARRIED_UNDER_VAPOUR` at which its old body's glass is clouded over (`at - over * cross`): from
