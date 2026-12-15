@@ -4,7 +4,7 @@
 // `placeValues` is one pure function: it makes no call and reads no clock.
 // The instant is passed in, and so is the sky (the sun and moon port).
 import { copy } from '../ui/copy';
-import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
+import { HOT_FROM_F, blowingSnowCode, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
 import { MOON_WORDS, moonSentence } from './moonWords';
 import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
 import type { SkyPlace, SkyPort } from './skyPort';
@@ -429,9 +429,11 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const currentPeriod = hourly?.periods.find((p) => p.start <= instantMs && instantMs < p.end) ?? null;
   const intensityAt = (ms: number): Intensity => intensityOfGrid(weatherAt(grid, ms)) ?? 'moderate';
   /** The code of an hour: out of the icon address, else by the sky cover rule (4.6). */
-  const codeAt = (icon: string | null, ms: number, use: 'now' | 'hour'): { code: string; word: 'day' | 'night' | null } | null => {
+  const codeAt = (icon: string | null, ms: number, use: 'now' | 'hour', by: { windMph: number | null; words: string | null }): { code: string; word: 'day' | 'night' | null } | null => {
     const address = parseIconAddress(icon);
-    const said = address ? chosenPart(address, use).code : null;
+    const drawn = address ? chosenPart(address, use).code : null;
+    // NWS's `blizzard` is its icon for any blowing snow: it is a blizzard only by the source's words or wind (codes.ts).
+    const said = drawn === 'blizzard' ? blowingSnowCode(by.windMph, by.words) : drawn;
     if (address && said && knowsCode(said)) return { code: said, word: address.word };
     // No address, or one in a code this app cannot draw: the grid's own weather and sky, so the place is not left blank.
     const wet = codeOfGridWeather(weatherAt(grid, ms));
@@ -439,6 +441,11 @@ export function placeValues(input: ValueInputs): PlaceValues {
     const code = wet ?? (cover === null ? null : u.skyCode(cover));
     return code ? { code, word: address?.word ?? null } : null;
   };
+  /** An hour's wind and words as the source gives them: what tells a blizzard from blowing snow. */
+  const windSaid = (period: Period, ms: number): { windMph: number | null; words: string | null } => ({
+    windMph: mph(layerAt(grid, 'windSpeed', ms)) ?? within(u.parseSpeedText(period.windSpeedText), BOUNDS.windMph),
+    words: period.shortForecast,
+  });
   interface Hour {
     start: number;
     look: Look | null;
@@ -461,7 +468,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     const period = periodAt(start);
     if (!period) break;
     const tempF = fahrenheit(period.temperature) ?? fahrenheit(layerAt(grid, 'temperature', start));
-    const code = codeAt(period.icon, start, 'hour');
+    const code = codeAt(period.icon, start, 'hour', windSaid(period, start));
     // The hour's sun or moon is the sky's at the hour its label names (`start + listOn`): the clock that names an hour names its day or night.
     const look = code ? hourLookOf({ code: code.code, day: isDay(start + listOn, code.word), intensity: intensityAt(start), moon: moonAt(start + listOn), tempF, feelsF: fahrenheit(layerAt(grid, 'apparentTemperature', start)) }) : null;
     const pop = percent(period.pop);
@@ -503,7 +510,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
     }
     return null;
   })();
-  const nowCode = iconRecord ? codeAt(iconRecord.icon, instantMs, 'now') : currentPeriod ? codeAt(currentPeriod.icon, instantMs, 'now') : null;
+  const nowCode = iconRecord
+    ? codeAt(iconRecord.icon, instantMs, 'now', { windMph: mph(iconRecord.windSpeed) ?? windSpeed?.value ?? null, words: iconRecord.textDescription })
+    : currentPeriod ? codeAt(currentPeriod.icon, instantMs, 'now', windSaid(currentPeriod, instantMs)) : null;
   const sunNow = sunAt(instantMs);
   // The look of now at a moment: the set's own weather under the sun and the moon of that moment.
   const lookAt = (ms: number) => nowCode
@@ -683,7 +692,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
       const iconPeriod = dayPeriod ?? (d === 0 ? (upcoming[0] ?? null) : null);
       let look: Look | null = null;
       if (iconPeriod) {
-        const code = codeAt(iconPeriod.icon, iconPeriod.start, 'hour');
+        const code = codeAt(iconPeriod.icon, iconPeriod.start, 'hour', { windMph: within(u.parseSpeedText(iconPeriod.windSpeedText), BOUNDS.windMph), words: iconPeriod.shortForecast });
         const day = dayPeriod ? true : isDay(instantMs, code?.word ?? null);
         const strongest = intensityOfGrid((grid?.weather ?? []).filter((w) => w.start < iconPeriod.end && w.end > Math.max(iconPeriod.start, instantMs)).flatMap((w) => w.value)) ?? 'moderate';
         const t = fahrenheit(iconPeriod.temperature);

@@ -187,6 +187,19 @@ export function intensityOfGrid(words: { intensity: string | null }[]): Intensit
   if (all.includes('light') || all.includes('very_light')) return 'light';
   return null;
 }
+/**
+ * BLOWING SNOW IS NOT A BLIZZARD (a lab step on the table of 4.3, Dec 15, 2026). NWS draws its icon `blizzard` for any
+ * blowing snow. SEEN on Live at Pinedale, Wyoming: the hours stood as "Blizzard" and the Week said "Today, blizzard"
+ * where NWS said "Chance Snow Showers And Patchy Blowing Snow" at 20 mph, with no Blizzard Warning in the country.
+ * MEASURED the same hour: 23 hours at 7 places carried the icon, at 17 to 30 mph, none in NWS's words a blizzard. So
+ * the code stands as a blizzard only when the source's own words say so or its wind is a blizzard's by NWS's own line
+ * (35 mph sustained). Under that it is snow when the words name snow that falls, else null: the sky is then said.
+ */
+export const BLIZZARD_FROM_MPH = 35;
+export function blowingSnowCode(windMph: number | null, words: string | null | undefined): 'blizzard' | 'snow' | null {
+  if (/blizzard/i.test(words ?? '') || (windMph !== null && windMph >= BLIZZARD_FROM_MPH)) return 'blizzard';
+  return /snow/i.test((words ?? '').replace(/blowing snow/gi, '')) ? 'snow' : null;
+}
 /** When there is no code (4.6, D13): the grid's weather word, when its coverage is likely or definite. */
 export function codeOfGridWeather(words: { coverage: string | null; weather: string | null }[]): string | null {
   const sure = words.filter((w) => w.coverage === 'likely' || w.coverage === 'definite').map((w) => w.weather ?? '');
