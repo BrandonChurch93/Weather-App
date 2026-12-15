@@ -233,15 +233,19 @@ export const NEAR_SHORT_WARNING_KINDS: readonly string[] = ['hurricane'];
  */
 export const NEAR_DESKTOP_KINDS: readonly string[] = ['hurricane', 'ice'];
 /**
- * The kinds of `NEAR_DESKTOP_KINDS` whose readings wear about two thirds of that rim (the lead's D1892): three wide
- * layers and one close one on a word, five close ones on a second line (the rules `.nearLight .type` and
- * `.nearLight .secondLine`, which stand after the row's own). The box stays a `.nearRow` box, so a unit ("mph", "in")
- * keeps the row's full layers by its number's reach (the rule `.nearRow .unit`, which stands after them): MEASURED on live pages of main 1dc3ee48 at text size 1, four looks each, with the unit at two
- * thirds too "in" stood at 3.92 to 1 at 1300 x 650.
+ * The kinds of `NEAR_DESKTOP_KINDS` whose readings wear the half rim (`NEAR_SHORT_LIGHT_SHADOW`, the rule
+ * `.nearShort .type`) in place of the row's, with their two dim words, the unit and the second line, at
+ * `NEAR_DESKTOP_LIGHT_WHITE` of white in place of 0.74. Two thirds of the row's rim with the units in its full layers
+ * was built first (the lead's D1892) and passed, but with the letters hidden each word still stood on a dark smudge,
+ * most behind the second lines: MEASURED there the numbers read 8.5 to 14.6 to 1 and the labels 8.3 to 9.9, and only
+ * the dim words stood near 4.5 ("in" 4.75, "Dew point 29°" 4.80). So the dim words are lifted by their own ink and
+ * the ground is darkened by half as much. MEASURED by an overlay sheet on live pages of that build at text size 1,
+ * four looks each, with the two at 0.96 of white: no word under 4.5 at 1300 x 650 ("in" 4.62), 1366 x 768 ("mph"
+ * 4.58) and 1440 x 900. The share is 1 and not 0.96 because the kit's inks are a fixed list of shares of white
+ * (tests/type.test.ts) and white is on it; 0.88, the next one down, would leave "mph" under the mark by arithmetic.
  */
 export const NEAR_DESKTOP_LIGHT_KINDS: readonly string[] = ['ice'];
-export const NEAR_DESKTOP_LIGHT_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 3 }, close: { blurPx: 6, share: 0.9, times: 1 } } as const;
-export const NEAR_DESKTOP_LIGHT_DEEP_CLOSE_TIMES = 5;
+export const NEAR_DESKTOP_LIGHT_WHITE = 1;
 /**
  * The small words of the same kinds on Desktop that stood under 4.5 beside those readings (the lead's D1886 (b)):
  * the line under the numeral ("Feels like 25° ...", 4.06 to 1 at 1366 x 768, 4.29 at 1300 x 650) and an hour's

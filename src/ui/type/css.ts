@@ -33,8 +33,7 @@ import {
   NEAR_RING_SHADOW,
   RING_NEAR_SHADOW,
   NEAR_ROW_DEEP_CLOSE_TIMES,
-  NEAR_DESKTOP_LIGHT_DEEP_CLOSE_TIMES,
-  NEAR_DESKTOP_LIGHT_SHADOW,
+  NEAR_DESKTOP_LIGHT_WHITE,
   NEAR_ROW_SHADOW,
   NEAR_ROW_UNIT_WIDE_EM,
   NEAR_SHORT_LIGHT_SHADOW,
@@ -177,18 +176,8 @@ export function typeCss(): string {
       ].join(', ')};`,
       '}',
     ].join('\n'),
-    '/* The readings on Desktop under a pale sky (settings.ts, NEAR_DESKTOP_LIGHT_KINDS): a box that is .nearRow and .nearLight both: a word has about two thirds of the row\'s layers, a second line more close ones; these two rules stand after the row\'s and before its unit\'s, so the unit keeps the row\'s layers whole. */',
-    ...['.type', '.secondLine'].map((word) =>
-      [
-        `.nearLight ${word} {`,
-        `  text-shadow: ${[
-          ONE_SHADOW,
-          ...Array.from({ length: NEAR_DESKTOP_LIGHT_SHADOW.wide.times }, () => `0 0 calc(${NEAR_DESKTOP_LIGHT_SHADOW.wide.blurEm}em * var(--type-shade, 1)) ${shadeAt(NEAR_DESKTOP_LIGHT_SHADOW.wide.share)}`),
-          ...Array.from({ length: word === '.type' ? NEAR_DESKTOP_LIGHT_SHADOW.close.times : NEAR_DESKTOP_LIGHT_DEEP_CLOSE_TIMES }, () => `0 0 calc(${NEAR_DESKTOP_LIGHT_SHADOW.close.blurPx}px * var(--type-s) * var(--type-shade, 1)) ${shadeAt(NEAR_DESKTOP_LIGHT_SHADOW.close.share)}`),
-        ].join(', ')};`,
-        '}',
-      ].join('\n'),
-    ),
+    '/* The readings on Desktop under a pale sky (settings.ts, NEAR_DESKTOP_LIGHT_KINDS): a box of the half rim that is .nearSmall too: every word has the half rim, and the two dim words stand in white in place of a darker ground. */',
+    ['.nearSmall .unit,\n.nearSmall .secondLine {', `  --type-white: ${NEAR_DESKTOP_LIGHT_WHITE};`, '}'].join('\n'),
     '/* A unit inside a .nearRow box (settings.ts, NEAR_ROW_UNIT_WIDE_EM): the same layers, the wide ones by its number\'s reach. */',
     [
       '.nearRow .unit {',
