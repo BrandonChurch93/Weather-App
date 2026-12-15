@@ -293,7 +293,9 @@ export function wispsMesh(widthM: number, heightM: number, of: Air, half?: numbe
     const x = reach * (2 * ((i + told(i, 7)) / (of.heaps ?? 1)) - 1), y = Math.max(high + H.roll.rise * heightM, top * (H.at[0] + (H.at[1] - H.at[0]) * told(i, 8)));
     for (let w = 0; w < W.count; w++) {
       const bound = reach + size, a = Math.min(bound, size * of2(W.wide, told(i, 11 + w))), b = size * of2(W.tall, told(i, 13 + w)), tilt = W.tiltRad * (2 * told(i, 15 + w) - 1);
-      const cx = Math.max(a - bound, Math.min(bound - a, x + (w - (W.count - 1) / 2) * size * of2(W.side, told(i, 17 + w)))), cy = Math.min(most, y + high * of2(W.up, told(i, 19 + w))), first = position.length / 3;
+      // Its reach up and down as it lies tilted: the whole wisp stands under the glass's shoulder and over the plate by its place (the corners' own bounds, below, are the last word).
+      const ext = Math.hypot(a * Math.sin(tilt), b * Math.cos(tilt)), low = H.roll.rise * heightM;
+      const cx = Math.max(a - bound, Math.min(bound - a, x + (w - (W.count - 1) / 2) * size * of2(W.side, told(i, 17 + w)))), cy = Math.max(low + ext, Math.min(most - ext, y + high * of2(W.up, told(i, 19 + w)))), first = position.length / 3;
       position.push(cx, cy, z);
       across.push(middle);
       for (let k = 0; k < H.corners; k++) {

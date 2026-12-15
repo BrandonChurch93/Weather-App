@@ -316,6 +316,11 @@ describe('what stands inside the jars of Places', () => {
           // A high eye lowers the heaps; the wisps are gone before the heaps stand at their least, so none lies as a flat line.
           expect(W.least, kind).toBeGreaterThan(H.lower.least);
           expect(W.least, kind).toBeLessThan(1);
+          // No wisp is cut level: no two neighbouring corners of one stand at one height (a squat jar held the upper corners under the glass's shoulder one by one).
+          for (let w = 0; w < wisps.across.length / per; w++) for (let k = 0; k < H.corners; k++) {
+            const y = (c: number): number => wisps.position[(w * per + 1 + (c % H.corners)) * 3 + 1]!;
+            expect(Math.abs(y(k) - y(k + 1)), `${kind} wisp ${w} corner ${k}`).toBeGreaterThan(1e-9);
+          }
           expect(W.tall[1], kind).toBeLessThan(W.wide[0]);
           for (let v = 0; v < wisps.across.length; v++) {
             if (v % per) expect(wisps.across[v]!, `${kind} wisp ${v}`).toBe(1); else expect((1 - wisps.across[v]! ** 2) ** 2, `${kind} wisp ${v}`).toBeCloseTo(H.cover * W.cover, 5);
