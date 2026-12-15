@@ -749,6 +749,13 @@ const SLAB_TOP_LIGHT_UNIFORMS = 'uniform sampler2D uSlabTopLight; uniform vec2 u
 const SLAB_WALL_DAY_UNIFORMS = 'uniform vec3 uSlabWallDay; float stWallIs = 0.0;\n';
 const SLAB_WALL_DAY_IS = '  stWallIs = isSlab ? 0.0 : 1.0;\n';
 const SLAB_WALL_DAY = '  gl_FragColor.rgb *= 1.0 - stWallIs * uSlabWallDay.x * smoothstep(uSlabWallDay.y, uSlabWallDay.z, L.sunDir.y); // the wall by the sun\'s height\n';
+// The wall by the light of its place (./dress.ts, `slabTop.light.wallDay.lit`; asked by the land's builder, Dec 15, 2026, 4:22 PM MT:
+// the wall takes the light of its place as the top does, so on the Map's dusk side it stood lavender and several times as light as
+// on the night side, where approved Desktop 09 holds it dark glass on both). The same faces keep a named share of each of their
+// three colours (uSlabWallLit) as the light of their place (stLight.a) stands from one named level to another (uSlabWallLitAt);
+// under the first nothing changes. Compiled only for a dress that names it; LAB ONLY.
+const SLAB_WALL_LIT_UNIFORMS = 'uniform vec3 uSlabWallLit; uniform vec2 uSlabWallLitAt;\n';
+const SLAB_WALL_LIT = '  gl_FragColor.rgb *= mix(vec3(1.0), uSlabWallLit, stWallIs * smoothstep(uSlabWallLitAt.x, uSlabWallLitAt.y, stLight.a)); // the wall by the light of its place\n';
 const SLAB_TOP_CLEAR = '  stClear = 1.0 * step(1e-6, uSlabTopGlow.x + uSlabTopGlow.y + uSlabTopGlow.z) * (isSlab ? smoothstep(0.0, 0.5, N.y) : 0.0); stMirrorWas = refl * F; stFillWas = (L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z) * (slabUp * uSlabFill.w * F);\n';
 const SLAB_TOP_SUN = '  sunNow *= texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy).a; // the sun of its place\n';
 // The light of its place by the slope of the land against the sun: a sun held 30 degrees up on its own side (so a level top is lit the same at every hour of the day), a lit side at most 1.6 of level ground, a side turned from the light keeping a blue floor of its place's light, and the top's mirror taking 0.6 of the hue of its place. The lab's switches that chose these (Dec 11, 2026) are taken out: one text, the one every page hands the driver.
@@ -840,6 +847,8 @@ export interface GlassOwn {
   slabLight?: boolean;
   /** With `slabLight`: the wall by the sun's height too (SLAB_WALL_DAY). Left out: none, and the text is as with `slabLight` alone. */
   slabWallDay?: boolean;
+  /** With `slabWallDay`: the wall by the light of its place too (SLAB_WALL_LIT). Left out: none, and the text is as with `slabWallDay` alone. */
+  slabWallLit?: boolean;
   /** A body cut at the water's level (./dress.ts, `waterCut`; WATER_CUT): the eye's text or the mirror's. Left out: no cut, and the text is as before. */
   waterCut?: 'eye' | 'mirror';
 }
@@ -970,7 +979,7 @@ ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' 
 uniform vec2 uRing;
 #endif
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
-${own.slabTop ? SLAB_TOP_UNIFORMS + (own.slabLight ? SLAB_TOP_LIGHT_UNIFORMS + (own.slabWallDay ? SLAB_WALL_DAY_UNIFORMS : '') : '') : ''}${own.waterCut ? WATER_CUT_UNIFORMS : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
+${own.slabTop ? SLAB_TOP_UNIFORMS + (own.slabLight ? SLAB_TOP_LIGHT_UNIFORMS + (own.slabWallDay ? SLAB_WALL_DAY_UNIFORMS + (own.slabWallLit ? SLAB_WALL_LIT_UNIFORMS : '') : '') : '') : ''}${own.waterCut ? WATER_CUT_UNIFORMS : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
 // uNearLine: the weather's own short-lived light on the large cloud's glass (lightning: light()'s nearby lights, entered by the pipeline while a flash runs).
 // .x its share on the wall's bright lines, .y on the rims seen through the body; both 0 while no flash gives light: nothing is read and the frame is as it was.
@@ -1747,7 +1756,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
 ${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
-${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + (own.slabWallDay ? SLAB_WALL_DAY : '') + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
+${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + (own.slabWallDay ? SLAB_WALL_DAY + (own.slabWallLit ? SLAB_WALL_LIT : '') : '') + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif
 }`; }
