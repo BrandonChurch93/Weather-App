@@ -2,7 +2,7 @@
 // Names read aloud): "Now showing Atlanta." and "Severe thunderstorm warning for Atlanta." A screen reader reads a
 // polite status when its words change, after the sentence it is in. FOUND Dec 12, 2026: the two sentences were in
 // the copy and nothing on the page said them.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { copy } from '../../copy';
 import type { ScreenPart, Values } from '../contract';
 
@@ -56,16 +56,36 @@ export function forgetInView(): void {
   last = { place: null, warning: null };
 }
 
-/** The polite status itself: empty until there is something to say, then the last thing said. */
+/**
+ * Where no screen reader hears a status: the side of a move the frame does not stand on, and the screen as it stood before its values
+ * came, are drawn out of reach (src/ui/frame/Frame.tsx, `data-move-other`, `data-late-before`).
+ */
+const UNHEARD = '[aria-hidden="true"]';
+
+/**
+ * What a status does when the view it draws changes (the lead's D1958 item 5, Dec 14, 2026: "one line at a time, the old line removed in
+ * the frame the new one is written"). FOUND that day: in a move between two places the frame draws both sides, each with a status of its
+ * own, and the side out of reach said the place being left after the other had said the place arrived at (MEASURED on keeper/place-dip
+ * 2eedd4e82, iPhone, reduced motion, Denver to Nampa: "Now showing Denver." and "Now showing Nampa." both in the page for 54 frames).
+ * - `unheard`: the status holds nothing, and what was last in view is not changed, so the side that is heard still says the change.
+ * - Heard: `words` is what it says now in place of what it held, or null: nothing new, it keeps what it holds.
+ */
+export function heard(before: InView, now: InView, unheard: boolean): { last: InView; words: string | null } {
+  if (unheard) return { last: before, words: '' };
+  const words = saidFor(before, now);
+  return { last: now.place !== null ? now : before, words: words === '' ? null : words };
+}
+
+/** The polite status itself: empty until there is something to say, then the last thing said. Out of reach it stays empty. */
 export function Announce({ place, warning }: InView) {
   const [said, setSaid] = useState('');
+  const status = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const now = { place, warning };
-    const words = saidFor(last, now);
-    if (now.place !== null) last = now;
-    if (words !== '') setSaid(words);
+    const next = heard(last, { place, warning }, status.current?.closest(UNHEARD) != null);
+    last = next.last;
+    if (next.words !== null) setSaid(next.words);
   }, [place, warning]);
-  return <span role="status" aria-live="polite" data-announce="" style={UNSEEN}>{said}</span>;
+  return <span ref={status} role="status" aria-live="polite" data-announce="" style={UNSEEN}>{said}</span>;
 }
 
 /**
