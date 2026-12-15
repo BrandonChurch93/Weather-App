@@ -57,14 +57,11 @@ export const CARRIED: readonly CarriedPair[] = [
  * MEASURED on d042aeafb, a phone 320 wide: changed where the words change hands, the showcase was cut to the first hour's icon in
  * one frame; on 9e6308aae, changed under vapour at the half of its way while still large, a tan cloud was cut to a dark icon between
  * frames 119 and 120 (842 px changed by more than 24 of 255 in the stage's rows, beside about 300 on the frames round it).
- * `otherClear`: the new body gathers as clear glass, thinning in from its outline, and is whole by the cross's end; it is never
- * clouded. SEEN on 83dc19a96, 320x640, frames 94 to 100 (the stage seat's own eye, Dec 14, 2026): gathered as vapour the small hour
- * stood as a dark flat cloud at dusk beside the old body's tan vapour, two things that could be told apart.
  * START values, by no picture.
  */
-export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; otherClear?: boolean }
+export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number }
 export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
-  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, otherClear: true },
+  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65 },
 ];
 /**
  * `placeGiver` (LAB, the first frame's step, MEASURED Dec 14, 2026 on 320x640: 2,794 px changed from frame 0 to 1 where main changes 453): the
