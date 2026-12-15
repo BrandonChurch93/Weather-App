@@ -86,7 +86,11 @@ describe('the rain with the eye near', () => {
     expect(Math.hypot(RAIN.nigh.glint[0], RAIN.nigh.glint[1])).toBeLessThan(0.9);
     expect(code.filter((row) => row.includes('float dropGlint ='))).toHaveLength(1);
     expect(code.filter((row) => row.includes(`length(dq - mix(uBeadGlint.xy, vec2(sgn * ${f(RAIN.nigh.glint[0])}, ${f(RAIN.nigh.glint[1])}), vNigh))) * inBall;`))).toHaveLength(1);
-    expect(code.filter((row) => row.includes('vNigh') && !row.includes('varying'))).toHaveLength(6);
+    // near, the gap between a thread's parts loses a named share of its light, in a row of its own under the parts row
+    expect(RAIN.nigh.gap).toBeGreaterThan(0);
+    expect(RAIN.nigh.gap).toBeLessThanOrEqual(1);
+    expect(code.filter((row) => row.includes(`hair *= 1.0 - ${f(RAIN.nigh.gap)} * vNigh * vLead.x * (1.0 - whole) * (1.0 - max(swell, night));`))).toHaveLength(1);
+    expect(code.filter((row) => row.includes('vNigh') && !row.includes('varying'))).toHaveLength(7);
     for (const row of sun) expect(row).not.toMatch(/nighSun \* vec3|vec3\(\s*[0-9][^)]*\) \* nighSun/);
   });
 
