@@ -16,7 +16,7 @@ import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, boxOf, headlineCities, inBox, 
 import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
-import { milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
+import { STORM_PLACE_MILES, milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
 import { placesSummary, sortStorms, stormPlaceAt, stormPosition, stormValuesWith } from './storm';
 import { FRESH_MS, FUTURE_MS, GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_HEIGHT_FT, LADDER_STATIONS, PAST3_NEAREST_MS, askedStations, ladderOrder, PAST3_WINDOW_MS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
@@ -286,14 +286,19 @@ export function stormPlaceValues(w: Warning, gazetteer: Places | null, saved: re
  * The city a sentence of 3.11 names for a storm (DATA 3.11 with 7.6): the headline city nearest the storm's own
  * place, a saved place inside its polygon first. It is one of the headline cities given (the saved places, the
  * anchors, the places of 250,000 people or more), never the storm place of 8.1 unless that is one of them. The
- * kit sets no limit of distance. The view is not known here: the cities given stand for it.
+ * kit sets no limit of distance; this lab build sets one (`HEADLINE_STORM_MILES`): a headline city that neither lies
+ * inside the warning nor stands within that many miles of the storm is not named. SEEN on a Live page, Dec 14, 2026,
+ * 5:50 PM MT: "Storms over Nashville. Tornado until 7 PM CST." for a warning in Jackson County, Alabama, 99 and 103
+ * miles from Nashville, where the airport read Cloudy. The view is not known here: the cities given stand for it.
  */
+export const HEADLINE_STORM_MILES = STORM_PLACE_MILES;
 export function headlineCityOf(w: Warning, cities: readonly StormCity[], places: readonly PlaceValues[]): StormCity | null {
   const id = w.stormId ?? w.id ?? null;
   const position = stormPosition(w);
   const inside = cities.find((city) => id !== null && places.find((p) => p.id === city.id)?.warnings.includes(id));
-  const near = position === null ? null : [...cities].sort((a, b) => milesBetween(position.latitude, position.longitude, a.latitude, a.longitude) - milesBetween(position.latitude, position.longitude, b.latitude, b.longitude))[0];
-  return inside ?? near ?? null;
+  const off = (city: StormCity): number => milesBetween(position!.latitude, position!.longitude, city.latitude, city.longitude);
+  const near = position === null ? null : [...cities].sort((a, b) => off(a) - off(b))[0];
+  return inside ?? (near && off(near) <= HEADLINE_STORM_MILES ? near : null);
 }
 
 /** The id of the city a rain headline names, by the words it was written into. */
@@ -304,7 +309,9 @@ const STORM_CITY = new WeakMap<Record<string, Written>, string>();
  * which is the storm's own place (`storm.city`, 8.1) only where that place is a headline city.
  */
 export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[]): Record<string, Written> | null {
-  const over = headlineCityOf(w, cities, places);
+  // With no headline city at the storm, the storm's own place is named (8.1, `storm.city`): it has a chip already.
+  const own = storm['storm.city'];
+  const over = headlineCityOf(w, cities, places) ?? (typeof own?.raw === 'string' ? { id: own.raw, name: own.text } : null);
   const city = over?.name ?? null;
   if (over === null || city === null) return null;
   const words: Record<string, Written> = {};
