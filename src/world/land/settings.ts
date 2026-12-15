@@ -772,7 +772,11 @@ export const JARS = {
     // 10 PM: with none the fog's air stood blown white in a night jar; at 1 it was all but gone. Starting number, by eye.
     night: 0.5,
     // `seat` (LAB, Dec 14, 2026, evening; ./dome-inside.ts, jarSeat): the air is whole with its jar's foot on the plate and none with the foot this share of the jar's height over it.
-    seat: 0.5,
+    // Dec 14, 2026, later: 0.5 to 0.9, so a quarter of it stands on the plate at frame 196 of Now to Places on iPad (the foot 0.45 of the jar up), with the kept tuft.
+    seat: 0.9,
+    // THE DRIFT (LAB, Dec 14, 2026, evening; ./dome-inside.ts): a body with billow is two bodies, the second's lumps and heads apart (radians) from the first's, each drawn
+    // at share, swaying swayRad each way about the jar's upright once in periodBars of the frame's bars, the second the other way at counter of it. By eye.
+    drift: { apart: 2.2, share: 0.62, swayRad: 0.3, periodBars: 4, counter: 0.7 },
     // THE MIST AT A JAR'S FOOT (LAB, Dec 14, 2026, evening; approved 16: a violet mist at the storm jar's plate, a blue one under the moon, a pale one under the rain).
     // Drawn after the glass, the mist of main's numbers was all but unseen (SEEN at 7:42 PM and 10 PM beside main, which draws it before the glass and through it). So
     // the three colours 2.5 times over: thunderstorm 1.4, 1, 2.4 to 3.5, 2.5, 6; clear_night 0.1, 0.3, 0.7 to 0.25, 0.75, 1.75; `wet` 1.2, 1.2, 1.3 to 3, 3, 3.25; and
@@ -793,10 +797,12 @@ export const JARS = {
       // to the eye); `lift` 0.08 to 0.1. With the outer cover at 0.8 the jar's pale floor showed through at the plate by day (SEEN), so it stays 0.95. `back` 0.6: the
       // outer wall goes on round the far side at this share of the near side's cover (./dome-inside.ts, airMesh): on iPhone, seen from above, the half wall stood over
       // the jar's floor and no higher, and the jar was empty over it (SEEN, Fog at 1 PM); with it the fog stands to under the cloud. Starting numbers, by eye.
-      // THE FOG'S POOL (LAB, Dec 14, 2026, evening; the lead's eye: "a grey block with straight sides", approved iPad 16: the fog pooled low and soft at the floor, seen through).
-      // Old: top 0.62, tops [1, 0.95, 0.85], most 1.45, cover [0.95, 0.3, 0.25], fall 1.5, lift 0.1, round 0.1, edge 0.15, back 0.6, no pool. New: lower (top 0.52), thinner
-      // (cover 0.55, 0.45, 0.35; back 0.5), soft to the glass at its two sides (edge 1.6) and softer the higher it stands (`pool` 0.4, ./dome-inside.ts, airMesh). By eye.
-      fog: { top: 0.52, tops: [1, 0.9, 0.8], colour: [32, 32.5, 34], most: 1.9, bumps: 2, cover: [0.55, 0.45, 0.35], fall: 1.4, lift: 0.08, lump: 1, round: 0.3, rise: 0, edge: 1.6, back: 0.5, pool: 0.4 },
+      // THE FOG'S POOL (LAB, Dec 14, 2026, evening; the lead's eye: "a grey block with straight sides", then "a flat pale grey fill with a nearly level top and no billows";
+      // approved iPad 16: the fog pooled low and soft at the floor, seen through, in heaps). Old (main's): top 0.62, tops [1, 0.95, 0.85], most 1.45, cover [0.95, 0.3, 0.25],
+      // fall 1.5, lift 0.1, round 0.1, edge 0.15, back 0.6. New: lower and thinner, soft to the glass at its two sides (edge 1.6), a little softer the higher it stands (pool,
+      // ./dome-inside.ts, airMesh), thicker a way up than at the plate (rise), lumped (billow), its top in two heaps a body (bumps 1.5, lift 0.25), the inner walls low (tops),
+      // and a floor of its own tone on the plate (floor, floorAt). Drawn twice, drifting (JARS.air.drift). By eye.
+      fog: { top: 0.47, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.9, bumps: 1.5, cover: [0.26, 0.22, 0.18], fall: 1.2, lift: 0.25, lump: 2, round: 0.1, rise: 1.5, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.6, floorAt: 0.02 },
       thunderstorm: { top: 0.36, colour: [3.5, 2.5, 6] },
       clear_night: { top: 0.42, colour: [0.25, 0.75, 1.75] },
       sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },
