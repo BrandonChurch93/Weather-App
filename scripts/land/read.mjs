@@ -85,7 +85,8 @@ try {
     for (const [file, bytes] of pictures) { const out = png(width, height, bytes); writeFileSync(join(LAND, file), out); all += out.length; console.log(`read: ${file} ${width} x ${height}, ${out.length} bytes`); }
     const sheet = JSON.parse(readFileSync(sheetPath, 'utf8'));
     sheet.read = { note: 'the ground\'s reading, from this land and src/world/land/settings.ts by scripts/land/read.mjs: the top, the top as the mesh carries it and the softened coast, each a value in two bytes a texel (the high byte first) on the steps named here', ...of };
-    writeFileSync(sheetPath, JSON.stringify(sheet, null, 1) + '\n');
+    // The sheet as scripts/land/towns.mjs writes it (one space a level), the towns' numbers on one line: a bake after the towns' leaves them so.
+    writeFileSync(sheetPath, JSON.stringify(sheet, (key, value) => (key === 'places' && Array.isArray(value) ? `@@${JSON.stringify(value)}@@` : value), 1).replace(/"@@(\[.*?\])@@"/g, '$1') + '\n');
     console.log(`read: ${all} bytes in three files`);
   }
 } finally {

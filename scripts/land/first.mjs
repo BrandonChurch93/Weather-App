@@ -54,7 +54,8 @@ try {
     writeFileSync(filePath, bytes);
     const sheet = JSON.parse(readFileSync(sheetPath, 'utf8'));
     sheet.first = { note: 'the small first body, from this land and src/world/land/settings.ts by scripts/land/first.mjs: the top\'s height in bytes 0 and 1 (the high byte first), the coast\'s and a lake shore\'s distance in 2 and 3', ...of };
-    writeFileSync(sheetPath, JSON.stringify(sheet, null, 1) + '\n');
+    // The sheet as scripts/land/towns.mjs writes it (one space a level), the towns' numbers on one line: a bake after the towns' leaves them so.
+    writeFileSync(sheetPath, JSON.stringify(sheet, (key, value) => (key === 'places' && Array.isArray(value) ? `@@${JSON.stringify(value)}@@` : value), 1).replace(/"@@(\[.*?\])@@"/g, '$1') + '\n');
     console.log(`first: ${of.file} ${of.width} x ${of.height}, ${bytes.length} bytes`);
   }
 } finally {
