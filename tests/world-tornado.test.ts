@@ -93,7 +93,7 @@ describe('Tornado\'s funnel and spiral', () => {
     // A round body in the light (Dec 12, 2026): its masses take the sun on their own face and its far side is shaded.
     // Restated Dec 12, 2026 (the lead's term: a darker body, the picture's a thick dark grey-green rope). Old: sun 1.5,
     // bright 0.16, no grey, no tint.
-    expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 0.7, bright: 0.15, grey: 0.85, tint: [0.82, 1, 0.9] }); // restated Dec 15, 2026 (LAB 8, D1970 A term 3: a narrow firm rope, paler on its lit side); old: bright 0.05 (restated Dec 14, 2026, D1874; before that 0.11)
+    expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 0.7, bright: 0.03, grey: 0.85, tint: [0.82, 1, 0.9] }); // restated Dec 15, 2026 (LAB 10, D1993 item 2: the edge steps toward 68 and 47; the pale lit side made the left step short); old: bright 0.15 (LAB 8, D1970 A term 3: a narrow firm rope, paler on its lit side); older: bright 0.05 (restated Dec 14, 2026, D1874; before that 0.11)
     expect(spiralDress(0.263).milk!.billow).toBeUndefined();
     expect(TORNADO.spiral).toMatchObject({ radius: 0.6 }); // restated Dec 14, 2026: the arms' masses are gone; old: soft 0.0225, softer 0.0026
     // The funnel is a rope of strands (Dec 12, 2026): its dress names streaks on its light, their tile by the box's
