@@ -523,8 +523,14 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const wasGlass = clamp01((glassUntil - off) / (1 + glassUntil)), was = clamp01((both - off) / (2 * both));
       // The new body: its vapour gathers through the cross, its glass clears from the cross's end to the way's `at + over`.
       const will = clamp01((off + both) / (2 * both)), willGlass = clamp01((off - both) / (1 - both));
-      if (was > 0) objects.push(withArrival({ ...objectBetween(old, { ...to, box: [to.box[0] * endSpan, to.box[1] * endSpan, to.box[2] * endSpan], at: { ...to.at, position: [to.at.position[0] + asideOne * to.box[0] * to.at.scale[0], to.at.position[1] + riseOne * to.box[1] * to.at.scale[1], to.at.position[2]] } }, way, false), id: old.id }, off <= -1 ? carriedOn(old.arrival, way) : { way: 'cloud', share: state.share, vapour: was, glass: wasGlass, opacity: 1, weatherBorn: true }));
-      if (will > 0) objects.push(withArrival({ ...objectBetween({ ...old, box: large(old.box) }, to, way, true), id: to.id }, off >= 1 ? undefined : { way: 'cloud', share: state.share, vapour: will, glass: willGlass, opacity: 1, weatherBorn: true }));
+      // LAB, the new body's glass is rigid (kit/spec/MOTION.md 2.3, line 257: "Glass is rigid. It never stretches, swells, breathes or fades in place"; MEASURED on
+      // d8e47a645 at 393 x 852: the first hour's box 0.197 at frame 104 and 0.170 at 112 with its glass clearing): the drawn size is at its end where the cross ends
+      // (`sized`), so the new body's box eases only while it is vapour alone and is its own from its first glass. The old body's box eases by the same share, so the
+      // two vapours stay one size where both stand; the places go by the whole way as before.
+      const sized = clamp01(way / (at + over * both));
+      const end: MovedObject = { ...to, box: [to.box[0] * endSpan, to.box[1] * endSpan, to.box[2] * endSpan], at: { ...to.at, position: [to.at.position[0] + asideOne * to.box[0] * to.at.scale[0], to.at.position[1] + riseOne * to.box[1] * to.at.scale[1], to.at.position[2]] } };
+      if (was > 0) objects.push(withArrival({ ...objectBetween(old, end, way, false), box: mixVec(old.box, end.box, sized), id: old.id }, off <= -1 ? carriedOn(old.arrival, way) : { way: 'cloud', share: state.share, vapour: was, glass: wasGlass, opacity: 1, weatherBorn: true }));
+      if (will > 0) objects.push(withArrival({ ...objectBetween({ ...old, box: large(old.box) }, to, way, true), box: sized >= 1 ? to.box : mixVec(large(old.box), to.box, sized), id: to.id }, off >= 1 ? undefined : { way: 'cloud', share: state.share, vapour: will, glass: willGlass, opacity: 1, weatherBorn: true }));
       continue;
     }
     if (far) {

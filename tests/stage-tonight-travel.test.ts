@@ -177,6 +177,8 @@ describe('LAB: Now into Tonight, the showcase draws back and becomes the first h
         const was = objects.find((object) => object.id === pair.one), will = objects.find((object) => object.id === pair.other);
         expect(Boolean(was) || Boolean(will), `frame ${f}`).toBe(true);
         if (was) lastOld = f;
+        // Rigid glass (kit/spec/MOTION.md 2.3, line 257): from its first glass the new body's box is its own at rest; it eases only while it is vapour alone.
+        if (will && (will.arrival?.glass ?? 1) > 0) expect(will.box, `frame ${f}`).toEqual(frames[frames.length - 1].find((object) => object.id === pair.other)!.box);
         if (will && firstNew < 0) firstNew = f;
         if (was && will) {
           together += 1;
