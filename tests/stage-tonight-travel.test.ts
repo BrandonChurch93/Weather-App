@@ -72,8 +72,8 @@ describe('LAB: Now into Tonight, the hours travel from the ring', () => {
     expect(PAIR.spanOne).toBe(TONIGHT_HOURS_SHARE);
     expect(CARRIED.some((pair) => pair.traveller === 'showcase-to-first-hour')).toBe(true);
   });
-  it('the showcase starts first and is at the first hour before the hours are at rest', () => {
-    expect(TONIGHT_SHOWCASE_BEATS[0]).toBeLessThan(TONIGHT_TRAVEL_BEATS[0]);
+  it('the showcase starts no later than the hours and is at the first hour before the hours are at rest', () => {
+    expect(TONIGHT_SHOWCASE_BEATS[0]).toBeLessThanOrEqual(TONIGHT_TRAVEL_BEATS[0]);
     expect(TONIGHT_SHOWCASE_BEATS[1]).toBeLessThan(TONIGHT_TRAVEL_BEATS[1]);
   });
   for (const layout of RINGED) {

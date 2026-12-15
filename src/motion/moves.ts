@@ -94,11 +94,13 @@ export const WEEK_LIFT_BEATS = [1, 3.5] as const;
  * places. They are at rest before the page's words over them are read and before the ribbon has formed beneath them (9.4).
  * START: the whole move was [0, 4], and the hours crossed the words of other hours while those came up.
  */
-export const TONIGHT_TRAVEL_BEATS = [0.5, 2.5] as const;
+export const TONIGHT_TRAVEL_BEATS = [0, 2.5] as const;
 /**
  * LAB: the showcase draws back first and is small before the hours come past it. START [0, 2.5], the hours' own beats: the three
  * hours crossed its face and its rain (the stage seat's own eye on 320x640, frames 24 to 96, Dec 14, 2026); now it is at the first
- * hour's place and size by beat 2 and the hours leave the ring half a beat after it starts.
+ * hour's place and size by beat 2. The hours leave the ring with it on beat 0, where the ring is still whole: leaving half a beat
+ * later (tried, 80c914924) put their change of drawer at frame 30, on a ring 30 frames into its going (a step of 1,754 px beside
+ * neighbours near 1,100, 320x640, rows 170 to 350).
  */
 export const TONIGHT_SHOWCASE_BEATS = [0, 2] as const;
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
