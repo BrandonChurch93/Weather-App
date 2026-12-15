@@ -17,8 +17,8 @@ import { stagingNear, type Staging } from './shared/staged';
 import { frameLayout } from '../layout/layout';
 import { moved, partShown } from './shared/move';
 import { whiteAt } from '../type';
-import { PLACES_TEMP_TRACKING_EM, TEXT_SIZE_VARIABLE } from '../type/settings';
-import { typeWidth } from '../type/width';
+import { PICTURE_TRACKING_EM, PLACES_TEMP_TRACKING_EM, TEXT_SIZE_VARIABLE } from '../type/settings';
+import { titleWidth, typeWidth } from '../type/width';
 import { textSizeIn, textSizeNow } from './shared/textSize';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
@@ -83,6 +83,30 @@ const SWIPE_OVER_SHORT = 80;
 const EDIT: Record<Size, { x: number; y: number }> = { desktop: { x: 320, y: 14 }, ipad: { x: 320, y: 14 }, iphone: { x: 293, y: 11 } };
 /** The headline as a control (R34) ends this far before the word's right edge, so the two targets keep 8 px. */
 const EDIT_ROOM = 52;
+/** The least room between the headline's line and the word after it, reference px: the room two targets keep. */
+export const EDIT_CLEAR = 8;
+/**
+ * The text size the headline and the word after it are set at on a phone, where the word ("Edit", or "Done" while
+ * the cells are edited) stands at the right end of the headline's line (R44). FOUND Dec 14, 2026 by the frame seat
+ * on a phone 320 wide at the text size 1.3: the headline ran under the word. MEASURED there on main: at the text
+ * size 1 the two stand 8.8 px apart, so the line has no room for either to grow alone; the two take one size.
+ * `editX`: the word's right edge from the block's left edge, reference px. Their widths are the title's measure
+ * at the text size 1, which is the wider side at a larger one. f where the line ends `EDIT_CLEAR` before the
+ * word; else the largest factor at which it does, never under 1 (`textSizeIn`).
+ */
+export function headlineGrow(headline: string | undefined, word: string, editX: number, layout: ScreenProps['frame']['layout'], f: number): number {
+  if (!headline) return f;
+  return textSizeIn(titleWidth(headline, roleSize('title', layout), PICTURE_TRACKING_EM.title) + titleWidth(word, roleSize('rowWord', layout)), editX - EDIT_CLEAR, f);
+}
+/**
+ * The one text size of the headline block on a phone: the headline's own (`headlineGrow`), or lower where a line
+ * under it would not end `EDIT_CLEAR` before the search button (`room`, reference px from the block's left edge).
+ * FOUND Dec 15, 2026 at 320 x 640 at the text size 1.3: "Rain ends in Denver by 10 PM." ran under the search button,
+ * and with the headline alone held it stood no larger than the line under it. The block grows as one.
+ */
+export function headGrow(titleGrow: number, lines: readonly string[], room: number, layout: ScreenProps['frame']['layout'], f: number): number {
+  return Math.min(titleGrow, textSizeIn(Math.max(0, ...lines.map((line) => roleWide(line, 'body', layout))), room, f));
+}
 /** iPhone: the clear room between the word's right edge and the search button, reference px (the button's left edge at 329, the word's right edge at 313). */
 const EDIT_BEFORE_BUTTON = 16;
 /** The remove button of R35: 44 px wide and round, its middle this far inside the cell's right edge and over its top, reference px. START for the place over the top. */
@@ -191,7 +215,7 @@ export function editKey(key: string, alt: boolean, id: string, ids: readonly str
  * Delete removes the cell in focus, Alt with Left or Right moves it, a cell dragged sideways goes to where it is
  * let go, and a tap on a cell opens nothing.
  */
-function EditWord({ view }: { view: EditView }) {
+function EditWord({ view, grow, f }: { view: EditView; grow: number; f: number }) {
   const on = view.props.address.editing;
   const latest = useRef(view);
   latest.current = view;
@@ -266,7 +290,7 @@ function EditWord({ view }: { view: EditView }) {
     <>
       {on ? <style>{'[data-part^="cell:"] { touch-action: none; } [data-part^="cell:"] button { cursor: grab; }'}</style> : null}
       <Press part="edit" onPress={() => view.props.nav.setEditing(!on)} style={{ display: 'block' }}>
-        <span data-edit={on ? 'on' : 'off'}><T role="rowWord" lit>{on ? copy.action.done : copy.action.edit}</T></span>
+        <span data-edit={on ? 'on' : 'off'}><Held grow={grow} f={f}><T role="rowWord" lit>{on ? copy.action.done : copy.action.edit}</T></Held></span>
       </Press>
     </>
   );
@@ -498,6 +522,12 @@ function parts(props: ScreenProps): ScreenPart[] {
   // reference it keeps the reference's 16 px before the search button (MEASURED Dec 11, 2026, at 360 x 640: the word under the button).
   const button = layout === 'iphone' ? controlPlaces(frame, 'places', false).searchButton : null;
   const editX = button ? Math.min(EDIT.iphone.x, (button.x - frame.area.x) / s - EDIT_BEFORE_BUTTON - head.x) : EDIT[size].x;
+  // The cells: the saved places in saved order, a page at a time (R33).
+  const ids = state.bare ? [] : values.ids('place');
+  // R44: on a phone the headline keeps before the word "Edit", which stands wherever a place is saved (`headlineGrow`).
+  const f = textSizeNow();
+  const titleAlone = button && ids.length > 0 ? headlineGrow(headline?.text ?? stated[0], address.editing ? copy.action.done : copy.action.edit, editX, layout, f) : f;
+  const titleGrow = button ? headGrow(titleAlone, [...under, ...lines], (button.x - frame.area.x) / s - head.x - EDIT_CLEAR, layout, f) : f;
   const headUnder = Math.max(under.length, lines.length);
   const headWide = Math.max(roleWide(headline?.text ?? stated[0], 'title', layout), ...under.map((line) => roleWide(line, 'body', layout)), ...lines.map((line) => roleWide(line, 'body', layout)));
   const out: ScreenPart[] = [
@@ -509,15 +539,15 @@ function parts(props: ScreenProps): ScreenPart[] {
       block: headWide > 0 ? { y: -3 * unit, width: headWide * unit, height: (3 + (headUnder > 0 ? head.line + (headUnder - 1) * head.step + roleHigh('body', layout) : roleHigh('title', layout))) * unit, limit: limitUnder(headline || stated.length > 0 ? 'title' : null, headUnder > 0 ? 'body' : null) } : false,
       content: (
         <Box>
-          {headline ? <Put frame={frame} y={0}><T role="title" heading>{headline.text}</T></Put> : stated.length > 0 ? null : <Unseen>{copy.screen.places}</Unseen>}
+          {headline ? <Put frame={frame} y={0}><Held grow={titleGrow} f={f}><T role="title" heading>{headline.text}</T></Held></Put> : stated.length > 0 ? null : <Unseen>{copy.screen.places}</Unseen>}
           {stated.slice(0, 1).map((line) => (
-            <Put key={line} frame={frame} y={0}><span data-state-words="headline" style={{ display: 'block' }}><T role="title" heading>{line}</T></span></Put>
+            <Put key={line} frame={frame} y={0}><span data-state-words="headline" style={{ display: 'block' }}><Held grow={titleGrow} f={f}><T role="title" heading>{line}</T></Held></span></Put>
           ))}
           {under.map((line, i) => (
-            <Put key={line} frame={frame} y={head.line + i * head.step}><StateWords slot={state.slot!} role="body">{line}</StateWords></Put>
+            <Put key={line} frame={frame} y={head.line + i * head.step}><Held grow={titleGrow} f={f}><StateWords slot={state.slot!} role="body">{line}</StateWords></Held></Put>
           ))}
           {lines.map((line, i) => (
-            <Put key={line} frame={frame} y={head.line + i * head.step}><T role="body">{line}</T></Put>
+            <Put key={line} frame={frame} y={head.line + i * head.step}><Held grow={titleGrow} f={f}><T role="body">{line}</T></Held></Put>
           ))}
         </Box>
       ),
@@ -537,8 +567,6 @@ function parts(props: ScreenProps): ScreenPart[] {
     });
   }
 
-  // The cells: the saved places in saved order, a page at a time (R33).
-  const ids = state.bare ? [] : values.ids('place');
   // Short: the stage's own page (the nearest of the three's), so a cell and its dome are one place's.
   const staged = layout === 'short' ? stagingNear(frame.W, frame.H) : null;
   const per = staged ? PER_PAGE[staged] : PER_PAGE[size];
@@ -569,7 +597,7 @@ function parts(props: ScreenProps): ScreenPart[] {
       at: inFrame ? { x: frame.margin + EDIT.iphone.x * s, y: frame.top + 56 + EDIT.iphone.y * s, space: 'frame', hang: ['right', 'middle'] } : { x: head.x + editX, y: head.y + EDIT[size].y, hang: ['right', 'middle'] },
       // One word of the row word's type, the longer of its two words.
       block: { width: Math.max(roleWide(copy.action.edit, 'rowWord', layout), roleWide(copy.action.done, 'rowWord', layout)) * unit, height: roleHigh('rowWord', layout) * unit },
-      content: <EditWord view={{ props, ids, held, first: (page - 1) * per }} />,
+      content: <EditWord view={{ props, ids, held, first: (page - 1) * per }} grow={titleGrow} f={f} />,
     });
   }
   const cellAt = (i: number): { x: number; y: number; width: number; space?: 'frame' } => {
@@ -577,7 +605,6 @@ function parts(props: ScreenProps): ScreenPart[] {
     return staged ? shortCell(frame, staged, i) : layout === 'iphone' ? phoneCell(frame, i) : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
   };
   // R44: one text size to each of the cells' two rows on the page, the largest at which every cell's row holds its two pieces.
-  const f = textSizeNow();
   const grow = { ...cellGrow(shown.flatMap((id, i) => { const words = valuesOf(id) ? cellWords(valuesOf(id)!) : null; return words ? [{ words, width: cellAt(i).width }] : []; }), layout, f), f };
   shown.forEach((id, i) => {
     const own = valuesOf(id);
