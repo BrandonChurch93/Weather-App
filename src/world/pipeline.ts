@@ -702,7 +702,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
   const hasRing = layout !== 'desktop';
   const bowR = hasRing ? BOW.ring.radiusM : BOW.noRing.radiusShare * W;
-  const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uBowHead: { value: new THREE.Vector4(0.5 * BOW.head.reachBands * BOW.bandShare * bowR, BOW.head.pointShare, BOW.head.grownByLit, BOW.head.fall) }, uBowHeadLight: { value: new THREE.Vector4(BOW.head.core, BOW.head.glow, BOW.head.alongShare, BOW.head.rimShare) }, uBowHeadCore: { value: BOW.head.coreFall }, uBowEdge: { value: BOW.edgeAngleRad }, uBowMark: { value: 0 }, uLoop: envU.uLoop };
+  const bowHeadM = 0.5 * BOW.head.reachBands * BOW.bandShare * bowR; // the head's reach across the circle at the whole size
+  const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uBowHead: { value: new THREE.Vector4(bowHeadM, BOW.head.pointShare, BOW.head.grownByLit, BOW.head.fall) }, uBowHeadLight: { value: new THREE.Vector4(BOW.head.core, BOW.head.glow, BOW.head.alongShare, BOW.head.rimShare) }, uBowHeadCore: { value: BOW.head.coreFall }, uBowEdge: { value: BOW.edgeAngleRad }, uBowMark: { value: 0 }, uLoop: envU.uLoop };
   const bowMat = mat({ vertexShader: BOW_VERT, fragmentShader: BOW_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, ...PREMUL, uniforms: bowU });
   const sBow = single(new THREE.Mesh(unit, bowMat));
   // The bow's mark for the sea (BOW.mark): the same quad and shader, depth only, drawn last into the mirror. It
@@ -921,6 +922,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The band's hard end stays at the waterline until the ring's form is whole; what lies under its centre goes out by the fade's share (uBowArc.w), not by a cut.
     const aEnd = ringWay < 1 ? Math.acos(Math.max(-1, Math.min(1, -bowAt[1] / bowRs))) : Math.min(Math.PI / 2, bowAt[1] < 0 ? Math.acos(Math.min(1, -bowAt[1] / bowRs)) : Math.PI / 2);
     bowU.uBow.value.set(bowAt[0], bowAt[1], bowRs, bowAt[2]);
+    bowU.uBowHead.value.x = bowHeadM * bowSize; // the head's reach is a length of the circle: sized with it
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, ringWay);
     // The launch's place (MOTION 3.6): where the circle's middle line passes behind the edge of the glass as this
     // frame's camera sees it. Asked only while the bow runs; at rest nothing reads it.
