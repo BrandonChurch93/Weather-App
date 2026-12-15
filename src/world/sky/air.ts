@@ -414,8 +414,12 @@ export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number
 
 /** A twilight row's share at the sun's line (DECK_SHEET.lineByKind): 1 outside the row's heights and in a kind not named, its least between the two middle ones. */
 export function lineShare(kind: string | null | undefined, sunAltitudeDeg: number): number {
-  const row = kind ? DECK_SHEET.lineByKind[kind] : undefined;
-  if (!row || !(sunAltitudeDeg > row.deg[0]) || !(sunAltitudeDeg < row.deg[3])) return 1;
+  return lineNotch(kind ? DECK_SHEET.lineByKind[kind] : undefined, sunAltitudeDeg);
+}
+
+/** A row's share at the sun's line by its four sun heights and its least (DECK_SHEET.lineByKind's form, which a band's bandLine, a wall's line and a clear kind's line share): 1 where there is no row, and on a layout the row does not name where it names any (layouts). */
+export function lineNotch(row: { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[] } | undefined, sunAltitudeDeg: number, layout?: string | null): number {
+  if (!row || (row.layouts && !(layout && row.layouts.includes(layout))) || !(sunAltitudeDeg > row.deg[0]) || !(sunAltitudeDeg < row.deg[3])) return 1;
   const step = (a: number, b: number) => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - a) / (b - a))); return t * t * (3 - 2 * t); };
   return 1 - (1 - row.least) * step(row.deg[0], row.deg[1]) * (1 - step(row.deg[2], row.deg[3]));
 }

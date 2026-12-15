@@ -1,6 +1,6 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { auroraGain, breakOf, glowHeld, ownGlow, lowSunColour, sunGlow, dayTurn, deckDusk, deckGrey, deckHigh, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightTinted, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { auroraGain, breakOf, glowHeld, ownGlow, lowSunColour, sunGlow, dayTurn, deckDusk, lineNotch, deckGrey, deckHigh, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightTinted, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
 import { AIR, AURORA, MILKY, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, SUN_GLOW, NIGHT, NIGHT_BROKEN, REFLOW_TURN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
@@ -126,7 +126,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const bandDay = (kind in DECK_SHEET.duskByKind ? 1 - dayTurn(state.sunAltitudeDeg) : 1) * (upShare > 0 ? upShare : 1);
   // A row's own sun heights for its band (bandSun, by channel by bandSunBy, toward bandLate) and its share on a layout (bandByLayout): 1 where it names none.
   const bandIn = relief?.bandSun ? Math.min(1, Math.max(0, (state.sunAltitudeDeg - relief.bandSun[0]) / (relief.bandSun[1] - relief.bandSun[0]))) : 1;
-  const bandLevel = bandIn * bandIn * (3 - 2 * bandIn), bandOn = (state.layout ? relief?.bandByLayout?.[state.layout] : undefined) ?? 1;
+  const bandLevel = bandIn * bandIn * (3 - 2 * bandIn), bandOn = ((state.layout ? relief?.bandByLayout?.[state.layout] : undefined) ?? 1) * lineNotch(relief?.bandLine, state.sunAltitudeDeg, state.layout);
   put(u.uDeckBand, relief ? (highRow?.band ?? relief.band).map((v, i) => bandDay * bandOn * (v * (relief.bandSunBy && bandLevel < 1 ? Math.pow(bandLevel, relief.bandSunBy[i]!) : bandLevel) + (relief.bandLate && bandLevel < 1 ? relief.bandLate[i]! * (1 - bandLevel) : 0))) : [0, 0, 0]);
   // The lit masses stand where no type stands, which only a frame with a shade can say (look.shade.kinds): a kind with its high sun's sheet has none of them.
   u.uDeckLit.value = relief && !(upShare > 0) ? relief.lit : 1;
@@ -142,7 +142,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const wall = DECK_WALL.byKind[kind], rows = (state.layout && wall?.byLayout?.[state.layout]) || wall;
   const at = wall?.sun, deg = state.sunAltitudeDeg;
   const low = at ? Math.max(Math.min((deg - at[0]!) / (at[1]! - at[0]!), (at[3]! - deg) / (at[3]! - at[2]!), 1), 0) : 1;
-  const gain = (v: readonly number[]) => (low < 1 ? v.map((x) => 1 + (x - 1) * low) : v).map((x, i) => x * swallow.keep[i]!);
+  // A row's share at the sun's line (line): every gain of it times that share, 1 where the row names none.
+  const wallLine = lineNotch(wall?.line, deg, state.layout);
+  const gain = (v: readonly number[]) => (low < 1 ? v.map((x) => 1 + (x - 1) * low) : v).map((x, i) => x * swallow.keep[i]! * wallLine);
   put(u.uWallDark, rows ? gain(rows.dark) : [1, 1, 1]); put(u.uWallMid, rows ? gain(rows.mid) : [1, 1, 1]); put(u.uWallLight, rows && low ? gain(rows.light) : [0, 0, 0]); put(u.uWallLean, wall ? wall.lean : [0, 0, 0]); put(u.uWallGrain, wall ? wall.grain : [0, 0, 0]);
   // The wall's own light as the sun falls (air.ts wallOwnLight): 0, 0, 0 by the pictures' hour and in a kind with no row.
   // It is put before the wall's gains, which keep less with the sun low (swallow.keep, for the twilight's blue): that share is given back to it here.
