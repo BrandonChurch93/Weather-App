@@ -308,12 +308,6 @@ export function wispsMesh(widthM: number, heightM: number, of: Air, half?: numbe
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: Math.max(1, of.heaps ?? 1) };
 }
 
-/** Two bodies as one, the second's points after the first's: one draw for both. */
-function joined(one: ValleyRibbons, two: ValleyRibbons): ValleyRibbons {
-  const at = new Float32Array([...one.position, ...two.position]), n = one.position.length / 3;
-  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array([...one.across, ...two.across]), index: new Uint32Array([...one.index, ...Array.from(two.index, (v) => v + n)]), pieces: one.pieces };
-}
-
 /** A number from 0 to 1 told by a drop's number and a second one alone: the same every time (no chance in it). */
 const told = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -370,13 +364,25 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     if (of?.under && !under) airs.set(key, (under = drawValleys(context.renderer, underMesh(jar.box[0], of), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.air.under, gain: 1, leastPx: 1, dark: true, through: true })));
     return under;
   };
-  /** The heaps in a jar's pool with their wisps (heapsMesh, wispsMesh): one body a kind and a jar's size, made where the kind's air has `heaps`. */
+  /** The heaps in a jar's pool (heapsMesh): one body a kind and a jar's size, made where the kind's air has `heaps`. */
   const heapsOf = (jar: WorldObject, objects: readonly WorldObject[], half: number): ValleysDrawn | undefined => {
     const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'heaps ' + String(kind) + ' ' + jar.box[1] + ' ' + half;
     let heaps = airs.get(key);
-    if (of?.heaps && !heaps) airs.set(key, (heaps = drawValleys(context.renderer, joined(heapsMesh(jar.box[0], jar.box[1], of, false, half), wispsMesh(jar.box[0], jar.box[1], of, half)), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true, tint: JARS.air.tint })));
+    if (of?.heaps && !heaps) airs.set(key, (heaps = drawValleys(context.renderer, heapsMesh(jar.box[0], jar.box[1], of, false, half), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true, tint: JARS.air.tint })));
     return heaps;
   };
+  /** The heaps' wisps (wispsMesh): one body a kind and a jar's size, made where the kind's air has `heaps`; a body of their own, so a high eye can have less of them. */
+  const wispsOf = (jar: WorldObject, objects: readonly WorldObject[], half: number): ValleysDrawn | undefined => {
+    const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'wisps ' + String(kind) + ' ' + jar.box[1] + ' ' + half;
+    let wisps = airs.get(key);
+    if (of?.heaps && !wisps) airs.set(key, (wisps = drawValleys(context.renderer, wispsMesh(jar.box[0], jar.box[1], of, half), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true, tint: JARS.air.tint })));
+    return wisps;
+  };
+  /** A pool's other bodies, for the door: the dark under it, its second body where it drifts, and its shades, heaps and wisps by set. */
+  const poolOf = (jar: WorldObject, objects: readonly WorldObject[]): (ValleysDrawn | undefined)[] => [
+    underOf(jar, objects), airOfKind(shownKind(jar.values.kind, jar.values.index, objects), context.config.kinds)?.billow !== undefined ? airOf(jar, objects, true) : undefined,
+    ...[0, 1].flatMap((half) => [shadesOf(jar, objects, half), heapsOf(jar, objects, half), wispsOf(jar, objects, half)]),
+  ];
   /** The heaps' shades (heapsMesh with `shade`): a dark body under the heaps, one a kind and a jar's size, made where the kind's air has `heaps`. */
   const shadesOf = (jar: WorldObject, objects: readonly WorldObject[], half: number): ValleysDrawn | undefined => {
     const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'shades ' + String(kind) + ' ' + jar.box[1] + ' ' + half;
@@ -474,7 +480,15 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
             return model;
           };
           for (const half of [0, 1]) { const shades = shadesOf(jar, pass.frame.objects, half); if (shades) { shades.draw(pass.camera, rolled(half), seen); draws += 1; } }
-          for (const half of [0, 1]) { const heaps = heapsOf(jar, pass.frame.objects, half); if (heaps) { heaps.draw(pass.camera, rolled(half), seen, undefined, light); draws += 1; } }
+          // THE WISPS AND A HIGH EYE (LAB, Dec 15, 2026, 4:47 AM MT; SEEN on iPhone at head 3b159ad1, the roll's frames 360 and 600: lowered with their heaps, the wisps lay as
+          // thin flat lines across them): each set's wisps after its heaps, by the share of the heaps' height a high eye leaves over JARS.air.heaps.wisps.least; an eye near
+          // the floor's level has them whole (iPad: the same to the bit as one body with the heaps), an eye that lowers the heaps to that least or under has none and no draw.
+          const wispy = seen * Math.max(0, (Math.max(H.lower.least, 1 - H.lower.by * Math.max(0, high - H.lower.from)) - H.wisps.least) / (1 - H.wisps.least));
+          for (const half of [0, 1]) {
+            const heaps = heapsOf(jar, pass.frame.objects, half), wisps = wispy > 0 ? wispsOf(jar, pass.frame.objects, half) : undefined;
+            if (heaps) { heaps.draw(pass.camera, rolled(half), seen, undefined, light); draws += 1; }
+            if (wisps) { wisps.draw(pass.camera, rolled(half), wispy, undefined, light); draws += 1; }
+          }
         }
         // Then the drops on each jar's glass, over its air and what stands inside.
         if (light) for (const jar of jars(pass.frame.objects)) {
@@ -498,11 +512,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         if (here <= 0) continue;
         const bolt = boltOf(one, here, boltUnder(one, pass.frame.objects)); bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
     },
-    // THE DOOR (kit/03-METHOD.md part 16): a jar's air is made by the valleys' own door, one body a call; a storm jar's
+    // THE DOOR (kit/03-METHOD.md part 16): a jar's air is made by the valleys' own door, one body a call (a pool's other bodies too, poolOf: LAB, Dec 15, 2026, 4:47 AM MT;
+    // FOUND by reading: the heaps, their shades, the dark and the second body were made at their first draw); a storm jar's
     // channel is laid and drawn once where nothing is seen (./door.ts), one jar a call, so its buffers and its two
     // programs are made behind the cover and a frame only fills them.
     warmBuffers(_renderer, _layout, frame) {
       for (const jar of jars(frame?.objects ?? [])) if (airOf(jar, frame?.objects ?? [])?.warm()) return true;
+      for (const jar of jars(frame?.objects ?? [])) for (const body of poolOf(jar, frame?.objects ?? [])) if (body?.warm()) return true;
       for (const jar of jars(frame?.objects ?? [])) if (dropsOf(jar).warm() || dropsOf(jar, true).warm()) return true;
       const next = struck(frame?.objects ?? []).find((one) => !bolts.has(one.id));
       if (!next) return false;

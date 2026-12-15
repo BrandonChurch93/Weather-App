@@ -313,6 +313,9 @@ describe('what stands inside the jars of Places', () => {
           expect(wisps.index.length / 3, kind).toBe(of.heaps * W.count * H.corners);
           expect(Math.max(...wisps.index), kind).toBe(wisps.across.length - 1);
           expect(W.cover, kind).toBeLessThan(1);
+          // A high eye lowers the heaps; the wisps are gone before the heaps stand at their least, so none lies as a flat line.
+          expect(W.least, kind).toBeGreaterThan(H.lower.least);
+          expect(W.least, kind).toBeLessThan(1);
           expect(W.tall[1], kind).toBeLessThan(W.wide[0]);
           for (let v = 0; v < wisps.across.length; v++) {
             if (v % per) expect(wisps.across[v]!, `${kind} wisp ${v}`).toBe(1); else expect((1 - wisps.across[v]! ** 2) ** 2, `${kind} wisp ${v}`).toBeCloseTo(H.cover * W.cover, 5);
