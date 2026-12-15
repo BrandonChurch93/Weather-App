@@ -129,7 +129,9 @@ describe('a day sheet\'s relief', () => {
     expect(SKY.split('float skyDeckHeap(').length - 1).toBe(1);
     expect(SKY.split('float skyDeckBillow(').length - 1).toBe(1);
     expect(SKY).toContain('float billow = skyDeckBillow(up, soft, 0.0, thick);');
-    expect(SKY).toContain('skyDeckSeen = skyDeckBillow(up, soft, 1.0, thick);\n    sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen);');
+    // The masses' gain is the row's, less toward the frame's right where a row names it (massLean: ice, tests/sky-line-share.test.ts).
+    expect(SKY).toContain('skyDeckSeen = skyDeckBillow(up, soft, 1.0, thick);\n    float gain = uDeckRelief.y;');
+    expect(SKY).toContain('    sky *= mix(uDeckRelief.x, gain, skyDeckSeen);');
     expect(SKY.split('skyDeckBillow(up, soft,').length - 1).toBe(2);
     // The heap is worked once a pixel (the lead's order of 10:57 PM MT, Dec 6, 2026): two calls stand in the whole
     // text, the storm's and the sheet's, and the sharp sky reads what the sheet read.

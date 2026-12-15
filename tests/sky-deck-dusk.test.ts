@@ -1,7 +1,7 @@
 // The sheet at twilight (src/world/sky/constants.ts DECK_SHEET.duskByKind): snow and ice at their own hour, the sun
 // 1.8 degrees under the horizon, where the sheet is lit by the sky over it. A stand-in, named as one in the setting.
 import { describe, expect, it } from 'vitest';
-import { deckDusk, deckSeen, fills } from '../src/world/sky/air';
+import { deckDusk, deckSeen, fills, lineShare } from '../src/world/sky/air';
 import { DECK, DECK_SHEET } from '../src/world/sky/constants';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
 import showcase from '../config/showcase.json';
@@ -32,16 +32,18 @@ describe('the sheet at twilight', () => {
       expect(DECK_SHEET.underDeg[0]).toBeLessThanOrEqual(0);
       expect(DECK_SHEET.underDeg[1]).toBeLessThan(DECK_SHEET.underDeg[0]);
       expect(DECK_SHEET.underDeg[1]).toBeGreaterThan(-1.8);
-      expect(deckDusk(kind, DECK_SHEET.underDeg[0])).toEqual([...shares]);
+      // At the sun's line the sets are a share of themselves (DECK_SHEET.lineByKind, tests/sky-line-share.test.ts): 1 at the kinds' own hour and by day.
+      const at = (deg: number, set: readonly number[]) => deckDusk(kind, deg).forEach((v, i) => expect(v, `${kind} ${deg}`).toBeCloseTo(set[i]! * lineShare(kind, deg), 12));
+      at(DECK_SHEET.underDeg[0], shares);
       expect(deckDusk(kind, -1.8)).toEqual([...under]);
-      expect(deckDusk(kind, 0)).toEqual([...shares]);
+      at(0, shares);
       expect(deckDusk(kind, -12)).toEqual([...under]);
-      const half = deckDusk(kind, (DECK_SHEET.underDeg[0] + DECK_SHEET.underDeg[1]) / 2);
-      for (let i = 0; i < 3; i++) expect(half[i]).toBeCloseTo((shares[i]! + under[i]!) / 2, 9);
+      const halfDeg = (DECK_SHEET.underDeg[0] + DECK_SHEET.underDeg[1]) / 2, half = deckDusk(kind, halfDeg);
+      for (let i = 0; i < 3; i++) expect(half[i]).toBeCloseTo(((shares[i]! + under[i]!) / 2) * lineShare(kind, halfDeg), 9);
       const day = DECK_SHEET.dayByKind[kind]!;
       for (const deg of [DECK_SHEET.dayByDeg, 40]) deckDusk(kind, deg).forEach((v, i) => expect(v).toBeCloseTo(day[i]!, 9));
       const mid = deckDusk(kind, DECK_SHEET.dayByDeg / 2);
-      for (let i = 0; i < 3; i++) expect(mid[i]).toBeCloseTo((shares[i]! + day[i]!) / 2, 9);
+      for (let i = 0; i < 3; i++) expect(mid[i]).toBeCloseTo(((shares[i]! + day[i]!) / 2) * lineShare(kind, DECK_SHEET.dayByDeg / 2), 9);
     }
     expect(deckDusk('showers', -1.8)).toEqual([0, 0, 0]);
     expect(deckDusk(undefined, -1.8)).toEqual([0, 0, 0]);

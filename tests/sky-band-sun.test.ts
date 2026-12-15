@@ -16,9 +16,12 @@ const band = (kind: string, deg: number, layout?: 'desktop' | 'ipad' | 'iphone')
 describe('a band with sun heights and layout shares of its own', () => {
   const row = DECK_RELIEF.byKind.tornado!;
 
-  it('is named by Tornado alone, with heights in order and shares from 0 to 1', () => {
-    const named = Object.entries(DECK_RELIEF.byKind).filter(([, r]) => r.bandSun || r.bandSunBy || r.bandLate || r.bandByLayout).map(([kind]) => kind);
+  it('is named by Tornado alone, with heights in order and shares from 0 to 1; Ice names a share on iPad and no more', () => {
+    const named = Object.entries(DECK_RELIEF.byKind).filter(([, r]) => r.bandSun || r.bandSunBy || r.bandLate).map(([kind]) => kind);
     expect(named).toEqual(['tornado']);
+    // Ice's share on iPad, where the hero's line stands over its band (tests/sky-line-share.test.ts).
+    expect(Object.entries(DECK_RELIEF.byKind).filter(([, r]) => r.bandByLayout).map(([kind]) => kind)).toEqual(['tornado', 'ice']);
+    expect(Object.keys(DECK_RELIEF.byKind.ice!.bandByLayout!)).toEqual(['ipad']);
     expect(row.bandSun![0]).toBeLessThan(row.bandSun![1]);
     for (const share of Object.values(row.bandByLayout!)) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
     expect(row.bandByLayout!.desktop).toBeUndefined();
@@ -61,7 +64,8 @@ describe('a band with sun heights and layout shares of its own', () => {
   it('leaves every other kind\'s band as it is at every height and layout', () => {
     for (const kind of Object.keys(showcase.kinds).filter((k) => k !== 'tornado')) for (const deg of [-6, 0, 3, 38]) {
       const plain = band(kind, deg);
-      for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(band(kind, deg, layout), `${kind} ${deg} ${layout}`).toEqual(plain);
+      // Ice's band on iPad is its own share of itself (tests/sky-line-share.test.ts); on Desktop and iPhone it is as it is.
+      for (const layout of ['desktop', 'ipad', 'iphone'] as const) if (!(kind === 'ice' && layout === 'ipad')) expect(band(kind, deg, layout), `${kind} ${deg} ${layout}`).toEqual(plain);
     }
   });
 });
