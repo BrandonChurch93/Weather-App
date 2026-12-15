@@ -170,7 +170,8 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // The ozone on a line of sight: the fitted share while the sun is low, none of it once the sun stands high (AIR.ozoneSeen).
   u.uOzoneSeen.value = ozoneSeen(state.sunAltitudeDeg);
   // The dusk's own ground (DUSK, fault 116): its share at this sun height, 0 by day and from 13.4 degrees under down.
-  u.uDusk.value = duskShare(state.sunAltitudeDeg, kind);
+  // By the kind as it is given: a sky with no kind named has no early share (the break's default kind is not its kind).
+  u.uDusk.value = duskShare(state.sunAltitudeDeg, state.kind);
   // LAB (NIGHT_KEPT): the ground's least share before its picture's hour, and what it is multiplied by after it.
   u.uNightHeld.value = nightHeld(state.sunAltitudeDeg, kind);
   u.uNightKept.value = nightKept(state.sunAltitudeDeg, kind);

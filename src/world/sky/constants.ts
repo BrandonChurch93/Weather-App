@@ -249,8 +249,13 @@ export const DUSK = {
   // (1 - (1 - t)^ease, as the day's light under a sheet falls fastest right at sunset), and the rest over the rise
   // as before. deg[1], ease and the shares are FITTED on the page to the frame's own means by the minute, so the
   // frame goes from sunset to the dusk with no lowest minute between; no measurement of a real dusk is behind them.
+  // LAB (cell 7), Rainbow: the same hole under its shower's sheet (MEASURED the same way on the lab build of
+  // 29f9eabb: 61.53 at 8:30 PM, 27.75 at 8:46 PM, 36.03 at 9:00 PM). Smoke and Dust have a lowest minute after
+  // sunset too (Smoke 28.11 at 8:38 PM then 32.18 at 8:55 PM, Dust 14.43 at 8:46 PM then 17.10 at 8:55 PM) but are
+  // NOT named: on a trial at shares 0.5 and 0.6 this ground moved their lowest minute by 0.6 and 1.2 only, so their
+  // hole is not the dusk ground coming in late. LACKS: Smoke's and Dust's hole, and Hurricane's climb at sunset.
   // A kind not named (Snow and Ice at 1.78 under among them) stands to the bit.
-  early: { deg: [-0.1, -2.4] as readonly [number, number], ease: 1.5, byKind: { thunderstorm: 0.9, heavy_rain: 0.9, tornado: 0.9, rain: 0.56, cloudy: 0.4, blizzard: 0.7 } as Readonly<Record<string, number>> },
+  early: { deg: [-0.1, -2.4] as readonly [number, number], ease: 1.5, byKind: { thunderstorm: 0.9, heavy_rain: 0.9, tornado: 0.9, rain: 0.56, cloudy: 0.4, blizzard: 0.7, rainbow: 0.88 } as Readonly<Record<string, number>> },
   fallDeg: [-10, -13.4] as readonly [number, number],
   most: 1,
   tint: [0.8, 0.95, 1.05] as readonly [number, number, number],

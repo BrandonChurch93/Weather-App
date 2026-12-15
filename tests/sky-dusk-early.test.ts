@@ -71,5 +71,10 @@ describe('the dusk\'s ground under a thick sheet (LAB, cell 6)', () => {
     }
     setSky(u, { sunDirection: [0.3, Math.sin(-1.5 * RAD), -0.93], sunAltitudeDeg: -1.5, loop01: 0, visibilityMiles: 9, kind: 'sunny' });
     expect(u.uDusk.value).toBe(0);
+    // LAB (cell 7): a sky with no kind named has no early share, whatever the break's default kind is named.
+    for (const deg of [-0.5, -1.5, -3]) {
+      setSky(u, { sunDirection: [0.3, Math.sin(deg * RAD), -0.93], sunAltitudeDeg: deg, loop01: 0, visibilityMiles: 9 });
+      expect(u.uDusk.value, `no kind at ${deg}`).toBe(duskShare(deg));
+    }
   });
 });
