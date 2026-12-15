@@ -253,9 +253,15 @@ export const DUSK = {
   // 29f9eabb: 61.53 at 8:30 PM, 27.75 at 8:46 PM, 36.03 at 9:00 PM). Smoke and Dust have a lowest minute after
   // sunset too (Smoke 28.11 at 8:38 PM then 32.18 at 8:55 PM, Dust 14.43 at 8:46 PM then 17.10 at 8:55 PM) but are
   // NOT named: on a trial at shares 0.5 and 0.6 this ground moved their lowest minute by 0.6 and 1.2 only, so their
-  // hole is not the dusk ground coming in late. LACKS: Smoke's and Dust's hole, and Hurricane's climb at sunset.
+  // hole is not the dusk ground coming in late. LACKS: Smoke's and Dust's hole.
+  // LAB (cell 8), Hurricane: its frame climbed through sunset and fell off a cliff after it (MEASURED the same way
+  // on main b29e9fff's build, Sep 10, sunset 7:15 PM: 47.27 at 6:00 PM, 51.87 at 7:00 PM, 65.93 at 7:26 PM with the
+  // sun 2 under, 35.65 at 7:42 PM), its whole sky an electric blue (the sky's right, rows 8 to 45 %: 0, 23, 93 of
+  // 255 at 7:26 PM). It takes the storms' share here, the sheet's grey (DECK_SHEET.grey) and sun heights for its
+  // band (DECK_RELIEF, bandSun): with the three the same minutes read 47.27, 38.83, 41.52 and 31.24 (MEASURED on a
+  // lab trial). LACKS: a rise of 3.15 from 7:10 PM to 7:26 PM is left, most of it the sea's.
   // A kind not named (Snow and Ice at 1.78 under among them) stands to the bit.
-  early: { deg: [-0.1, -2.4] as readonly [number, number], ease: 1.5, byKind: { thunderstorm: 0.9, heavy_rain: 0.9, tornado: 0.9, rain: 0.56, cloudy: 0.4, blizzard: 0.7, rainbow: 0.88 } as Readonly<Record<string, number>> },
+  early: { deg: [-0.1, -2.4] as readonly [number, number], ease: 1.5, byKind: { thunderstorm: 0.9, heavy_rain: 0.9, tornado: 0.9, rain: 0.56, cloudy: 0.4, blizzard: 0.7, rainbow: 0.88, hurricane: 0.9 } as Readonly<Record<string, number>> },
   fallDeg: [-10, -13.4] as readonly [number, number],
   most: 1,
   tint: [0.8, 0.95, 1.05] as readonly [number, number, number],
@@ -608,7 +614,12 @@ export const DECK_SHEET = {
   // none at the first) the sheet's colour and the light from overhead are drawn toward their own luminance
   // (Rec. 709, https://www.itu.int/rec/R-REC-BT.709 ) by the kind's share. A kind not named has none; outDeg ends
   // over Thunderstorm's own hour and inDeg begins under Tornado's, so every picture's hour is as it was to the bit.
-  grey: { byKind: { thunderstorm: 0.65, heavy_rain: 0.8, tornado: 0.8, rain: 0.5, cloudy: 0.4, blizzard: 0.8 } as Readonly<Record<string, number>>, inDeg: [16, 7] as readonly [number, number], outDeg: [-12, -7] as readonly [number, number] },
+  // LAB (cell 8), hurricane: it had no share and its sky at sunset was the electric blue box (0, 23, 93 of 255 at
+  // 7:26 PM, MEASURED on main b29e9fff's build, Desktop Now with the page off, the sky's right, rows 8 to 45 %). Its
+  // share is the other storms', 0.8, FITTED on three trials by the frame's own means: at 0.6 the frame rose 3.89
+  // from 7:10 PM to 7:26 PM and the sky's right fell to 10.4 at 7:00 PM; at 0.8, 3.15 and 8.3; at 1, 1.89 and 6.0,
+  // a sky gone near black at sunset that comes back by night (17). Its own hour stands 46 degrees up, over inDeg.
+  grey: { byKind: { thunderstorm: 0.65, heavy_rain: 0.8, tornado: 0.8, rain: 0.5, cloudy: 0.4, blizzard: 0.8, hurricane: 0.8 } as Readonly<Record<string, number>>, inDeg: [16, 7] as readonly [number, number], outDeg: [-12, -7] as readonly [number, number] },
 } as const;
 
 /**
@@ -653,6 +664,13 @@ export const DECK_SHEET = {
  * to 185 of 255 in its lowest 60 px and 19 to 79 above 160 px (half size, MEASURED). With this row Desktop reads
  * 145, 152, 155 at the line's left and 85, 95, 103 at its right, 30, 42, 56 at the top. LACKS: the gap is weaker at
  * the right (lean, shared by every row), the masses are small puffs where the picture has one heavy rolled deck.
+ * LAB (cell 8, Dec 15, 2026): hurricane's band takes Tornado's sun heights, powers and late gains (bandSun,
+ * bandSunBy, bandLate, below) as a first form, not fitted to it. The band stood whole at every height, so with the
+ * exposure's rise the gap went a bright blue through sunset (the line's left read 97, 92, 102 of 255 at 6:00 PM
+ * and 96, 119, 191 at 7:26 PM, MEASURED on main b29e9fff's build, Desktop Now with the page off). With them it
+ * reads 82, 60, 50 at 7:00 PM, 45, 45, 35 at 7:26 PM and 17, 20, 26 at 7:42 PM (MEASURED on a lab trial): an amber
+ * gap that goes out with the sun. Its own hour stands 46 degrees up, over bandSun, so its picture is as it was.
+ * LACKS: by night the gap is darker than the sheet over it (2, 4, 10 beside 17 at 10:00 PM).
  * hurricane's HEAVY DECK (a second first form, Dec 11, 2026, film shot 19, where the sky stood a pale grey with faint
  * small puffs): heavy, a row's own. Over its under edge (edge, the sine of its height over the line) the sheet keeps
  * the deck's own share by channel (tint), so the band is a slot under a dark navy deck; the edge is where the height
@@ -746,7 +764,7 @@ export const DECK_RELIEF = {
     cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
-    hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
+    hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.85, iphone: 0.7 } },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
