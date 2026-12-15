@@ -21,6 +21,11 @@ const FULL = process.env.TEST_FULL === '1';
 const SMALL_SIZES = ['iphone'];
 const SMALL_FRAMES = [0];
 const ALL_SIZES = ['desktop', 'ipad', 'iphone'];
+// The whole case's own limit (the lead's ruling D1811, Dec 14, 2026). It draws 21 fresh pages: frames 0, 37 and 500 on three sizes, each
+// twice, and one frame after another on each size. MEASURED on a 4-core machine with a software card, on 4ea4271f, alone:
+// `node tools/determinism.mjs` whole took 1,090 s, 52 s a page, so the runner's 600 s for every test could not hold it. 25 minutes is
+// 71 s a page for the 21 pages. The small case keeps the runner's own limit.
+const FULL_LIMIT_MS = 25 * 60 * 1000;
 
 type Result = { ok: boolean; sizes: Record<string, { twiceSame: boolean | null; bAfterA: { same: boolean } | null; framesDiffer: boolean | null }>; outsideCalls: string[]; pageErrors: string[] };
 
@@ -41,5 +46,5 @@ describe('twice-same', () => {
     }
     expect(result.outsideCalls).toEqual([]);
     expect(result.pageErrors).toEqual([]);
-  });
+  }, FULL ? FULL_LIMIT_MS : undefined);
 });
