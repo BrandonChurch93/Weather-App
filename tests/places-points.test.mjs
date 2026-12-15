@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { POINTS, displayName, placeId } from '../pipeline/places/bake.mjs';
+import { ALIASES, POINTS, displayName, placeId } from '../pipeline/places/bake.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { columns } = JSON.parse(readFileSync(join(ROOT, 'data', 'places', 'places.json'), 'utf8'));
@@ -40,7 +40,7 @@ test('each point written by hand is the list\'s point of that place', () => {
   const ids = columns.name.map((name, i) => placeId(name, columns.state[i]));
   for (const [key, [latitude, longitude]] of Object.entries(POINTS)) {
     const [state, name] = key.split('|');
-    const i = ids.indexOf(placeId(displayName(name), state));
+    const i = ids.indexOf(placeId(ALIASES[key] ?? displayName(name), state)); // the list's name of a place is its alias where it has one
     assert.ok(i >= 0, `${key} is not in the list`);
     assert.deepEqual([columns.latitude[i], columns.longitude[i]], [latitude, longitude], key);
   }
@@ -49,6 +49,17 @@ test('each point written by hand is the list\'s point of that place', () => {
 test('San Francisco\'s point is in the city, not at the Farallon Islands', () => {
   const i = columns.name.findIndex((name, at) => name === 'San Francisco' && columns.state[at] === 'CA');
   assert.deepEqual([columns.latitude[i], columns.longitude[i]], [37.7749, -122.4194]);
+});
+
+// SEEN on Live, Dec 14, 2026, 2:20 PM MT: Anchorage's Humidity chart stepped from 86 at NOW to 67 at the next hour.
+// The gazetteer's point of a city that is one with its county is the middle of the county: Anchorage's stood in the
+// Chugach range, in a forecast cell at 3,350 ft, 17 miles from the middle of its people (lab/sources/point-height.md).
+test('the three cities that are one with a mountain county stand where their people live', () => {
+  const at = (name, state) => { const i = columns.name.findIndex((n, k) => n === name && columns.state[k] === state); return [columns.latitude[i], columns.longitude[i]]; };
+  assert.deepEqual(at('Anchorage', 'AK'), [61.1915, -149.7923]);
+  assert.deepEqual(at('Juneau', 'AK'), [58.3602, -134.533]);
+  assert.deepEqual(at('Anaconda', 'MT'), [46.1359, -112.9556]);
+  assert.notDeepEqual(at('Anchorage', 'AK'), [61.1743, -149.2843], 'the gazetteer\'s own point, in the mountains');
 });
 
 test(`no place of ${FROM_PEOPLE} people or more in the 48 states stands more than ${OUTSIDE_KM} km outside its state's line`, () => {
@@ -62,4 +73,22 @@ test(`no place of ${FROM_PEOPLE} people or more in the 48 states stands more tha
     if (km > OUTSIDE_KM) far.push(`${columns.name[i]}, ${columns.state[i]} ${km.toFixed(1)} km`);
   }
   assert.deepEqual(far, []);
+});
+
+// THE RULE THAT CHOSE THE THREE (the lead's D1914): a place of 100 square miles or more with 5,000 people or more whose
+// forecast cell stands 2,000 ft or more above its first station. tests/fixtures/point-height.json holds the 112 such
+// places as the weather service gave them before any was moved. A place there that meets the rule and still stands on
+// the point measured, or has no point written by hand, fails here.
+test('every place measured with a forecast cell 2,000 ft or more above its first station has been moved to a point written by hand', () => {
+  const { rows } = JSON.parse(readFileSync(join(ROOT, 'tests', 'fixtures', 'point-height.json'), 'utf8'));
+  assert.equal(rows.length, 112);
+  const high = rows.filter((row) => row.cellFt - row.stationFt >= 2000);
+  assert.deepEqual(high.map((row) => `${row.name}, ${row.state}`), ['Anchorage, AK', 'Juneau, AK', 'Anaconda, MT']);
+  const byHand = Object.values(POINTS).map(([latitude, longitude]) => `${latitude},${longitude}`);
+  for (const row of high) {
+    const i = columns.name.findIndex((name, k) => name === row.name && columns.state[k] === row.state);
+    assert.ok(i >= 0, `${row.name} is in the list`);
+    assert.notDeepEqual([columns.latitude[i], columns.longitude[i]], [row.lat, row.lon], `${row.name} still stands on the point measured`);
+    assert.ok(byHand.includes(`${columns.latitude[i]},${columns.longitude[i]}`), `${row.name} has no point written by hand`);
+  }
 });

@@ -29,7 +29,7 @@ const NEEDS_ALIAS = /government|County|\/|[()[\]]/; // 9.1: names that still hol
 const ALIAS_FROM_PEOPLE = 5000;
 const INCORPORATED_PLACE = '162'; // the summary level of the estimates file's place rows
 // 9.1: hand-made aliases, by state and gazetteer name. The first eleven are the kit's table.
-const ALIASES = {
+export const ALIASES = {
   'TN|Nashville-Davidson metropolitan government (balance)': 'Nashville',
   'KY|Louisville/Jefferson County metro government (balance)': 'Louisville',
   'HI|Urban Honolulu CDP': 'Honolulu',
@@ -74,8 +74,19 @@ const PLAIN = ['AL|County Line town', 'VA|County Center CDP'];
 // the islands' forecast, and the Map reads its fields there. MEASURED Dec 11, 2026 against the states' outer lines
 // (pipeline/showcase/states.json): of the places of 5,000 people or more in the 48 states, San Francisco alone stands
 // more than 5 km outside its state's line (29.7 km; the next is Hull, Massachusetts, 4.2 km).
+//
+// A city that is one with its county has the county's whole area, so its point can stand in the mountains far from
+// its people. MEASURED Dec 14, 2026 (lab/sources/point-height.md): of the 112 places of 100 square miles or more with
+// 5,000 people or more, three have a forecast cell 2,000 ft or more above their first station: Anchorage (3,350 ft
+// against 95 ft), Juneau (2,398 ft against 20 ft) and Anaconda (8,465 ft against 6,338 ft). Their hours, their night
+// and their week were a mountain's weather. Each takes the 2020 center of population of its county, from the Census
+// Bureau (https://www2.census.gov/geo/docs/reference/cenpop2020/county/CenPop2020_Mean_CO.txt: 02020, 02110, 30023),
+// to four places: cells at 210 ft, 48 ft and 5,410 ft.
 export const POINTS = {
   'CA|San Francisco city': [37.7749, -122.4194],
+  'AK|Anchorage municipality': [61.1915, -149.7923],
+  'AK|Juneau city and borough': [58.3602, -134.533],
+  'MT|Anaconda-Deer Lodge County': [46.1359, -112.9556],
 };
 
 async function source(s) {

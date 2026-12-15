@@ -60,10 +60,26 @@ export const LADDER_HEIGHT_FT = 1500;
  * side (the forecast not come, a station that states none) the list's order stands. MEASURED on 130 places drawn at
  * random, Dec 13, 2026, 10:17 AM MT: the first station stood more than 1,500 ft off the place at 4, and at 2 of them
  * another of the four stood near.
+ *
+ * THE MIDDLE HEIGHT OF THE FOUR (the lead's ruling D1867). A place on a plain can have a hill station first in its
+ * list that is still inside the width: Anaheim, California (the grid's height 597 ft) read FRCC1 at 1,781 ft, 8 to 9
+ * degrees under its three city stations at 108 to 243 ft (SEEN from the sources, Dec 14, 2026). A station more than
+ * the width off the middle height of the four (the median of the heights stated) is walked with the others, after
+ * the near ones, but only when two or more of the four stand within the width of both the place and the middle.
+ * Without them the rule above stands alone: Angwin, California (1,759 ft) keeps its hill station HWKC1 at 2,024 ft
+ * though the other three stand in the valley, and North Lakeport keeps Ukiah's airport first though two ridge
+ * stations pull the middle up to 2,759 ft (one station near both is not enough: with one the airport went last
+ * and the place read the ridge again). No new request: the heights come in the list already asked.
  */
 export function ladderOrder<T extends { elevation: u.Quantity | null }>(four: readonly T[], placeM: number | null): T[] {
   if (placeM === null) return [...four];
-  const near = (station: T): boolean => station.elevation === null || station.elevation.unit !== 'wmoUnit:m' || Math.abs(station.elevation.value - placeM) <= LADDER_HEIGHT_FT * 0.3048;
+  const width = LADDER_HEIGHT_FT * 0.3048;
+  const height = (station: T): number | null => (station.elevation === null || station.elevation.unit !== 'wmoUnit:m' ? null : station.elevation.value);
+  const stated = four.map(height).filter((m): m is number => m !== null).sort((a, b) => a - b);
+  const middle = stated.length ? (stated[(stated.length - 1) >> 1]! + stated[stated.length >> 1]!) / 2 : placeM;
+  const within = (station: T, of: number): boolean => { const m = height(station); return m === null || Math.abs(m - of) <= width; };
+  const agree = four.filter((station) => height(station) !== null && within(station, placeM) && within(station, middle)).length >= 2;
+  const near = (station: T): boolean => within(station, placeM) && (!agree || within(station, middle));
   return [...four.filter(near), ...four.filter((station) => !near(station))];
 }
 /** The stations a place's readings are asked of: the ladder's four (3.2) and its pressure station, when it has one. */
