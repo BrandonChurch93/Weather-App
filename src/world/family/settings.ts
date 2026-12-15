@@ -1612,7 +1612,9 @@ export const BOLT = {
   // (`rim` 30 and 80, `rimThin` 1 and 0.5, cells J1 to J4) brought the hard stepped outline back and was left. STILL WRONG: the bolt's light is the lightning's own lilac white; the picture's right rim is warm.
   // LAB (I17 sitting 28, bytes): with its own line at 0 and no inner line the bolt's wall colours (`wall`: rimTint, rimFacing, rimFar), `rim` and `rimThin` reached no pixel; they are out.
   // LAB (I17 sitting 29, bytes): `wall`: the outline's cover in pixels (was `coverPx`), the mirror image on the face (`sheen`) and what the glass takes of the light a metre, the same of every colour (was `takesPerM` 50), handed to the dress as they are.
-  edge: { path: [[0.28, 0.5], [0.06, 0.1], [0.3, 0.1], [-0.24, -0.5]], inset: 0.035, radius: 0.025, legs: [0.6, 1, 1.1], leftShare: 0.6, rest: 2, half: 0.12, runRadius: 0.03, cover: 0.03, wall: { edgeCoverPx: 2.5, sheen: 3, absorbPerM: [50, 50, 50] as readonly [number, number, number] } },
+  // Sitting 50 (lab only): the edge light graded, thin on the left and on the barb's top, bright down the right edge to the tip (D1751 item 2, D1973 term 3): `legs` 0.6, 1, 1.1 to 0.6, 0.15, 1.2,
+  // `leftShare` 0.6 to 0.15, `radius` 0.025 to 0.02, `runRadius` 0.03 to 0.02. Lab cells q1 to q8 (Desktop F300, week 1 PM and Now 10 PM); the head is cell q5.
+  edge: { path: [[0.28, 0.5], [0.06, 0.1], [0.3, 0.1], [-0.24, -0.5]], inset: 0.035, radius: 0.02, legs: [0.6, 0.15, 1.2], leftShare: 0.15, rest: 2, half: 0.12, runRadius: 0.02, cover: 0.03, wall: { edgeCoverPx: 2.5, sheen: 3, absorbPerM: [50, 50, 50] as readonly [number, number, number] } },
   // Sitting 20 (D1973 item 3: "the bolt's edges smooth at 3 to 1, its body clear, rim light on both edges and brighter on the right"): the outline's own bright line was the stepped hairline (`edge.rim` 52 to 0:
   // the rim's light is the still bands' alone), the outline fades over more pixels (`edge.coverPx` 2.5 for the small bodies' 1.5), the bands lie nearer the outline (`edge.inset` 0.03 to 0.02) and the left
   // edge carries them too at 0.45 of the right's.
