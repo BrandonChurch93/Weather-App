@@ -189,10 +189,12 @@ describe('what stands inside the jars of Places', () => {
     // Dec 12, 2026: in the jar that lifts on the way from Places to Now the mist is seen raw; whole to its sides and nearly
     // whole to its top it stood there as a pale box. The outer wall's cover at the plate, a step in from its end, and the
     // cover of the row under the top, both of the cover at the wall's middle at the plate.
+    // LAB, Dec 14, 2026 (evening): the mist lies from glass to glass as a low pool (`edge` 1.15 to 0.6, `round` 0.5 to 0.2), so a step in from its end the outer wall
+    // stands at under 0.35 of its middle (was under 0.1) and `round` is 0.2 or more (was 0.5 or more). SEEN on the way back from Places, Thunderstorm: no pale box.
     const M = JARS.air.mist, A = JARS.air;
-    expect(Math.sin(Math.PI / A.steps) ** M.edge).toBeLessThan(0.1);
+    expect(Math.sin(Math.PI / A.steps) ** M.edge).toBeLessThan(0.35);
     expect((1 / A.rows) ** M.fall * (1 + M.lump)).toBeLessThan(0.5);
-    expect(M.round).toBeGreaterThanOrEqual(0.5);
+    expect(M.round).toBeGreaterThanOrEqual(0.2);
   });
 
   it('the air a jar holds: the fog\'s, the storm\'s, the moon\'s and the sun\'s own, a wet one for a kind that rains, none for any other kind', () => {
