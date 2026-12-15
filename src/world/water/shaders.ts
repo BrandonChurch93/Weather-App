@@ -570,6 +570,7 @@ void main(){
 export const RING_FRAG = /* glsl */ `
 ${GUARD}
 uniform float uRingSpeed, uCrestGap, uPix, uRingPad; uniform vec3 uCamPos, uRingAt; uniform vec2 uHollowShape;
+uniform float uRingSeen; // D1411 (a head by D1449): the share of the leaving fall that still stands; 1 for the feet's rings
 varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow; varying float vBold;
 void main(){
   float r = length(vP); float ar = vRing.x;
@@ -614,10 +615,10 @@ void main(){
     vec2 sv = safeNormalize2(g) * (-${f(RINGS.bold.slope)} * sin(phb) * shape);
     float tw = dot(sv, vw); // over 0: a face turned to the eye
     if(tw > 0.0) sv -= vw * (tw - ${f(RINGS.bold.faceMost)} * (1.0 - exp(-tw / ${f(RINGS.bold.faceMost)})));
-    gl_FragColor = vec4(mix(out2 * slope, sv, vBold), hollow - ${f(RINGS.bold.lit)} * top * shape * vBold, 1.0);
+    gl_FragColor = vec4(mix(out2 * slope, sv, vBold) * uRingSeen, (hollow - ${f(RINGS.bold.lit)} * top * shape * vBold) * uRingSeen, 1.0);
     return;
   }
-  gl_FragColor = vec4(out2 * slope, hollow, 1.0);
+  gl_FragColor = vec4(out2 * slope * uRingSeen, hollow * uRingSeen, 1.0);
 }`;
 
 export const CROWN_VERT = /* glsl */ `
@@ -659,6 +660,7 @@ ${GUARD}${ENV}
 varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec3 vFall; varying vec3 vSpread; // how far the parts stand spread with the camera close (see settings, CROWN.close): 1 on a screen
 uniform float uCrownNear; // the share of light()'s nearby lights the broken water shows: CROWN.near while a flash runs, 0 otherwise
 uniform float uCrownStill; // 1 where the device asks for reduced motion (see settings, CROWN.reduced): low mounds, no thrown bead, no spray
+uniform float uFallSeen; // D1411 (a head by D1449): the share of the leaving fall that still stands
 uniform float uLand; // the rain's own share of its light (./weather/setup.ts), the one the marks are multiplied by: 1 where a rain keeps its light, so a crown is never brighter than the fall that raised it
 uniform vec4 uBoltFoot; // the bolt's foot on the water: its x and z, the glare's reach, m, and 1 while the channel is lit (0: none)
 void main(){
@@ -727,5 +729,5 @@ void main(){
   if(uBoltFoot.w > 0.0) nearFall = mix(1.0, nearFall, smoothstep(${f(CROWN.nearFoot.reach[0])}, ${f(CROWN.nearFoot.reach[1])}, length(vWp.xz - uBoltFoot.xy) / max(uBoltFoot.z, 1e-4)));
   col += crownLight.nearby * uCrownNear * nearFall;
   float a = vFall.y * clamp(beads, 0.0, 0.95);
-  gl_FragColor = vec4(col * a, a) * uLand;
+  gl_FragColor = vec4(col * a, a) * uLand * uFallSeen;
 }`;

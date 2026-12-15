@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import { MOTION } from '../src/world/shared/motion';
 import { BufferAttribute, InstancedBufferGeometry, ShaderMaterial } from 'three';
-import { feetOf, footRings, footSpentS, footSquare, footStamps, footStampsMost, type Foot } from '../src/world/water/feet';
+import { feetOf, footRings, footSpentS, footSquare, footStamps, footStampsMost, pillarsUp, type Foot } from '../src/world/water/feet';
+import { fallSeen } from '../src/world/water/field';
+import { CROWN_FRAG, RING_FRAG } from '../src/world/water/shaders';
 import { RING_STRIDE } from '../src/world/water/rings';
 import { FEET, HOLLOW, RINGS } from '../src/world/water/settings';
 import { RING_VERT } from '../src/world/water/shaders';
@@ -77,7 +79,7 @@ describe('the rings at the feet of what stands in the sea', () => {
     for (const f of legs) expect(Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) + reach).toBeLessThanOrEqual((side * FEET.squareEdge) / 2 + 1e-9);
     expect(side).toBeGreaterThan(RINGS.squareM);
     // The pipeline reads the feet's square for the sea only while no rain is in the frame.
-    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('ringRect.z = RINGS.squareM; if (!rain) ringRect.copy(feetRings.square);');
+    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('ringRect.z = RINGS.squareM; if (!rain || feetRings.glide.share > 0) ringRect.copy(feetRings.square);'); // restated (D1411, D1449): the square is the feet's from the frame its glide begins
   });
 
   it('stamps every foot at every share of the loop: its hollow, and a packet always spreading', () => {
@@ -136,10 +138,15 @@ describe('the rings at the feet of what stands in the sea', () => {
 
   it('gives a sinking pillar as much of its dark as it stands over the water: none with its top at the sea, whole at rest, no step (D1772)', () => {
     // The lead's ruling D1772: the dark was stamped whole for any pillar in the frame, a dark oval under a plate before its pillar showed.
-    const tall = 0.3, pillar = (y: number) => feetOf([{ part: 'pillars', at: { position: [0, y, 0] as const, scale: [1, 1, 1] as const }, box: [0.1, tall, 0.1] as const }])[0]!;
+    const tall = 0.3, one = (y: number) => ({ part: 'pillars', at: { position: [0, y, 0] as const, scale: [1, 1, 1] as const }, box: [0.1, tall, 0.1] as const });
+    const pillar = (y: number) => feetOf([one(y)])[0]!, beside = (y: number) => feetOf([one(tall / 2), one(y)])[1]!;
     expect(pillar(tall / 2).over).toBeUndefined(); // at rest: whole, and the foot is the old one to the bit
-    expect(pillar(0).over).toBeCloseTo(0.5, 12); // half of it over the water
-    expect(pillar(-tall / 2).over).toBe(0); expect(pillar(-tall).over).toBe(0); // its top at the water, or under it: none
+    // Since main's D1411 head the row's growth is the material's (pillarsUp), and a pillar's share here is its share of the tallest one's:
+    // so the growth is not counted twice. Alone and half over the water: whole here, half by the row.
+    expect(pillar(0).over).toBeUndefined(); expect(pillarsUp([one(0)])).toBeCloseTo(0.5, 12);
+    expect(beside(0).over).toBeCloseTo(0.5, 12); // half of it over the water beside one that stands whole
+    expect(beside(-tall / 2).over).toBe(0); expect(beside(-tall).over).toBe(0); // its top at the water, or under it: none
+    expect(pillar(-tall / 2).over).toBe(0); expect(pillar(-tall).over).toBe(0); // and alone the same
     const hollows = (over?: number) => stampsAt([{ x: 0, z: 0, r: rim, ...(over === undefined ? {} : { over }) }], 0.3).filter((s) => s[3]! >= 2);
     expect(hollows().map((s) => s[3])).toEqual([2]); expect(hollows(1).map((s) => s[3])).toEqual([2]); // whole: the size it always had
     expect(hollows(0)).toEqual([]); // none of it over the water: no dark is stamped
@@ -161,15 +168,19 @@ describe('the rings at the feet of what stands in the sea', () => {
     // iPhone, outside the rain's square, and were not drawn at all; on Desktop they stand 0.72 m off it, inside.
     const quad = new InstancedBufferGeometry().setIndex([0, 1, 2]).setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
     const rings = footRings(new ShaderMaterial({ uniforms: { uRingPad: { value: 0.01 } } }), quad as never, loopS, MOTION.S, 'ipad');
-    const pillar = (z: number) => ({ part: 'pillars', at: { position: [0, 0.15, z] as const, scale: [1, 1, 1] as const }, box: [0.1, 0.3, 0.1] as const });
+    // `y` 0.15 stands the pillar whole over the sea; -0.15 has its top at the water (none of it over the sea yet: the frame it starts to rise).
+    const pillar = (z: number, y = 0.15) => ({ part: 'pillars', at: { position: [0, y, z] as const, scale: [1, 1, 1] as const }, box: [0.1, 0.3, 0.1] as const });
     const rain = { part: 'rain', at: { position: [0, 0, 0] as const, scale: [1, 1, 1] as const }, box: [1, 1, 1] as const };
     expect(rings.stand([pillar(2.08)] as never)).toBe(true); expect(rings.own.z).toBe(0); // no rain: the square about the feet, as before
-    expect(rings.stand([rain, pillar(0.72)] as never)).toBe(true); expect(rings.own.z).toBe(0); // inside the rain's square: with the rain's rings, as before
+    expect(rings.stand([rain, pillar(0.72, -0.15)] as never)).toBe(true); expect(rings.own.z).toBe(0); // inside the rain's square: with the rain's rings, as before
     expect(rings.square.toArray()).toEqual([0, 0, RINGS.squareM]);
-    expect(rings.stand([rain, pillar(2.08)] as never)).toBe(false); // outside it: not in the rain's field,
-    expect(rings.own.z).toBeGreaterThan(0); expect(rings.own.y).toBeCloseTo(2.08, 6); expect(rings.own.toArray()).toEqual(rings.square.toArray()); // but in a square about itself
-    expect(Math.abs(2.08 - rings.own.y) + FEET.reachM.ipad).toBeLessThan((rings.own.z / 2) * FEET.squareEdge + 1e-9); // that holds its reach
-    expect(rings.stand([rain, pillar(0.72)] as never)).toBe(true); expect(rings.own.z).toBe(0); // and back
+    // Main's glide (D1411, a head by D1449): a pillar whole over the sea has the square about its feet, and no field apart is needed.
+    expect(rings.stand([rain, pillar(2.08)] as never)).toBe(true); expect(rings.own.z).toBe(0); expect(rings.square.y).toBeCloseTo(2.08, 6);
+    // A pillar that only starts to rise outside the rain's square: the square in hand is still the rain's, so its feet are not in the rain's field,
+    expect(rings.stand([rain, pillar(2.08, -0.15)] as never)).toBe(false); expect(rings.square.toArray()).toEqual([0, 0, RINGS.squareM]);
+    expect(rings.own.z).toBeGreaterThan(0); expect(rings.own.y).toBeCloseTo(2.08, 6); // but in a square about themselves
+    expect(Math.abs(2.08 - rings.own.y) + FEET.reachM.ipad).toBeLessThan((rings.own.z / 2) * FEET.squareEdge + 1e-9); // that holds their reach
+    expect(rings.stand([rain, pillar(0.72, -0.15)] as never)).toBe(true); expect(rings.own.z).toBe(0); // and back
     rings.dispose();
   });
 
@@ -198,5 +209,53 @@ describe('the rings at the feet of what stands in the sea', () => {
     expect(pipeline.indexOf('feetHere = feetRings.stand(frame.objects, frame.reducedMotion === true);')).toBeGreaterThan(pipeline.indexOf("rainHere = frame.objects.some((object) => object.part === 'rain');"));
     expect(pipeline).toContain("if (part === 'water' && feetHere && pass.name === 'stamp') r.render(sFeet, c);");
     expect(pipeline).toContain('feetRings.dispose();');
+  });
+});
+
+// The half of a move from a rain to a kind with none (fault of the near sea's one-frame step, the lead's rulings
+// D1411 and D1449, Dec 13, 2026): the feet's rings begin when the pillar's crown breaks the water and grow with it,
+// the rain's rings and crowns fade with the leaving fall and are gone before the half, and the rings' square glides
+// over frames instead of jumping in one.
+describe('the sea at the half of a move away from a rain', () => {
+  const leaving = (vapour: number, opacity = 1, glass = 0) => ({ arrival: { way: 'unform', opacity, glass, vapour } });
+  const pillar = (y: number, h = 2) => ({ part: 'pillars', at: { position: [0, y, 0] as [number, number, number], scale: [1, 1, 1] as [number, number, number] }, box: [1, h, 1] as [number, number, number] });
+
+  it('keeps the marks of a rain that is not leaving whole, to the bit', () => {
+    expect(fallSeen(undefined)).toBe(1);
+    expect(fallSeen({})).toBe(1);
+    expect(fallSeen({ arrival: { way: 'form', opacity: 0.2, glass: 0.1, vapour: 0.1 } })).toBe(1);
+    expect(fallSeen({ arrival: { opacity: 0.2, glass: 0.1 } })).toBe(1);
+  });
+
+  it('fades the marks of a leaving rain with its fall: whole while it stands, gone before it is', () => {
+    const [none, whole] = FEET.fallSeen;
+    expect(none).toBeGreaterThan(0); expect(whole).toBeGreaterThan(none); expect(whole).toBeLessThan(1);
+    expect(fallSeen(leaving(1))).toBe(1);
+    expect(fallSeen(leaving(whole))).toBe(1);
+    expect(fallSeen(leaving(none))).toBe(0);
+    expect(fallSeen(leaving(none / 2))).toBe(0); // gone while a little of the fall still stands, so before the half
+    let last = 0;
+    for (let i = 0; i <= 20; i++) { const now = fallSeen(leaving(i / 20)); expect(now).toBeGreaterThanOrEqual(last); last = now; }
+    expect(fallSeen(leaving(1, 0.05))).toBe(0); // by the fall's opacity too
+    expect(fallSeen(leaving(0, 1, 1))).toBe(1); // a fall that still stands in the glass counts as standing
+  });
+
+  it('reads how far the pillars stand over the water: none under it, whole on it, the tallest one', () => {
+    expect(pillarsUp([])).toBeNull();
+    expect(pillarsUp([{ ...pillar(0), part: 'rain' }])).toBeNull();
+    expect(pillarsUp([pillar(-1)])).toBe(0);
+    expect(pillarsUp([pillar(0)])).toBeCloseTo(0.5, 12);
+    expect(pillarsUp([pillar(1)])).toBe(1);
+    expect(pillarsUp([pillar(3)])).toBe(1);
+    expect(pillarsUp([pillar(-1), pillar(-0.5)])).toBeCloseTo(0.25, 12);
+  });
+
+  it('glides the square before the feet are whole, and draws the fade by one value in the rings and the crowns', () => {
+    expect(FEET.rise.squareUp).toBeGreaterThan(0); expect(FEET.rise.fullUp).toBeGreaterThan(FEET.rise.squareUp); expect(FEET.rise.fullUp).toBeLessThanOrEqual(1);
+    expect(RING_FRAG).toContain('uniform float uRingSeen;');
+    expect(CROWN_FRAG).toContain('uniform float uFallSeen;');
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipeline).toContain('uFallSeen: ringMat.uniforms.uRingSeen,');
+    expect(pipeline).toContain('ringMat.uniforms.uRingSeen.value = fallSeen(rain);');
   });
 });
