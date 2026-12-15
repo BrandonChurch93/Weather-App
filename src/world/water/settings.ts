@@ -93,6 +93,18 @@ export const FEET = {
   // whole at squareUp, so nothing moves in the frame the rain leaves; the feet's rings and dark grow with the pillar,
   // whole at fullUp.
   rise: { squareUp: 0.25, fullUp: 0.9 },
+  // The lead's ruling D1798 (Dec 14, 2026), LAB: the ring that opens from a plate's rim as its pillar's crown breaks the sea. key is the
+  // stage's word on the staged pillar (src/motion/settings.ts, CROSSING_KEY: 0 on the frame the plate's top goes under, 1 with the crown
+  // 0.45 of its plate's width; absent at rest, and then there is no ring). No frame number is read: the ring's clock is the share of the
+  // pillar that stands over the sea. ageSByShare: the packet's age in real seconds for each share over the sea (the row rises about 0.45
+  // of its height a second, so the front runs at about a ring's own speed). It comes in over inBy of the share (never whole in one
+  // frame) and is gone between outFrom and outBy, where the feet's own rings have grown. It stamps no hollow: nothing dark is made.
+  // plates: the part whose box gives the rim. The packet is its own, tighter than a foot's swell (a plate is 59 mm wide and the next one
+  // stands 81 mm off): crests, crestGapM, reachM from the plate's axis, lifeS and fadeS real, heightM by layout.
+  cross: {
+    key: 'seaCrossing', plates: 'platforms', ageSByShare: 2.2, inBy: 0.03, outFrom: 0.2, outBy: 0.45,
+    crests: 1, crestGapM: 0.04, reachM: 0.12, lifeS: 1.1, fadeS: 0.9, heightM: { desktop: 0.0025, ipad: 0.006, iphone: 0.008 },
+  },
   // D1411 (a head by D1449): the rain's marks on the sea (rings, crowns, the field, the far rings) fade with the leaving fall: by the
   // share of the fall that still stands (its arrival's vapour or glass, by its opacity), whole at fallSeen[1], none at fallSeen[0].
   fallSeen: [0.1, 0.7] as const,

@@ -48,6 +48,26 @@ export const pillarsUp = (objects: readonly Stood[]): number | null => {
 };
 const smooth = (a: number, b: number, v: number): number => { const t = Math.min(Math.max((v - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
+/** A crossing's ring (D1798, LAB): the plate's axis on the resting water, its rim's radius (m), the packet's age (real s), its share of its whole height. */
+export interface Crossing { x: number; z: number; r: number; age: number; tall: number }
+/**
+ * The rings of the frame's crossings (D1798, LAB): one for each pillar that bears the stage's crossing word (FEET.cross.key), from the rim
+ * of the plate it rises under (the pillar's own rim where no plate stands over it). No word, no ring: at rest there is none.
+ */
+export const crossingsOf = (objects: readonly Stood[]): Crossing[] => {
+  const C = FEET.cross, plates = objects.filter((o) => o.part === C.plates), out: Crossing[] = [];
+  for (const o of objects) {
+    const word = o.values?.[C.key];
+    if (o.part !== 'pillars' || typeof word !== 'number' || out.length >= FEET.most) continue;
+    const over = standsOver(o), x = o.at.position[0], z = o.at.position[2];
+    const tall = Math.min(Math.max(word, 0), 1) * smooth(0, C.inBy, over) * (1 - smooth(C.outFrom, C.outBy, over));
+    if (tall <= 0) continue;
+    const rim = plates.find((p) => Math.hypot(p.at.position[0] - x, p.at.position[2] - z) < (p.box[0] * p.at.scale[0]) / 2) ?? o;
+    out.push({ x, z, r: (rim.box[0] * rim.at.scale[0]) / 2, age: over * C.ageSByShare, tall });
+  }
+  return out;
+};
+
 /**
  * The square of the sea a frame's feet ring in, with no rain in the frame: [its middle's x, its middle's z, its side],
  * m. Its middle is the feet's own (to the millimetre, so feet about the axis keep the axis), and its side is the
@@ -133,13 +153,24 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
     // The program is the rain's ring's own, and a holder the copy lacks keeps the value the rain's stamps last wrote: a foot's stamp never rings boldly (RINGS.bold), whatever its size.
     uBold: { value: 0 },
   });
-  let feet: Foot[] = [], drawnAt = -1;
+  // D1798 (LAB): the crossings' rings are a third copy of the same program with a packet of its own (FEET.cross), drawn with the feet's
+  // as their mesh's child: the same square, the same field. Its hollow has no depth: a crossing makes nothing dark.
+  const X = FEET.cross, crossMat = ringMat.clone();
+  Object.assign(crossMat.uniforms, material.uniforms, {
+    uReach: { value: new Vector3(X.reachM, X.reachM, far) }, uLife: { value: new Vector3(X.lifeS, X.lifeS, FEET.lifeS) }, uCrests: { value: new Vector3(X.crests, X.crests, train) },
+    uHeight: { value: new Vector4(X.heightM[layout], NEAR, 1, X.heightM[layout]) }, uCrestGap: { value: X.crestGapM }, uRingFade: { value: X.fadeS }, uHollowDepth: { value: 0 },
+  });
+  const crossData = new Float32Array(FEET.most * RING_STRIDE), crossAttr = new InstancedBufferAttribute(crossData, RING_STRIDE).setUsage(DynamicDrawUsage);
+  const crossGeo = new InstancedBufferGeometry().setIndex(ringGeo.index).setAttribute('position', ringGeo.attributes.position).setAttribute('aRing', crossAttr);
+  crossGeo.instanceCount = 0;
+  const crossMesh = new Mesh(crossGeo, crossMat), mesh = new Mesh(geo, material); crossMesh.frustumCulled = false; crossMesh.matrixAutoUpdate = false; mesh.add(crossMesh);
+  let feet: Foot[] = [], drawnAt = -1, crossings: Crossing[] = [];
   // D1411 (a head by D1449): how far the square has glided from the rain's to the feet's while a rain stands (0: the rain's own, as before).
   const glide = { share: 0 };
   // The ring where Humidity's bead lands (./bead.ts): the sea's holder uBeadRing is this vector, written with the feet's stamps.
   const bead = new Vector4(); let stood: readonly Stood[] = [], still = false;
   return {
-    mesh: new Mesh(geo, material),
+    mesh,
     /** The square of the sea the feet's stamps are drawn in: its middle's x and z and its side, m (the sea reads the rings there while no rain stands). */
     square,
     /** The square of the feet's own field, read by the sea beside the rain's (./shaders.ts, uFeetRect); its side is 0 while the feet are stamped with the rain's rings or with no rain. */
@@ -158,6 +189,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
       const rain = objects.find((o) => o.part === 'rain'), up = pillarsUp(objects), about = footSquare(feet, reach);
       // D1411 (a head by D1449): the feet's rings and dark grow with the pillar; whole with no pillar in the frame.
       const grow = up === null ? 1 : smooth(0, FEET.rise.fullUp, up);
+      crossings = still ? [] : crossingsOf(objects); if (crossings.length > 0) drawnAt = -1; else crossGeo.instanceCount = 0;
       material.uniforms.uHeight.value.x = tall * grow; material.uniforms.uHeight.value.w = tall * P.tallTimes[layout] * grow; material.uniforms.uHollowDepth.value = D.depth * grow;
       glide.share = rain === undefined || up === null || feet.length === 0 ? 0 : smooth(0, FEET.rise.squareUp, up);
       const g = glide.share, from = rain === undefined ? about : [rain.at.position[0], rain.at.position[2], RINGS.squareM];
@@ -172,9 +204,12 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
     },
     at(loop: number): void {
       bead.fromArray(beadRing(stood, loop, loopS, still));
-      if (drawnAt === loop || feet.length === 0) return;
+      if (drawnAt === loop || (feet.length === 0 && crossings.length === 0)) return; // D1798 (LAB): a crossing is stamped though no foot stands yet
       drawnAt = loop; geo.instanceCount = footStamps(feet, loop, loopS, S, data, reach, Math.log(P.tallTimes[layout]) / Math.log(FAR / NEAR)); attr.needsUpdate = true;
+      // A crossing's packet is born with its front on the plate's rim, as a foot's is on the foot's.
+      crossings.forEach((c, i) => crossData.set([c.x, c.z, c.age + Math.max(c.r - RINGS.frontStartM, 0) / RINGS.speedMS, NEAR * c.tall], i * RING_STRIDE));
+      crossGeo.instanceCount = crossings.length; crossAttr.needsUpdate = true;
     },
-    dispose(): void { geo.dispose(); material.dispose(); },
+    dispose(): void { geo.dispose(); material.dispose(); crossGeo.dispose(); crossMat.dispose(); },
   };
 }
