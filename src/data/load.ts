@@ -325,7 +325,8 @@ export function headlineCityOf(w: Warning, cities: readonly StormCity[], places:
 /**
  * D1883: whether the page can set a storm headline that names a city, by the page's own type widths and its own
  * places. On a phone the headline breaks into lines 200 px wide and has room for two: MEASURED Dec 14, 2026, at 320 by
- * 640, "Storms over Gardnerville Ranchos." took three and the line under it stood on the legend. On Desktop and iPad
+ * 640, "Storms over Gardnerville Ranchos." took three and the line under it stood on the legend. No word may be wider
+ * than a line ("Challenge-Brownsville." is 248 px by the table). On Desktop and iPad
  * it is one row from its left to the time bar: a wider one would lie on the bar. A name that does not fit is not
  * named: the region is.
  */
@@ -334,7 +335,9 @@ export function headlineFits(text: string): boolean {
   const { desktop, ipad, iphone } = MAP_PLACES;
   const size = TYPE_ROLES.headline.size;
   const room = Math.min(desktop.bar.left - desktop.headline.left, ipad.bar.left - ipad.headline.left);
-  return linesIn(text, size.iphone, HEADLINE_WEIGHT, iphone.headline.measure ?? room) <= 2 && typeWidth(text, size.desktop, HEADLINE_WEIGHT) <= room;
+  const measure = iphone.headline.measure ?? room;
+  const words = text.split(' ').every((word) => typeWidth(word, size.iphone, HEADLINE_WEIGHT) <= measure);
+  return words && linesIn(text, size.iphone, HEADLINE_WEIGHT, measure) <= 2 && typeWidth(text, size.desktop, HEADLINE_WEIGHT) <= room;
 }
 /** The id of the city a rain headline names, by the words it was written into. A headline that names a region has none. */
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
