@@ -65,7 +65,8 @@ describe('a band with sun heights and layout shares of its own', () => {
     for (const kind of Object.keys(showcase.kinds).filter((k) => k !== 'tornado')) for (const deg of [-6, 0, 3, 38]) {
       const plain = band(kind, deg);
       // Ice's band on iPad is its own share of itself (tests/sky-line-share.test.ts); on Desktop and iPhone it is as it is.
-      for (const layout of ['desktop', 'ipad', 'iphone'] as const) if (!(kind === 'ice' && layout === 'ipad')) expect(band(kind, deg, layout), `${kind} ${deg} ${layout}`).toEqual(plain);
+      // Restated Dec 15, 2026: Blizzard's band on Desktop has a share of itself at the sun's line (bandLine, tests/sky-line-rows.test.ts); on iPad and iPhone it is as it is.
+      for (const layout of ['desktop', 'ipad', 'iphone'] as const) if (!(kind === 'ice' && layout === 'ipad') && !(kind === 'blizzard' && layout === 'desktop')) expect(band(kind, deg, layout), `${kind} ${deg} ${layout}`).toEqual(plain);
     }
   });
 });
