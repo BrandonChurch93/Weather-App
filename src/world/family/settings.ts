@@ -1572,8 +1572,8 @@ export const BOLT = {
  * the band's half length, the same share) and one along the foot (`footUp` over the lowest point, `footHalf` to either side, `footShare` of the others' amount: at 1 a hard bar, at 0.5 still a
  * bar), the smoke dark between them; the brightest place goes round the wall once a loop (`run` either side of the level). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 31 lab stills
  * a side. Sitting 14 (the lead's eye: "a broad flat lilac band with stepped edges and a pale bar along the lower lobe ... the cloud's lit wall outshines the crescent"): the bands are thin, short and
- * faint (`radius` 0.04 to 0.025, `ringHalf` 0.9 to 0.6, `amount` 0.2 to 0.06) and the foot's is gone (`footShare` 0.3 to 0): on the guest with the Moon the lit pixels' 95th percentile of luma is 139
- * where the crescent's face has a mean of 150 (MEASURED, Desktop, Now at 10 PM, F300; at 0.2 it was 160). STILL WRONG: a faint lilac line, not light in glass; the smoke itself takes none of it (the glass's to give: a body's light under its vapour). NOT BUILT: the events (`lightning.glow`, `lightning.strike` on the screen's one timetable).
+ * faint (`radius` 0.04 to 0.025, `ringHalf` 0.9 to 0.6, `amount` 0.2 to 0.06) and the foot's is gone (`footShare` 0.3 to 0): on the guest with the Moon the cloud's 99th percentile of luma is 141
+ * where the crescent's face has a mean of 151 (MEASURED on the built head, Desktop, Now at 10 PM, F300; at sitting 13 they were 181 and 153). STILL WRONG: a faint lilac line, not light in glass; the smoke itself takes none of it (the glass's to give: a body's light under its vapour). NOT BUILT: the events (`lightning.glow`, `lightning.strike` on the screen's one timetable).
  */
 export const STORM_GLOW = { rgbTimes: 2.5, at: [0, 0] as readonly [number, number], sway: [0.12, 0.03] as readonly [number, number], radius: 0.025, half: 0.1, amount: 0.06, day: 0.1, breath: 0.05, most: 64, ring: 0.72, ringHalf: 0.6, run: 0.3, footUp: 0.045, footHalf: 0.32, footShare: 0 } as const;
 export const THUNDER_NIGHT = {
