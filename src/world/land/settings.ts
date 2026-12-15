@@ -827,6 +827,13 @@ export const JARS = {
     // of `floor` out to `floorTo` of the jar's half width, thinning to the two sides as the far wall does, its tone `colour` (what is left of the frame under a whole cover: the dusk sea's blue, not black).
     // `shut` of it is gone under a covered sky (Fog at 1 PM stood 55, 60, 70 at the foot with the whole of it: a dark pit in a pale jar; with half, 90, 93, 99), and
     // `high` of it for each 1 of the eye's sine past `lower.from` (iPhone's eye looks down on the pool's lit top: MEASURED there at rest, Fog at 7:42 PM and at 1 PM, 0 px changed by it). By eye.
+    // A LOWER POOL, FREE OF THE CLOUD (LAB, Dec 15, 2026, 11:20 AM MT; MEASURED on approved iPad 16 down the fog jar's middle, green by row at our px: 91 at row 510 under
+    // the cloud's foot, 98, 100, 103, then 118 at row 550, 133, 138, 136, 134, 128 at row 600, 118, 105, 92, 80, 71, 58 at row 660: clear air for 40 px under the cloud,
+    // the pool's top at about row 550, dark by even steps to its foot. Ours stood 122 at row 510, 150 at rows 520 and 530, 128 at rows 580 to 600, 71 at row 660: the
+    // pool's top lay in the cloud's foot as one level pale band). The fog's `top` 0.56 to 0.44, the heaps down through more of the body (`at` [0.45, 0.9] to
+    // [0.3, 0.9]: with them over its upper half alone the dark's top stood as a level step under them, 135 to 115 in 10 rows) and thinner (`cover` 0.8 to 0.66), and
+    // the dark as high over the plate as it was (`sink.top` 0.45 to 0.6). MEASURED with them: 95 at row 510, 98, 105, 120, 141 at row 550, 143, 136, 131, 135, 134 at
+    // row 600, 124, 102, 95, 86, 79, 70 at row 660; the dusk mid 136, 136, 147 beside approved 16's 133, 134, 150.
     // THE POOL'S LIT SIDES (`sides`; Dec 15, 2026, 7:25 AM MT; MEASURED on approved iPad 16 across the fog jar 60 px over its plate, 16 px steps from the glass on the
     // sun's side: 198, 158, 150, then 159, 139, 143, then 140, 129, 143, the middle 123, 124, 142, and by the other glass 142, 136, 147, then 155, 136, 144; ours stood
     // 134, 124, 134, then 113, 116, 129, then 108, 111, 125, the middle 123, 127, 138, then 112, 116, 130, then 93, 90, 106; with them 168, 148, 139, then 150, 135, 131,
@@ -840,7 +847,7 @@ export const JARS = {
     // share of the way to the power `rise`) and nothing at its top (`top` of the body's top). Whole from a sun of 1 over `per`; none at night. By measure and by eye.
     // `high`: an eye over the jar has them less by this much a unit of its height's share past `lower.from` (their own, under the dark's `sink.high`: on iPhone,
     // Places at 7:42 PM, the dark is none and the sides are about seven parts in ten).
-    heaps: { sizeR: [0.14, 0.38], tall: 1, at: [0.45, 0.9], deep: 0.5, cover: 0.8, corners: 16, roll: { slide: 0.05, rise: 0.035, periodBars: 2 }, lower: { from: 0.1, by: 1.8, least: 0.8 }, shade: { size: 1.25, drop: 0.55, deep: 0.9, colour: [0.5, 0.53, 0.6], body: 0.5 }, wisps: { count: 3, wide: [0.8, 1.4], tall: [0.28, 0.5], tiltRad: 0.45, cover: 0.45, side: [0.3, 0.8], up: [0.25, 0.75], least: 0.5 }, sink: { top: 0.45, cover: [0.9, 0.5, 0.3], fall: 0.8, floor: 0.45, floorTo: 0.97, colour: [0.07, 0.1, 0.17], shut: 0.5, high: 5 }, sides: { top: 1.05, peak: 0.6, per: 1, most: 2, high: 1.5, rim: { power: 2, cover: 0.6, foot: 0, rise: 3, colour: [1.5, 1.5, 1.6], tint: 0.1 }, sun: { power: 2, cover: 0.8, foot: 0.6, rise: 1, colour: [1.5, 1.35, 1.4], tint: 0.7, least: 0.25 } } },
+    heaps: { sizeR: [0.14, 0.38], tall: 1, at: [0.3, 0.9], deep: 0.5, cover: 0.66, corners: 16, roll: { slide: 0.05, rise: 0.035, periodBars: 2 }, lower: { from: 0.1, by: 1.8, least: 0.8 }, shade: { size: 1.25, drop: 0.55, deep: 0.9, colour: [0.5, 0.53, 0.6], body: 0.5 }, wisps: { count: 3, wide: [0.8, 1.4], tall: [0.28, 0.5], tiltRad: 0.45, cover: 0.45, side: [0.3, 0.8], up: [0.25, 0.75], least: 0.5 }, sink: { top: 0.6, cover: [0.9, 0.5, 0.3], fall: 0.8, floor: 0.45, floorTo: 0.97, colour: [0.07, 0.1, 0.17], shut: 0.5, high: 5 }, sides: { top: 1.05, peak: 0.6, per: 1, most: 2, high: 1.5, rim: { power: 2, cover: 0.6, foot: 0, rise: 3, colour: [1.5, 1.5, 1.6], tint: 0.1 }, sun: { power: 2, cover: 0.8, foot: 0.6, rise: 1, colour: [1.5, 1.35, 1.4], tint: 0.7, least: 0.25 } } },
     // THE MIST AT A JAR'S FOOT (LAB, Dec 14, 2026, evening; approved 16: a violet mist at the storm jar's plate, a blue one under the moon, a pale one under the rain).
     // Drawn after the glass, the mist of main's numbers was all but unseen (SEEN at 7:42 PM and 10 PM beside main, which draws it before the glass and through it). So
     // the three colours 2.5 times over: thunderstorm 1.4, 1, 2.4 to 3.5, 2.5, 6; clear_night 0.1, 0.3, 0.7 to 0.25, 0.75, 1.75; `wet` 1.2, 1.2, 1.3 to 3, 3, 3.25; and
@@ -868,7 +875,7 @@ export const JARS = {
       // and a floor of its own tone on the plate (floor, floorAt). Drawn twice, drifting (JARS.air.drift). By eye.
       // THE JOINED CELL (LAB, Dec 14, 2026, late evening; the lead's D1948, pool terms 1, 5 and 6): denser and less white (most 1.75 to 1.1 with cover [0.42, 0.34, 0.26] to
       // [0.8, 0.7, 0.6]: at dusk the mid stands by approved iPad 16's 133, 134, 150, and at 1 PM the pool is no whiter than the air over it), and a soft foot (foot 0).
-      fog: { top: 0.56, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.005, bumps: 1.5, cover: [0.9, 0.8, 0.7], fall: 2, lift: 0.25, lump: 1, round: 0.1, rise: 0.3, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.06, floorAt: 0.02, under: 0.92, heaps: 16, foot: 0 },
+      fog: { top: 0.44, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.005, bumps: 1.5, cover: [0.9, 0.8, 0.7], fall: 2, lift: 0.25, lump: 1, round: 0.1, rise: 0.3, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.06, floorAt: 0.02, under: 0.92, heaps: 16, foot: 0 },
       thunderstorm: { top: 0.36, colour: [3.5, 2.5, 6] },
       clear_night: { top: 0.42, colour: [0.25, 0.75, 1.75] },
       sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },
