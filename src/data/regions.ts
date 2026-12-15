@@ -143,6 +143,25 @@ export interface CellsMet {
   /** The region of each cell; null over no state, and for every cell when the states' lines are not there. */
   region: (string | null)[];
   frontRange: boolean[];
+  /** The rain's cells alone, once the temperature at NOW is in hand: true where the cell stands at freezing or below. */
+  cold?: boolean[];
+}
+
+/**
+ * Of the cells in view counted for a named region (the Front Range is named for the Rockies' cells; with no name,
+ * every cell in view), the share that stands at freezing or below. Null when the cells carry no temperature or none
+ * is counted.
+ */
+export function coldShareOf(cells: CellsMet, within: (latitude: number, longitude: number) => boolean, named: string | null): number | null {
+  if (!cells.cold) return null;
+  const region = named === FRONT_RANGE.name ? ROCKIES : named;
+  let [all, cold] = [0, 0];
+  for (let i = 0; i < cells.region.length; i += 1) {
+    if ((region !== null && cells.region[i] !== region) || !within(cells.latitude[i]!, cells.longitude[i]!)) continue;
+    all += 1;
+    if (cells.cold[i]) cold += 1;
+  }
+  return all === 0 ? null : cold / all;
 }
 
 export function cellsMeeting(lines: StateLines | null, meta: FieldsMeta, layerName: string, picture: Picture, meets: (cell: (part: number) => number | null) => boolean): CellsMet {

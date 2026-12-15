@@ -8,7 +8,7 @@
 
 import { readLayerNow, readLayersAtSteps, readRain, valueAt, windOfLayer, type LayerRead, type ReadFieldBytes, type ReadFieldJson, type WindAt } from './fields';
 import { bearingDeg, milesBetween, placeId, type Places } from './places';
-import { REGION_CELLS_LEAST, cellsMeeting, middleOfCells, regionOfCells, regionOfCity, regionWords, type CellsMet, type StateLines } from './regions';
+import { REGION_CELLS_LEAST, cellsMeeting, coldShareOf, middleOfCells, regionOfCells, regionOfCity, regionWords, type CellsMet, type StateLines } from './regions';
 import * as u from './units';
 import type { Written } from './values';
 
@@ -37,6 +37,8 @@ export const LITTLE_OVERCAST_IN_VIEW = 'Hardly any overcast in view.';
 export const LITTLE_ON_PHONE = { wind: 'Hardly any strong wind.', cloud: 'Hardly any overcast.' } as const;
 /** Enough cells in view, and no one region with enough of them for its name. */
 export const SCATTERED_IN_VIEW = { rain: 'Scattered rain in view.', wind: 'Strong wind in places.', cloud: 'Overcast in places.' } as const;
+/** The rain layer's scattered form where more than half of the wet cells in view stand at freezing or below. */
+export const SCATTERED_SNOW_IN_VIEW = 'Scattered snow in view.';
 /** 3.11: "Wind across {region}." from this wind speed on, in mph. */
 export const WINDY_FROM_MPH = 20;
 /** 3.11: overcast from this cloud cover on, in percent. */
@@ -128,6 +130,8 @@ export interface MapRead {
   cells?: { windy: CellsMet | null; overcast: CellsMet | null; clear: CellsMet | null };
   /** The hour and the family of the field read for each layer, for the Map's stamp (12.2). */
   fields?: Partial<Record<'temp' | 'wind' | 'cloud', { validMs: number; family: 'now' | 'forecast' }>>;
+  /** The temperature picture at NOW as it was read, kept so the rain's cells can be told as snow with no second read. */
+  tempField?: Pick<LayerRead, 'meta' | 'picture'>;
 }
 
 /** 7.6, the headline cities: the set's saved places (the place in view among them), the anchors, and every place of 250,000 people or more. */
@@ -165,6 +169,9 @@ export const RAINY_FROM_MMH = 0.5;
 const MS_PER_HOUR = 3600000;
 /** 3.11: the rain's motion is read within this many miles of the current place. */
 export const RAIN_MOTION_WITHIN_MILES = 150;
+/** The rain headline says Snow when more than this share of the region's wet cells in view stands at this temperature or below. */
+export const SNOW_AT_OR_UNDER_F = 32;
+export const SNOW_SHARE_OVER = 0.5;
 const rainyCell = (cell: (part: number) => number | null): boolean => (cell(0) ?? 0) >= RAINY_FROM_MMH;
 const overcastCell = (cell: (part: number) => number | null): boolean => (cell(0) ?? 0) >= OVERCAST_FROM_PERCENT;
 const clearCell = (cell: (part: number) => number | null): boolean => {
@@ -190,7 +197,7 @@ export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLin
   const cloudRegion = lines !== null && cells.overcast ? regionOfCells(cells.overcast, all) : null;
   const fields: NonNullable<MapRead['fields']> = {};
   for (const [layer, one] of [['temp', temp], ['wind', wind], ['cloud', cloud]] as const) if (one && one.validMs !== undefined && one.family !== undefined) fields[layer] = { validMs: one.validMs, family: one.family };
-  return { cities: read, windRegion, cloudRegion, cells, fields };
+  return { cities: read, windRegion, cloudRegion, cells, fields, ...(temp ? { tempField: { meta: temp.meta, picture: temp.picture } } : {}) };
 }
 
 /**
@@ -207,7 +214,12 @@ export async function rainCellsOf(lines: () => Promise<StateLines | null>, insta
 
 /** A map read that holds the rain's cells: the one given with them added, or one of the rain alone. */
 export function withRain(read: MapRead | null | undefined, rain: NonNullable<MapRead['rain']>): MapRead {
-  return { ...(read ?? { cities: [], windRegion: null, cloudRegion: null }), rain };
+  // With the temperature at NOW in hand each wet cell is told as cold or not, once: the headline's Snow is judged on it.
+  const field = read?.tempField;
+  const cold = field ? rain.cells.latitude.map((latitude, i) => (valueAt(field.meta, 'temp', field.picture, latitude, rain.cells.longitude[i]!) ?? Infinity) <= SNOW_AT_OR_UNDER_F) : undefined;
+  // With no temperature in hand a count of an earlier read is not kept.
+  const { latitude, longitude, region, frontRange } = rain.cells;
+  return { ...(read ?? { cities: [], windRegion: null, cloudRegion: null }), rain: { ...rain, cells: cold ? { ...rain.cells, cold } : { latitude, longitude, region, frontRange } } };
 }
 
 /** What the fields hold at a city at one step after NOW: a layer with no picture for the step is left out. */
@@ -341,8 +353,10 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
   const byHere = (city: CityRead): boolean => here !== null && city.id !== here.id && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) <= (phone ? PHONE_NEIGHBOUR_WITHIN_MILES : NEIGHBOUR_WITHIN_MILES) && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) > 1;
 
   // Rain with no warning in view: "Rain over {region}." / "Moving {direction} at {n} mph. Rain ends in {current place} by {hour}."
+  // "Snow over {region}." where more than half of that region's wet cells in view stand at freezing or below.
   const stormInView = context.storm !== null && (box === null || context.storm.inView !== false);
   const rainRegion = !stormInView && whole.rain ? regionOfCells(whole.rain.cells, holds) : null;
+  const snowy = (region: string | null): boolean => (whole.rain ? (coldShareOf(whole.rain.cells, holds, region) ?? 0) : 0) > SNOW_SHARE_OVER;
   if (rainRegion && whole.rain) {
     // The motion: how far the middle of the rain within 150 miles of the current place moved between the two pictures.
     // With the current place out of view both sentences are left out: they speak of the rain about that place, and
@@ -356,7 +370,7 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     const ends = here !== null ? (context.current?.rainEnds ?? null) : null;
     put(
       'rain',
-      `Rain over ${regionWords(rainRegion)}.`,
+      `${snowy(rainRegion) ? 'Snow' : 'Rain'} over ${regionWords(rainRegion)}.`,
       rainRegion,
       sentences([toward ? `Moving ${toward} at ${u.writeSpeed(mph)}.` : null, ends ? `Rain ends in ${context.current!.name} by ${ends.text}.` : null]),
       sentences([toward ? `Moving ${toward} at ${u.speakSpeed(mph)}.` : null, ends ? `Rain ends in ${context.current!.name} by ${ends.spoken}.` : null]),
@@ -365,7 +379,7 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
   } else if (!stormInView && whole.rain && told(whole.rain.cells) !== null) {
     // NO RAIN IN VIEW (a first form, DECIDED BY DATA, Dec 12, 2026): the newest rain picture was read and fewer cells in
     // view than a region needs are at 0.02 inches per hour. Before, the layer stood with no words.
-    put('rain', told(whole.rain.cells) === 2 ? SCATTERED_IN_VIEW.rain : NO_RAIN_IN_VIEW, null, '', '', []);
+    put('rain', told(whole.rain.cells) === 2 ? (snowy(null) ? SCATTERED_SNOW_IN_VIEW : SCATTERED_IN_VIEW.rain) : NO_RAIN_IN_VIEW, null, '', '', []);
   }
 
   // Temperature: "Heat in {region}." / "{n}° in {city}. Cooler behind the rain in {current place}."; with no heat in view,
