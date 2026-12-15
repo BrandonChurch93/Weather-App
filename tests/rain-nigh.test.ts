@@ -72,7 +72,7 @@ describe('the rain with the eye near', () => {
     expect(RAIN.nigh.rim[0]).toBeLessThan(RAIN.nigh.rim[1]);
     const glass = code.filter((row) => row.trim().startsWith('dropCol *='));
     expect(glass).toHaveLength(1);
-    expect(glass[0]).toContain(`dropCol *= mix(1.0, mix(${f(RAIN.nigh.glass)}, 1.0, max(smoothstep(${f(RAIN.nigh.rim[0])}, ${f(RAIN.nigh.rim[1])}, dropRim), dropGlint)), vNigh);`);
+    expect(glass[0]).toContain(`dropCol *= mix(1.0, mix(${f(RAIN.nigh.glass)}, 1.0, max(smoothstep(${f(RAIN.nigh.rim[0])}, ${f(RAIN.nigh.rim[1])}, dropRim), dropGlint)), vNigh * sunLight.sunShare.x);`);
     // it darkens before the small lights are added, never after
     expect(code.findIndex((row) => row.trim().startsWith('dropCol *='))).toBeLessThan(code.findIndex((row) => row.trim().startsWith('dropCol += vNear')));
     // nowhere else, and no colour is named
