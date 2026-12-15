@@ -180,10 +180,14 @@ describe('LAB: Now into Tonight, the showcase draws back and becomes the first h
         if (will && firstNew < 0) firstNew = f;
         if (was && will) {
           together += 1;
-          // The one thins as the other gathers, in one box as it is drawn. The old body thins as one thing (D1897): no frame shows its
-          // vapour without its glass, and its glass is never more whole than its vapour once the vapour thins. The new one is vapour alone.
-          expect(was.arrival?.glass ?? 0, `frame ${f}`).toBeGreaterThan(0);
-          expect(was.arrival?.glass ?? 0, `frame ${f}`).toBeLessThanOrEqual((was.arrival?.vapour ?? 0) + 1e-9);
+          // The one thins as the other gathers, in one box as it is drawn. On the joined schedule (D1897, `glassUntil` past `-cross`) the old body thins as
+          // one thing: no frame shows its vapour without its glass, and its glass is never more whole than its vapour. The new one is vapour alone.
+          // At the kit's letter (`glassUntil` at `-cross`, MOTION 9.1) the old glass is clouded over before its vapour thins: no glass here.
+          if (law.glassUntil <= -law.cross) expect(was.arrival?.glass, `frame ${f}`).toBe(0);
+          else {
+            expect(was.arrival?.glass ?? 0, `frame ${f}`).toBeGreaterThan(0);
+            expect(was.arrival?.glass ?? 0, `frame ${f}`).toBeLessThanOrEqual((was.arrival?.vapour ?? 0) + 1e-9);
+          }
           expect(will.arrival?.glass, `frame ${f}`).toBe(0);
           expect((was.arrival?.vapour ?? 0) + (will.arrival?.vapour ?? 0), `frame ${f}`).toBeCloseTo(1, 9);
           expect(was.box[0], `frame ${f}`).toBeCloseTo(will.box[0] * TONIGHT_HOURS_SHARE, 9);

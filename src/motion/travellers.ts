@@ -76,10 +76,15 @@ export const CARRIED: readonly CarriedPair[] = [
  * on 2665ed904, a phone 320 wide, the glass was whole at frame 76 and gone from 84 while the vapour stood until 100, and the eye
  * read a bare lump of vapour at 84. At `cross` (the lead's ruling D1897, Dec 14, 2026: one joined schedule, the body thins as one
  * thing) the glass begins to cloud first and is gone on the frame its vapour is, so no frame shows the vapour without its glass.
+ * That joined form was built and drawn at 0.5 (8a12fe4ca, a phone 320 wide: glass 0.82, 0.63, 0.45, 0.28, 0.13 at frames 80 to 96 beside
+ * vapour 1, 0.94, 0.67, 0.42, 0.19). It stands here at `-cross` again, the kit's letter: D1897 itself says that where a line of the kit
+ * sets the leaving body's schedule otherwise the kit rules, and both 9.1 and the kind to kind row ("Beat 1: ... the old glass clouds
+ * over into vapour. Beat 2: the same vapour moves into the new outline.") set the glass before the vapour. The joined form is this one
+ * number at `cross`, for the lead's ruling.
  */
 export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number; risesFor: readonly string[]; glassUntil: number }
 export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
-  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4, risesFor: ['glass'], glassUntil: 0.5 },
+  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4, risesFor: ['glass'], glassUntil: -0.5 },
 ];
 /**
  * LAB: the way of a traveller of `CARRIED_UNDER_VAPOUR` at which its old body's vapour begins to thin (`at - over * cross`; with
