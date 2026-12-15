@@ -1321,7 +1321,7 @@ export const CLOUD = {
   // main 6.7), its outline dimmer: sittings 7 to 19 had moved numbers the row size shares (`milk.smokeSoftShare` 0.5 to 0.62, `smokeDrawIn` 0.6 to 0.66, `smokeThinBright` 3 to 1, the smoke's own line
   // numbers and a facing floor). Those stand as main's again and the vessel carries the difference in its own (`smokeShare` 0.64 to 0.7936, `smokeIn` 0.7 to 0.77: the same products at the medium scale);
   // `tube.smokeRim`, `smokeSmallRim` and `smokeRimThin` are gone (the vessel has its own line; the row size takes the cloud's).
-  vessel: { rim: 2.5, rimThin: 1.5, facingFloor: 0.12, wallShare: 1, lineWideTimes: 1.5, depthTimes: 3, wall: { rimTint: [1, 0.6, 0.35] as readonly [number, number, number], rimFar: { rgb: [1, 0.6, 0.35] as readonly [number, number, number], share: 1 } }, smokeShare: 0.7936, smokeIn: 0.77, cover: 0.75, lineTimes: 1.12, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 0, wisps: { tileTimes: 0.565, noise: 1.68, thinBright: 2, flow: 'out' as const, cut: [1.0, 0.3, 0.7, 0.2] as readonly [number, number, number, number] } },
+  vessel: { rim: 2.5, rimThin: 1.5, facingFloor: 0.12, lineWideTimes: 1.5, depthTimes: 3, wall: { rimTint: [1, 0.6, 0.35] as readonly [number, number, number], rimFar: { rgb: [1, 0.6, 0.35] as readonly [number, number, number], share: 1 } }, smokeShare: 0.7936, smokeIn: 0.77, cover: 0.75, lineTimes: 1.12, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 0, wisps: { tileTimes: 0.565, noise: 1.68, thinBright: 2, flow: 'out' as const, cut: [1.0, 0.3, 0.7, 0.2] as readonly [number, number, number, number] } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
@@ -1623,7 +1623,7 @@ export const BOLT = {
 // own lights hidden by its own vapour) lets the light stand in the cloud's middle again, UNDER the smoke: one soft bell (`ring` 0.72 to 0, `radius` 0.025 to 0.12, `half` 0.1 to 0.15, `amount` 0.06 to 0.1,
 // `under` 1). LAB cells B (Desktop F300, Now at 10 PM): the band on the outer lobes is gone, a soft light stands round and between the smoke's layers; the cloud's darkest hundredth 2.9 to 14.0 beside a sky
 // of 29.3; its brightest hundredth 107 to 115. At `amount` 0.5 and 1 a pale fog. By day (`day` 0.1) no change seen.
-export const STORM_GLOW = { rgbTimes: 2.5, at: [0, 0] as readonly [number, number], sway: [0.12, 0.03] as readonly [number, number], radius: 0.12, half: 0.15, amount: 0.1, day: 0.1, breath: 0.05, most: 64, ring: 0, ringHalf: 0.6, run: 0.3, footUp: 0.045, footHalf: 0.32, footShare: 0, under: 1 } as const;
+export const STORM_GLOW = { rgbTimes: 2.5, at: [0, 0] as readonly [number, number], sway: [0.12, 0.03] as readonly [number, number], radius: 0.12, half: 0.15, amount: 0.1, day: 0.1, breath: 0.05, most: 64, under: 1 } as const; // sitting 23: the lit wall's numbers (`ring`, `ringHalf`, `run`, `footUp`, `footHalf`, `footShare`) and its path are gone; nothing read them since sitting 21
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
