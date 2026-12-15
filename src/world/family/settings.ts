@@ -841,14 +841,14 @@ export const PLATE_THIN_RIM = 0;
  *   on a thin plate (./index.ts).
  * - `PLATE_THIN_BAND`: no band on the roll's face. FOUND by knock-out on iPad at 7:42 PM, Dec 15, 2026, 12:23 AM MT: the Week's plate's band lay as a dark row across the roll
  *   (35, 44, 72 between rows of 47, 56, 86) and broke into dark dashes round the top, so the base read as two stacked bands; without it the roll is one face.
- * - `PLATE_THIN_TINT`: the glass's own tint across the base (shares taken from the red, the green and the blue across its thickness; the Week's plate's is 0.03, 0.015, 0).
- *   The fill alone cannot give the picture's roll: the zenith's light and the horizon's both hold more red beside their green than 38 beside 60. MEASURED on iPad, the
- *   roll's mean at 7:42 PM and its brightest row under Fog at 1 PM beside the fog's 166: no tint 45, 54, 83 and 170; at 0.5, 0, 0.2 with the fill at 2.6 and 1.3: 36, 55, 79 and
- *   176, the roll mint green in the grey fog (161, 176, 173); at 0.25, 0, 0.1: 41, 55, 82 and 171 (163, 171, 170). The picture's is 38, 60, 78.
+ * - NO TINT OF ITS OWN (tried Dec 15, 2026, about 12:28 AM MT and taken back at 1:12 AM MT). The fill alone cannot give the picture's roll (the zenith's light and the horizon's both
+ *   hold more red beside their green than the picture's 38 beside 60), and a tint across the base's glass can: MEASURED on iPad, the roll's mean at 7:42 PM and its
+ *   brightest row under Fog at 1 PM beside the fog's 166: no tint 45, 54, 83 and 170; a tint of 0.25, 0, 0.1 across the thickness 41, 55, 82 and 171; 0.5, 0, 0.2 with the
+ *   fill at 2.6 and 1.3: 36, 55, 79 and 176. But in the grey fog at 1 PM the tinted roll read mint green (163, 171, 170 at 0.25; 161, 176, 173 at 0.5), SEEN on iPad, Desktop
+ *   and iPhone: the number toward, the eye away. The base keeps the Week's plate's tint.
  */
 export const PLATE_THIN_EDGE = { share: 0.45, fill: [2.3, 1.15, 0] as [number, number, number] };
 export const PLATE_THIN_TOP = [0.2, 0.35, 0] as [number, number, number];
-export const PLATE_THIN_TINT = [0.25, 0, 0.1] as [number, number, number];
 export const PLATE_THIN_BAND = { ...PLATE.edgeBand, share: 0 };
 export const PLATE_THIN_LINE = { ...PLATE.line, sunSide: { amount: 1, tight: 30, also: { share: 6, turnDeg: 295 } } };
 /** The thin plate's arrival: the Week's plate's with no vapour over it, so the base comes in as glass with its jar. MEASURED Dec 14, 2026, 11:46 PM MT on iPad, Fog at 1 PM,
