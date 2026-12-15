@@ -314,6 +314,17 @@ export const NEAR_PATCH_LIGHT_PARTS = /^hour:\d+$/;
  */
 export const NEAR_RING_SHADOW = { blurEm: 0.4, share: 0.9, times: 1 } as const;
 export const NEAR_RING_KINDS: readonly string[] = ['windy'];
+/**
+ * The hours on iPad under Ice (Dec 14, 2026): the name of the 8 o'clock hour stands on the horizon's bright line at the
+ * ring's left. MEASURED on a live page of main 4ea4271f at 1194 x 834, text size 1: "8 AM" 2.85 to 1 in two looks of
+ * two on its light patch (`NEAR_PATCH_LIGHT`), and 2.88 by tests/type-ground.mjs at frame 240. Under this kind on that
+ * layout an hour's words keep the light patch and wear the ring's class over it (`NEAR_RING_SHADOW`): "8 AM" 3.41. The
+ * full patch read 3.42 alone and 4.14 with that class, twelve dark patches round the ring; the week row's rim on the
+ * ring's words read over 4.5 and the chance of rain under each hour stood grey in the still. Under 4.5 still: a fault
+ * row, not a pass. No rule of CSS is new.
+ */
+export const NEAR_RING_PATCH_KINDS: readonly string[] = ['ice'];
+export const NEAR_RING_PATCH_LAYOUT = 'ipad';
 /** The parts that wear it on Now: the hours (the ring's and Desktop's list) and NOW on the ring. */
 export const NEAR_RING_PARTS = /^(hour:\d+|own:now-mark)$/;
 

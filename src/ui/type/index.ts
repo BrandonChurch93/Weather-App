@@ -3,7 +3,7 @@
 
 import styles from './type.module.css';
 import type { TypeLayout, TypeRoleName } from './roles';
-import { NEAR_DESKTOP_KINDS, NEAR_DESKTOP_LAYOUT, NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_HOUR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_RING_KINDS, NEAR_RING_PARTS, NEAR_ROUTES, NEAR_ROW_DEEP_KINDS, NEAR_ROW_KINDS, NEAR_ROW_LIGHT_KINDS, NEAR_ROW_PARTS, NEAR_SHORT_FACT_PARTS, NEAR_SHORT_FACT_ROUTES, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_LINE_KINDS, NEAR_SHORT_LINE_PARTS, NEAR_SHORT_PARTS, NEAR_SHORT_ROW_KINDS, NEAR_SHORT_ROW_LIGHT_KINDS, NEAR_SHORT_WARNING_KINDS, NEAR_SKY_PARTS, NEAR_WARNING_PARTS } from './settings';
+import { NEAR_DESKTOP_KINDS, NEAR_DESKTOP_LAYOUT, NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_HOUR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_RING_KINDS, NEAR_RING_PARTS, NEAR_RING_PATCH_KINDS, NEAR_RING_PATCH_LAYOUT, NEAR_ROUTES, NEAR_ROW_DEEP_KINDS, NEAR_ROW_KINDS, NEAR_ROW_LIGHT_KINDS, NEAR_ROW_PARTS, NEAR_SHORT_FACT_PARTS, NEAR_SHORT_FACT_ROUTES, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_LINE_KINDS, NEAR_SHORT_LINE_PARTS, NEAR_SHORT_PARTS, NEAR_SHORT_ROW_KINDS, NEAR_SHORT_ROW_LIGHT_KINDS, NEAR_SHORT_WARNING_KINDS, NEAR_SKY_PARTS, NEAR_WARNING_PARTS } from './settings';
 
 export * from './roles';
 export * from './settings';
@@ -65,6 +65,8 @@ export function nearClass(route: string, kind: string | null | undefined, part?:
   if (route === 'now' && NEAR_WARNING_PARTS.test(part)) return styles.nearWarning;
   // The hours and NOW under Windy: the ring's shadow and one close layer over it, on every layout (settings.ts, NEAR_RING_KINDS).
   if (route === 'now' && NEAR_RING_PARTS.test(part) && NEAR_RING_KINDS.includes(kind)) return styles.nearRing;
+  // An hour on iPad under Ice: its light patch, and the ring's class over it (settings.ts, NEAR_RING_PATCH_KINDS).
+  if (layout === NEAR_RING_PATCH_LAYOUT && route === 'now' && NEAR_PATCH_LIGHT_PARTS.test(part) && NEAR_RING_PATCH_KINDS.includes(kind)) return `${styles.nearPatchLight} ${styles.nearRing}`;
   if (NEAR_PATCH_PARTS.test(part) && NEAR_PATCH_KINDS.includes(kind)) return styles.nearPatch;
   // An hour under a blizzard: the same patch, for the hours alone (settings.ts, NEAR_PATCH_HOUR_KINDS; row 499). Not on Desktop, whose hours are a list on glass.
   if (layout !== 'desktop' && NEAR_PATCH_LIGHT_PARTS.test(part) && NEAR_PATCH_HOUR_KINDS.includes(kind)) return styles.nearPatch;
