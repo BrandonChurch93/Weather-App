@@ -42,6 +42,8 @@ export const CONTROL = {
   cancelWidth: 393 - 2 * 20 - 289 - 8,
   /** The bottom row: type size and the gap between words. */
   rowType: 15, rowTypePhone: 13, rowGap: 24, rowGapPhone: 22,
+  /** The centred row on a phone too narrow for it at a text size (`rowFit`): the least gap between its words, and the least it keeps to each edge. */
+  rowGapLeast: 12, rowEdge: 12,
   /** The top of the bottom row in each reference frame. */
   rowTopDesktop: 715, rowTopIpad: 763, rowTopPhone: 742,
   /** The least touch target (SCREENS.md 9). */
@@ -72,6 +74,28 @@ export interface ControlPlaces {
 }
 
 const READING: readonly Route[] = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
+
+/** How the bottom row stands where it is centred (a phone): the gap between its words, and the text size factor its words take. */
+export interface RowFit {
+  gap: number;
+  grow: number;
+}
+
+/**
+ * The centred bottom row at a text size (R44) in a window too narrow for it. MEASURED on a visitor's own window at 320x640 at text size
+ * 1.3 on main 4ea4271f (Dec 14, 2026): the row "Wind Humidity Pressure Sun Moon" stood 350 px wide in 320, the lit word cut 15 px by
+ * the left edge and the last by the right. Where the words at `f` and the layout's gap fit `room`, nothing changes. Else the gap
+ * gives way first, down to `least`; then the words take the largest factor under `f` that fits, never under 1 (at 1 the row is the
+ * layout's own). `wide`: each word's width at the factor 1, in the same px as `room`, `gap` and `least`.
+ */
+export function rowFit(wide: readonly number[], room: number, gap: number, least: number, f: number): RowFit {
+  const words = wide.reduce((sum, one) => sum + one, 0);
+  const gaps = Math.max(0, wide.length - 1);
+  if (gaps === 0 || f <= 1 || f * words + gaps * gap <= room) return { gap, grow: f };
+  const left = (room - f * words) / gaps;
+  if (left >= least) return { gap: left, grow: f };
+  return { gap: Math.min(gap, least), grow: Math.max(1, Math.min(f, (room - gaps * least) / words)) };
+}
 
 export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean): ControlPlaces {
   const { layout, s, W, H, margin, top, area } = frame;
