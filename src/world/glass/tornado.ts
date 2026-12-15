@@ -29,7 +29,9 @@ export const TORNADO = {
   // LAB 8 (Dec 15, 2026, the lead's ruling D1970 A: "a soft funnel"; its terms 3 and 4). The funnel is a narrow firm rope: by a ruler at mid height the picture's is 0.077 of the cloud's width
   // and lab 7's was 0.271 (main's 0.132), so its radii are smaller (`foot`, `waist`, `top`), its vapour thicker for its size (`air.sigmaPerM` 1000) so its outline is firm, and paler on the side the light comes in on
   // (`air.bright` 0.15); its masses run on past the box's top by `rise` of its height, into the cloud, so the narrow rope still meets it; its streaks' tile is smaller as it is (`streak`).
-  funnel: { foot: 0.39, waist: 0.3, top: 0.94, waistAt: 0.35, rise: 0.5, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [5.4, 1.2], streak: [1.4, 0.3, 0.04, 0.35] },
+  // LAB 9 (Dec 15, 2026, D1993): by the ruler at mid height on the Desktop close view lab 8's funnel was 0.121 of the cloud's width where the picture's is 0.077 (lab 8's iPad row stood near the foot, not at mid height: at mid height it was 0.139), and it flared
+  // over its whole upper half where the picture's is an even rope that flares only at the cloud. So the radii are smaller again (`foot` 0.21, was 0.39; `waist` 0.2, was 0.3; `top` 0.65, was 0.94).
+  funnel: { foot: 0.21, waist: 0.2, top: 0.65, waistAt: 0.35, rise: 0.5, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [5.4, 1.2], streak: [1.4, 0.3, 0.04, 0.35] },
   // The spiral: its radius, a share of the cloud's height; how high it lies for its width (the eye looks down on it)
   // and how far it is turned in the sight's plane, radians (the picture's: the long axis falls to the right); where
   // its heart stands from the cloud's middle, shares of the sculpture's width and of the cloud's height (the two arms
@@ -57,7 +59,9 @@ export const TORNADO = {
     // other part of the spiral out they stay. The cut is gone from the dress and the text. The bands are rolled smoke: more of the noise is left pale (`smoke`: dark from 0.45 to 0.7 of it; it was 0.25 to 0.65) and the
     // noise is drawn out half as far along the winding (`torn` fourth 0.6), so a band has a pale side and a dark side. Fit to three boxes of the picture at the strike on the Desktop close view (the mean and the spread of luma).
     // LAB 8 (Dec 15, 2026, D1970 A, the size line): `gap` and `breaks` (the thread's breaks along its way) and the glow's `most` are GIVEN UP, to stand inside 1,024 B over main; the lines that name them tell what stood to lab 7.
-    veil: 0.45, threads: { sharp: 2, floor: 0.05, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.5, 1, 0.6], smoke: [0.22, 0.45, 0.7], ring: [15, 30], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
+    // LAB 9 (Dec 15, 2026, the lead's ruling D1993: "bands that read as rolled smoke with a lit and a shaded side by eye at 1 to 1"; lab 8's bands were flat patches). `roll`: how much of a band's light its lit side gains and its shaded side loses (the same noise read
+    // a tenth of a step to one side; the dress's uMilkGap.z), and the side the light comes from, radians in the body's own frame (.w). The noise is wound more with the arms (`torn`'s third number 1.5, was 1), so a band is a wound roll, not a patch.
+    veil: 0.45, threads: { sharp: 2, floor: 0.05, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.5, 1.5, 0.6], smoke: [0.22, 0.45, 0.7], ring: [15, 30], roll: [6, 2.36], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
@@ -127,7 +131,7 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
   }), ...TORNADO.air, streak: [f.streak[0], widthM * f.streak[1], f.streak[2], 2 * Math.PI * f.streak[3] / heightM] } };
 }
 
-interface SpiralForm { radius: number; body: readonly [number, number, number]; heart: readonly [number, number, number]; lit: readonly [number, number, number, number]; veil: number; threads: { sharp: number; floor: number; glowFloor: number; core: readonly [number, number]; torn: readonly [number, number, number, number]; smoke: readonly [number, number, number]; ring: readonly [number, number]; strands: readonly (readonly [number, number, number, number])[] } }
+interface SpiralForm { radius: number; body: readonly [number, number, number]; heart: readonly [number, number, number]; lit: readonly [number, number, number, number]; veil: number; threads: { sharp: number; floor: number; glowFloor: number; core: readonly [number, number]; torn: readonly [number, number, number, number]; smoke: readonly [number, number, number]; ring: readonly [number, number]; roll: readonly [number, number]; strands: readonly (readonly [number, number, number, number])[] } }
 
 /** How the spiral is dressed for a cloud `heightM` high: the dark body's masses first (one at the middle and a ring about it; they only cover), then the heart's, then one wide soft mass at the middle (`veil`) that carries the threads, which wind out from the middle clockwise as the eye sees it (the picture's winding). */
 export function spiralDress(heightM: number): GlassDressOptions {
