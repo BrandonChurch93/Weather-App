@@ -328,6 +328,15 @@ export const STAR = {
 export const RIBBON = {
   part: 'ribbon', sides: 24, steps: 4, round: 1,
   /**
+   * LAB (Dec 15, 2026, the stage's builder, DECIDED BY THE STAGE under order 278; lab only, not passed): THE TUBE'S OWN WORDS over
+   * the rod's dress (src/world/glass/dress.ts; no shader text of the stage's). With the rod's dress alone the leaving ray landed
+   * 2.5 m behind the tube (GLASS.smallReachM) and its walls read dark navy, darker than what stands behind, on every hour (SEEN on
+   * main b29e9fffa and on this cell's first rung at 1 to 1 beside approved Desktop 02). `reachM` 0.3 (the pillars' own, ROD.domed)
+   * lands it close: the walls show what stands behind them, bent, and the dusk's pink runs as a line inside the night part.
+   * `absorbPerM`: none, clear glass. Trial rungs drawn: 0.03 and 0.1 (a pale flat band, no bend seen), 0.3, 1 (as dark as 2.5).
+   */
+  dress: { reachM: 0.3, absorbPerM: [0, 0, 0] },
+  /**
    * THE GOLD AT THE SUNRISE END (kit/spec/MOTION.md 7.3: "Gold begins where sunrise (5:32 AM) falls on the line"; "The gold glow at
    * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light
    * inside the tube's own glass, by the dress's own lights (src/world/glass/dress.ts, `inner`): no body, no draw and no shader text
