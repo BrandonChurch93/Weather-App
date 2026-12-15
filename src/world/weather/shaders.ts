@@ -349,7 +349,7 @@ void main(){
   // thinning upward to this share of its width at its top, where the thread runs on thin to the next part, and each
   // part of its own light by its seed.
   float partUp = clamp(fr / max(share, 1e-3), 0.0, 1.0);
-  partWide *= mix(1.0, mix(uPartShape.y, 1.0, smoothstep(0.0, uPartShape.x, partUp) * (1.0 - smoothstep(0.45, 1.0, partUp))), vLead.x * (1.0 - night));
+  partWide *= mix(1.0, mix(uPartShape.y, 1.0, max(smoothstep(0.0, uPartShape.x, partUp) * (1.0 - smoothstep(0.45, 1.0, partUp)), ${f(RAIN.nigh.even)} * vNigh)), vLead.x * (1.0 - night));
   float partLight = mix(uPartShape.z, 1.0, fract(n0 * 29.3 + 0.13));
   // A leading streak is widest at its bead and thins upward to a point of this share of its width.
   // The foot (D217): where a streak ends in a drop, the thread widens into it over its last share, so the drop is
