@@ -259,7 +259,7 @@ void main(){
   // In widths of the card: how long the head tapers, the hair's half width, the hair's light (it goes as it thins
   // away), and how far the hair has let go (0 hanging from the belly, 1 gone).
   vHead = vec4(taper / wdt, 0.5 * lineW / wdt, hairOn * mix(uTail.x, uTail.y, 1.0 - back) * keep, back);
-  if (boxed && uBoxOwn.y > 0.0) vHead.x = vHead.x * (1.0 - bead * boxedBy) + min(vHead.x, ${f(RAIN.box.point)}) * bead * boxedBy; // a boxed miniature's drop is plump: its point is drawn out at most this many of its widths (RAIN.box.point; LAB, row 625)
+  if (boxed && uBoxOwn.y > 0.0) vHead.x *= 1.0 - (1.0 - ${f(RAIN.box.point)}) * bead * boxedBy; // a boxed miniature's drop is plump: its point is drawn out this share of its own length (RAIN.box.point; LAB, row 625)
   // Under the belly the cloud hides the sky above a drop; the sky opens to it as it falls clear.
   vKind = vec3(bead, hang, mix(uOpen.x, 1.0, smoothstep(0.0, uOpen.y, drop)));
   vDir = safeNormalize(c - eye);
