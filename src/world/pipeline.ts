@@ -1486,7 +1486,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // as it then stands is copied into the picture behind: every glass reads that one picture, so without the copy
     // the cloud's clear glass showed the sky where such a body stands, and its depth hid the body. With no such body
     // nothing is copied and the pass is drawn in its one order, as before.
+    // LAB (Dec 15, 2026, asked by the stage's builder for row 504): the Moon's ball (part moon-ball, the family's) is
+    // drawn first of the glass pass and the scene with it is copied into the picture behind, so a glass drawn over
+    // its lit face (the stage's stars, part moon-stars) reads the ball there and not the night sky behind it. A frame
+    // with no such ball copies nothing and is drawn in its one order, as before.
+    const ballFirst = inPass('glass').filter((d) => d.part === 'moon-ball' && d.objects.length > 0);
+    if (ballFirst.length > 0) { call('glass', rtScene, false, ballFirst); r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam); }
     const inGlass = inPass('glass');
+    for (const d of ballFirst) inGlass.splice(inGlass.indexOf(d), 1); // the ball is drawn already
     const farZ = glass === undefined ? 0 : glass.at.position[2] - GLASS.behindShare * glass.box[0] * glass.at.scale[0];
     const far = glass === undefined ? [] : inGlass.filter((d) => !d.standIn && d.part !== 'glass' && d.part !== 'snow-cap' && d.objects.length > 0 && d.objects.every((object) => object.at.position[2] <= farZ));
     if (far.length > 0) {
