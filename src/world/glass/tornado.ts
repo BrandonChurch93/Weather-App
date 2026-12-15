@@ -35,7 +35,7 @@ export const TORNADO = {
   // radius from the least to the most, shares of the radius; `lit`: how many times the light the arms and the heart
   // keep at the middle, red, green and blue, and the length over which that falls to its half, a share of the cloud's
   // height. Its card is the draw's (four heights of the cloud, behind it).
-  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], body: [6, 0.55, 0.5], heart: [5, 0.0075, 0.035], lit: [1400, 560, 1000, 0.006],
+  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], body: [6, 0.41, 0.4], heart: [5, 0.0075, 0.035], lit: [1400, 560, 1000, 0.006],
     // LAB (Dec 14, 2026, the lead's ruling D1814: "finer arms as threads, in a dark violet smoke body"; the two arms of masses stood as two thick pale arms). With `threads` named the two arms' masses are not made: the lit masses are the heart's and one
     // wide soft mass at the middle (`veil`, its soft radius a share of the radius: the violet smoke), and the heart's share and the glow stand in fine threads over it (the dress's `threads`: the power that thins a thread, what is left between threads, from where
     // to where they come in, in the heart's lengths, and the strands: arms, winding, start, share; `gap`: how much of a thread the next strand's wave takes along its way, so no thread is one even line; `glowFloor`: what is left of the flash's glow between threads, MEASURED need: at the heart's own floor the whole smoke stood pale lilac in a flash). A strand's arms are an even count, so half a turn a loop still closes. Starting numbers.
@@ -47,7 +47,10 @@ export const TORNADO = {
     // LAB 6 (Dec 14, 2026, the lead's eye on lab 5: finer wound threads and a larger pale heart stood, "still a wound spiral like a galaxy in thin dark glass"; the order: "aim at volumes and the rim, not at finer threads, and shrink the heart"). The smoke stands in broad dark volumes: its noise goes once round the heart
     // (it went twice, so every volume stood again across the heart, as a galaxy's two arms), on a wider circle and drawn out along the winding (`torn`), most of it dark (`smoke`: 0.22 left from 0.25 to 0.65 of the noise; `arms.bright` 0.55; drawn beside 0.25 from 0.3 to 0.7 at 0.5, paler, and 0.2 from 0.2 to 0.6, fewer volumes); the grain is gone (it was the speckle, and its read of the noise pays for the text);
     // the heart's share falls in a shorter length and stands in two thin strands on almost nothing between (`lit` fourth 0.006, `sharp` 2, `floor` 0.05), so the heart is small; the dark body a little narrower (`body`). Picked by eye on the Desktop close view at frame 1020 beside the approved picture; not fit to a measure.
-    veil: 0.45, threads: { sharp: 2, floor: 0.05, gap: 0.5, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.5, 1, 0.3], breaks: [0.5, 1.2, 0.5, 0.22], smoke: [0.22, 0.25, 0.65], ring: [15, 30], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
+    // LAB 7 (Dec 14, 2026, the lead's ruling D1936 item 1: "smooth, soft, see-through swirls" stood where the picture "holds dense dark torn smoke volumes that hide the far wall"). The smoke's noise now cuts
+    // the dark body's cover too (`vol`: the most cut, the noise from where to where it is cut, how far the cut leans on the winding), so the body stands whole where the smoke is thick and is torn open where it is
+    // thin; the body thicker and darker (`arms.sigmaPerM` 30, `arms.cover` 0.99, `arms.bright` 0.25), narrower (`body`), more of its volumes broken (`breaks`). Picked by eye on three sizes at the strike.
+    veil: 0.45, threads: { sharp: 2, floor: 0.05, gap: 0.5, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.5, 1, 0.3], breaks: [1.5, 3, 0.5, 0.22], smoke: [0.22, 0.25, 0.65], ring: [15, 30], vol: [1, 0.35, 0.5, 0.8], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
@@ -82,7 +85,10 @@ export const TORNADO = {
   cardIor: 1,
   // LAB 6 (Dec 14, 2026, the lead's ruling D1874 (d): "the glass a thin dark outline where the picture has thick clear glass with a bright rim"): the most a wall of this kind's glass is thick, metres (GLASS.wallM for every other kind, 0.0145; the draw glides between the two in a change of kind).
   // With it the cloud's wall is its share of the radius (GLASS.wallShare) nearly everywhere. Picked by eye (0.0145, 0.06, 0.07 and 0.1 drawn).
-  wallM: 0.07,
+  // LAB 7 (Dec 14, 2026, the lead's ruling D1936 item 2): 0.05 (was 0.07), and the wall's lines this kind's own (`wall`, shares of the wall as GLASS.lineWall, lineFirst and lineSecond are: the band a thin
+  // line at the inner wall, the first line thin at the outline, the second thin behind the wall; no carved lines between). At 0.07 with the layout's lines every line stood 4.8 times as wide, a pale band.
+  wallM: 0.05,
+  wall: { band: [0.8, 0.85, 0.92, 0.99], first: [0.035, 0.025], second: [1.05, 0.03] },
   // The funnel's air (the milk's own numbers). Dec 12, 2026, the lead's term "a darker body (the picture's is a thick
   // dark grey-green rope, ours a lighter grey-blue)": `grey` is the share of the body's light taken to its own
   // luminance before the tint (the sky's blue fill made a blue column at 20:30), `tint` the rope's green-grey, and
@@ -90,7 +96,7 @@ export const TORNADO = {
   // MEASURED on Now, Desktop, frame 0, head f077b0eb: the body's upper part 37, 45, 43 (the picture's 43, 50, 46; main
   // 08267f0e 53, 65, 76).
   air: { sigmaPerM: 300, tileM: 0.02, noise: 0.3, cover: 0.985, bright: 0.05, sun: 0.7, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3, grey: 0.85, tint: [0.82, 1, 0.9] },
-  arms: { sigmaPerM: 12, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.55, sun: 0.1, sunEven: 1, fill: [1.5, 1.5, 0], thinBright: 0, tint: [0.9, 1, 0.72], litPerM: 30 },
+  arms: { sigmaPerM: 30, tileM: 0.03, noise: 0, cover: 0.99, bright: 0.25, sun: 0.1, sunEven: 1, fill: [1.5, 1.5, 0], thinBright: 0, tint: [0.9, 1, 0.72], litPerM: 30 },
 } as const;
 
 /**
@@ -114,7 +120,7 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
   }), ...TORNADO.air, streak: [f.streak[0], widthM * f.streak[1], f.streak[2], 2 * Math.PI * f.streak[3] / heightM] } };
 }
 
-interface SpiralForm { radius: number; body: readonly [number, number, number]; heart: readonly [number, number, number]; lit: readonly [number, number, number, number]; veil: number; threads: { sharp: number; floor: number; gap: number; glowFloor: number; core: readonly [number, number]; torn: readonly [number, number, number, number]; breaks: readonly [number, number, number, number]; smoke: readonly [number, number, number]; grain?: readonly [number, number, number]; ring?: readonly [number, number]; strands: readonly (readonly [number, number, number, number])[] } }
+interface SpiralForm { radius: number; body: readonly [number, number, number]; heart: readonly [number, number, number]; lit: readonly [number, number, number, number]; veil: number; threads: { sharp: number; floor: number; gap: number; glowFloor: number; core: readonly [number, number]; torn: readonly [number, number, number, number]; breaks: readonly [number, number, number, number]; smoke: readonly [number, number, number]; grain?: readonly [number, number, number]; ring?: readonly [number, number]; vol?: readonly [number, number, number, number]; strands: readonly (readonly [number, number, number, number])[] } }
 
 /** How the spiral is dressed for a cloud `heightM` high: the dark body's masses first (one at the middle and a ring about it; they only cover), then the heart's, then one wide soft mass at the middle (`veil`) that carries the threads, which wind out from the middle clockwise as the eye sees it (the picture's winding). */
 export function spiralDress(heightM: number): GlassDressOptions {
