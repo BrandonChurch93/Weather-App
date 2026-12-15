@@ -118,3 +118,4 @@ T-light-61|typed|first|tests/places-row-room.test.ts tests/warning-text-grows.te
 T-light-62|typed|first|tests/frame-shade-rest-seat.test.ts tests/here-again.test.ts tests/map-far-place.test.ts tests/map-view-chip.test.ts tests/screens-short-warning-beside.test.ts tests/type-dust-week-row.test.ts tests/type-windy-hours-now.test.ts tests/warning-head-room.test.ts
 T-light-63|typed|first|tests/wind-calm.test.ts
 T-light-64|typed|first|tests/frame-shade-text-size.test.ts tests/frame-tab-pill-text-size.test.ts tests/type-short-unit-wide.test.ts
+T-light-65|typed|first|tests/chip-own-hour.test.ts tests/day-row-narrow.test.ts tests/now-numeral-narrow.test.ts tests/short-today-aside.test.ts tests/stage-tonight-edge.test.ts tests/today-points-edge.test.ts tests/warning-close-clear.test.ts
