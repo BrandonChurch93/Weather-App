@@ -668,7 +668,8 @@ function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirror
   // LAB, road (ii): with `forms` the dress is the one at rest and names the glass's own forming; it is not clouded or thinned here.
   // `fades` (an icon box in a move, settings: BOX_FADE): the dress at rest with the glass's forming named (its own where it names one), so the whole body can be mixed over what is behind it by one share.
   // `laneForms` (LAB; settings: TONIGHT_GATHER): the forming a mesh of lanes names in place of `forms` (the falling things of a gathering hour).
-  const fit = (worn: GlassDressOptions, lanes = false): GlassDressOptions => (fades ? fadingDress(mirrored ? mirrorDress(worn) : worn) : forms ? { ...(mirrored ? mirrorDress(worn) : worn), arrival: lanes && laneForms ? laneForms : forms } : arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held));
+  // With `laneForms` (a gathering hour) every draw of the body writes no depth (LAB, D1881 (b); settings: TONIGHT_GATHER.noDepth; the glass's own word `noDepth`).
+  const fit = (worn: GlassDressOptions, lanes = false): GlassDressOptions => (fades ? fadingDress(mirrored ? mirrorDress(worn) : worn) : forms ? { ...(mirrored ? mirrorDress(worn) : worn), arrival: lanes && laneForms ? laneForms : forms, ...(laneForms && TONIGHT_GATHER.noDepth ? { noDepth: true } : {}) } : arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held));
   const group = pieces.filter((piece) => piece.join), joint = group[0]?.join;
   // Each piece that stands alone is a draw of its own, in its order; then ONE DRAW of all the pieces that are joined (./join.ts): one mesh, one dress.
   const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare), piece.lanes !== undefined), pieced: piece.lanes !== undefined }));

@@ -96,8 +96,10 @@ export const RING_HAND = { raysStep: 0.01, changeAt: 0.5 } as const;
  * (`edgeFloor`, the glass's own word; a drop is all outline). NOT A CURE YET: on rainbow at 320x640 the three drops stand as two specks to frame 99 and come whole at frame 100 with or without these numbers.
  * MEASURED by a scratch build (never committed) that drew them with no depth test: whole and pale from frame 94 on. Something drawn before them writes a nearer depth over them until frame 100; which draw is
  * UNKNOWN (the body that leaves is gone at frame 100). The depth test is the glass's, not this folder's. These numbers were seen only in that scratch build.
+ * `noDepth` (LAB, the lead's ruling D1881 (b), Dec 14, 2026, 7:16 PM MT): the gathering hour writes no depth, for as long as it is handed the clouding arrival (the gather and the clearing). The world seat SAW
+ * (its mail of 7:06 PM MT, in a form it threw away: the large body drawn after the small one) the gathering small cloud cut the leaving body's peak off flat on frames 84 to 88, while the small cloud was still unseen.
  */
-export const TONIGHT_GATHER = { ways: ['cloud'] as readonly string[], night: { times: 3, steps: 8 }, falls: { cover: 0.9, edgeFloor: 1 } } as const;
+export const TONIGHT_GATHER = { ways: ['cloud'] as readonly string[], night: { times: 3, steps: 8 }, falls: { cover: 0.9, edgeFloor: 1 }, noDepth: true } as const;
 /**
  * THE GLINT of an hour of Tonight (MOTION 7.3: "Each hour sculpture catches a `glint` as the bead passes under it"; "`glint`: one per sculpture per loop"; the Tests line: "The bead passes
  * sculpture number i of n at loop position i ÷ n"; the event, MOTION line 285: "a small star of light on a rim or bubble, rising over 0.25 beat and fading over 0.5 beat, less than 1% of the
