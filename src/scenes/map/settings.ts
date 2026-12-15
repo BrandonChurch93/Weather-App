@@ -35,8 +35,15 @@ export const LAND_RIM_DEG: readonly { lat: number; lon: number }[] = [
  */
 export const MAP_HEADING_DEG = 332;
 
-/** The slab's thickness in metres: a near wall of 15 to 20 px on desktop (MOTION 12.7). It stands on the resting water's level. */
-export const SLAB_THICK_M = 0.07;
+/**
+ * The slab's thickness in metres. It stands on the resting water's level.
+ * LAB (Dec 15, 2026, the stage's builder, on the land seat's find of 3:47 PM MT; lab only, not passed): it was 0.07, whose near wall
+ * on Desktop is 6 px on the Gulf coast (MEASURED on main b29e9fffa, columns 700 and 780 of 1408), under half of approved Desktop
+ * 09's 13.5 px at the same two columns and a third of MOTION 12.7's "a near wall of 15 to 20 px". At 0.17 the wall is 13.5 and 14 px
+ * there: the picture's. (0.14 gives 12 and 11; 0.20 gives 15 and 16.) Everything that stands on the land rides on this one number
+ * (the chips, the camera's own height, the clouds, the cells, the fall's foot, the close-up's spot), so the top holds its place.
+ */
+export const SLAB_THICK_M = 0.17;
 /**
  * The stand-in box's turn about the vertical, degrees: FITTED, the turn at which the rectangle that holds the land's rim (`LAND_RIM_DEG`)
  * is smallest, to a tenth of a degree (`tests/map-slab.test.ts` holds it to that). It was -4, MOTION 12.7's "far edge falls to the right
