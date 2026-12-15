@@ -375,7 +375,12 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         if (light) for (const jar of jars(pass.frame.objects)) {
           const [x, , z] = jar.at.position, air = airOf(jar, pass.frame.objects), [seat, floor] = jarSeat(jar, pass.frame.objects);
           // THE AIR'S SHARE: the glass's, times the greater of the jar's seat and its own cloud (airWithCloud).
-          const there = glassHere(jar) * Math.max(seat, airWithCloud(jar, pass.frame.objects)), turn = Math.atan2(eye.x - x, eye.z - z);
+          const come = Math.max(seat, airWithCloud(jar, pass.frame.objects)), there = glassHere(jar) * come, turn = Math.atan2(eye.x - x, eye.z - z);
+          // THE POOL SETTLES (LAB, Dec 14, 2026, late evening; the lead's eye on head a93efd08: "the mist under the cloud from about frame 208 reads as a straight faint shaft,
+          // not a pool that settles"): a body with heaps stands low on its plate as it comes (JARS.air.low of its height at none of its share) and rises to its whole height
+          // with its share, eased, so under a glass still coming down it is a low pool and not a column as tall as at rest. Others: as they were.
+          const pools = airOfKind(shownKind(jar.values.kind, jar.values.index, pass.frame.objects), context.config.kinds)?.heaps !== undefined, tall = pools ? JARS.air.low + (1 - JARS.air.low) * come ** JARS.air.lowEase : 1;
+          const stand = (angle: number): Matrix4 => { model.makeRotationY(angle); model.elements[5] = tall; return model.setPosition(x, floor, z); };
           // THE FOG DRIFTS (LAB, Dec 14, 2026, evening; the lead's order 1: "heaps of unlike heights with soft shoulders that move"): a body with billow is two bodies of unlike
           // lumps and heads, each at JARS.air.drift.share, swaying apart about the jar's upright by the frame's own bars (motionBars; no clock read here); still under reduced motion.
           const drifts = airOfKind(shownKind(jar.values.kind, jar.values.index, pass.frame.objects), context.config.kinds)?.billow !== undefined, D = JARS.air.drift;
@@ -387,12 +392,12 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           const high = under ? Math.max(0, eye.y - floor) / Math.hypot(eye.x - x, eye.y - floor, eye.z - z) : 0, seen = there * (1 - JARS.air.above * high);
           // The dark itself comes in with the eye's height (whole from 1 over JARS.air.underBy): edge on it stood as a thin dark line round the plate (SEEN on iPad, Fog at 1 PM).
           if (under) { under.draw(pass.camera, model.makeRotationY(turn).setPosition(x, floor, z), there * Math.min(1, high * JARS.air.underBy)); draws += 1; }
-          if (air) { air.draw(pass.camera, model.makeRotationY(turn + sway).setPosition(x, floor, z), seen * (drifts ? D.share : 1), undefined, light); draws += 1; }
+          if (air) { air.draw(pass.camera, stand(turn + sway), seen * (drifts ? D.share : 1), undefined, light); draws += 1; }
           const second = drifts ? airOf(jar, pass.frame.objects, true) : undefined;
-          if (second) { second.draw(pass.camera, model.makeRotationY(turn - sway * D.counter).setPosition(x, floor, z), seen * D.share, undefined, light); draws += 1; }
+          if (second) { second.draw(pass.camera, stand(turn - sway * D.counter), seen * D.share, undefined, light); draws += 1; }
           // Its heaps over both, turned further than the bodies (JARS.air.heaps.sway of the first's), so they pass one another as it drifts.
           const heaps = heapsOf(jar, pass.frame.objects);
-          if (heaps) { heaps.draw(pass.camera, model.makeRotationY(turn + sway * JARS.air.heaps.sway).setPosition(x, floor, z), seen, undefined, light); draws += 1; }
+          if (heaps) { heaps.draw(pass.camera, stand(turn + sway * JARS.air.heaps.sway), seen, undefined, light); draws += 1; }
         }
         // Then the drops on each jar's glass, over its air and what stands inside.
         if (light) for (const jar of jars(pass.frame.objects)) {
