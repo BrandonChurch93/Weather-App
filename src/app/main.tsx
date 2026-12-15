@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
 import { NoWebGL2Error } from '../core/renderer';
-import { createRuntime, faceLayoutOf, type Drawn, type DrawnInfo, type Face, type FaceInstant, type FaceSize, type Runtime } from '../capture/drawn';
+import type { Drawn, DrawnInfo, Face, FaceInstant, FaceSize, Runtime } from '../capture/drawn';
 import { minutesOfLocalDay, parseInstant } from '../core/time';
 import { browserOptions } from '../data/browser';
 import { HERE } from '../data/load';
@@ -58,6 +58,13 @@ import { createLocationWatch, type PermissionLike } from './location';
 import { createMapFingers, laidBy, MAP_LABEL, type MapHand } from './mapFingers';
 import { mapViewOf, type MapView } from './mapView';
 import { openingView } from '../ui/frame/opening';
+
+// LAB TRIAL (D1935, road A): the world (the runtime, the scenes it draws and the renderer's library) is a late part,
+// asked for at the page's first line and waited on where the canvas is taken.
+type WorldPart = typeof import('../capture/drawn');
+let worldIn: WorldPart | null = null;
+const worldPart: Promise<WorldPart> = import('../capture/drawn').then((part) => (worldIn = part));
+const faceLayoutOf = (size: FaceSize): LayoutName => size.own ?? size.layout;
 
 /**
  * The touch of the address (`touch=<control>,<state>`, capture only), told back with the centre of the
@@ -785,6 +792,11 @@ function start(): void {
 
   const onCanvas = (canvas: HTMLCanvasElement | null) => {
     if (!canvas || runtime) return;
+    if (worldIn === null) {
+      void worldPart.then(() => onCanvas(canvas), (error) => console.error(error));
+      return;
+    }
+    const { createRuntime } = worldIn;
     try {
       const capture = address.mode === 'capture';
       // Motion time goes on by the time between two drawn frames, and by no more than the cap (MOTION 2.1). A page
