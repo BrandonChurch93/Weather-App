@@ -110,12 +110,14 @@ describe('Places on a phone: the headline keeps before the word Edit at every te
     });
   });
 
-  it('the page holds the two only on a phone with a saved place, and draws them bare where nothing is held', () => {
+  it('the page holds the two wherever the word stands with a saved place, and draws them bare where nothing is held', () => {
     const page = readFileSync('src/ui/screens/places.tsx', 'utf8');
-    expect(page).toMatch(/const titleAlone = button && ids\.length > 0 \? headlineGrow\(headline\?\.text \?\? stated\[0\], address\.editing \? copy\.action\.done : copy\.action\.edit, editX, layout, f\) : f;/);
-    expect(page).toMatch(/const titleGrow = button \? headGrow\(titleAlone, \[\.\.\.under, \.\.\.lines\], \(button\.x - frame\.area\.x\) \/ s - head\.x - EDIT_CLEAR, layout, f\) : f;/);
-    expect(page).toMatch(/<Held grow=\{titleGrow\} f=\{f\}><T role="body">\{line\}<\/T><\/Held>/);
-    expect(page).toMatch(/<Held grow=\{titleGrow\} f=\{f\}><StateWords slot=\{state\.slot!\} role="body">\{line\}<\/StateWords><\/Held>/);
+    expect(page).toMatch(/const titleAlone = \(button \|\| pill\) && ids\.length > 0 \? headlineGrow\(headline\?\.text \?\? stated\[0\], address\.editing \? copy\.action\.done : copy\.action\.edit, editX, layout, f\) : f;/);
+    expect(page).toMatch(/const titleGrow = button \? headGrow\(titleAlone, \[\.\.\.under, \.\.\.lines\], \(button\.x - frame\.area\.x\) \/ s - head\.x - EDIT_CLEAR, layout, f\) : titleAlone;/);
+    // On a phone the lines take the headline's size (`lineGrow` is `titleGrow` there); on Desktop and iPad their own (tests/places-line-wide.test.ts).
+    expect(page).toMatch(/const lineGrow = pill \? headGrow\(f, \[\.\.\.under, \.\.\.lines\], pillRoom\(\(pill\.x - frame\.area\.x\) \/ s - head\.x, f\), layout, f\) : titleGrow;/);
+    expect(page).toMatch(/<Held grow=\{lineGrow\} f=\{f\}><T role="body">\{line\}<\/T><\/Held>/);
+    expect(page).toMatch(/<Held grow=\{lineGrow\} f=\{f\}><StateWords slot=\{state\.slot!\} role="body">\{line\}<\/StateWords><\/Held>/);
     expect(page).toMatch(/<Held grow=\{titleGrow\} f=\{f\}><T role="title" heading>\{headline\.text\}<\/T><\/Held>/);
     expect(page).toMatch(/<Held grow=\{grow\} f=\{f\}><T role="rowWord" lit>/);
     expect(page).toMatch(/<EditWord view=\{\{ props, ids, held, first: \(page - 1\) \* per \}\} grow=\{titleGrow\} f=\{f\} \/>/);
