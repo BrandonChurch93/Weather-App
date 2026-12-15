@@ -313,9 +313,9 @@ describe('what stands inside the jars of Places', () => {
           expect(wisps.index.length / 3, kind).toBe(of.heaps * W.count * H.corners);
           expect(Math.max(...wisps.index), kind).toBe(wisps.across.length - 1);
           expect(W.cover, kind).toBeLessThan(1);
-          // A high eye lowers the heaps; the wisps are gone before the heaps stand at their least, so none lies as a flat line.
-          expect(W.least, kind).toBeGreaterThan(H.lower.least);
-          expect(W.least, kind).toBeLessThan(1);
+          // A high eye lowers the heaps and thins the wisps; where the heaps stand at their least some of the wisps are left, so the top is torn to that eye too.
+          expect(W.least, kind).toBeGreaterThan(0);
+          expect(W.least, kind).toBeLessThan(H.lower.least);
           // No wisp is cut level: no two neighbouring corners of one stand at one height (a squat jar held the upper corners under the glass's shoulder one by one).
           for (let w = 0; w < wisps.across.length / per; w++) for (let k = 0; k < H.corners; k++) {
             const y = (c: number): number => wisps.position[(w * per + 1 + (c % H.corners)) * 3 + 1]!;
