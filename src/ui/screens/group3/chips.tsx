@@ -109,6 +109,9 @@ export const isTornado = (event: Value | undefined): boolean => typeof event?.ra
  * "Storms". The time is the short form of `storm.untilTime` (row 24).
  */
 export function stormNotes(values: Values): string[] {
+  // A town beside the storm, outside the warning's polygon, is not warned (D1951): its chip says the storm is near and gives no end.
+  const near = values.get('storm.near');
+  if (near !== undefined) return unique([near.text, near.short]);
   const event = values.get('storm.event');
   const tornado = isTornado(event);
   // A hurricane's warning (the made hurricane kind, Dec 11, 2026) is named for what it is, not as thunderstorms.

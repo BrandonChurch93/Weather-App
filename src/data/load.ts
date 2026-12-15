@@ -296,10 +296,23 @@ export function stormCitiesOf(set: RawSet, gazetteer: Places | null, instantMs: 
  * Where a storm is, so that one source says it: `storm.city` (the id of the city it lies over, written as its name)
  * and the storm's own place as `storm.lat` and `storm.lon`, in degrees, north and east positive.
  */
+/**
+ * D1951, a town outside the warning's polygon never reads as warned: whether a storm's town stands beside the storm,
+ * not under it. With no polygon nothing is known to lie outside.
+ */
+export const isBeside = (w: Warning, town: { latitude?: number; longitude?: number }): boolean =>
+  w.polygons.length > 0 && typeof town.latitude === 'number' && typeof town.longitude === 'number' && !holdsPlace(w, { latitude: town.latitude, longitude: town.longitude });
+/** `storm.near`, the word of the chip of a town beside the storm: "Tornado nearby"; "Thunderstorms nearby", short "Storms nearby". No end time: the town is not warned. */
+export function nearNote(w: Warning): Written {
+  const thunder = w.event === THUNDERSTORM_WARNING;
+  const text = `${thunder ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '')} nearby`;
+  return { text, spoken: text, raw: true, ...(thunder ? { short: `${copy.thunderstorms.short} nearby` } : {}) };
+}
 export function stormPlaceValues(w: Warning, gazetteer: Places | null, saved: readonly StormCity[]): Record<string, Written> {
   const values: Record<string, Written> = {};
   const over = stormCityOf(w, gazetteer, saved);
   if (over !== null) values['storm.city'] = { text: over.name, spoken: over.name, raw: over.id };
+  if (over !== null && isBeside(w, over)) values['storm.near'] = nearNote(w);
   const position = stormPosition(w);
   if (position !== null) {
     values['storm.lat'] = { text: String(position.latitude), spoken: String(position.latitude), raw: position.latitude };
@@ -345,6 +358,8 @@ export function headlineFits(text: string): boolean {
 }
 /** The id of the city a rain headline names, by the words it was written into. A headline that names a region has none. */
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
+/** The words whose town stands beside the storm, outside its polygon (D1951). */
+const STORM_BESIDE = new WeakSet<Record<string, Written>>();
 /**
  * The map's headline and line on the rain layer while a warning is active (3.11, first rule, with D1876): "Storms
  * over {city}." and "{Kind word} until {end time, short form}." The city is the headline's city (`headlineCityOf`);
@@ -352,14 +367,17 @@ const STORM_CITY = new WeakMap<Record<string, Written>, string>();
  * place within 30 miles; D1883), which has a chip; with no such town, the region the storm lies in, in the words of "Rain over {region}.": "Storms over the South."
  * So a storm whose warning names a state always has its headline.
  */
-export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[], town?: { id: string; name: string | null } | null): Record<string, Written> | null {
+export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[], town?: { id: string; name: string | null; latitude?: number; longitude?: number } | null): Record<string, Written> | null {
   const own = storm['storm.city'];
   // The storm's town (`stormTownOf`) where the caller knows it; else the storm's own place as the values tell it.
   const found = headlineCityOf(w, cities, places) ?? (town !== undefined ? town : typeof own?.raw === 'string' ? { id: own.raw, name: own.text } : null);
   // A hurricane is named for what it is, in the source's own word: "Hurricane over Miami."
-  const lead = `${w.event === HURRICANE_WARNING ? w.event.replace(/ Warning$/, '') : copy.thunderstorms.short} over `;
+  const what = w.event === HURRICANE_WARNING ? w.event.replace(/ Warning$/, '') : copy.thunderstorms.short;
+  // D1951: over a town the polygon holds, near one it does not ("Storms near Wichita Falls."). A region is under its storm.
+  const beside = found != null && isBeside(w, found);
   // A name the page cannot set is not named: the region is (`headlineFits`).
-  const over = found?.name && headlineFits(`${lead}${found.name}.`) ? found : null;
+  const over = found?.name && headlineFits(`${what} ${beside ? 'near' : 'over'} ${found.name}.`) ? found : null;
+  const lead = `${what} ${over !== null && beside ? 'near' : 'over'} `;
   // The region by the storm's own state (`storm.state`: with no place, the state of the warning's first county).
   // A state no region lists (Alaska, Hawaii, Puerto Rico) is named itself: "Storms over Alaska."
   const state = storm['storm.state'];
@@ -371,6 +389,7 @@ export function mapRainWords(w: Warning, storm: Record<string, Written>, cities:
   words['map.headline'] = { text: headline, spoken: headline, raw: region ?? city };
   // The id of the city rides with the words: it is named, so it gets a chip (7.6). A region has no chip.
   if (over?.name) STORM_CITY.set(words, over.id);
+  if (over?.name && beside) STORM_BESIDE.add(words);
   const until = storm['storm.untilTime'];
   if (until?.short) {
     const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
@@ -450,6 +469,13 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const rain = first === null ? null : mapRainWords(first, storms[0]!.values, headline, places, town);
   if (rain !== null) mapWords.rain = rain;
   const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
+  // D1933, one town: the chip of the storm in view carries the name the headline says. A region headline keeps the storm's own place.
+  if (rain !== null && first !== null && stormCityId !== null && storms[0]!.values['storm.city']?.raw !== stormCityId) {
+    const name = String(rain['map.headline']!.raw);
+    storms[0]!.values['storm.city'] = { text: name, spoken: name, raw: stormCityId };
+    if (STORM_BESIDE.has(rain)) storms[0]!.values['storm.near'] = nearNote(first);
+    else delete storms[0]!.values['storm.near'];
+  }
   const named: Record<string, string[]> = stormCityId === null ? {} : { rain: [stormCityId] };
   let mapParts: SetValues['mapParts'];
   if (options.mapRead) {
@@ -474,7 +500,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
       storm:
         first === null
           ? null
-          : { city: stormCityId !== null && typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), ...(stormOwn ? { own: stormOwn } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
+          : { city: stormCityId !== null && typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), ...(stormOwn ? { own: stormOwn } : {}), ...(rain !== null && STORM_BESIDE.has(rain) ? { near: true } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
       underWarning: new Set([...options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id), ...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : []))]),
     };
     // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
@@ -517,7 +543,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const stormPlaces = storms.map((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? (storm.values['storm.city']!.raw as string) : null));
   /** The highest gust of the first warning that holds the point or has the city as its storm place, in mph; null with none. */
   const warningGust = (point: { latitude: number; longitude: number }, id: string): number | null => {
-    const at = active.findIndex((w, index) => holdsPlace(w, point) || stormPlaces[index] === id);
+    // A town beside its storm (`storm.near`) keeps its own gust: it is not warned (D1951).
+    const at = active.findIndex((w, index) => holdsPlace(w, point) || (stormPlaces[index] === id && storms[index]!.values['storm.near'] === undefined));
     const gust = at < 0 ? undefined : storms[at]!.values['storm.gust']?.raw;
     return typeof gust === 'number' && gust > 0 ? gust : null;
   };
@@ -636,7 +663,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     if (id == null || !underWarning.includes(id) || stormNotes[id] !== undefined) return;
     const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
     const until = storms[index]!.values['storm.untilTime'];
-    stormNotes[id] = until?.short ? { text: `${kind} ${copy.until.short(until.short)}`, spoken: `${kind} ${copy.until.short(until.spoken)}`, raw: until.raw, short: kind } : { text: kind, spoken: kind, raw: kind };
+    const near = storms[index]!.values['storm.near'];
+    stormNotes[id] = near !== undefined ? near : until?.short ? { text: `${kind} ${copy.until.short(until.short)}`, spoken: `${kind} ${copy.until.short(until.spoken)}`, raw: until.raw, short: kind } : { text: kind, spoken: kind, raw: kind };
   });
   const cityPoints: NonNullable<SetValues['cityPoints']> = {};
   for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };

@@ -261,7 +261,7 @@ export interface MapContext {
   /** The current place: its name, and whether it sits behind the rain (a rain kind, 10 degrees or more under its high today). */
   current: { name: string; coolerBehindRain: boolean; id?: string; latitude?: number; longitude?: number; rainEnds?: { text: string; spoken: string } | null } | null;
   /** The first storm of 8.2 when a warning is active: its city on the map and its highest gust. */
-  storm: { city: string | null; gustMph: number | null; cityId?: string | null; latitude?: number; longitude?: number; own?: { latitude: number; longitude: number }; inView?: boolean } | null;
+  storm: { city: string | null; gustMph: number | null; cityId?: string | null; latitude?: number; longitude?: number; own?: { latitude: number; longitude: number }; inView?: boolean; /** The town stands beside the storm, outside its polygon (D1951). */ near?: boolean } | null;
   /** The ids of the headline cities under a warning. */
   underWarning: ReadonlySet<string>;
   /** The place the Map is opened for, whose chip stands first (R24); given with a view. Without it the current place stands for it. */
@@ -445,7 +445,7 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
   } else if (read.cloudRegion) {
     const storm = context.storm && context.storm.city !== null && (box === null || context.storm.inView !== false) ? context.storm : null;
     const overcast = first(read.cities.filter((city) => (city.cloud ?? 0) >= OVERCAST_FROM_PERCENT && !context.underWarning.has(city.id)), (city) => city.cloud!).slice(0, 2);
-    const line = sentences([overcast.length === 0 ? null : `Overcast in ${overcast.map((city) => city.name).join(' and ')}.`, storm ? `Storm cloud over ${storm.city}.` : null]);
+    const line = sentences([overcast.length === 0 ? null : `Overcast in ${overcast.map((city) => city.name).join(' and ')}.`, storm ? `Storm cloud ${storm.near ? 'near' : 'over'} ${storm.city}.` : null]);
     put('cloud', `Cloud over ${regionWords(read.cloudRegion)}.`, read.cloudRegion, line, line, [...overcast.map((city) => city.id), storm ? storm.cityId : null]);
   } else if (cells?.overcast && told(cells.overcast) !== null) {
     // NO OVERCAST IN VIEW (a first form, DECIDED BY DATA, Dec 12, 2026): the cloud field was read and no cell in view is

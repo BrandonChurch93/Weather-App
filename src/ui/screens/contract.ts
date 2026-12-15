@@ -52,7 +52,7 @@ type CityField = 'name' | 'temp' | 'wind' | 'gust' | 'cloud' | 'sky' | 'conditio
  * carries the storm's words; `lat` and `lon` are the storm's own point in degrees (raw), as a city's are. The three are
  * of the same storm the other names speak of, and absent where the values name no city for it.
  */
-type StormField = 'event' | 'place' | 'state' | 'until' | 'untilTime' | 'dir' | 'speed' | 'toward' | 'gust' | 'hail' | 'hail_name' | 'top' | 'wind' | 'city' | 'lat' | 'lon';
+type StormField = 'event' | 'place' | 'state' | 'until' | 'untilTime' | 'dir' | 'speed' | 'toward' | 'gust' | 'hail' | 'hail_name' | 'top' | 'wind' | 'city' | 'lat' | 'lon' | 'near';
 /** The three a storm has by its own id as well (`storm[<id>].city`, for each id of `ids('storm')`): what the stage reads to stand each storm at its own point. */
 type StormPointField = 'city' | 'lat' | 'lon';
 /** A row of Search (SCREENS.md 4, Screen 15): a place by its place in the list. */
