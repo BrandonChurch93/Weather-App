@@ -9,7 +9,7 @@
 import { defineScene, iconCodeOf, type WorldObject } from '../contract';
 import { cameraConfig, fitFraming, metresPerPx, restCamera, screenRest, shortFraming } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX } from './settings';
+import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, RUN_PAST_LEAST_PX, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX } from './settings';
 import { tubeLine, tubeTempNames } from './line';
 import { hourIn } from './window';
 
@@ -92,8 +92,18 @@ export default defineScene({
     // Rigid glass (SP35, MOTION 12.15): the tube's straight pieces are one length on the three layouts (`PIECE_M`), laid end to end
     // along the layout's own line from the run's west end; as many as fit in the run, so a narrower frame has fewer of them.
     const runEnd = (frameWidthM * OVERRUN_SHARE) / 2;
+    // CUT BY THE WINDOW'S OWN SIDES (LAB, Dec 15, 2026, the stage's builder, DECIDED BY THE STAGE under order 278; lab only, not passed):
+    // the run was the pictures' width and a share over, so on a window wider for its height than its layout's picture the fitted
+    // picture stands with room either side and BOTH ENDS OF THE TUBE stood in the frame, in mid air (SEEN on main b29e9fffa at
+    // 768 x 1024: the tube from 12% to 86% of the window's width; MOTION 12.6 has it cut by both edges). What the window sees past
+    // the picture's side, metres at the tube's distance, is added to that side's run with the same share over; nothing on a window
+    // no wider than the picture, where the run is as it was, to the bit. The line past the picture's side is level, as it was.
+    // Under `RUN_PAST_LEAST_PX` of the picture it counts as nothing (a fitted frame's shift is a rounding's breadth off zero).
+    const pastOf = (metres: number): number => (metres > RUN_PAST_LEAST_PX * mPerPx ? metres : 0);
+    const seenPast = { west: pastOf(xOf(0) - xOf((0 - framing.shiftX) / framing.scale)), east: pastOf(xOf((format.width - framing.shiftX) / framing.scale) - xOf(width)) };
+    const runWest = -runEnd - seenPast.west * OVERRUN_SHARE, runEast = runEnd + seenPast.east * OVERRUN_SHARE;
     const pieces: { from: number; to: number }[] = [];
-    for (let from = -runEnd; ; ) {
+    for (let from = runWest; ; ) {
       // The step east whose chord along the line is one piece long: the chord grows with the step, so it is found by halving.
       let [least, most] = [0, PIECE_M];
       for (let halving = 0; halving < PIECE_HALVINGS; halving += 1) {
@@ -102,7 +112,7 @@ export default defineScene({
         else most = step;
       }
       const to = from + (least + most) / 2;
-      if (to > runEnd) break;
+      if (to > runEast) break;
       pieces.push({ from, to });
       from = to;
     }

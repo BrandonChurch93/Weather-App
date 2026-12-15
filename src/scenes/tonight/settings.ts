@@ -59,6 +59,11 @@ export const HOURS_AHEAD: Readonly<Record<Layout, readonly number[]>> = {
 export const PIECE_M = 0.045;
 export const PIECE_HALVINGS = 24;
 export const OVERRUN_SHARE = 1.2;
+/**
+ * LAB (Dec 15, 2026, the stage's builder; lab only, not passed): the least a window sees past the picture's side, px of the picture,
+ * for the tube's run to be made longer on that side (./index.ts, CUT BY THE WINDOW'S OWN SIDES). Under it the run is as it was.
+ */
+export const RUN_PAST_LEAST_PX = 1;
 
 /**
  * The warm glow that stands on the ribbon at the time of sunrise (SCREENS section 4), a named stand-in: its width as a share of an hour
