@@ -27,7 +27,8 @@ describe('the warning line on a phone on its side under Hurricane', () => {
     for (const layout of [undefined, 'desktop', 'ipad', 'iphone', 'glance']) expect(nearClass('now', 'hurricane', 'own:warning', layout), String(layout)).toBe(warning);
   });
   it('no other kind gains it on Short: Tornado keeps the week row\'s, the rest the one close shadow', () => {
-    expect(nearClass('now', 'tornado', 'own:warning', 'short')).toBe(nearClass('now', 'hurricane', 'day:0', 'short'));
+    // Restated Dec 14, 2026: the line compared Tornado's warning with a Hurricane day on Short; that day now wears a second class after the row's, for its low (tests/type-week-row-low-deep.test.ts), so it reads Tornado's own day.
+    expect(nearClass('now', 'tornado', 'own:warning', 'short')).toBe(nearClass('now', 'tornado', 'day:0', 'short'));
     for (const kind of ['blizzard', 'snow', 'thunderstorm', 'sunny', 'clear_night', 'windy']) expect(nearClass('now', kind, 'own:warning', 'short'), kind).toBe(warning);
   });
   it('no other part under Hurricane on Short wears it', () => {
