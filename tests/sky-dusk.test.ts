@@ -92,13 +92,14 @@ describe('the dusk\'s own ground', () => {
     // It stood at its whole gain while the share was over 0 at all: the frame dropped in one minute as the dusk ended.
     expect(SKY).toContain(`* (1.0 + ${DUSK.low.toFixed(1)} * min(uDusk * ${DUSK.lowOut.toFixed(1)} + step(skyNightOwn(), 0.0), 1.0) * exp(-low / `);
     const part = (deg: number): number => Math.min(duskShare(deg) * DUSK.lowOut + (nightShare(deg) > 0 ? 0 : 1), 1);
-    // Whole while the dusk comes in (the night's own ground is not in yet) and from there to the dusk's last degree.
-    for (let deg = DUSK.riseDeg[0] - 0.01; deg >= -12.4; deg -= 0.01) expect(part(deg), String(deg)).toBe(1);
+    // Whole while the dusk comes in (the night's own ground is not in yet) and from there to where the dusk's share
+    // is 1 / lowOut (restated Dec 15, 2026: lowOut stood at 5 and this height at 12.4 under; at 2 it is 11.69 under).
+    for (let deg = DUSK.riseDeg[0] - 0.01; deg >= -11.69; deg -= 0.01) expect(part(deg), String(deg)).toBe(1);
     // Then down with the share, with no step, to nothing at the dusk's end.
     let before = 1;
-    for (let deg = -12.4; deg >= DUSK.fallDeg[1]; deg -= 0.01) { const now = part(deg); expect(now, String(deg)).toBeLessThanOrEqual(before); expect(before - now, String(deg)).toBeLessThan(0.02); before = now; }
+    for (let deg = -11.69; deg >= DUSK.fallDeg[1]; deg -= 0.01) { const now = part(deg); expect(now, String(deg)).toBeLessThanOrEqual(before); expect(before - now, String(deg)).toBeLessThan(0.02); before = now; }
     expect(part(DUSK.fallDeg[1] + 0.01)).toBeLessThan(0.001);
-    expect(part(-12.5)).toBeLessThan(1);
+    expect(part(-11.8)).toBeLessThan(1);
     // The night's own share is in before the dusk's falls, so the two readings never meet.
     expect(nightShare(DUSK.riseDeg[1])).toBe(0);
     expect(nightShare(DUSK.fallDeg[0])).toBeGreaterThan(0);
