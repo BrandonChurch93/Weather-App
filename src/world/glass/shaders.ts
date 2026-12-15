@@ -465,6 +465,9 @@ const HOLLOW = /* glsl */ `
 // the body's own at one distance, with no ring where a small lobe meets a large one. The lobes are the masses' own
 // middles and soft radii, times two named numbers (uBodyLobe.x, .y). The width is a named share on the faces that look down
 // (uBodyForm.z) and leans by a named share with the side a face looks to (uBodyForm.w). A formula of the eye's straight ray; no read, no step.
+// Where the hollow reads the picture behind (HOLLOW): the pixel's own place, or (LAB, GlassOwn.face) a share of the way from it to where the outer face's bend reads it.
+const HOLLOW_AT = 'gl_FragCoord.xy / uRT';
+const hollowAt = (face?: readonly [number, number]): string => face ? 'mix(' + HOLLOW_AT + ', uvs, ' + face[0].toFixed(3) + ' * exp(-max(rimS, 0.0) / (' + face[1].toFixed(3) + ' * R)))' : HOLLOW_AT;
 const lobeRim = (lobes: number): string => /* glsl */ `
   if(uBodyForm.y > 0.0){
     float rimD = uBodyForm.y * mix(1.0, uBodyForm.z, smoothstep(0.2, 0.9, -N.y)) * (1.0 + uBodyForm.w * N.x); float rimAcc = 0.0;
@@ -476,7 +479,7 @@ const lobeRim = (lobes: number): string => /* glsl */ `
   }
 `.slice(1);
 const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
-${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1).replace('  // LOBE_RIM\n', own.body > 0 ? lobeRim(own.body) : '').replace('    // MILK_SOFT\n', own.body > 0 ? '    // The vapour does not start at the inner line as a cut edge: it comes in over a named share of the radius (uMilkFill.w; 0: at the line).\n    if(uMilkFill.w > 0.0) hollowIn = smoothstep(0.0, uMilkFill.w * R, rimS);\n' : '')}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body, own.tint, own.unlit, own.flow ?? '', own.streak === true, own.grey === true, own.gleamUnder === true)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them). The lines of the sky take about a third of the tube and the lines of the sun all of it, so the tube is brightest on the side that looks to the sun.\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube * uTubeSun; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35; }'}
+${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1).replace(HOLLOW_AT, hollowAt(own.face)).replace('  // LOBE_RIM\n', own.body > 0 ? lobeRim(own.body) : '').replace('    // MILK_SOFT\n', own.body > 0 ? '    // The vapour does not start at the inner line as a cut edge: it comes in over a named share of the radius (uMilkFill.w; 0: at the line).\n    if(uMilkFill.w > 0.0) hollowIn = smoothstep(0.0, uMilkFill.w * R, rimS);\n' : '')}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body, own.tint, own.unlit, own.flow ?? '', own.streak === true, own.grey === true, own.gleamUnder === true)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them). The lines of the sky take about a third of the tube and the lines of the sun all of it, so the tube is brightest on the side that looks to the sun.\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube * uTubeSun; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35; }'}
 `;
 // A small body's own cover at its outline (the lead's D127 item 4: the rims' stair-steps). A small body is a few tens
 // of pixels wide and its brightest light sits on its outline, many times white: a pixel there is all line or none,
@@ -769,6 +772,14 @@ export interface GlassOwn {
   card?: boolean;
   /** The body's masses have a colour of their own (`milk.tint`, ./dress.ts). */
   tint?: boolean;
+  /**
+   * LAB (Dec 15, 2026, asked by the family's builder for the storm icon's vessel; lab only): a tube's inner face bends the
+   * sight too (`tube.face`, ./dress.ts). Past the inner line the picture behind is read not at the pixel's own place
+   * but a share of the way to where the outer face's bend reads it (the first number; under 0: the other way, as the
+   * hollow of a thick shell does), falling to nothing over a share of the face's radius (the second). Numbers of the
+   * text. Left out: straight on, and the text is as before.
+   */
+  face?: readonly [number, number];
   /** The body's vapour moves: up its own height or out from its middle (`milk.flow`, ./dress.ts). A word of the text. */
   flow?: 'up' | 'out' | 'trail';
   /** The body's light stands in streaks (`milk.streak`, ./dress.ts). A word of the text. */
