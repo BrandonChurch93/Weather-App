@@ -59,6 +59,19 @@ export function standDepths(objects: readonly StoodObject[], eye: readonly [numb
   return { nearM: Math.min(nearM, farM), farM: Math.max(nearM, farM) };
 }
 
+/**
+ * Tonight's hours as they come into or leave the mirror read's depths in a move (the lead's ruling D1899, Dec 14, 2026), as the large
+ * sculpture does by the world's line of Dec 13, 2026 (D1042; src/world/pipeline.ts, leavingDepths). MEASURED on main a9d053c3, 320 wide, cloudy, Now into Tonight,
+ * the hours stood in the list whole in the frame after the half and both depths went from the eye to the hours in that frame; 8,207 px
+ * moved by 24 levels or more from frame 120 to 121, 3,550 with the hours held out of the read. `left` is how much of them is here by
+ * the stage's own share (1 whole, 0 gone; the most of them); with none `going` is empty and `left` is 1.
+ */
+export function standGoing<T extends StoodObject & { arrival?: { way?: string; share?: number } }>(objects: readonly T[]): { going: T[]; left: number } {
+  const going = objects.filter((o) => o.part === STAND.hourPart && (o.arrival?.way === 'unform' || o.arrival?.way === 'form'));
+  const left = going.length > 0 ? Math.max(...going.map((o) => Math.min(1, Math.max(0, o.arrival!.way === 'unform' ? 1 - (o.arrival!.share ?? 0) : (o.arrival!.share ?? 1))))) : 1;
+  return { going, left };
+}
+
 /** How much of a thing stands over the water, 0 to 1: whole, but a part that sinks (`sinkParts`), which goes by its box: its top at the water is none of it. */
 export function standsOver(o: StoodObject): number {
   const tall = o.box?.[1] ?? 0;
@@ -79,9 +92,20 @@ export function standWeek(objects: readonly StoodObject[]): boolean {
  * The share of a standing thing's image that is its tight image, cut by the waves, and not the soft column: 1 on a frame whose standing
  * bodies are Tonight's hours alone (no plate, no sculpture: the approved Tonight pictures show each hour's image under it, broken by the
  * ripples), 0 on every other frame, where the sea is as it was to the bit. A foreign line of the small things' builder (Dec 11, 2026).
+ *
+ * IN A MOVE (the lead's ruling D1899, Dec 14, 2026; found by the stage's and the world's seats): it was a switch, 0 to 1 in the one frame
+ * the last plate or sculpture left the frame's list, and the sea stepped. Now it arrives over frames: the most any hour or detail is seen
+ * (its fade times the more of its vapour and its glass, as `plateShares` reads a plate), less by the most any plate or sculpture is still
+ * seen, read the same way. By what is seen and not by glass alone: a thing standing as vapour is in the mirror too, and its image through
+ * a part share stood as the column's coarse stairs (the water's eye, 320 wide, cloudy, frames 195 and 210 of Now into Tonight). At rest
+ * every share is 1 and the result is the same 1 or 0 as before.
  */
-export function standTight(objects: readonly StoodObject[]): number {
-  const alone = objects.some((o) => o.part === STAND.hourPart || STAND.detailParts.includes(o.part)) && !objects.some((o) => o.part === STAND.bodyPart || STAND.plateParts.includes(o.part)) ? 1 : 0;
+export function standTight(objects: readonly (StoodObject & { arrival?: { opacity: number; glass: number; vapour: number } })[]): number {
+  const unit = (x: number) => Math.min(1, Math.max(0, x));
+  const seen = (o: { arrival?: { opacity: number; glass: number; vapour: number } }) => (o.arrival ? unit(o.arrival.opacity) * unit(Math.max(o.arrival.vapour, o.arrival.glass)) : 1);
+  const here = Math.max(0, ...objects.filter((o) => o.part === STAND.hourPart || STAND.detailParts.includes(o.part)).map(seen));
+  const over = Math.max(0, ...objects.filter((o) => o.part === STAND.bodyPart || STAND.plateParts.includes(o.part)).map(seen));
+  const alone = here * (1 - over);
   return Math.max(alone, ...objects.filter((o) => STAND.sinkParts.includes(o.part)).map(standsOver));
 }
 
