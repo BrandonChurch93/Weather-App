@@ -39,7 +39,7 @@ export const domesPart: PartFactory = (context): PartDrawer => {
   const model = new Matrix4();
   const bodyOf = (jar: WorldObject): GlassDress => {
     let dress = dresses.get(jar.box[1]);
-    if (!dress) dresses.set(jar.box[1], (dress = dressGlass(context.renderer, domeMesh(jar.box[0], jar.box[1]), { body: 'shell', grade: DOMES.grade, wall: DOMES.wall, rimTint: DOMES.rimTint, rimFar: DOMES.rimFar, arrival: {} })));
+    if (!dress) dresses.set(jar.box[1], (dress = dressGlass(context.renderer, domeMesh(jar.box[0], jar.box[1]), { body: 'shell', grade: DOMES.grade, wall: DOMES.wall, wallM: DOMES.wallM, rimTint: DOMES.rimTint, rimFar: DOMES.rimFar, arrival: {} })));
     return dress;
   };
   return {

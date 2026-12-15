@@ -649,7 +649,7 @@ export const MAP_CLOUDS = {
  * light stands far over white, so mixed in by the bare share it was still plain at a share of 0.067 and the jar left in
  * one frame (SEEN Dec 12, 2026, Places to Now, instants 116 and 120 of 240); 1: the bare share.
  */
-export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade: 'full', rimTint: [1, 0.86, 0.72], rimFar: { rgb: [1, 0.78, 0.55], share: 1 }, ease: 2 } as const;
+export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, wallM: 0.006, grade: 'full', rimTint: [1, 0.86, 0.72], rimFar: { rgb: [1, 0.78, 0.55], share: 1 }, ease: 2 } as const;
 
 /**
  * WHAT STANDS INSIDE A JAR (./dome-inside.ts; MOTION 7.5 and 12.6, approved 16). Each number read on Desktop stills of

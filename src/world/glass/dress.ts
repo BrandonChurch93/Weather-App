@@ -72,6 +72,8 @@ export interface GlassDressOptions {
   name?: string;
   /** A shell's wall as a share of the radius; GLASS.wallShare where none is given. Never more than GLASS.wallM. */
   wall?: number;
+  /** LAB (the jar lab, Dec 15, 2026): the most this dress's wall may be, in metres, in place of the frame's GLASS.wallM (that where none is given, nothing changed): thin blown glass on a large body. */
+  wallM?: number;
   /** The glass's own colour as what it takes of red, green and blue per metre of path; GLASS.absorbPerM where none is given. */
   absorbPerM?: readonly [number, number, number];
   /** The sky's mirror image on the front face, as a share of Fresnel's own (1: the plain figure); GLASS.sheen where none is given. Asked by the family's builder for the storm cloud, whose smoke stood bluer than its sea by this mirror alone. */
@@ -415,6 +417,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     uFloorM: { value: opts.floorM ?? GLASS.floorM },
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
+  if (opts.wallM !== undefined) own.uWallM = { value: opts.wallM };
   if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
   if (opts.ior !== undefined) own.uIor = { value: opts.ior };
   if (opts.rimTint !== undefined) own.uRimTint = { value: new THREE.Vector3(...opts.rimTint) };
