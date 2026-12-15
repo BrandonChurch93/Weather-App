@@ -252,7 +252,8 @@ export const COME = { underM: 0.02 } as const;
  * same on every layout): the stage starts the slab this much deeper, so the first peak touches the water as the rise begins
  * (no config key; MEASURED on the body built on the stage's own laying, tests/map-relief.test.ts).
  */
-export const LAND_HIGH_SHARE = 0.013512;
+// LAB (the relief's lab, Dec 15, 2026): 0.014043 with the ground's own folds (RELIEF_KIND.ground), MEASURED the same way; main's body gives 0.013512.
+export const LAND_HIGH_SHARE = 0.014043;
 
 /**
  * THE WATERLINE (the glass's `waterCut`, ./index.ts): the sea is a picture and hides nothing, so the land is cut at the
@@ -385,6 +386,20 @@ export const STORM_CLEAR = { fallPx: 18, keep: 0, runPx: 56 } as const;
 
 export const STORM_SLAB = {
   texelM: 0.006, rimTexels: 3, stepTexels: 12, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 5,
+  /**
+   * NO TOP UNDER THE WATER (LAB, the relief's lab; Dec 15, 2026): the piece's ground lies level with the slab's top at the stage's origin, and what lies
+   * lower went down as far as the ground does. With the ground's own folds (RELIEF_KIND.ground: a valley is a valley) a valley by Atlanta stood 6.3 cm under
+   * the origin's top: 3.3 cm under the water and under the body's own foot (MEASURED on the box of tests/land-storm.test.ts, a top 0.03 m over the water).
+   * `lowM`: what lies under the origin's level is pressed toward this many metres of the stage under it and never passes it (a little under stays as it is).
+   */
+  lowM: 0.02,
+  /**
+   * THE STORM'S GROUND NO HIGHER THAN IT WAS (LAB, the relief's lab; Dec 15, 2026): the folds are set for the Map (approved 09's ground); on the Storm, whose
+   * picture (approved 13) is a nearly level wet face, they stood the ridge behind Atlanta 0.43 m over the slab's top beside a rod of 0.48 m, where main's
+   * reading gives 0.25 m (MEASURED on the box of tests/land-storm.test.ts: the highest ground of the piece 423.5 m over the origin's against 232.7 m).
+   * `standShare`: what the piece keeps of the reading's standing over and under the origin's level (0.55: 232.9 m).
+   */
+  standShare: 0.55,
   /**
    * THE VALLEYS' LINES AS DRAWN (./valleys.ts): thin ribbons on the top. `widthM`: a line's width on the stage.
    * `liftM`: how far over the top it lies. `cuts`: the parts a piece is cut in, to follow the relief. `dark`: the line

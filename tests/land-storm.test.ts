@@ -73,6 +73,10 @@ describe('the storm\'s piece of the land', () => {
     expect(STORM_SLAB.reliefTimes).toBe(RELIEF_TIMES);
     expect(mesh.highest.y - WALL_M).toBeLessThan(0.48);
     expect(low).toBeLessThan(0);             // the foot stands in the water
+    // THE STORM'S GROUND NO HIGHER THAN IT WAS (STORM_SLAB.standShare, LAB): with the ground's own folds the piece's highest top stands under 0.3 m (main's reading: 0.25 m).
+    expect(STORM_SLAB.standShare).toBeGreaterThan(0.3); expect(STORM_SLAB.standShare).toBeLessThanOrEqual(1); expect(mesh.highest.y - WALL_M).toBeLessThan(0.3);
+    // NO TOP UNDER THE WATER (STORM_SLAB.lowM): the lowest top stands over the water (the stage's 0), and no lower under the origin's top than `lowM`.
+    { const q = mesh.mesh.positions, n = mesh.mesh.normals; let lowTop = Infinity; for (let i = 0; i < q.length; i += 3) if (n[i + 1]! > 0.5) lowTop = Math.min(lowTop, q[i + 1]!); expect(STORM_SLAB.lowM).toBeLessThan(WALL_M); expect(lowTop).toBeGreaterThan(WALL_M - STORM_SLAB.lowM - 0.007); expect(lowTop).toBeGreaterThan(0); }
     // Smooth: along a row of the piece, the slope never steps by more than a small share of the row's whole rise (a
     // texel of the country's picture is many of the piece's; drawn out straight it would crease at each).
     const W = piece.width, row = Math.floor(piece.height / 2) * W, field = piece.samplers.at.meshTops;

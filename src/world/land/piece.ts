@@ -192,14 +192,16 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
   const level = texelAt(levelAt[0], levelAt[1]);
   const levelM = soft(read.at.meshTops, level.u, level.v);
   const count = W * H;
+  // NO TOP UNDER THE WATER (./settings.ts, STORM_SLAB.lowM): what lies under the origin's level, pressed toward `lowM` of the stage under it.
+  const lowGround = set.lowM / (set.reliefTimes * (stretch / cellMetres)), low = (m: number): number => (m < 0 ? -lowGround * (1 - Math.exp(m / lowGround)) : m);
   const heights = new Float32Array(count), tops = new Float32Array(count), meshTops = new Float32Array(count), coasts = new Float32Array(count), states = new Float32Array(count), lakes = new Float32Array(count);
   let done = 0;
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
       const at = local(i + 0.5, j + 0.5), on = texelAt(box.centre[0] + at[0], box.centre[1] + at[1]), k = j * W + i;
       heights[k] = read.groundM(on.u, on.v) - levelM;
-      tops[k] = soft(read.at.tops, on.u, on.v) - levelM;
-      meshTops[k] = soft(read.at.meshTops, on.u, on.v) - levelM;
+      tops[k] = low(set.standShare * (soft(read.at.tops, on.u, on.v) - levelM));
+      meshTops[k] = low(set.standShare * (soft(read.at.meshTops, on.u, on.v) - levelM));
       const edge = Math.min(i + 0.5 - rim, j + 0.5 - rim, W - rim - (i + 0.5), H - rim - (j + 0.5) - nearInAt[i]!);
       coasts[k] = Math.min(edge, read.coast(on.u, on.v) * times);
       states[k] = Math.min(read.state(on.u, on.v), valley(on.u, on.v)) * times;
