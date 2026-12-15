@@ -1359,6 +1359,8 @@ export const CLOUD = {
   // the word main has) it is one dark billowing mass with clear glass round it, as approved I17's. The world seat's `trail` word and `wisp` are no longer asked by this vessel.
   // Sitting 49 (lab only): the smoke by the hour, `milk.night` 0.25 for `milk.bright` 0.01 from the horizon down to `NIGHT_RIM.fullDeg` under it. MEASURED on the icons plate at 11 PM (Desktop, the darkest
   // hundredth): I33 0.7 to 7.0, I17 2.6 to 10.0, I19 3.7 to 11.3, the sea beside 17; at 0.5 and 1 black specks stand in the mass. By day nothing moves.
+  // Sitting 51 (lab only): the wall's two lines closer, `tube.smokeWidthShare` 0.0717 to 0.053775 (three quarters): approved's wall is a thin tube, its two lines about a twentieth of the cloud's width apart.
+  // Lab cells n1 to n4 (Desktop F300): at 0.55 the two lines are one band, at 0.4 one thin line. The head is cell n1.
   vessel: { own: { rim: 2.5, rimThin: 1.5, thinWall: { sharp: 2, at: 0.5, wide: 0.12, share: 0.4 }, glint: { gain: 1200, tight: 600 } }, tube: { amount: 1.5792, wideShare: 0.048, bandShare: 0, footShare: 0.7 }, wall: { rimTint: [1, 0.75, 0.55] as readonly [number, number, number], rimFar: { rgb: [1, 0.75, 0.55] as readonly [number, number, number], share: 1 }, sheen: 0, ior: 1.15, rimFacing: { share: 1, floor: 0.12 } }, softShare: 0.62, drawIn: 0.35, joinTimes: 1.2, tileShare: 0.6328, milk: { depthAcross: 6, cover: 0.93, noise: 1.68, thinBright: 2, bright: 0.01, night: 0.25 } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
@@ -1456,7 +1458,7 @@ export const CLOUD = {
   // LAB (I17 sitting 8, D1751 item 3, "the line inside it is still a hard white line by day, where the picture has fine dark and light lines"; "the cloud's outline at 10 PM is dim"): the dark cloud's inner line weaker and
   // finer (`smokeAmount` 1.26 to 0.88, `smokeWideShare` 0.032 for the white cloud's 0.04), a second fine line as a wall's inner face (`smokeThinWall`, the glass's `thinWall`, which thins the outline's line too), and the
   // bright lines 24 to 100 so the thinned outline still shows at night (`smokeRim`; the small scale keeps 24, `smokeSmallRim`, and takes no second line). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300.
-  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.0717, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
+  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.053775, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
   /** The wall's colour (U4): the picture's cream by the three settings the glass already has. `rimTint`: the bright lines' colour; `rimFacing`: the share of the rim that follows the
    * face's turn and its floor; `rimFar`: the far wall in the same cream, whole. Named as the glass names them: the dress takes the row as it is. The cloud's alone: the glass's own, and the big cloud's, are not moved. */
   wall: { rimTint: [1, 0.86, 0.7], rimFacing: { share: 0.4, floor: 0.6 }, rimFar: { rgb: [1, 0.86, 0.7], share: 1 } },
