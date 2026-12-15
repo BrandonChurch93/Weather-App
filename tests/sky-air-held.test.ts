@@ -42,9 +42,9 @@ describe('the air held through the fall after sunset (AIR_HELD, lab)', () => {
       expect(gap).toBeGreaterThan(0.05);
       expect(gap).toBeLessThan(heights[i]! > -10 ? 0.2 : 0.98);
     }
-    // Every minute from 5:10 to 5:55 PM, then 6:00, 6:05, 6:10 and 6:15 PM; the fall ends 14.65 under, at 6:20 PM.
+    // Every minute from 5:10 to 5:55 PM, then 5:57, 5:58, 6:00, 6:05, 6:10 and 6:15 PM; the fall ends 14.65 under, at 6:20 PM.
     expect(row.at.filter((deg) => deg > -10).length).toBe(46);
-    expect(row.at.length).toBe(50);
+    expect(row.at.length).toBe(52);
   });
 
   it('is 1 with no row in hand, in a kind with no row, and outside the two heights', () => {
@@ -120,7 +120,14 @@ describe('the air held through the fall after sunset (AIR_HELD, lab)', () => {
   it('low over the line the held air goes toward its own grey as the night comes in (the lead\'s D1839), in a kind that has a row and nowhere else', () => {
     expect(SKY).toContain('uniform float uAirLow;');
     expect(SKY).toContain(`float grey = uAirLow * exp(-max(up.y, 0.0) / ${String(AIR_HELD.greyUp)});`);
-    expect(SKY).toContain('sky = mix(sky, vec3((sky.r + sky.g + sky.b) / 3.0), grey);');
+    // The grey it goes toward has a named tint since the lead's D1927 (AIR_HELD.lowHue): the three sum to 3, so the
+    // mean of the three channels stands, and none is far from 1.
+    const tint = AIR_HELD.lowHue, third = tint.map((v) => v / (tint[0] + tint[1] + tint[2]));
+    expect(SKY).toContain(`sky = mix(sky, (sky.r + sky.g + sky.b) * vec3(${third.map((v) => (Number.isInteger(v) ? v.toFixed(1) : String(v))).join(', ')}), grey);`);
+    for (const row of [AIR_HELD.lowHue, AIR_HELD.litHue]) {
+      expect(row[0] + row[1] + row[2]).toBeCloseTo(3, 9);
+      for (const v of row) expect(Math.abs(v - 1)).toBeLessThan(0.15);
+    }
     const row = AIR_HELD.byKind.snow!.low!;
     expect(row).toHaveLength(9);
     expect(row[0]).toBe(0);
@@ -182,7 +189,8 @@ describe('the air held through the fall after sunset (AIR_HELD, lab)', () => {
     for (let deg = from; deg > to + 0.1; deg -= 0.1) expect(Math.abs(airLitGrey('snow', deg) - airLitGrey('snow', deg - 0.1))).toBeLessThan(deg - 0.1 > from + 8 * ninth ? 0.02 : 0.05);
     // What it takes from the blue it gives to the red: the light's own luminance stands, and at 0 the light is the same array.
     const luma = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
-    const light: [number, number, number] = [0.2, 0.5, 1.0], g = greyed(light, airLitGrey('snow', -8.16));
+    const light: [number, number, number] = [0.2, 0.5, 1.0], g = greyed(light, airLitGrey('snow', -8.16), AIR_HELD.litHue);
+    expect(luma(greyed(light, 0.4))).toBeCloseTo(luma(light), 12);
     expect(luma(g)).toBeCloseTo(luma(light), 12);
     expect(g[2]).toBeLessThan(light[2]);
     expect(g[0]).toBeGreaterThan(light[0]);

@@ -79,7 +79,14 @@ describe('a kind\'s glow with a light of its own', () => {
     const over = (fn: (el: number) => number): number => { let sum = 0; for (let i = 0; i < 1500; i += 1) sum += fn((i + 0.5) / 100) / 100; return sum; };
     for (const [kind, g] of Object.entries(LOW_GLOW.ownByKind)) {
       const sun = sunOf(kind), own = ownGlow(kind, sun.direction, sun.altitudeDeg);
-      const ofRing = (g.reachDeg * (LOW_GLOW.ownEnd[0] + LOW_GLOW.ownEnd[1]) * over((el) => Math.exp(-0.5 * Math.pow(Math.abs(el - LOW_GLOW.ownLiftDeg) / g.heightDeg, LOW_GLOW.ownFall)))) / (360 * 15);
+      // Over the streak its soft part since the lead's D1927 (ownHalo: a share of the same light, so many times as
+      // tall and as long, coming in across the streak's own height so that the dark under the streak stays).
+      const [soft, tall, long] = LOW_GLOW.ownHalo;
+      expect(soft).toBeGreaterThan(0);
+      expect(soft).toBeLessThan(0.5);
+      const smooth = (t: number): number => { const c = Math.min(Math.max(t, 0), 1); return c * c * (3 - 2 * c); };
+      const bell = (el: number, heightDeg: number): number => Math.exp(-0.5 * Math.pow(Math.abs(el - LOW_GLOW.ownLiftDeg) / heightDeg, LOW_GLOW.ownFall));
+      const ofRing = (g.reachDeg * (LOW_GLOW.ownEnd[0] + LOW_GLOW.ownEnd[1]) * (over((el) => bell(el, g.heightDeg)) + soft * long * over((el) => smooth(((el - LOW_GLOW.ownLiftDeg) / g.heightDeg + 1) / 2) * bell(el, g.heightDeg * tall)))) / (360 * 15);
       for (let c = 0; c < 3; c += 1) {
         const wideOfRing = (LOW_GLOW.wideDeg[0] * Math.sqrt(2 * Math.PI) * over((el) => Math.exp(-0.5 * Math.pow(el / LOW_GLOW.wideDeg[c + 1]!, 2)))) / (360 * 15);
         expect(own.ring[c]!).toBeCloseTo(g.light[c]! * ofRing + g.wide[c]! * wideOfRing, 9);
