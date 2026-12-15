@@ -171,7 +171,7 @@ function jarLights(objects: readonly WorldObject[]): NearLight[] {
 export const jarLightsAsked = (objects: readonly WorldObject[]): number => jarLights(objects).length;
 
 /** A kind's air: its top as a share of the jar's height, its colour in the frame's horizon light, and its form (JARS.air.mist's words). */
-export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; foot?: number; pool?: number; billow?: number; floor?: number; floorAt?: number; floorTo?: number; under?: number; heaps?: number; dark?: readonly [number, number, number] };
+export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; foot?: number; pool?: number; billow?: number; floor?: number; floorAt?: number; floorTo?: number; under?: number; heaps?: number; dark?: readonly [number, number, number]; above?: number };
 
 /** The air a jar of this kind holds: the kind's own, or the wet one of a kind that rains; none for any other kind, and none where its top is 0. */
 export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undefined {
@@ -536,7 +536,10 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           // SEEN FROM ABOVE (LAB, Dec 14, 2026, late evening; MEASURED on iPhone at head 431242e0 by the dark alone: the pale round on the jar's floor is the pool's own foot,
           // seen down through its near walls where they are thickest): a body with a dark under it is thinner to an eye over it, by JARS.air.above times the sine of the
           // eye's height over the jar's floor. An eye level with the floor (iPad's, nearly): as it was.
-          const high = under ? Math.max(0, eye.y - floor) / Math.hypot(eye.x - x, eye.y - floor, eye.z - z) : 0, seen = there * (1 - JARS.air.above * high);
+          // EVERY AIR FROM ABOVE (LAB, Dec 15, 2026, 1:21 PM MT; SEEN on iPhone at dusk: the sun's haze a pale beige mound to its icon's foot, the storm's and the night's a
+          // bright blue round on the floor, where approved iPhone 16 shows those jars nearly clear): an air with `above` of its own is thinner to an eye over it by that many
+          // times the same sine, to nothing and no further. A body with a dark under it (the fog's): JARS.air.above, as it was, the same to the bit.
+          const thins = under ? JARS.air.above : own?.above ?? 0, high = thins ? Math.max(0, eye.y - floor) / Math.hypot(eye.x - x, eye.y - floor, eye.z - z) : 0, seen = there * Math.max(0, 1 - thins * high);
           // The dark itself comes in with the eye's height (whole from 1 over JARS.air.underBy): edge on it stood as a thin dark line round the plate (SEEN on iPad, Fog at 1 PM).
           if (under) { under.draw(pass.camera, model.makeRotationY(turn).setPosition(x, floor, z), there * Math.min(1, high * JARS.air.underBy)); draws += 1; }
           // THE POOL'S BODY IN SHADE (LAB, Dec 15, 2026, 3:52 AM MT; the lead's D1948, pool term 5; JARS.air.heaps.shade.body): a pool's body is lit to a lower limit than

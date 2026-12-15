@@ -884,13 +884,14 @@ export const JARS = {
       // its hue was lost; a weaker violet keeps it. The night's was a bright blue slab (53, 97, 162 against 15, 73, 121): it has a `dark` of its own under its light (what a
       // whole cover of it leaves of the frame; ./dome-inside.ts, darkOf), a dimmer teal light and a softer, higher top that ends under the moon. The sun's haze was dim
       // (112, 96, 106 at 60 px against 151, 122, 126): more cover, pinker, and thicker a way up (rise, fall).
-      thunderstorm: { top: 0.36, colour: [0.5, 0.2, 1.2] },
-      clear_night: { top: 0.6, colour: [0.1, 0.26, 0.35], cover: [0.9, 0.8, 0.7], fall: 2.2, dark: [0.55, 0.75, 0.9] },
-      sunny: { top: 0.49, colour: [44, 27, 24], most: 1.5, bumps: 2, cover: [0.34, 0.22, 0.22], fall: 1.15, lift: 0.25, lump: 0.3, round: 0.2, rise: 0.2, edge: 0.9 },
+      // `above` (1:21 PM MT): how many times the sine of the eye's height over the jar's floor these airs thin by (./dome-inside.ts); on iPhone they are faint, on iPad nearly whole.
+      thunderstorm: { top: 0.36, colour: [0.5, 0.2, 1.2], above: 2.3 },
+      clear_night: { top: 0.6, colour: [0.1, 0.26, 0.35], cover: [0.9, 0.8, 0.7], fall: 2.2, dark: [0.55, 0.75, 0.9], above: 2.3 },
+      sunny: { top: 0.49, colour: [44, 27, 24], most: 1.5, bumps: 2, cover: [0.34, 0.22, 0.22], fall: 1.15, lift: 0.25, lump: 0.3, round: 0.2, rise: 0.2, edge: 0.9, above: 2.3 },
     },
     // The rain's mist (LAB, Dec 15, 2026, 12:45 PM MT): it lay pale at the plate and thin in the middle (116, 101, 119 at 60 px against the picture's 140, 125, 146): now
     // thickest a way up (rise 4 over a fall of 1.3), higher, and a warmer, weaker light that the frame does not cut to white.
-    wet: { top: 0.45, colour: [1.9, 1.2, 1.25], cover: [0.3, 0.22, 0.19], fall: 1.3, rise: 4 },
+    wet: { top: 0.45, colour: [1.9, 1.2, 1.25], cover: [0.3, 0.22, 0.19], fall: 1.3, rise: 4, above: 2.3 },
   },
   // `rim.cover` 0.92 to 0.5 (LAB, Dec 14, 2026, evening): by day under Fog a bead's bright point is the sky's own white and only its dark was seen, a dark speck on the
   // glass (SEEN, Fog at 1 PM, iPad and iPhone); at 0.5 it is a faint ring. Starting number, by eye.

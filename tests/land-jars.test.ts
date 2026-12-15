@@ -235,6 +235,8 @@ describe('what stands inside the jars of Places', () => {
     for (const c of A.kinds.clear_night.dark) { expect(c).toBeGreaterThan(0); expect(c).toBeLessThan(1); }
     expect(A.kinds.clear_night.dark[0]).toBeLessThan(A.kinds.clear_night.dark[2]);
     expect(A.kinds.clear_night.top).toBeLessThan(0.65);
+    // Seen from above these airs thin (LAB, Dec 15, 2026): each but the fog's has an `above` of its own over 1; the fog's is the one figure of its dark (JARS.air.above).
+    for (const [kind, of] of [['wet', A.wet], ...Object.entries(A.kinds)] as const) if (kind === 'fog') expect('above' in of).toBe(false); else expect((of as { above: number }).above, kind).toBeGreaterThan(1);
     // The storm's light and the rain's are weak enough to keep a hue (a strong one is cut to white at the frame's most): no channel over 2.
     for (const of of [A.wet, A.kinds.thunderstorm]) for (const c of of.colour) expect(c).toBeLessThan(2);
   });
