@@ -267,7 +267,7 @@ export function sinkMesh(widthM: number, heightM: number, of: Air): ValleyRibbon
 }
 
 /**
- * THE POOL'S LIT SIDES (LAB, Dec 15, 2026, written before 7:25 AM MT, restated 7:49 AM MT; MEASURED on approved iPad 16, the fog jar 60 px over its plate, from the
+ * THE POOL'S LIT SIDES (LAB, Dec 15, 2026, first committed 7:42 AM MT by the log, restated 7:49 AM MT; MEASURED on approved iPad 16, the fog jar 60 px over its plate, from the
  * glass on the sun's side inward by 16 px steps: 198, 158, 150, then 159, 139, 143, then 140, 129, 143, then 132, 128, 142, the middle 123, 124, 142, and to the glass
  * on the other side 135, 138, 154, then 142, 136, 147, then 155, 136, 144. Ours stood 134, 124, 134, then 113, 116, 129, then 108, 111, 125, then 116, 119, 131, the
  * middle 123, 127, 138, and 117, 122, 134, then 112, 116, 130, then 93, 90, 106: the middle is met, the pool goes dim and cool to the glass where the picture's goes
