@@ -821,7 +821,13 @@ export const JARS = {
     // at 0.6 to 0.75 of their height on iPhone, no wisp) the heaps lay as flat pale ovals with dark gaps, pads on a pond; `lower.least` 0.8 with the wisps' `least`
     // 0.5 (iPhone: 0.6 of the wisps) is one torn mass over the floor's round with the cloud free over it; no lowering at all stood up into the cloud's foot.
     // MEASURED on iPad, Places at 7:42 PM and Fog at 1 PM: 0 px changed.
-    heaps: { sizeR: [0.14, 0.38], tall: 1, at: [0.45, 0.9], deep: 0.5, cover: 0.8, corners: 16, roll: { slide: 0.05, rise: 0.035, periodBars: 2 }, lower: { from: 0.1, by: 1.8, least: 0.8 }, shade: { size: 1.25, drop: 0.55, deep: 0.9, colour: [0.5, 0.53, 0.6], body: 0.5 }, wisps: { count: 3, wide: [0.8, 1.4], tall: [0.28, 0.5], tiltRad: 0.45, cover: 0.45, side: [0.3, 0.8], up: [0.25, 0.75], least: 0.5 } },
+    // THE POOL DARKENS TOWARD ITS FOOT (`sink`; Dec 15, 2026, 5:50 AM MT; MEASURED on approved iPad 16 down the fog jar's middle against ours, by px over the plate:
+    // approved 56, 64, 82 at 4 px to 130, 132, 148 at 64; ours stood 159, 162, 169 to 140, one even pale slab; with it 51, 60, 77 to 125, 129, 140). A dark of the
+    // body's own form (sinkMesh): `top` of the body's height, the three walls' covers `cover` at the plate falling to nothing at its top by `fall`, a round on the plate
+    // of `floor` out to `floorTo` of the jar's half width, thinning to the two sides as the far wall does, its tone `colour` (what is left of the frame under a whole cover: the dusk sea's blue, not black).
+    // `shut` of it is gone under a covered sky (Fog at 1 PM stood 55, 60, 70 at the foot with the whole of it: a dark pit in a pale jar; with half, 90, 93, 99), and
+    // `high` of it for each 1 of the eye's sine past `lower.from` (iPhone's eye looks down on the pool's lit top: MEASURED there at rest, Fog at 7:42 PM and at 1 PM, 0 px changed by it). By eye.
+    heaps: { sizeR: [0.14, 0.38], tall: 1, at: [0.45, 0.9], deep: 0.5, cover: 0.8, corners: 16, roll: { slide: 0.05, rise: 0.035, periodBars: 2 }, lower: { from: 0.1, by: 1.8, least: 0.8 }, shade: { size: 1.25, drop: 0.55, deep: 0.9, colour: [0.5, 0.53, 0.6], body: 0.5 }, wisps: { count: 3, wide: [0.8, 1.4], tall: [0.28, 0.5], tiltRad: 0.45, cover: 0.45, side: [0.3, 0.8], up: [0.25, 0.75], least: 0.5 }, sink: { top: 0.45, cover: [0.9, 0.5, 0.3], fall: 0.8, floor: 0.45, floorTo: 0.97, colour: [0.07, 0.1, 0.17], shut: 0.5, high: 5 } },
     // THE MIST AT A JAR'S FOOT (LAB, Dec 14, 2026, evening; approved 16: a violet mist at the storm jar's plate, a blue one under the moon, a pale one under the rain).
     // Drawn after the glass, the mist of main's numbers was all but unseen (SEEN at 7:42 PM and 10 PM beside main, which draws it before the glass and through it). So
     // the three colours 2.5 times over: thunderstorm 1.4, 1, 2.4 to 3.5, 2.5, 6; clear_night 0.1, 0.3, 0.7 to 0.25, 0.75, 1.75; `wet` 1.2, 1.2, 1.3 to 3, 3, 3.25; and

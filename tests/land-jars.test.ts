@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, heapsMesh, wispsMesh, underMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, heapsMesh, wispsMesh, sinkMesh, underMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -333,6 +333,26 @@ describe('what stands inside the jars of Places', () => {
           }
           const halves = [wispsMesh(widthM, heightM, of, 0), wispsMesh(widthM, heightM, of, 1)];
           expect(halves[0]!.across.length + halves[1]!.across.length, kind).toBe(wisps.across.length);
+          // The pool darkens toward its foot (LAB, Dec 15, 2026): a dark of the body's own form, lower than the body, darkest at the plate (its outer wall's cover there the
+          // greatest it has, its floor's under that), every point on or over the plate and inside the air's outer wall; some of it is left under a covered sky.
+          const S = H.sink, sink = sinkMesh(widthM, heightM, of);
+          let sunk = 0, deepest = 0;
+          for (let v = 0; v < sink.across.length; v++) {
+            const y = sink.position[v * 3 + 1]!, cover = (1 - sink.across[v]! ** 2) ** 2;
+            expect(y, `${kind} sink ${v}`).toBeGreaterThanOrEqual(0);
+            expect(Math.hypot(sink.position[v * 3]!, sink.position[v * 3 + 2]!), `${kind} sink ${v}`).toBeLessThanOrEqual(A.rings[0]! * R + 1e-6);
+            if (y > 0) expect(cover, `${kind} sink ${v}`).toBeLessThan(S.cover[0]!);
+            sunk = Math.max(sunk, y); deepest = Math.max(deepest, cover);
+          }
+          expect(sunk, kind).toBeLessThanOrEqual(S.top * of.top * heightM + 1e-6);
+          expect(sunk, kind).toBeGreaterThan(0);
+          expect(deepest, kind).toBeCloseTo(S.cover[0]!, 5);
+          expect(S.floor, kind).toBeLessThan(S.cover[0]!);
+          expect(S.floorTo, kind).toBeLessThanOrEqual(A.rings[0]!);
+          expect(S.shut, kind).toBeGreaterThan(0);
+          expect(S.shut, kind).toBeLessThan(1);
+          expect(S.high, kind).toBeGreaterThan(0);
+          for (const part of S.colour) { expect(part, kind).toBeGreaterThan(0); expect(part, kind).toBeLessThan(1); }
         }
         let highest = 0;
         for (let v = 0; v < walls; v++) {

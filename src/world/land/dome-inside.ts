@@ -163,7 +163,7 @@ function jarLights(objects: readonly WorldObject[]): NearLight[] {
 export const jarLightsAsked = (objects: readonly WorldObject[]): number => jarLights(objects).length;
 
 /** A kind's air: its top as a share of the jar's height, its colour in the frame's horizon light, and its form (JARS.air.mist's words). */
-export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; foot?: number; pool?: number; billow?: number; floor?: number; floorAt?: number; under?: number; heaps?: number };
+export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; foot?: number; pool?: number; billow?: number; floor?: number; floorAt?: number; floorTo?: number; under?: number; heaps?: number };
 
 /** The air a jar of this kind holds: the kind's own, or the wet one of a kind that rains; none for any other kind, and none where its top is 0. */
 export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undefined {
@@ -216,7 +216,7 @@ export function airMesh(widthM: number, heightM: number, of: Air, apart = 0): Va
   // LAB (Dec 14, 2026, evening; the lead's order 4: "iPhone's floor takes the pool's tone, no white disc"): a body with a floor has a level round of that cover lying
   // floorAt of its top over the plate, nothing at the glass, facing up: seen from above (iPhone) the walls stood round a bare pale plate with a hard edge. Seen from the
   // side it is edge on. Not laid in the second body (apart): one floor a jar.
-  if (of.floor && !apart) layRound(position, across, index, R, (of.floorAt ?? 0) * of.top * heightM, of.floor);
+  if (of.floor && !apart) layRound(position, across, index, R, (of.floorAt ?? 0) * of.top * heightM, of.floor, of.floorTo);
   const at = new Float32Array(position);
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: n };
 }
@@ -243,6 +243,27 @@ export function underMesh(widthM: number, of: Air): ValleyRibbons {
   layRound(position, across, index, widthM / 2, 0, of.under ?? 0, JARS.air.underTo);
   const at = new Float32Array(position);
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: JARS.air.steps };
+}
+
+/**
+ * THE POOL DARKENS TOWARD ITS FOOT (LAB, Dec 15, 2026, 5:34 AM MT; MEASURED on approved iPad 16 down the fog jar's middle, 100 own px wide: the pool is palest about half
+ * way up, 139, 140, 155, and falls evenly to 54, 62, 80 at the plate; ours stood 145 to 159 from its heaps down to the plate, one even pale slab). A body with heaps has a
+ * dark of the body's own form standing in it (airMesh: the same walls, no lumps, a level top), JARS.air.heaps.sink: its top `top` of the body's, its walls' covers
+ * `cover` at the plate, falling to nothing at its top by `fall`; drawn after the body as a dark (./valleys.ts: it leaves less of the frame under it), under the heaps
+ * and their shades, which stand lit over it. Its `floor`: a level round on the plate of the far wall's cover there, whole out to `floorTo` of the jar's half width
+ * (a body's own floor is whole to 0.6 and thins from there: SEEN, a pale stepped line before the far wall's foot), so the plate seen down through the near walls alone
+ * is as dark as the foot over it (SEEN without it: a paler round with the far wall's stepped foot as its upper edge).
+ */
+export function sinkMesh(widthM: number, heightM: number, of: Air): ValleyRibbons {
+  const S = JARS.air.heaps.sink, A = JARS.air, m = 2 * A.steps;
+  const sink = airMesh(widthM, heightM, { ...of, top: of.top * S.top, tops: [1, 1, 1], cover: S.cover, fall: S.fall, lift: 0, lump: 0, rise: 0, billow: undefined, floor: S.floor, floorAt: 0, floorTo: S.floorTo, foot: undefined, heaps: undefined });
+  // The floor thins to the jar's two sides as the far wall over it does (the wall's own power of the way across; 6:05 AM MT, MEASURED with an even floor: a step of
+  // 9 to 11 levels at the far wall's foot a third of the way in from each side, none at the middle): its middle and its whole round, the last 1 + 2m points but m.
+  for (let v = sink.across.length - 1 - 2 * m; v < sink.across.length - m; v++) {
+    const x = sink.position[v * 3]! / (A.rings[0]! * (widthM / 2));
+    sink.across[v] = Math.sqrt(1 - Math.sqrt(S.floor * Math.max(0, 1 - x * x) ** (of.edge / 2)));
+  }
+  return sink;
 }
 
 /**
@@ -380,9 +401,16 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     if (of?.heaps && !wisps) airs.set(key, (wisps = drawValleys(context.renderer, wispsMesh(jar.box[0], jar.box[1], of, half), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true, tint: JARS.air.tint })));
     return wisps;
   };
-  /** A pool's other bodies, for the door: the dark under it, its second body where it drifts, and its shades, heaps and wisps by set. */
+  /** The dark in a pool toward its foot (sinkMesh): one body a kind and a jar's size, made where the kind's air has `heaps`. */
+  const sinkOf = (jar: WorldObject, objects: readonly WorldObject[]): ValleysDrawn | undefined => {
+    const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'sink ' + String(kind) + ' ' + jar.box[1];
+    let sink = airs.get(key);
+    if (of?.heaps && !sink) airs.set(key, (sink = drawValleys(context.renderer, sinkMesh(jar.box[0], jar.box[1], of), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.air.heaps.sink.colour, gain: 1, leastPx: 1, dark: true, through: true })));
+    return sink;
+  };
+  /** A pool's other bodies, for the door: the dark under it, its second body where it drifts, the dark toward its foot, and its shades, heaps and wisps by set. */
   const poolOf = (jar: WorldObject, objects: readonly WorldObject[]): (ValleysDrawn | undefined)[] => [
-    underOf(jar, objects), airOfKind(shownKind(jar.values.kind, jar.values.index, objects), context.config.kinds)?.billow !== undefined ? airOf(jar, objects, true) : undefined,
+    underOf(jar, objects), airOfKind(shownKind(jar.values.kind, jar.values.index, objects), context.config.kinds)?.billow !== undefined ? airOf(jar, objects, true) : undefined, sinkOf(jar, objects),
     ...[0, 1].flatMap((half) => [shadesOf(jar, objects, half), heapsOf(jar, objects, half), wispsOf(jar, objects, half)]),
   ];
   /** The heaps' shades (heapsMesh with `shade`): a dark body under the heaps, one a kind and a jar's size, made where the kind's air has `heaps`. */
@@ -469,6 +497,12 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           if (air) { air.draw(pass.camera, stand(turn + sway), seen * (drifts ? D.share : 1), undefined, shaded); draws += 1; }
           const second = drifts ? airOf(jar, pass.frame.objects, true) : undefined;
           if (second) { second.draw(pass.camera, stand(turn - sway * D.counter), seen * D.share, undefined, shaded); draws += 1; }
+          // The pool darkens toward its foot (sinkMesh): over the body and its second, under the heaps and their shades; it stands still with the jar. Less of it where no
+          // direct sun reaches the stage (`shut` of it gone under a covered sky, whose light is all round the jar), and less to an eye over the jar, which sees the pool's
+          // lit top and not its foot (`high` of it for each 1 of the eye's sine past the heaps' `lower.from`).
+          const S = JARS.air.heaps.sink, sunk = pools ? seen * (1 - S.shut * shut) * Math.max(0, 1 - S.high * Math.max(0, high - JARS.air.heaps.lower.from)) : 0;
+          const sink = sunk > 0 ? sinkOf(jar, pass.frame.objects) : undefined;
+          if (sink) { sink.draw(pass.camera, stand(turn), sunk); draws += 1; }
           // THE HEAPS ROLL (LAB, Dec 14, 2026, late evening; the lead's D1948, pool term 3: "the heaps move: a slow roll that can be followed over 2 s at film size, inside
           // the glass, no hard edge, back at the loop's end"): the heaps are two sets (every other one), each going once round a small upright ring across the eye in
           // JARS.air.heaps.roll.periodBars of the frame's bars (the loop, kit/spec/MOTION.md M5), the second half a turn behind, so one set rises as the other sinks and they
