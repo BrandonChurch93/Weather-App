@@ -778,6 +778,10 @@ export const JARS = {
     seatEase: 1,
     // `low`, `lowEase` (./dome-inside.ts): how tall a pool with heaps stands at none of its share (of its whole height), and the power of the share it rises by. By eye.
     low: 0.3, lowEase: 2,
+    // `zenith` (./dome-inside.ts): how far the air's light turns from the horizon's tint to the zenith's own, at the horizon's strength. By eye beside approved 16.
+    zenith: 0.6,
+    // `tint` (./valleys.ts, ValleySet.tint): how far the air takes that light's hue. By eye beside approved 16.
+    tint: 0.35,
     // `under` (./dome-inside.ts, underMesh): what the dark under a floor leaves of the plate's light where it is whole. By eye.
     under: [0, 0, 0], underTo: 0.4, underBy: 2.5,
     // `above` (./dome-inside.ts): how much thinner a body with a dark under it stands to an eye straight over it. By eye.
@@ -788,7 +792,7 @@ export const JARS = {
     // THE HEAPS (LAB, Dec 14, 2026, late evening; ./dome-inside.ts, heapsMesh): the soft rounds in a pool with `heaps`: their half widths (shares of the jar's half width),
     // how tall to wide, their middles' heights (shares of the pool's top), how deep fore and aft they stand (share of the jar's half width), their cover at the middle,
     // the points round one, and how far they turn to the bodies' sway. By eye.
-    heaps: { sizeR: [0.35, 0.65], tall: 0.75, at: [0.35, 1], deep: 0.5, cover: 0.26, corners: 16, sway: 1.8 },
+    heaps: { sizeR: [0.35, 0.65], tall: 0.75, at: [0.3, 0.8], deep: 0.5, cover: 0.26, corners: 16, sway: 1.8 },
     // THE MIST AT A JAR'S FOOT (LAB, Dec 14, 2026, evening; approved 16: a violet mist at the storm jar's plate, a blue one under the moon, a pale one under the rain).
     // Drawn after the glass, the mist of main's numbers was all but unseen (SEEN at 7:42 PM and 10 PM beside main, which draws it before the glass and through it). So
     // the three colours 2.5 times over: thunderstorm 1.4, 1, 2.4 to 3.5, 2.5, 6; clear_night 0.1, 0.3, 0.7 to 0.25, 0.75, 1.75; `wet` 1.2, 1.2, 1.3 to 3, 3, 3.25; and
@@ -814,7 +818,7 @@ export const JARS = {
       // fall 1.5, lift 0.1, round 0.1, edge 0.15, back 0.6. New: lower and thinner, soft to the glass at its two sides (edge 1.6), a little softer the higher it stands (pool,
       // ./dome-inside.ts, airMesh), thicker a way up than at the plate (rise), lumped (billow), its top in two heaps a body (bumps 1.5, lift 0.25), the inner walls low (tops),
       // and a floor of its own tone on the plate (floor, floorAt). Drawn twice, drifting (JARS.air.drift). By eye.
-      fog: { top: 0.47, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.9, bumps: 1.5, cover: [0.3, 0.25, 0.2], fall: 1.2, lift: 0.25, lump: 2, round: 0.1, rise: 1.5, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.06, floorAt: 0.02, under: 0.92, heaps: 9 },
+      fog: { top: 0.56, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.75, bumps: 1.5, cover: [0.42, 0.34, 0.26], fall: 1.2, lift: 0.25, lump: 2, round: 0.1, rise: 0.3, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.06, floorAt: 0.02, under: 0.92, heaps: 9 },
       thunderstorm: { top: 0.36, colour: [3.5, 2.5, 6] },
       clear_night: { top: 0.42, colour: [0.25, 0.75, 1.75] },
       sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },

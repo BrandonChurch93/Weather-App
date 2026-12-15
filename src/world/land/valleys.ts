@@ -18,6 +18,8 @@ export interface ValleySet {
   over?: boolean;
   /** With `over`: the most the light may be, in the frame's measure, where the body is lit by a light of the frame's (none: 1). Over 1 the body is laid by its cover: it hides what is behind it by as much as it is there, whatever its light, so a white body can stand white in a dim hour. */
   most?: number;
+  /** With `over` and a `most` over 1: how far the body takes its light's own hue, 0 to 1 (a fog pool is blue-grey under a dusk zenith). None: none; it keeps its own hue in every light. */
+  tint?: number;
   /** LAB (D1776 round 2): a body that is cut by no depth: drawn over a glass that has written its own, inside which the body stands (a jar's air, ./dome-inside.ts). None: cut by the frame's depth. */
   through?: boolean;
   /** A light alone: the frame's height in pixels at and over which the line has its whole light; on a shorter frame it has as much less (`lightOnFrame`). None: the whole light on every frame. */
@@ -198,7 +200,8 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
       if (light) colour.set(Math.min(most, set.colour[0] * set.gain * light[0]!), Math.min(most, set.colour[1] * set.gain * light[1]!), Math.min(most, set.colour[2] * set.gain * light[2]!), 0);
       // A body laid by its cover keeps its own hue: it takes the light's strength (its greatest of three) and not its colour,
       // and the whole of it is brought down to its limit, not each of the three alone (a white fog stays white at dusk).
-      if (light && covers) { const lit = set.gain * Math.max(light[0]!, light[1]!, light[2]!), by = Math.min(lit, most / Math.max(set.colour[0], set.colour[1], set.colour[2])); colour.set(set.colour[0] * by, set.colour[1] * by, set.colour[2] * by, 0); }
+      // With `tint` it takes that share of the light's own hue too (each of the three over the greatest), still under its limit. None: its own hue alone, as it was.
+      if (light && covers) { const top = Math.max(light[0]!, light[1]!, light[2]!), lit = set.gain * top, by = Math.min(lit, most / Math.max(set.colour[0], set.colour[1], set.colour[2])), hue = (i: 0 | 1 | 2): number => (set.tint && top > 0 ? 1 + set.tint * (light[i]! / top - 1) : 1); colour.set(set.colour[0] * by * hue(0), set.colour[1] * by * hue(1), set.colour[2] * by * hue(2), 0); }
       const target = renderer.getRenderTarget();
       if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);
       colour.w = dark ? share * set.gain : share * lightOnFrame(set.fullAtPx, size.y);

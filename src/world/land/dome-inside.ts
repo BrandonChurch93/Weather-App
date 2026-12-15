@@ -314,7 +314,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const airOf = (jar: WorldObject, objects: readonly WorldObject[], second = false): ValleysDrawn | undefined => {
     const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = String(kind) + ' ' + jar.box[1] + (second ? ' second' : '');
     let air = airs.get(key);
-    if (of && !air) airs.set(key, (air = drawValleys(context.renderer, airMesh(jar.box[0], jar.box[1], of, second ? JARS.air.drift.apart : 0), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true })));
+    if (of && !air) airs.set(key, (air = drawValleys(context.renderer, airMesh(jar.box[0], jar.box[1], of, second ? JARS.air.drift.apart : 0), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true, tint: JARS.air.tint })));
     return air;
   };
   /** The dark under a jar's floor (underMesh): one body a kind and a jar's width, made where the kind's air has `under`. */
@@ -328,7 +328,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const heapsOf = (jar: WorldObject, objects: readonly WorldObject[]): ValleysDrawn | undefined => {
     const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'heaps ' + String(kind) + ' ' + jar.box[1];
     let heaps = airs.get(key);
-    if (of?.heaps && !heaps) airs.set(key, (heaps = drawValleys(context.renderer, heapsMesh(jar.box[0], jar.box[1], of), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true })));
+    if (of?.heaps && !heaps) airs.set(key, (heaps = drawValleys(context.renderer, heapsMesh(jar.box[0], jar.box[1], of), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true, tint: JARS.air.tint })));
     return heaps;
   };
   /** The drops on a jar's glass: one body a count and a jar's size, made where there is none. With `rim`: the beads' dark (LAB, D1776 item 2), a body that leaves less of the frame under it. */
@@ -371,7 +371,12 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         // knock-out by part at frame 236: this file's air). The air's colour is many times the horizon light, fit at the showcase's dusk, and the exposure rises after dark, so it
         // stood blown white. It takes the frame's night share (the glass's uNight, ../glass/settings.ts: 1 at the fit's dusk and by day, so those hours are the same to the bit).
         const frameLight = glassOfFrame(context.renderer), horizon = frameLight?.uHorizonLight?.value as ArrayLike<number> | undefined, share: unknown = frameLight?.uNight?.value, night = typeof share === 'number' ? Math.max(0, share) ** JARS.air.night : 1;
-        const light = horizon ? [horizon[0]! * night, horizon[1]! * night, horizon[2]! * night] : undefined, eye = pass.camera.position;
+        // THE AIR'S TINT (LAB, Dec 14, 2026, late evening; MEASURED on approved iPad 16 at the pool's middle: 135, 136, 152 where ours stood 164, 165, 169 by the horizon's
+        // warm light alone at dusk): the air's light is the horizon's strength, turned by JARS.air.zenith toward the zenith's own tint. A grey sky's zenith has no tint, so a
+        // grey day's pool is as it was.
+        const zenith = frameLight?.uZenithLight?.value as ArrayLike<number> | undefined, weigh = (of: ArrayLike<number>): number => 0.2126 * of[0]! + 0.7152 * of[1]! + 0.0722 * of[2]!;
+        const lit = horizon && zenith && weigh(zenith) > 0 ? [0, 1, 2].map((i) => horizon[i]! + JARS.air.zenith * ((zenith[i]! / weigh(zenith)) * weigh(horizon) - horizon[i]!)) : horizon;
+        const light = lit ? [lit[0]! * night, lit[1]! * night, lit[2]! * night] : undefined, eye = pass.camera.position;
         if (light) for (const jar of jars(pass.frame.objects)) {
           const [x, , z] = jar.at.position, air = airOf(jar, pass.frame.objects), [seat, floor] = jarSeat(jar, pass.frame.objects);
           // THE AIR'S SHARE: the glass's, times the greater of the jar's seat and its own cloud (airWithCloud).
