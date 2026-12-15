@@ -59,4 +59,16 @@ describe('the cloud inside the Storm tower moves', () => {
     expect(tower).toContain("flow: piece.name === 'top' ? 'out' : 'up' },");
     expect(tower).toContain('one.dress.milkClimb?.(towerClimb(pass.frame.motionBars, pass.frame.reducedMotion));');
   });
+
+  it('LAB: a third flow word, trail: the noise drawn out along a leaning line with a slow wave, not mirrored, only for a dress that names it', () => {
+    const own = { floorM: 0.1, small: true, body: 4 } as const, dress = read('src/world/glass/dress.ts');
+    const trail = glassFrag(0, false, 'solid', false, { ...own, flow: 'trail' });
+    expect(trail).toContain('uniform float uMilkClimb; uniform vec4 uMilkWisp; uniform vec4 uMilkTrail;');
+    expect(trail).toContain('float mu = mq.x * uMilkTrail.x - mq.y * uMilkTrail.y; mq.xy = vec2(mu * uMilkWisp.w - uMilkClimb, mq.x * uMilkTrail.y + mq.y * uMilkTrail.x + uMilkTrail.z * sin(uMilkTrail.w * mu));');
+    expect(trail).not.toContain('abs(mq.x)'); expect(trail).not.toContain('mq.y = mq.y * uMilkWisp.w'); // not mirrored, not the climb
+    expect(trail.split('vNoise(mq)').length).toBe(2); // still the one read of the noise
+    for (const flow of ['up', 'out'] as const) expect(glassFrag(0, false, 'solid', false, { ...own, flow })).not.toContain('uMilkTrail');
+    expect(glassFrag(0, false, 'solid', false, own)).not.toContain('uMilkTrail');
+    expect(dress).toContain("if (opts.milk.flow === 'trail') { const [lean, wave, turns] = opts.milk.trail ?? [0, 0, 0]; own.uMilkTrail = { value: new THREE.Vector4(Math.cos(lean), Math.sin(lean), wave, turns) }; }");
+  });
 });
