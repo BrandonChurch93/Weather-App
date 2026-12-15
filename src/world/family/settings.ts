@@ -1340,6 +1340,7 @@ export const CLOUD = {
   // out along a line that leans right and down (`wisps.milk.trail`: the lean 0.35 rad, a wave half a tile across it, 2.5 turns a tile), `wisp`'s scale along the line 0.5 to 0.2 and the tile 1.6 times as large
   // (`tileShare` 0.19775 to 0.3164), so three broad strands stand in the cloud for the many patches. Cells U, V, W (Desktop F300, 19 cells): no lean and no wave gave straight slanted hatching; a level line (lean
   // -0.2 to 0.15) brush strokes; this cell the three curved strands. `wisps.milk` is handed to the glass as it stands (the names are the glass's own).
+  // Sitting 56 (lab only, a give back): the bolt's running band takes the still bands' radius (`BOLT.edge.radius` 0.02; its own `runRadius` stood at the same 0.02 since sitting 50 and is out).
   // Sitting 55 (lab only): the vessel fades into what is behind it over 4 px at its outline (`wall.edgeCoverPx`, the small bodies' 1.5 before), so the outer line steps less at 2 to 1: MEASURED 99.9th
   // percentile 1-px step by day 78.5 to 54.5, by night 53.8 to 44.3 (Desktop F300). At 7 px a dither line stood at a lobe's join (cell v2). Lab cell v1.
   // Sitting 54 (lab only, a give back): the vessel's own `thinWall` word out (it was { sharp 2, at 0.5, wide 0.12, share 0.4 }): nothing read it, the frames are the same to the pixel (Desktop F300,
@@ -1623,7 +1624,7 @@ export const BOLT = {
   // LAB (I17 sitting 29, bytes): `wall`: the outline's cover in pixels (was `coverPx`), the mirror image on the face (`sheen`) and what the glass takes of the light a metre, the same of every colour (was `takesPerM` 50), handed to the dress as they are.
   // Sitting 50 (lab only): the edge light graded, thin on the left and on the barb's top, bright down the right edge to the tip (D1751 item 2, D1973 term 3): `legs` 0.6, 1, 1.1 to 0.6, 0.15, 1.2,
   // `leftShare` 0.6 to 0.15, `radius` 0.025 to 0.02, `runRadius` 0.03 to 0.02. Lab cells q1 to q8 (Desktop F300, week 1 PM and Now 10 PM); the head is cell q5.
-  edge: { path: [[0.28, 0.5], [0.06, 0.1], [0.3, 0.1], [-0.24, -0.5]], inset: 0.035, radius: 0.02, legs: [0.6, 0.15, 1.2], leftShare: 0.15, rest: 2, half: 0.12, runRadius: 0.02, cover: 0.03, wall: { edgeCoverPx: 2.5, sheen: 3, absorbPerM: [50, 50, 50] as readonly [number, number, number] } },
+  edge: { path: [[0.28, 0.5], [0.06, 0.1], [0.3, 0.1], [-0.24, -0.5]], inset: 0.035, radius: 0.02, legs: [0.6, 0.15, 1.2], leftShare: 0.15, rest: 2, half: 0.12, cover: 0.03, wall: { edgeCoverPx: 2.5, sheen: 3, absorbPerM: [50, 50, 50] as readonly [number, number, number] } },
   // Sitting 20 (D1973 item 3: "the bolt's edges smooth at 3 to 1, its body clear, rim light on both edges and brighter on the right"): the outline's own bright line was the stepped hairline (`edge.rim` 52 to 0:
   // the rim's light is the still bands' alone), the outline fades over more pixels (`edge.coverPx` 2.5 for the small bodies' 1.5), the bands lie nearer the outline (`edge.inset` 0.03 to 0.02) and the left
   // edge carries them too at 0.45 of the right's.
