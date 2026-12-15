@@ -142,7 +142,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
       const whole = legs[0].l + legs[1].l + legs[2].l;
       const band = (leg: { a: number[]; w: number[]; l: number }, from: number, to: number, radius: number, amount: number): GlassInnerLight => ({ at: [(leg.a[0] + leg.w[0] * (from + to) / 2) * boltM, (leg.a[1] + leg.w[1] * (from + to) / 2) * boltM, 0], along: [leg.w[0] * (to - from) / 2 * boltM, leg.w[1] * (to - from) / 2 * boltM, 0], radiusM: radius * boltM, amount });
       // The right edge's three sides carry still bands by their shares (`legs`); the left edge's three the same at a share (`BOLT.edge.leftShare`; `BOLT.edgeLeft`), so the bolt has a bright rim all round and the right edge keeps the brightest.
-      const still = [...legs.map((leg, n) => band(leg, 0, leg.l, E.radius, rest * (shares[n] ?? 1))), ...side(BOLT.edgeLeft, -1).map((leg) => band(leg, 0, leg.l, E.radius, rest * E.leftShare))];
+      const still = [...legs.map((leg, n) => band(leg, 0, leg.l, E.radius, rest * shares[n])), ...side(BOLT.edgeLeft, -1).map((leg) => band(leg, 0, leg.l, E.radius, rest * E.leftShare))];
       if (at === null) return still;
       let d = at * whole, n = 0; while (n < 2 && d > legs[n].l) { d -= legs[n].l; n++; }
       return [...still, band(legs[n], Math.max(0, d - E.half), Math.min(legs[n].l, d + E.half), E.runRadius, P.amount * level * share)];
@@ -210,7 +210,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // LAB (I17 sitting 9): I19's bolt is I17's own bolt piece, a third draw as I18 has (it was one mesh with the crescent under the crescent's dress, where the lab's rounded bolt stood dark: Now at 10 PM, Desktop, F300;
   // main's one bell put back moved 0 px, so the cause was the mesh in that dress, not the light). The two storm icons now carry one bolt: its clear body, its warm lines and the light along its right edge.
   // AT ROW SIZE (D1973 term 5, seen on iPhone at 10 PM: a pale outline round a dark middle) the bolt keeps main's pale body and line; the clear body is the medium's.
-  const bolt = (boltM: number): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, ...(scale === 'small' ? { rim: BOLT.rim, milk: paleBody(boltM) } : { rim: BOLT.edge.rim, edgeCoverPx: BOLT.edge.coverPx, rimThin: BOLT.edge.rimThin, sheen: BOLT.edge.sheen, takesPerM: BOLT.edge.takesPerM, wall: BOLT.edge.wall, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare } }), pulse: glow(boltM) });
+  const bolt = (boltM: number): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, ...(scale === 'small' ? { rim: BOLT.rim, milk: paleBody(boltM) } : { rim: 0, edgeCoverPx: BOLT.edge.coverPx, sheen: BOLT.edge.sheen, takesPerM: BOLT.edge.takesPerM, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare } }), pulse: glow(boltM) });
   // LAB (I17 sitting 13; settings: STORM_GLOW): the storm cloud's own slow light within (kit/spec/MOTION.md 2.2: "An object whose turn has not come keeps its slow inner light"; the icons' table,
   // I19: "A storm lit from inside at night"), one soft bell in the lightning's own colour that wanders inside the cloud once a loop. The medium scale alone (the small's row: "Bolt glow swells").
   const lit = (body: IconPiece, W: number): IconPiece => {
