@@ -45,9 +45,9 @@ export const TORNADO = {
     // (`sharp` 1, more left between them), a coarser and weaker grain, the noise wound looser and broader; the dark body narrower (the picture's smoke leaves the glass clear at its rim; a wider one stood before the walls and their lit lines), thicker (`arms.sigmaPerM`), dark (`arms.bright` 0.45: brighter it stood as a pale fog, SEEN) and lit by the horizon's fill (`arms.fill`, `arms.tint`) so it stands as grey-green smoke; `ring`: the body's own light comes in from 15 to 30 of the
     // heart's lengths, so a dark ring stands between the violet heart and the smoke; the heart's length shorter and its share paler (`lit`). Picked by eye on the Desktop close view beside the approved picture.
     // LAB 6 (Dec 14, 2026, the lead's eye on lab 5: finer wound threads and a larger pale heart stood, "still a wound spiral like a galaxy in thin dark glass"; the order: "aim at volumes and the rim, not at finer threads, and shrink the heart"). The smoke stands in broad dark volumes: its noise goes once round the heart
-    // (it went twice, so every volume stood again across the heart, as a galaxy's two arms), on a wider circle and drawn out along the winding (`torn`), most of it dark (`smoke`: 0.25 left from 0.3 to 0.7 of the noise); the grain is gone (it was the speckle, and its read of the noise pays for the text);
+    // (it went twice, so every volume stood again across the heart, as a galaxy's two arms), on a wider circle and drawn out along the winding (`torn`), most of it dark (`smoke`: 0.22 left from 0.25 to 0.65 of the noise; `arms.bright` 0.55; drawn beside 0.25 from 0.3 to 0.7 at 0.5, paler, and 0.2 from 0.2 to 0.6, fewer volumes); the grain is gone (it was the speckle, and its read of the noise pays for the text);
     // the heart's share falls in a shorter length and stands in two thin strands on almost nothing between (`lit` fourth 0.006, `sharp` 2, `floor` 0.05), so the heart is small; the dark body a little narrower (`body`). Picked by eye on the Desktop close view at frame 1020 beside the approved picture; not fit to a measure.
-    veil: 0.45, threads: { sharp: 2, floor: 0.05, gap: 0.5, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.5, 1, 0.3], breaks: [0.5, 1.2, 0.5, 0.22], smoke: [0.25, 0.3, 0.7], ring: [15, 30], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
+    veil: 0.45, threads: { sharp: 2, floor: 0.05, gap: 0.5, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.5, 1, 0.3], breaks: [0.5, 1.2, 0.5, 0.22], smoke: [0.22, 0.25, 0.65], ring: [15, 30], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
@@ -90,7 +90,7 @@ export const TORNADO = {
   // MEASURED on Now, Desktop, frame 0, head f077b0eb: the body's upper part 37, 45, 43 (the picture's 43, 50, 46; main
   // 08267f0e 53, 65, 76).
   air: { sigmaPerM: 300, tileM: 0.02, noise: 0.3, cover: 0.985, bright: 0.05, sun: 0.7, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3, grey: 0.85, tint: [0.82, 1, 0.9] },
-  arms: { sigmaPerM: 12, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.5, sun: 0.1, sunEven: 1, fill: [1.5, 1.5, 0], thinBright: 0, tint: [0.9, 1, 0.72], litPerM: 30 },
+  arms: { sigmaPerM: 12, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.55, sun: 0.1, sunEven: 1, fill: [1.5, 1.5, 0], thinBright: 0, tint: [0.9, 1, 0.72], litPerM: 30 },
 } as const;
 
 /**
