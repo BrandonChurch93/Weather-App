@@ -254,7 +254,10 @@ export function stormCityOf(w: Warning, gazetteer: Places | null, saved: readonl
     const held = saved.find((place) => place.name !== null && holdsPlace(w, place));
     return held ? { id: held.id, name: held.name!, state: held.state, latitude: held.latitude, longitude: held.longitude, population: 0 } : null;
   }
-  const place = stormPlace(gazetteer, w, stormPosition(w));
+  return cityOfPlace(stormPlace(gazetteer, w, stormPosition(w)));
+}
+/** A place of the place list as a city: its id, its name and state, its point and its people (0 when the list has none). */
+function cityOfPlace(place: ReturnType<typeof stormPlace>): HeadlineCity | null {
   return place === null ? null : { id: placeId(place.name, place.state), name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, population: place.population ?? 0 };
 }
 
@@ -272,8 +275,8 @@ export const STORM_KNOWN_PEOPLE = 10_000;
 export function stormTownOf(w: Warning, gazetteer: Places | null, saved: readonly StormCity[]): HeadlineCity | null {
   const own = stormCityOf(w, gazetteer, saved);
   if (gazetteer === null || (own !== null && own.population >= STORM_KNOWN_PEOPLE)) return own;
-  const near = stormPlace(gazetteer, { polygons: [] }, stormPosition(w));
-  return near !== null && (near.population ?? 0) >= STORM_KNOWN_PEOPLE ? { id: placeId(near.name, near.state), name: near.name, state: near.state, latitude: near.latitude, longitude: near.longitude, population: near.population ?? 0 } : null;
+  const near = cityOfPlace(stormPlace(gazetteer, { polygons: [] }, stormPosition(w)));
+  return near !== null && near.population >= STORM_KNOWN_PEOPLE ? near : null;
 }
 
 /** The cities of the storms of a set (8.1), in the storms' order of 8.2, each once, and after them the town the headline names for the first (D1883): the Map reads the fields under them too, so each has a chip with its value. */
