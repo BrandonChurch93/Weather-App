@@ -33,6 +33,7 @@ describe('the week row on a phone on its side under Hot and Dust', () => {
     for (const kind of ['sunny', 'haze', 'smoke', 'clear_night', 'partly_cloudy', 'rain']) expect(nearClass('now', kind, 'day:3', 'short'), kind).toBeUndefined();
   });
   it('the kinds of the week row keep it on every layout', () => {
-    for (const kind of NEAR_ROW_KINDS) for (const layout of ['short', 'iphone', 'ipad', 'desktop']) expect(nearClass('now', kind, 'day:3', layout), `${kind} ${layout}`).toBe(row);
+    // Restated Dec 14, 2026: the day's class was the row's alone; on Short under a kind of NEAR_ROW_DEEP_KINDS a second class follows it, for the day's low (tests/type-week-row-low-deep.test.ts). The row's class stays first.
+    for (const kind of NEAR_ROW_KINDS) for (const layout of ['short', 'iphone', 'ipad', 'desktop']) expect(nearClass('now', kind, 'day:3', layout)?.split(' ')[0], `${kind} ${layout}`).toBe(row);
   });
 });
