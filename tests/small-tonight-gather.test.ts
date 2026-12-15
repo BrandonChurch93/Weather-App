@@ -3,6 +3,7 @@
 // It wore the stepped clouded dress, lit by light() alone, and stood navy on navy at dusk. Now it is drawn by the glass's own forming, unstepped, as the ring's
 // hours are in a move; its falling things take the forming plain; by night its vapour's light is lifted. Any other way is drawn as before.
 // The numbers are read from the settings and the staged frames, never typed.
+// SINCE D1884 AND D1885 (LAB; Dec 14, 2026): its vapour is lit by the large body's own numbers (lumpLight), with no lift by night, and its falling things take the cloud's own cover and share.
 import { Vector2, type BufferGeometry, type Matrix4, type WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
@@ -10,9 +11,11 @@ import type { AppConfig } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
+import { VAPOUR, kindSet } from '../src/world/vapour/settings';
 import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
 import { createDomeWeatherDrawer, gatherTimes } from '../src/world/small';
+import { lumpLight } from '../src/world/small';
 import { NIGHT_LINE, TONIGHT_GATHER, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
@@ -77,5 +80,17 @@ describe('LAB: an hour of Tonight that gathers under vapour', () => {
     const half = gatherTimes(NIGHT_LINE.fullDeg / 2);
     expect(half).toBeGreaterThan(1); expect(half).toBeLessThan(TONIGHT_GATHER.night.times);
     expect(Number.isInteger(Math.round(((half - 1) / (TONIGHT_GATHER.night.times - 1)) * TONIGHT_GATHER.night.steps * 1e6) / 1e6)).toBe(true);
+  });
+  it('its vapour is lit by the large body\'s own numbers on light() (D1884), the phase by the march\'s rule in whole steps', () => {
+    const row = kindSet('rainbow'), plain = lumpLight('rainbow'), sky = row.skyGain * VAPOUR.skyBody * row.bright;
+    expect(plain.fill).toEqual([row.zenithShare * sky, row.horizonShare * sky, row.seaShare * sky]);
+    expect(plain.sun).toBeCloseTo((row.sunGain + row.sunFloor) * row.bright, 9);
+    const eye = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; // an eye that looks down -z
+    const toward = lumpLight('rainbow', [0, 0, -1], eye), away = lumpLight('rainbow', [0, 0, 1], eye);
+    const steps = TONIGHT_GATHER.night.steps;
+    expect(toward.sun).toBeCloseTo(((row.sunGain * Math.round(VAPOUR.phaseTop * steps)) / steps + row.sunFloor) * row.bright, 9); // the sun before the eye: the forward lobe's top, to the nearest step
+    expect(away.sun).toBeLessThan(toward.sun); expect(away.sun).toBeGreaterThan(0);
+    expect(Number.isInteger(Math.round(((away.sun / row.bright - row.sunFloor) / row.sunGain) * TONIGHT_GATHER.night.steps * 1e6) / 1e6)).toBe(true);
+    expect(lumpLight('cloudy').fill).not.toEqual(plain.fill); // a kind's own row
   });
 });

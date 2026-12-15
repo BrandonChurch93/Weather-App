@@ -798,10 +798,10 @@ function workshop(context: PartContext) {
       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
       // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
       // WAY B (LAB): `form` is the hour's glass, vapour and opacity as the stage hands them, unstepped; its dresses are the ones at rest with the glass's own forming named (`mistDress`), set before each draw.
-      // `gather` (LAB; settings: TONIGHT_GATHER): a gathering hour of Tonight. Its forming vapour's light of light() is times this (the sun's share and the fill's; `night`), and its falling things take the forming `plain`
-      // with their own cover and no fade at the outline (settings: TONIGHT_GATHER.falls; not a cure of the drops yet, see there). A dress a step; none: the dress as it was, with its key.
-      const mist = form ? mistDress(spanM / 2).arrival : undefined, forms = mist && gather !== undefined && gather !== 1 ? { ...mist, sun: (mist.sun ?? 0) * gather, fill: [(mist.fill?.[0] ?? 0) * gather, (mist.fill?.[1] ?? 0) * gather, (mist.fill?.[2] ?? 0) * gather] as const } : mist;
-      const laneForms = forms && gather !== undefined ? { cover: TONIGHT_GATHER.falls.cover, sun: forms.sun, fill: forms.fill, plain: true, edgeFloor: TONIGHT_GATHER.falls.edgeFloor } : undefined, worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, form || fading ? WHOLE : grade, spanM, held, forms, fading, laneForms), dressed = worn.map((one) => wear(`${sized}|${one.key}${fading ? '|fd' : form ? (gather !== undefined ? `|f|g${gather}` : '|f') : gradeKey(grade)}`, one.mesh, one.dress));
+      // `gather` (LAB; settings: TONIGHT_GATHER): a gathering hour of Tonight. Its forming vapour is lit as the large sculpture's inner vapour is (lumpLight; D1884), and its falling things take the cloud's own share of the stage's vapour (no `plain`: a plain share ran ahead of the cloud's smooth step)
+      // with the cloud's own cover (D1885 (1)) and no fade at the outline (settings: TONIGHT_GATHER.falls; not a cure of the drops yet, see there). A dress a step; none: the dress as it was, with its key.
+      const mist = form ? mistDress(spanM / 2).arrival : undefined, lump = gather !== undefined ? lumpLight(pass.frame.air.kind, pass.shared.light?.sunDirection, pass.camera.matrixWorld.elements) : null, forms = mist && lump ? { ...mist, sun: lump.sun, fill: lump.fill } : mist;
+      const laneForms = forms && gather !== undefined ? { cover: forms.cover, sun: forms.sun, fill: forms.fill, spread: forms.spread, edgeFloor: TONIGHT_GATHER.falls.edgeFloor } : undefined, worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, form || fading ? WHOLE : grade, spanM, held, forms, fading, laneForms), dressed = worn.map((one) => wear(`${sized}|${one.key}${fading ? '|fd' : form ? (lump ? `|f|g${pass.frame.air.kind}|${lump.sun}` : '|f') : gradeKey(grade)}`, one.mesh, one.dress));
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
       const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
@@ -1083,6 +1083,7 @@ const STANDS: readonly [number, number, number] = [1, 1, 1];
 export const coreSeen = (form: readonly [number, number, number]): number => Math.pow(Math.min(1, Math.max(0, form[0])), RING_SMOOTH.corePower) * Math.min(1, Math.max(0, form[1])) * Math.min(1, Math.max(0, form[2]));
 
 import { ARRIVAL as FAMILY_ARRIVAL } from '../family/settings';
+import { VAPOUR, kindSet } from '../vapour/settings';
 /** LAB (the arc's own stills, not for a tree): a page may name the share of the ring that is drawn, so a still of the arc needs no move. */
 const LAB_DRAWN = (): number | undefined => (globalThis as { __labDrawn?: number }).__labDrawn;
 /** LAB (the same stills, not for a tree): the tip's length and the ticks' wave, degrees, from the page. */
@@ -1278,6 +1279,20 @@ const NO_OFF = [0, 0, 0] as const;
  * The icon inside a jar of Places (the land's part, src/world/land/dome-inside.ts; MOTION 7.5: "the matching icon ... at medium size"): the icon of each
  * object's code at its box's width, as an hour of the ring is drawn. `part`: the name the land asks it by.
  */
+/**
+ * ONE DRESS FOR A CLOUDED BODY (LAB; the lead's rulings D1884 (a) and D1885 (2), Dec 14, 2026, 7:27 and 7:32 PM MT): the light of a gathering hour's vapour is the large sculpture's inner vapour's own, by the vapour seat's numbers
+ * and no number of this folder. The march lights a step by light() (../glass/vapour.ts lines 334, 468 to 478 and 508): the sky's fill = zenith x zenithShare + horizon x horizonShare + seaUp x seaShare, times skyGain x skyBody,
+ * and the sun x (sunGain x phase + sunFloor), all times the kind's `bright`; the phase by the angle between the eye's line and the sun's way, at most VAPOUR.phaseTop. The glass's forming reads the same light() by the same four
+ * terms (../glass/shaders.ts, SMALL_ARRIVAL: uSmallArrivalFill and the sun's share), so the kind's row is handed to it as it stands, on the lit open side (the march's reach and shade at 1). The phase is the march's own rule on
+ * the eye's own axis (`eye`: the camera's matrix), in whole steps of TONIGHT_GATHER.night.steps to a 1 (a dress a step); with no sun's way given it is 1. NOT the march's: the shade through the body (a face has none), so the
+ * sky's fill stands whole here where the lump's is cut inside it (the world seat's mail of 7:30 PM MT).
+ */
+export function lumpLight(kind: string | undefined, sunWay?: readonly number[] | null, eye?: ArrayLike<number>): { sun: number; fill: readonly [number, number, number] } {
+  const row = kindSet(kind), sky = row.skyGain * VAPOUR.skyBody * row.bright, hg = (mu: number, g: number): number => (1 - g * g) / Math.pow(Math.max(1 + g * g - 2 * g * mu, 1e-6), 1.5);
+  const mu = sunWay && eye ? -(eye[8]! * sunWay[0]! + eye[9]! * sunWay[1]! + eye[10]! * sunWay[2]!) / Math.max(Math.hypot(eye[8]!, eye[9]!, eye[10]!) * Math.hypot(sunWay[0]!, sunWay[1]!, sunWay[2]!), 1e-6) : null;
+  const steps = TONIGHT_GATHER.night.steps, phase = mu === null ? 1 : Math.round(Math.min(hg(mu, VAPOUR.hgBack) * (1 - VAPOUR.hgForwardShare) + hg(mu, VAPOUR.hgForward) * VAPOUR.hgForwardShare, VAPOUR.phaseTop) * steps) / steps;
+  return { sun: (row.sunGain * phase + row.sunFloor) * row.bright, fill: [row.zenithShare * sky, row.horizonShare * sky, row.seaShare * sky] };
+}
 /** The gathering hour's light by night (settings: TONIGHT_GATHER.night): what its vapour's light of light() is times, in whole steps of the night (byNight: 1 from the horizon up, `times` from NIGHT_LINE.fullDeg down). */
 export const gatherTimes = (sunDeg: unknown): number => 1 + ((TONIGHT_GATHER.night.times - 1) * Math.round(byNight(sunDeg) * TONIGHT_GATHER.night.steps)) / TONIGHT_GATHER.night.steps;
 export function createDomeWeatherDrawer(context: PartContext, part: string, arrives = false, share = 1): PartDrawer {

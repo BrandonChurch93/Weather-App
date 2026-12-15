@@ -96,8 +96,11 @@ export const RING_HAND = { raysStep: 0.01, changeAt: 0.5 } as const;
  * (`edgeFloor`, the glass's own word; a drop is all outline). NOT A CURE YET: on rainbow at 320x640 the three drops stand as two specks to frame 99 and come whole at frame 100 with or without these numbers.
  * MEASURED by a scratch build (never committed) that drew them with no depth test: whole and pale from frame 94 on. Something drawn before them writes a nearer depth over them until frame 100; which draw is
  * UNKNOWN (the body that leaves is gone at frame 100). The depth test is the glass's, not this folder's. These numbers were seen only in that scratch build.
+ * SINCE THE LEAD'S RULINGS D1884 AND D1885 (LAB; Dec 14, 2026, 7:27 and 7:32 PM MT): the gathered vapour is lit as the large sculpture's inner vapour is (./index.ts, lumpLight: the vapour seat's own numbers on
+ * light()), so `night.times` reaches no pixel now (the large body has no such number; it and its test stand until ruled) and `night.steps` is the whole steps the light's phase is keyed in. The falling
+ * things' cover is the cloud's own (D1885 (1): no drop or bolt before its cloud); `falls.cover` (0.9) is gone.
  */
-export const TONIGHT_GATHER = { ways: ['cloud'] as readonly string[], night: { times: 3, steps: 8 }, falls: { cover: 0.9, edgeFloor: 1 } } as const;
+export const TONIGHT_GATHER = { ways: ['cloud'] as readonly string[], night: { times: 3, steps: 8 }, falls: { edgeFloor: 1 } } as const;
 /**
  * THE GLINT of an hour of Tonight (MOTION 7.3: "Each hour sculpture catches a `glint` as the bead passes under it"; "`glint`: one per sculpture per loop"; the Tests line: "The bead passes
  * sculpture number i of n at loop position i ÷ n"; the event, MOTION line 285: "a small star of light on a rim or bubble, rising over 0.25 beat and fading over 0.5 beat, less than 1% of the
