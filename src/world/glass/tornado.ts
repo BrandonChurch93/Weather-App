@@ -35,7 +35,7 @@ export const TORNADO = {
   // radius from the least to the most, shares of the radius; `lit`: how many times the light the arms and the heart
   // keep at the middle, red, green and blue, and the length over which that falls to its half, a share of the cloud's
   // height. Its card is the draw's (four heights of the cloud, behind it).
-  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], body: [6, 0.65, 0.55], heart: [5, 0.0075, 0.035], lit: [900, 360, 620, 0.014],
+  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], body: [6, 0.55, 0.5], heart: [5, 0.0075, 0.035], lit: [1400, 560, 1000, 0.006],
     // LAB (Dec 14, 2026, the lead's ruling D1814: "finer arms as threads, in a dark violet smoke body"; the two arms of masses stood as two thick pale arms). With `threads` named the two arms' masses are not made: the lit masses are the heart's and one
     // wide soft mass at the middle (`veil`, its soft radius a share of the radius: the violet smoke), and the heart's share and the glow stand in fine threads over it (the dress's `threads`: the power that thins a thread, what is left between threads, from where
     // to where they come in, in the heart's lengths, and the strands: arms, winding, start, share; `gap`: how much of a thread the next strand's wave takes along its way, so no thread is one even line; `glowFloor`: what is left of the flash's glow between threads, MEASURED need: at the heart's own floor the whole smoke stood pale lilac in a flash). A strand's arms are an even count, so half a turn a loop still closes. Starting numbers.
@@ -44,7 +44,10 @@ export const TORNADO = {
     // LAB (Dec 14, 2026, the lead's ruling D1874: a small speckled spiral of fine even threads stood where the picture has broad soft smoke masses with a few lit filaments, the heart too violet and too dark, no grey-green smoke volumes in the body). Two strands of broad soft arms
     // (`sharp` 1, more left between them), a coarser and weaker grain, the noise wound looser and broader; the dark body narrower (the picture's smoke leaves the glass clear at its rim; a wider one stood before the walls and their lit lines), thicker (`arms.sigmaPerM`), dark (`arms.bright` 0.45: brighter it stood as a pale fog, SEEN) and lit by the horizon's fill (`arms.fill`, `arms.tint`) so it stands as grey-green smoke; `ring`: the body's own light comes in from 15 to 30 of the
     // heart's lengths, so a dark ring stands between the violet heart and the smoke; the heart's length shorter and its share paler (`lit`). Picked by eye on the Desktop close view beside the approved picture.
-    veil: 0.45, threads: { sharp: 1, floor: 0.45, gap: 0.5, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.2, 1, 0.5], breaks: [0.5, 1.2, 0.5, 0.22], smoke: [0.15, 0.3, 0.75], grain: [0.6, 3, 6], ring: [15, 30], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
+    // LAB 6 (Dec 14, 2026, the lead's eye on lab 5: finer wound threads and a larger pale heart stood, "still a wound spiral like a galaxy in thin dark glass"; the order: "aim at volumes and the rim, not at finer threads, and shrink the heart"). The smoke stands in broad dark volumes: its noise goes once round the heart
+    // (it went twice, so every volume stood again across the heart, as a galaxy's two arms), on a wider circle and drawn out along the winding (`torn`), most of it dark (`smoke`: 0.25 left from 0.3 to 0.7 of the noise); the grain is gone (it was the speckle, and its read of the noise pays for the text);
+    // the heart's share falls in a shorter length and stands in two thin strands on almost nothing between (`lit` fourth 0.006, `sharp` 2, `floor` 0.05), so the heart is small; the dark body a little narrower (`body`). Picked by eye on the Desktop close view at frame 1020 beside the approved picture; not fit to a measure.
+    veil: 0.45, threads: { sharp: 2, floor: 0.05, gap: 0.5, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.5, 1, 0.3], breaks: [0.5, 1.2, 0.5, 0.22], smoke: [0.25, 0.3, 0.7], ring: [15, 30], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
@@ -77,6 +80,9 @@ export const TORNADO = {
   // picture behind it more toward its sides, and in the close view its outline stood as a box on the sea (MEASURED
   // Dec 12, 2026: steps of 4 levels at its two upright edges, Desktop, frame 130).
   cardIor: 1,
+  // LAB 6 (Dec 14, 2026, the lead's ruling D1874 (d): "the glass a thin dark outline where the picture has thick clear glass with a bright rim"): the most a wall of this kind's glass is thick, metres (GLASS.wallM for every other kind, 0.0145; the draw glides between the two in a change of kind).
+  // With it the cloud's wall is its share of the radius (GLASS.wallShare) nearly everywhere. Picked by eye (0.0145, 0.06, 0.07 and 0.1 drawn).
+  wallM: 0.07,
   // The funnel's air (the milk's own numbers). Dec 12, 2026, the lead's term "a darker body (the picture's is a thick
   // dark grey-green rope, ours a lighter grey-blue)": `grey` is the share of the body's light taken to its own
   // luminance before the tint (the sky's blue fill made a blue column at 20:30), `tint` the rope's green-grey, and
@@ -84,7 +90,7 @@ export const TORNADO = {
   // MEASURED on Now, Desktop, frame 0, head f077b0eb: the body's upper part 37, 45, 43 (the picture's 43, 50, 46; main
   // 08267f0e 53, 65, 76).
   air: { sigmaPerM: 300, tileM: 0.02, noise: 0.3, cover: 0.985, bright: 0.05, sun: 0.7, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3, grey: 0.85, tint: [0.82, 1, 0.9] },
-  arms: { sigmaPerM: 12, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.45, sun: 0.1, sunEven: 1, fill: [1.5, 1.5, 0], thinBright: 0, tint: [0.9, 1, 0.72], litPerM: 30 },
+  arms: { sigmaPerM: 12, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.5, sun: 0.1, sunEven: 1, fill: [1.5, 1.5, 0], thinBright: 0, tint: [0.9, 1, 0.72], litPerM: 30 },
 } as const;
 
 /**

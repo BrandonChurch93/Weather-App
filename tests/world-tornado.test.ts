@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { glassFrag } from '../src/world/glass/shaders';
+import { GLASS } from '../src/world/glass/settings';
 import { TORNADO, card, funnelDress, spiralDress } from '../src/world/glass/tornado';
 
 // The two bodies of Tornado (MOTION 3.19; src/world/glass/tornado.ts), a first making (the lead's rulings of 8:08 and
@@ -193,5 +194,14 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(TORNADO.glow.night).toBeGreaterThan(0);
     expect(TORNADO.glow.night).toBeLessThan(TORNADO.glow.share);
     expect(spiralDress(0.263).milk?.near).toBeUndefined(); // the body's own share of the small lights before the tint stays none
+  });
+  it('LAB 6 (D1874 (d) and the lead\'s eye on lab 5): the smoke stands in volumes with no grain, its noise goes once round the heart, and only the Tornado\'s glass has the thicker wall', () => {
+    const threaded = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true, threads: 2 });
+    expect(threaded).toContain('float tu = ta + uMilkTorn.z * tl;'); // old: 2.0 * (...), every volume twice round
+    expect(threaded).toContain('td = 1.0 - (1.0 - uMilkSmoke.x) * tin * smoothstep(uMilkSmoke.y, uMilkSmoke.z, tw.x); }'); // old: times the grain, a third read of the noise
+    expect(threaded).not.toContain('uMilkGrain.x');
+    expect(TORNADO.spiral.threads).not.toHaveProperty('grain');
+    expect(TORNADO.wallM).toBeGreaterThan(GLASS.wallM);
+    expect(pipeline).toContain("const w = (k?: string | null) => k === 'tornado' ? TORNADO.wallM : GLASS.wallM, s = airBetween.kindShare; glassU.uWallM.value = typeof s === 'number' ? w(airBetween.kindFrom) * (1 - s) + w(airBetween.kindTo) * s : w(frame.air.kind);");
   });
 });
