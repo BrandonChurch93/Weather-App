@@ -909,6 +909,8 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
   // ground is, and by the haze over a clear night's on the sight line, as the ground's own veil is (their light is
   // fitted through the clear night's air: the approved Clear Night keeps its count down to the horizon).
   float night = skyNightOwn() * stars;
+  // LAB (cell 4, NIGHT_KEPT): in a kept kind the stars and the Milky Way are shown from the night pictures' hour down as at that hour, as the ground is.
+  night *= uNightKept;
   if(uAurora.y > 0.0) night *= step(uAurora.y, up.y); // no star under the dark shore's highest top
   if(night > 0.0 && d.y > 0.0){
     col += night * skyStars(up) * (1.0 - body.a * uNightCloud.x) * exp(-max(uHaze - vec3(${hazeDepth(AIR.visibilityKm).map(f).join(', ')}), vec3(0.0)) * skyHazeMass(up.y));

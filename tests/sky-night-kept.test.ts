@@ -111,9 +111,14 @@ describe('the night kept at the level of its pictures (NIGHT_KEPT, lab cell 3)',
     expect(u.uNightHeld.value).toBe(0);
     expect(SKY).toContain('uniform float uNightHeld, uNightKept;');
     expect(SKY).toContain('float skyNightShare(){ return max(max(skyNightOwn(), uDusk), uNightHeld); }');
-    expect(SKY.split('uNightKept').length - 1).toBe(2);
-    // The stars come out by the night's own share alone and are multiplied by nothing of this row.
+    expect(SKY.split('uNightKept').length - 1).toBe(3);
+    // LAB (cell 4): the stars come out by the night's own share alone, and from the night pictures' hour down they are shown as at that hour, as the ground is (it read 2 and nothing on the stars).
     expect(SKY).toContain('float night = skyNightOwn() * stars;');
+    const main = SKY.slice(SKY.indexOf('float night = skyNightOwn() * stars;'));
+    expect(main.indexOf('night *= uNightKept;')).toBeLessThan(main.indexOf('col += night * skyStars(up)'));
+    expect(main.indexOf('night *= uNightKept;')).toBeGreaterThan(0);
+    // What a star is shown at from the hour down: its share, the exposure and the keep, level.
+    for (const deg of DEEPS) expect(nightShare(deg) * exposureOf(deg) * nightKept(deg, 'clear_night')).toBeCloseTo(nightShare(H) * exposureOf(H), 12);
     const body = SKY.slice(SKY.indexOf('vec4 skyBody('));
     expect(body.indexOf('night *= uNightKept;')).toBeGreaterThan(body.indexOf('if(uDusk > 0.0){'));
     expect(body.indexOf('night *= uNightKept;')).toBeLessThan(body.indexOf('if(uAurora.x > 0.0) night += skyAurora(up)'));
