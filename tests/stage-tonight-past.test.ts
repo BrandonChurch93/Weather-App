@@ -50,8 +50,9 @@ describe('Tonight: the tube is cut by the window\'s own sides', () => {
     for (const layout of LAYOUTS) {
       const size = config.sizes[layout], pieces = ribbon(tonight(layout, size.width, size.height));
       const runEnd = (size.width * mPerPxOf(layout) * OVERRUN_SHARE) / 2;
-      expect(endsOf(pieces[0])[0], layout).toBeCloseTo(-runEnd, 9);
-      expect(endsOf(pieces[pieces.length - 1])[1], layout).toBeLessThanOrEqual(runEnd + 1e-9);
+      // A piece's far end is found by halving (`PIECE_HALVINGS`), so its ends are read to a millionth of a metre.
+      expect(endsOf(pieces[0])[0], layout).toBeCloseTo(-runEnd, 6);
+      expect(endsOf(pieces[pieces.length - 1])[1], layout).toBeLessThanOrEqual(runEnd + 1e-6);
       expect(endsOf(pieces[pieces.length - 1])[1], layout).toBeGreaterThan(runEnd - PIECE_M);
     }
   });
@@ -72,8 +73,10 @@ describe('Tonight: the tube is cut by the window\'s own sides', () => {
         const piece = pieces.find((one) => endsOf(one)[0] <= x && x <= endsOf(one)[1])!;
         return piece.at.position[1] + Math.tan(piece.at.rotation[2] * RAD_PER_DEG) * (x - piece.at.position[0]);
       };
-      // A chord of a bent line lies off it by under the piece's own sag: a hundredth of a piece.
-      for (const piece of inside(whole)) expect(heightAt(wide, piece.at.position[0]), `${width}x${height}`).toBeCloseTo(piece.at.position[1], 3);
+      // A straight piece lies off the bent line by its sag, at most an eighth of its length times its turn; two layings of the
+      // same line differ by under two sags.
+      const sag = (PIECE_M * Math.max(...turnsOf(layout, whole).map(({ turn }) => turn)) * RAD_PER_DEG) / 8;
+      for (const piece of inside(whole)) expect(Math.abs(heightAt(wide, piece.at.position[0]) - piece.at.position[1]), `${width}x${height}`).toBeLessThanOrEqual(2 * sag);
       expect(inside(wide).length, `${width}x${height}`).toBeGreaterThan(0);
     }
   });
