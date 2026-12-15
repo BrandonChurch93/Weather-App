@@ -85,6 +85,20 @@ export const TONIGHT_NOW = { index: 0, others: 0.5 } as const;
  */
 export const RING_HAND = { raysStep: 0.01, changeAt: 0.5 } as const;
 /**
+ * LAB (the lead's order of Dec 14, 2026, 6:11 PM MT, key d14-small-dusk-dress-s29): an hour of Tonight that gathers under vapour (the stage hands its arrival one of `ways`; in Now into Tonight the
+ * first hour, the one the showcase becomes: vapour 0 to 1 through the cross with glass 0, then its glass clearing). Before, it wore the stepped clouded dress (./arrival.ts), a body of vapour lit by
+ * light() alone, and at dusk stood navy on navy (SEEN by the stage seat on joint 83dc19a96, 320x640, frames 94 to 100). It is drawn as an hour of the ring forms in a move instead (./index.ts, the
+ * glass's own forming with the mist's light named, `mistDress`): inside its own outline, unstepped, by the stage's three numbers as they are. Glass is rigid (kit/spec/MOTION.md line 257): the clouded
+ * body gathers and its glass clears; nothing fades in place.
+ * `night`: by night light() is low and the gathered vapour stood navy on the navy sky (MEASURED on clear night, 320x640, frame 100 of Now into Tonight: 33, 42, 66 where the sky by it is at luma 8):
+ * its light of light() is times `times` by full night (NIGHT_LINE.fullDeg), in `steps` steps from the horizon down (a dress a step); from the horizon up it is the ring's own forming to the bit.
+ * `falls`: its falling things (a mesh of lanes: the drops under a cloud) take the forming plain (the stage's shares the same on every px), with `cover` as their vapour's cover and no fade at the outline
+ * (`edgeFloor`, the glass's own word; a drop is all outline). NOT A CURE YET: on rainbow at 320x640 the three drops stand as two specks to frame 99 and come whole at frame 100 with or without these numbers.
+ * MEASURED by a scratch build (never committed) that drew them with no depth test: whole and pale from frame 94 on. Something drawn before them writes a nearer depth over them until frame 100; which draw is
+ * UNKNOWN (the body that leaves is gone at frame 100). The depth test is the glass's, not this folder's. These numbers were seen only in that scratch build.
+ */
+export const TONIGHT_GATHER = { ways: ['cloud'] as readonly string[], night: { times: 3, steps: 8 }, falls: { cover: 0.9, edgeFloor: 1 } } as const;
+/**
  * THE GLINT of an hour of Tonight (MOTION 7.3: "Each hour sculpture catches a `glint` as the bead passes under it"; "`glint`: one per sculpture per loop"; the Tests line: "The bead passes
  * sculpture number i of n at loop position i ÷ n"; the event, MOTION line 285: "a small star of light on a rim or bubble, rising over 0.25 beat and fading over 0.5 beat, less than 1% of the
  * frame"). A FIRST FORM (the lead's order of Dec 11, 2026, 1:13 PM MT): one small star of the ring's make at the hour's foot, the side the tube lies on, its size and the light at its heart
