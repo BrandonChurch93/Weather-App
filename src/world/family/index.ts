@@ -917,7 +917,12 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // A sun's fire is dressed whole and its level told for each draw (the glass's `fireLight`): the level is no part of the key, so a step of it makes no dress (the lead's ruling of Dec 7, 2026, 10:18 PM MT).
           // Only a fire wears another shape and dress on the row (`rowSun`, `rowSunDress`): every other piece is keyed as the week's, so the frame the sun becomes the week's alone makes no dress.
           const jar = part.startsWith('jar-'); // LAB (D1777 A): a jar's icon wears its cloud in the jar's dress
-          const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}${jar ? jarTag() : ''}`, () => piece.mesh, carried(piece, jar ? jarDress(piece, dressOf(piece, scale, 1, led)) : row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
+          // LAB (D1777 A): a jar's icon wears the jar's own dress by the jar's own key; every other icon is drawn by the line below, as it stood.
+          const plain = () => {
+            const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
+            return one;
+          };
+          const one = jar ? clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}${jarTag()}`, () => piece.mesh, carried(piece, jarDress(piece, dressOf(piece, scale, 1, led))), keeps) : plain();
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
           if (piece.fire) one.dress.fireLight(fire * glassHere(icon));

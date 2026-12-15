@@ -1386,7 +1386,11 @@ export const CLOUD = {
 // band between the body and the outline now reads as the wall. By eye, Desktop, F620.
 // Round 5 (the lead: "a hard cream line"): the warm bright line round the left and the top was not the outline but the icon's own broad glint of light()'s sun (`CLOUD.glint`) lying along it. `glint`: the jar's cloud
 // takes a small tight one (gain 300, tight 150): a spark where the sun mirrors and a fine pale outline all round. At 100 it was hardly seen, at 700 and tight 400 a pin point, at tight 60 a bloom on the left head.
-export const JAR_CLOUD = { rim: 5, rimThin: 5, tubeShare: 0.5, tubeWide: 1.4, sheen: 3, cream: false, rimLit: 1, rimFacing: { share: 1, floor: 0.2 }, glint: { gain: 300, tight: 150 }, deep: 12, milk: { cover: 0.97, bright: 1.2, fill: [3, 0.1, 0.1] as readonly [number, number, number], billow: 6, sun: 0.05, shade: 0 }, form: { z: [-0.02, 0.0, -0.06, -0.03, 0.1, 0.06, 0.05], smoothShare: 0.03 } };
+// Round 6 (round 5's own wrongs: "the body is plain, with no mottling", near the sky's own dark at night): the body is a paler blue grey with broken vapour toward its foot (`bright` 1.2 to 2.2, `cover` 0.97 to 0.95,
+// `noise` 1.2, `wisp`, `thinBright` 1.5) and its heads are told by a little more of the sun (`sun` 0.05 to 0.1: at 0.3 the body stood cream); the wall's inner line stands nearer the outline and whole (`tubeWide` 1.4 to 0.6,
+// `tubeShare` 0.5 to 1), so the clear band reads as a wall's thickness and not as a second cloud. Tried and left: `noise` 1.6 or 2 with `thinBright` 2.5 or 4 (black pin holes in the body), `glint` gain 700 to 1500 at
+// tight 60 to 100 (a bloom over the left head), `rim` 8 to 12 (a hard white edge), `sheen` 8 to 20 (streaks across the body). By eye, Desktop, F620. STILL WRONG: no broad gloss on the heads' tops, no beads.
+export const JAR_CLOUD = { rim: 5, rimThin: 5, tubeShare: 1, tubeWide: 0.6, sheen: 3, cream: false, rimLit: 1, rimFacing: { share: 1, floor: 0.2 }, glint: { gain: 300, tight: 150 }, deep: 12, milk: { cover: 0.95, bright: 2.2, fill: [3, 0.1, 0.1] as readonly [number, number, number], billow: 6, sun: 0.1, shade: 0, noise: 1.2, wisp: [1.0, 0.35, 0.65, 1.0] as readonly [number, number, number, number], thinBright: 1.5 }, form: { z: [-0.02, 0.0, -0.06, -0.03, 0.1, 0.06, 0.05], smoothShare: 0.03 } };
 
 export const DROPS = {
   /**
