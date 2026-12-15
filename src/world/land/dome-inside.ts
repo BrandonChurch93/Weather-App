@@ -91,7 +91,7 @@ export function keptIn(jar: WorldObject, objects: readonly WorldObject[]): numbe
  * with the foot `JARS.air.seat` of the jar's height over it, eased. Returns the share and the height the air stands on (the plate's top; the jar's foot where the frame
  * holds no plate of its number).
  */
-// NOT ASKED by the drawer since Dec 15, 2026, 3:14 AM MT (LAB: every jar's air stands on its jar's own foot, by the glass's share alone); kept until the lead rules on it.
+// Dec 15, 2026, 3:32 AM MT (LAB): the drawer asks the share alone; every jar's air stands on its jar's own foot, not on the plate's top handed here.
 export function jarSeat(jar: WorldObject, objects: readonly WorldObject[]): readonly [number, number] {
   const foot = jar.at.position[1] - jar.box[1] / 2, plate = objects.find((one) => one.part === DOME_PLATES && one.values.index === jar.values.index);
   if (!plate) return [1, foot];
@@ -120,7 +120,6 @@ const falls = (objects: readonly WorldObject[]): WorldObject[] => objects.filter
  * frames 196 to 200 and grows with the cloud, not 16 frames after the glass"). How far the jar's own cloud of vapour is there, 0 to 1, eased, at 1 less what is kept of the
  * sculpture in the jar (as the bolt's, boltUnder); none where the jar holds no cloud of vapour. The air's share is the greater of this and the jar's seat (jarSeat).
  */
-// NOT ASKED by the drawer since Dec 15, 2026, 3:14 AM MT (LAB, as jarSeat); kept until the lead rules on it.
 export function airWithCloud(jar: WorldObject, objects: readonly WorldObject[]): number {
   const fall = falls(objects).find((one) => one.values.index === jar.values.index), cloud = fall && objects.find((each) => each.id === fall.id.replace(/fall$/, 'cloud'))?.arrival;
   if (!fall || !cloud) return 0;
@@ -394,15 +393,16 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         const lit = horizon && zenith && weigh(zenith) > 0 ? [0, 1, 2].map((i) => horizon[i]! + JARS.air.zenith * ((zenith[i]! / weigh(zenith)) * weigh(horizon) - horizon[i]!)) : horizon;
         const light = lit ? [lit[0]! * night, lit[1]! * night, lit[2]! * night] : undefined, eye = pass.camera.position;
         if (light) for (const jar of jars(pass.frame.objects)) {
-          const [x, , z] = jar.at.position, air = airOf(jar, pass.frame.objects);
+          const [x, , z] = jar.at.position, air = airOf(jar, pass.frame.objects), [seat] = jarSeat(jar, pass.frame.objects);
           // THE POOL RIDES IN WITH ITS GLASS (LAB, Dec 14, 2026, late evening; the lead's D1948, pool term 4: "the pool is in the jar from the first frame the dome is seen, it
           // rides in with the glass"; before it the pool stood on the plate and came by the seat, hard to read before frame 208). A body with heaps stands on its jar's own foot,
           // whole by the glass's share alone, so it comes down on the plate inside its glass. The jar's place is the stage's: no lift is made here.
           // EVERY AIR (LAB, Dec 15, 2026, 3:14 AM MT; SEEN on iPad, Now to Places at frames 192 to 208, Rain, Thunderstorm and Sunny: the others stood on the plate by the greater of
           // the jar's seat and its own cloud (jarSeat, airWithCloud), a pale or violet stump on the bare plate under the lifted glass): every jar's air stands on its jar's own
-          // foot as the pool does. MEASURED: from frame 224 on the frames are the same to the bit for the three kinds.
-          const floor = jar.at.position[1] - jar.box[1] / 2;
-          const there = glassHere(jar), turn = Math.atan2(eye.x - x, eye.z - z);
+          // foot as the pool does. MEASURED: from frame 224 on the frames are the same to the bit for the three kinds. 3:32 AM MT: their share stays the greater of the seat
+          // and the cloud, as it was (whole by the glass alone, as the pool is, a violet slab with a level foot hung in the sky at frame 176 where the glass is a faint line).
+          const pools = airOfKind(shownKind(jar.values.kind, jar.values.index, pass.frame.objects), context.config.kinds)?.heaps !== undefined, floor = jar.at.position[1] - jar.box[1] / 2;
+          const come = pools ? 1 : Math.max(seat, airWithCloud(jar, pass.frame.objects)), there = glassHere(jar) * come, turn = Math.atan2(eye.x - x, eye.z - z);
           const stand = (angle: number): Matrix4 => model.makeRotationY(angle).setPosition(x, floor, z);
           // THE FOG DRIFTS (LAB, Dec 14, 2026, evening; the lead's order 1: "heaps of unlike heights with soft shoulders that move"): a body with billow is two bodies of unlike
           // lumps and heads, each at JARS.air.drift.share, swaying apart about the jar's upright by the frame's own bars (motionBars; no clock read here); still under reduced motion.
