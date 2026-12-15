@@ -217,10 +217,15 @@ export function blownLeanMph(air: LeanAir & { windMph: number }, blown: number, 
 // A miniature's line (RAIN.box.linePlain; LAB, D1792): by this share the string of parts goes to one plain line: the
 // gaps' light goes to 1 (RAIN.box.layoutPlain, the layout's); the parts' widths, their tips and their own light are 1
 // in every miniature (LAB, D1833: the picture's small dashes are of one width). Not a miniature: the open rain's values to the bit.
-function jarLine(u: Pick<ReturnType<typeof rainUniforms>, 'uBreak' | 'uPart' | 'uPartShape' | 'uPartBend'>, by: number, jar: boolean): void {
+function jarLine(u: ReturnType<typeof rainUniforms>, by: number, jar: boolean): void {
   const parts = RAIN.lead.parts, own = jar ? RAIN.box.string : parts, to = (open: number): number => (jar ? 1 : open);
   u.uBreak.value.y = own.most; u.uPart.value.x = own.share[0]; u.uPart.value.y = own.share[1]; u.uPartBend.value.set(own.bend[0], own.bend[1]); // a miniature's string is its own (RAIN.box.string; LAB, D1833)
   u.uBreak.value.z = !jar ? parts.gapLight : by >= 1 ? 1 : own.gapLight + (1 - own.gapLight) * by; u.uPart.value.z = to(parts.wide[0]); u.uPart.value.w = to(parts.wide[1]); u.uPartShape.value.y = to(parts.shape.tip); u.uPartShape.value.z = to(parts.shape.light);
+  const rim = RAIN.box.rim, open = RAIN.drop.rim, glint = RAIN.bead.glint;
+  u.uJarRim.value.z = jar ? rim.dark : 0; u.uJarRim.value.w = jar ? rim.clear : 1; u.uJarLine.value = jar ? RAIN.box.lineSun : 0;
+  if (jar) { u.uDropRim.value.set(rim.lit[0], rim.lit[1], rim.side[0], rim.side[1]); u.uBeadGlint.value.set(rim.glintAt[0], rim.glintAt[1], rim.glint[0], rim.glint[1]); }
+  else { u.uDropRim.value.set(open.from, open.to, open.side[0], open.side[1]); u.uBeadGlint.value.set(glint.at[0], glint.at[1], glint.size, glint.light); }
+  u.uDrop.value.z = jar ? rim.hide : RAIN.drop.hide; u.uSeen.value = jar ? RAIN.box.seen : RAIN.hangSeen; u.uFoot.value.x = jar ? RAIN.box.foot : RAIN.lead.foot.share;
 }
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
@@ -267,16 +272,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     // taken as many times as a list may be cut into runs, so the one run's births fill the loop.
     u.uBoxOwn.value.set(drop > 0 ? 0 : Math.max(h - RAIN.box.run[0], 0) * RAIN.box.run[1], drop * u.uBoxLay.value.y, drop > 0 && held.share >= 1 ? RAIN.flight.parts : 1);
     if (drop > 0) u.uBeadOwn.value = u.uBoxForm.value.x; // a miniature's drops: its layout's share are beads, the rest streaks (LAB, row 625)
-    u.uJarRim.value.z = drop > 0 ? RAIN.box.rim.dark : 0; u.uJarRim.value.w = drop > 0 ? RAIN.box.rim.clear : 1; // a miniature's bead is a clear body with a dark rim (RAIN.box.rim; LAB, row 625)
-    u.uDropRim.value.x = drop > 0 ? RAIN.box.rim.lit[0] : RAIN.drop.rim.from; u.uDropRim.value.y = drop > 0 ? RAIN.box.rim.lit[1] : RAIN.drop.rim.to; // its sun's rim is a thin line at its outline (RAIN.box.rim.lit; LAB, D1792)
-    u.uDropRim.value.z = drop > 0 ? RAIN.box.rim.side[0] : RAIN.drop.rim.side[0]; u.uDropRim.value.w = drop > 0 ? RAIN.box.rim.side[1] : RAIN.drop.rim.side[1]; // on the sun's side only (RAIN.box.rim.side; LAB, D1792)
-    u.uBeadGlint.value.x = drop > 0 ? RAIN.box.rim.glintAt[0] : RAIN.bead.glint.at[0]; u.uBeadGlint.value.y = drop > 0 ? RAIN.box.rim.glintAt[1] : RAIN.bead.glint.at[1]; // its glint nearer its middle (RAIN.box.rim.glintAt; LAB, row 625)
-    u.uBeadGlint.value.z = drop > 0 ? RAIN.box.rim.glint[0] : RAIN.bead.glint.size; u.uBeadGlint.value.w = drop > 0 ? RAIN.box.rim.glint[1] : RAIN.bead.glint.light; // with one larger glint (RAIN.box.rim.glint; LAB, D1792)
-    u.uDrop.value.z = drop > 0 ? RAIN.box.rim.hide : RAIN.drop.hide; // and it hides less of the ground behind it (RAIN.box.rim.hide; LAB, row 625)
     jarLine(u, drop > 0 ? u.uJarLook.value.w : 0, drop > 0); // and its line is plain by its layout's share (RAIN.box.layoutPlain; LAB, D1833)
-    u.uSeen.value = drop > 0 ? RAIN.box.seen : RAIN.hangSeen; // and its hanging marks are seen late (RAIN.box.seen; LAB, row 625)
-    u.uJarLine.value = drop > 0 ? RAIN.box.lineSun : 0; // and its lines take more of the one sun (RAIN.box.lineSun; LAB, row 625)
-    u.uFoot.value.x = drop > 0 ? RAIN.box.foot : RAIN.lead.foot.share; // a miniature's streaks end plain (RAIN.box.foot; LAB, row 625)
     if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = u.uLeanK.value.x * RAIN.box.lean || 0; // and it leans by its one number, RAIN.box.lean: at 0 it falls plumb, a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
     // The depth the drops are born across (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's
     // measure of the Map): the fall's own box's where a stage gives it one less deep than the share under what it
@@ -284,7 +280,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     // nothing over it, is born as it was.
     u.uBoxFoot.value.set((RAIN.box.under * over[0] * (u.uBoxOwn.value.x > 0 ? RAIN.box.far.wide : 1)) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
-  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; u.uJarRim.value.w = 1; u.uJarLine.value = 0; jarLine(u, 0, false); u.uBeadGlint.value.x = RAIN.bead.glint.at[0]; u.uBeadGlint.value.y = RAIN.bead.glint.at[1]; u.uBeadGlint.value.z = RAIN.bead.glint.size; u.uBeadGlint.value.w = RAIN.bead.glint.light; u.uDropRim.value.set(RAIN.drop.rim.from, RAIN.drop.rim.to, RAIN.drop.rim.side[0], RAIN.drop.rim.side[1]); u.uSeen.value = RAIN.hangSeen; u.uFoot.value.x = RAIN.lead.foot.share; u.uDrop.value.z = RAIN.drop.hide; }
+  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); jarLine(u, 0, false); }
 }
 
 /**
@@ -374,7 +370,7 @@ export function rainTurnSaid(rain: WorldObject | undefined, loopSeconds: number)
  * none steps in the frame the layout's word turns. `from` and `to` are whole sets made once by `rainUniforms`; share 0
  * is `from` exactly and share 1 is `to` exactly.
  */
-const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uDriven', 'uLead', 'uLeadLight', 'uLeadSky'] as const;
+const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uDriven', 'uLead', 'uLeadLight', 'uLeadSky', 'uBoxLay', 'uJarLook', 'uBoxForm'] as const;
 export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<typeof rainUniforms>, to: ReturnType<typeof rainUniforms>, share: number): void {
   for (const k of DRESS) (u[k].value as THREE.Vector4).lerpVectors(from[k].value as THREE.Vector4, to[k].value as THREE.Vector4, share);
   // A boxed rain takes the sun by its own share on each layout (RAIN.box.layoutSun), by the share it is boxed. (Each
@@ -385,9 +381,6 @@ export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<t
     u.uLeadLight.value.x = by(u.uLeadLight.value.x, 0); u.uRim.value.set(by(u.uRim.value.x, 1), by(u.uRim.value.y, 2));
   }
   u.uDropPx.value.lerpVectors(from.uDropPx.value, to.uDropPx.value, share); // the body's size on the screen is the layout's (RAIN.drop.layoutBody)
-  u.uBoxLay.value.lerpVectors(from.uBoxLay.value, to.uBoxLay.value, share); // a miniature's count, size and line are the layout's (RAIN.box.layoutMore, layoutSize, layoutLine; LAB, row 625)
-  u.uJarLook.value.lerpVectors(from.uJarLook.value, to.uJarLook.value, share); // a miniature's lines' light and its foot's width are the layout's (RAIN.box.layoutLight, layoutFoot; LAB, D1833)
-  u.uBoxForm.value.lerpVectors(from.uBoxForm.value, to.uBoxForm.value, share); // a miniature's share of beads and its streak's length are the layout's (RAIN.box.layoutBeads, layoutStreak; LAB, row 625)
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
