@@ -61,6 +61,26 @@ export function warningLabelSeat(f: number, s: number, base: number, feelsUnder:
   return { y: follows - gap + (room - high) / 2, grow: 1 };
 }
 
+/** Row 529: the px of clear ink two lines keep where the label closes up. */
+export const LINES_CLEAR = 2;
+/** The label's capitals: their top under the line's top and their height, px at the text size 1 (MEASURED on stills). */
+const LABEL_INK = { under: 1, high: 8 } as const;
+/**
+ * Row 529 (FOUND Dec 14, 2026 at 320 x 640 and 375 x 667 at 1.15 and 1.3): on a phone whose ring band is shorter
+ * than the picture's the label held at the text size 1 went down onto the top hour's name. There the lines close
+ * up: the label's capitals end `LINES_CLEAR` px over the name's ink (1 px under `ringTop`), and the feels line,
+ * whose ink ends 2 px or more over its letters' foot, stands higher by `up` so that it ends `LINES_CLEAR` px over
+ * the capitals. `y` the seat's own place (`warningLabelSeat`, whose lengths these are); nothing moves where both
+ * already hold.
+ */
+export function labelClosesUp(y: number, f: number, s: number, base: number, feelsUnder: number, ringTop: number): { y: number; up: number } {
+  // The feels line's letters' foot at f (`warningLabelSeat`: follows less gap).
+  const foot = base - (28 + WARNING_UNDER_FEELS) * s + feelsUnder * f + lettersHigh(roleSize('line', 'iphone') * s * f);
+  const least = foot - 2 * s + (LINES_CLEAR - LABEL_INK.under) * s;
+  const to = Math.min(Math.max(y, least), ringTop + (1 - LINES_CLEAR - LABEL_INK.under - LABEL_INK.high) * s);
+  return { y: to, up: Math.max(0, least - to) };
+}
+
 /**
  * iPhone 01: the picture sets each hour's type by hand. How far each stands from the reach's own place, by the hour
  * of the clock face, px of the reference frame (MEASURED on the approved picture by the type's ink): 8 PM stands
@@ -212,7 +232,12 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   // The ring's top hour: the top of its words' box (ring.tsx: 2 px over the part's own place).
   const ringTop = ringParts.reduce((top, part) => (part.name.startsWith('hour:') && part.at ? Math.min(top, part.at.y) : top), Infinity);
   const f = textSizeNow();
-  const seat = warningLabelSeat(f, s, bands.heroTop + (102 * fit + 28 + WARNING_UNDER_FEELS) * s, (heroRows.feels! - heroRows.condition) * s, ringTop, (WARNING_LABEL_LEAD + labelWide(props.values.get('place.warning')?.text, 'iphone')) * s, frame.W - 2 * frame.margin);
+  const base = bands.heroTop + (102 * fit + 28 + WARNING_UNDER_FEELS) * s, feelsUnder = (heroRows.feels! - heroRows.condition) * s;
+  const seat = warningLabelSeat(f, s, base, feelsUnder, ringTop, (WARNING_LABEL_LEAD + labelWide(props.values.get('place.warning')?.text, 'iphone')) * s, frame.W - 2 * frame.margin);
+  // Row 529: on a short ring band the label held at the text size 1 and the feels line close up over the top hour's name.
+  const closed = seat.grow === 1 && bands.ringHeight < RING_BAND_ROOM * s ? labelClosesUp(seat.y, f, s, base, feelsUnder, ringTop) : { y: seat.y, up: 0 };
+  // R12: one label line under the feels line, which it follows at a raised text size (`warningLabelSeat`).
+  const warning = warningPart(props, { x: frame.margin, y: closed.y, space: 'frame' }, 'label', seat.grow < f ? seat.grow : undefined);
   return [
     ...placePart(props),
     // The feels line 29.67 px under the condition's top (the lead's word, Dec 7, 2026, 6:11 AM MT). MEASURED on rainbow's
@@ -221,9 +246,8 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
     // The line's stated box is 22.33 px tall, so the hero's box ends where it has always ended (52 px under the
     // condition's top; MEASURED 7.3 px under the line's ink): no reader of that box moves (the lead's ruling, 6:35 AM MT).
     // The numeral ends NUMERAL_ROOM px before the readings' column (it stands `inset` left of the margin).
-    ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { ...heroRows, most: (frame.W - 2 * frame.margin) / s - WIDTH - NUMERAL_ROOM + (heroRows.inset ?? 0) }),
-    // R12: one label line under the feels line, which it follows at a raised text size (`warningLabelSeat`).
-    ...warningPart(props, { x: frame.margin, y: seat.y, space: 'frame' }, 'label', seat.grow < f ? seat.grow : undefined),
+    ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { ...heroRows, most: (frame.W - 2 * frame.margin) / s - WIDTH - NUMERAL_ROOM + (heroRows.inset ?? 0), ...(warning.length > 0 && closed.up > 0 ? { feelsUp: closed.up } : {}) }),
+    ...warning,
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
     ...ringParts,
     // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.

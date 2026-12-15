@@ -8,13 +8,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import { onFace } from '../src/ui/screens/now/hourWords';
+import { LINES_CLEAR, labelClosesUp } from '../src/ui/screens/now/phone';
 import { SCREENS } from '../src/ui/screens/registry';
+import { lettersHigh } from '../src/ui/type/font';
 import { diskSet, SHOWCASE } from './dataSet';
 
 const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8'));
@@ -42,6 +44,11 @@ function topHour(all: ScreenPart[], values: Values): ScreenPart {
     return k !== undefined && onFace(values.get(`hour[${k}].label` as never)?.text ?? '') === 0;
   })!;
 }
+const atTextSize = (f: number | null): void => {
+  if (f === null) { delete (globalThis as { document?: unknown }).document; return; }
+  (globalThis as { document?: unknown }).document = { documentElement: { style: { getPropertyValue: () => String(f) } } };
+};
+afterEach(() => atTextSize(null));
 const html = (part: ScreenPart): string => renderToStaticMarkup(createElement(Fragment, null, part.content));
 const top = (part: ScreenPart): number => (part.at as { y: number }).y;
 
@@ -88,5 +95,74 @@ describe('the top hour of a phone\'s ring under the hero\'s type', () => {
       const { all } = parts(W, H, dry);
       expect(html(topHour(all, dry)), `${W} x ${H}`).not.toContain('data-beside');
     }
+  });
+});
+
+// Row 529, the lead's ruling of 9:16 PM MT, Dec 14, 2026: the top hour's name is drawn at every size, and what met
+// it closes up. Inks as MEASURED on stills at the text size 1: a label's capitals stand 1 px under its line's top
+// and are 8 px high; the feels line's ink ends 2 px or more over its letters' foot.
+describe('on a short ring band the warning\'s label and the feels line close up over the top hour\'s name', () => {
+  let rain: Values, dry: Values;
+  beforeAll(async () => {
+    const of = async (kind: string): Promise<Values> => screenValues(setValues(await diskSet(join(SHOWCASE, '..', 'kinds', kind)), 'showcase'), 'denver-co') as unknown as Values;
+    rain = await of('tornado');
+    dry = await of('hot');
+  });
+  const PHONES: [number, number][] = [[320, 640], [360, 740], [375, 667]];
+  const SIZES = [1, 1.15, 1.3];
+  const hero = (all: ScreenPart[]): string => html(all.find((one) => one.name === 'hero')!);
+  /** How far the feels line is drawn higher, px: 0 where the hero says nothing. */
+  const up = (markup: string): number => Number(/ - 1\) - ([\d.]+)px\)/.exec(markup)?.[1] ?? 0);
+
+  it('the label\'s capitals end 2 px or more over the name\'s ink at every size, and the name is drawn', () => {
+    for (const [W, H] of PHONES) for (const f of SIZES) {
+      atTextSize(f === 1 ? null : f);
+      const { all } = parts(W, H, rain);
+      const label = all.find((one) => one.name === 'own:warning')!, hour = topHour(all, rain);
+      expect(top(hour) + 1 - (top(label) + 34 + 1 + 8), `${W} x ${H} at ${f}`).toBeGreaterThanOrEqual(LINES_CLEAR - 1e-6);
+      expect(html(hour), `${W} x ${H} at ${f}`).toContain('12 AM');
+      expect(html(hour), `${W} x ${H} at ${f}`).not.toContain('opacity');
+    }
+  });
+
+  it('the feels line stands higher only where the label had no room: 320 x 640 and 375 x 667 at 1.15 and 1.3, 360 x 740 at 1.3', () => {
+    const moved: string[] = [];
+    for (const [W, H] of PHONES) for (const f of SIZES) {
+      atTextSize(f === 1 ? null : f);
+      if (up(hero(parts(W, H, rain).all)) > 0) moved.push(`${W} x ${H} at ${f}`);
+    }
+    expect(moved).toEqual(['320 x 640 at 1.15', '320 x 640 at 1.3', '360 x 740 at 1.3', '375 x 667 at 1.15', '375 x 667 at 1.3']);
+  });
+
+  it('with no warning, and on the reference phone, the feels line is where it was', () => {
+    for (const f of SIZES) {
+      atTextSize(f === 1 ? null : f);
+      for (const [W, H] of PHONES) expect(up(hero(parts(W, H, dry).all)), `${W} x ${H} at ${f}`).toBe(0);
+      expect(up(hero(parts(393, 852, rain).all)), `393 x 852 at ${f}`).toBe(0);
+    }
+  });
+
+  it('closed up, the feels line\'s letters still begin under the condition\'s on every short phone', () => {
+    let read = 0;
+    for (let W = 320; W <= 430; W += 10) for (let H = 560; H <= 850; H += 10) for (const f of [1.15, 1.3]) {
+      atTextSize(f);
+      const { all, frame } = parts(W, H, rain);
+      const label = all.find((one) => one.name === 'own:warning');
+      if (frame.layout !== 'iphone' || !frame.bands || !label) continue;
+      read += 1;
+      // The condition's line begins 102 px (by the numeral's fit) under the hero's top; the feels line 29.67 px under it, and by f lower.
+      const condition = frame.bands.heroTop + (102 * frame.bands.heroNumeral / 112);
+      const feels = condition + 29.67 * frame.s * f - up(hero(all));
+      expect(feels, `${W} x ${H} at ${f}`).toBeGreaterThanOrEqual(condition + lettersHigh(16 * frame.s * f) - 1);
+    }
+    expect(read).toBeGreaterThan(100);
+  });
+
+  it('the rule alone: nothing moves where both lines already hold; else the label stands 10 px over the hour and the feels line comes up to it', () => {
+    // base 228, the feels line 29.67 px under the condition: its letters' foot at the text size 1 is 228 - 48 + 29.67 + 16 = 225.67.
+    expect(labelClosesUp(230, 1, 1, 228, 29.67, 246)).toEqual({ y: 230, up: 0 });
+    const closed = labelClosesUp(240, 1, 1, 228, 29.67, 232);
+    expect(closed.y).toBe(222);
+    expect(closed.up).toBeCloseTo(225.67 - 1 - 222, 6);
   });
 });
