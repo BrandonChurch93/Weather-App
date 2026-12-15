@@ -74,7 +74,10 @@ export const RELIEF_BAND = {
 // LAB (the night, D1308 road A): `steep` spreads a face steeper than 70 to 160 m a texel (main's steepest tops: 99.9 in 100 under 136, the hill cell's under 267;
 // MEASURED on the baked tops), so the tops that stood as dark marks at night go.
 // Second cell (D1204): a wider bell so it reads as ranges, not gullies; a faint fine scale on it; a higher plain line so the basins go smooth.
-export const RELIEF_GROUND = { overTexels: 56, share: 1.5, fullM: 1500, softTexels: 1.4, nearTexels: 36, plainM: [220, 520], fine: { overTexels: 8, share: 0.25, fullM: 400 }, hill: { M: [80, 140], share: 0.7, noneM: [200, 280] }, steep: { M: [70, 160], texels: 3, passes: 3, weightTexels: 1.5 } } as const;
+// Third cell (the grain, Dec 15, 2026, 2:52 PM MT; by approved iPad 09's West in two boxes): the fine scale's share 0.25 to 0.1, the soft bell 1.4 to 1.8 texels and a knee
+// of 250 m, with the share 1.5 to 3.4 and `fullM` 1,500 to 520 so the highest ground stands where it did (at 1,500 it stood 2.2 cm higher on the 3 m slab, at 650 3 mm;
+// MEASURED, tests/map-relief.test.ts): fewer small folds, the ground between two ranges smoother. The picture's measures are in LAND_GLASS's note below.
+export const RELIEF_GROUND = { overTexels: 56, share: 3.4, fullM: 520, kneeM: 250, softTexels: 1.8, nearTexels: 36, plainM: [220, 520], fine: { overTexels: 8, share: 0.1, fullM: 400 }, hill: { M: [80, 140], share: 0.7, noneM: [200, 280] }, steep: { M: [70, 160], texels: 3, passes: 3, weightTexels: 1.5 } } as const;
 export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, ground: RELIEF_GROUND } as const;
 
 /**
@@ -191,6 +194,12 @@ export const FLAT_RADIUS_M = 100;
  * the sun stands darker beside one turned to it: `slabMirror` 0.6 to 0.4, `slabFill` 0.6, 0.7 to 0.36, 0.42, `slabDew` 0.3 to 0.1.
  * MEASURED lit over shaded on Desktop NOW (Idaho, the Sierra, the Great Basin): 1.93, 2.41, 1.68 before; 2.34, 2.76, 2.01
  * after; approved 09: 2.68, 2.85, 2.00.
+ * LAB (the ground's own light, Dec 15, 2026, 2:52 PM MT): with that shade the whole ground stood dark beside approved iPad 09 (the West's box at dusk,
+ * the middle light: 161 in the picture, 102 ours; the mean 180, 137, 152 against 140, 100, 123). The crest's light is now a wide one (`crest`
+ * 3 at a tightness of 12 to 1.4 at 2: level ground takes a quarter of it, a face turned to the sun all of it, one turned away none), and the
+ * top's own light is `slabFill` 0.6, 0.7 again with `slabDew` 0.2. MEASURED with the third cell of the grain (RELIEF_GROUND): the middle
+ * light 149, the mean 181, 126, 141, the darkest twentieth 83 (the picture's 72). STILL WRONG: under the picture by 11 of green and 11 of
+ * blue, the shade less deep, and by day the plains' relief is fainter than it was.
  * `slabSparkle`: the wall's warm upright glints (approved 09: short warm strokes of light standing in the coast's wall).
  * A FIRST FORM of Dec 12, 2026, by two looks: on the rolled wall alone (`top.times` 0: none on the top), cells 1 cm wide
  * and 5 times as tall. At cells 2 cm wide and 3 times as tall the points stood as a few round beads. With them the wall's
@@ -200,11 +209,11 @@ export const FLAT_RADIUS_M = 100;
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
-  slabMirror: 0.4, slabFill: [0.36, 0.42, 0], slabDew: 0.1,
+  slabMirror: 0.4, slabFill: [0.6, 0.7, 0], slabDew: 0.2,
   // LAB (the relief's gloss, D1257 cell b; Dec 13, 2026): `crest`, a light on a face by its own turn to the sun (not by the eye's mirror), so a crest that
   // faces the sun carries a narrow light and the lit side keeps its own. Two trials, MEASURED and not committed: the one lobe made narrow (14 and 36)
   // took the lit side's light (lit over shaded 2.02, 2.00, 1.44 where the base reads 2.33, 2.67, 2.06); a second mirrored lobe (10 and 48) was a faint lift.
-  glint: { gain: 6, tight: 10, crest: { gain: 3, tight: 12 } },
+  glint: { gain: 6, tight: 10, crest: { gain: 1.4, tight: 2 } },
   slabEdge: { share: 0.3, footShare: 0.2, times: 1.5, fill: [11, 0.8, 0] },
   slabSparkle: { amount: 10, sky: 2, cellM: 0.01, share: 0.6, size: 0.22, depthM: 0.01, least: 0.2, tall: 5, top: { cells: 1, times: 0 } },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
@@ -253,7 +262,8 @@ export const COME = { underM: 0.02 } as const;
  * (no config key; MEASURED on the body built on the stage's own laying, tests/map-relief.test.ts).
  */
 // LAB (the relief's lab, Dec 15, 2026): 0.014043 with the ground's own folds (RELIEF_KIND.ground), MEASURED the same way; main's body gives 0.013512.
-export const LAND_HIGH_SHARE = 0.014043;
+// With the third cell of the grain (3:02 PM MT the same day): 0.014020.
+export const LAND_HIGH_SHARE = 0.01402;
 
 /**
  * THE WATERLINE (the glass's `waterCut`, ./index.ts): the sea is a picture and hides nothing, so the land is cut at the
