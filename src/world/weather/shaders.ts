@@ -508,6 +508,7 @@ void main(){
   float hid = max(max(footRim, fleck) * dropSeen, coreHid);
   // A mark takes light as well as gives it, as glass bends the sky away at its sides: its own light's shape moved uTake.y of its widths off the axis, uTake.x times, never over uTake.z, and none where the light shows no body.
   float take = min(uTake.x * dropLight * aHair * leadL * vLead.y * exp(min(uTake.y * (2.0 * abs(across) - uTake.y), 30.0)), uTake.z);
+  take *= 1.0 - vNigh * smoothstep(0.0, uDropB.z, swell); // near, the wide swelling takes no sky at its sides: no dark ear stands where the thread meets its drop
   gl_FragColor = vec4(col * a * (1.0 - hid) + sunLight.sun * lit * uLensB.x * coreHid, max(max(a * uAdd.x, take), hid));
   // One drop (the lead's order of Dec 6, 4:20 AM MT): the drop at a thread's foot and the drop alone are of one
   // make, a small body of glass, lit only through light(). Its rim is lit by the one sun on the sun's side

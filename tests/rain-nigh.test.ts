@@ -80,7 +80,7 @@ describe('the rain with the eye near', () => {
     expect(even[0]).toContain(`(1.0 - smoothstep(0.45, 1.0, partUp)), ${f(RAIN.nigh.even)} * vNigh)), vLead.x * (1.0 - night));`);
     // near, the thread is longer and the swelling at its foot is not: the swelling's share is divided by the same lengthening
     expect(code.filter((row) => row.includes(`swell = safePow(smoothstep(1.0 - uFleckB.z / mix(1.0, ${f(RAIN.nigh.len)}, vNigh), 1.0, down), uSwell.x) * footOn;`))).toHaveLength(1);
-    expect(code.filter((row) => row.includes('vNigh') && !row.includes('varying'))).toHaveLength(4);
+    expect(code.filter((row) => row.includes('vNigh') && !row.includes('varying'))).toHaveLength(5);
     for (const row of sun) expect(row).not.toMatch(/nighSun \* vec3|vec3\(\s*[0-9][^)]*\) \* nighSun/);
   });
 
