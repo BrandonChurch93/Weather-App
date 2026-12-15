@@ -246,7 +246,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/weather/shaders.ts",
-      "sha256": "d7ed2eb1b183968173906fdf74d8f44e0a4953166e00ea5e91b513e23b1fcd65",
+      "sha256": "c194b5c3c3654c5518427549e1982f313f521fc8f93af2e38901f096f2b40627",
       "says": "The rain model (method part 5). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). Every drop is a slot of one seeded list and a formula of the share of the loop (this file, slots.ts, flight.ts), leaned by the wind (lean.ts); its landings (hits.ts) are the ones the water's rings and crowns start from; a veil of fine rain hangs under the cloud. Not built: beads that gather on the underside before a drop lets go. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
