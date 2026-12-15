@@ -131,7 +131,14 @@ export const VAPOUR = {
    * as uVSmooth; ../glass/vapour.ts takes it from the fold and the crease read at each step). SEEN in one sitting, iPad Fog 1 PM, frame
    * 201, five rows: at 0 a small tuft with dark slanted strokes, at 0.5 the strokes fainter, at 1 a pale fuller mound with faint
    * strokes. No number of the Fog row mends the form (fill 2 and 3.5, no grain, no haze, milk 1 tried in two sittings: the same tuft).
-   * WRONG STILL: the form is the Fog sculpture's own, a peak on a foot with a small body beside it, and it is not the puff's.
+   * THE MOUND (lab, 8:07 PM MT, the same word): by the same share the kept body also loses its curls, its heads and bumps, the right
+   * lobe's haze (the small body beside it), the carrying of its edge by the flow and the slope shade (the slanted strokes were that
+   * shade), and its round bodies join `join` times wider (formJoin times 1 + join). SEEN in four sittings, iPad Fog 1 PM, frame 200:
+   * haze out, the small body goes; slope out, the strokes go; heads out, a fuller mound; join 1, one round mound on a foot; join 3, a
+   * ball on a foot (too far). In its glass (share 0) every line multiplies by 1.0: to the bit.
+   * WRONG STILL: a domed mound taller than the puff's flat wide cloud, with a mottled foot; it is nearer the puff's form, not the same.
+   * `small` 0.4 to 0.6 with it (one sitting, iPad Fog 1 PM, frame 204, four rows: at 0.4 the puff stood about 70 px wide where the
+   * mound it follows stands about 95 px, a dip in size; at 0.6 about 97 px; at 0.7 wider than the mound).
    * THE KEPT BODY LOOSENS (lab, the lead's D1834, Dec 14, 2026, 2:45 PM MT: "at frame 200 a dark hard-edged blocky lump low in the jar").
    * A body of a kind named in `as` stands looser as its glass goes: its row's density less `loose` of itself with no glass left, by
    * `looseBy`, the power on the glass gone (./index.ts, updateVapourUniforms). By the glass alone, so nothing steps on the frame the
@@ -150,7 +157,7 @@ export const VAPOUR = {
    * swells. SEEN in one sitting, iPad Fog 1 PM, frames 203 and 208, five rows: 0.3 with `rise` 0.5 a small soft cloud at 203 and about
    * four fifths of its size at 208; with `rise` 0.75 or 1 (and 0.2) the jar read near empty at frame 203.
    */
-  kept: { lift: 1.5, rise: 0.5, full: 0.3, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 8, night: 4, nightDeg: [-12, 0], smooth: 1, small: 0.4, cover: 0.3 },
+  kept: { lift: 1.5, rise: 0.5, full: 0.3, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 8, night: 4, nightDeg: [-12, 0], smooth: 1, join: 1, small: 0.6, cover: 0.3 },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall

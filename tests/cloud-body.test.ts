@@ -1095,6 +1095,14 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     const pipe = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
     expect(pipe).not.toContain('uVNoFar'); expect(pipe).not.toContain('uVSmooth');
   });
+  it("the kept Fog body out of its glass stands as one round mound: by the same share its curls, heads, haze, carried edge and slope shade go and its bodies join wider; in its glass every line multiplies by one (lab, the lead's word of 6:46 PM, Dec 14, 2026: a ragged tuft)", () => {
+    expect(VAPOUR.kept.join).toBeGreaterThan(0); expect(VAPOUR.kept.join).toBeLessThan(3); // at 3 a ball on a foot (the sitting)
+    expect(VAPOUR.kept.small).toBeGreaterThan(0.4); expect(VAPOUR.kept.small).toBeLessThan(0.7); // the puff starts about as wide as the mound
+    const text = readFileSync(new URL('../src/world/glass/vapour.ts', import.meta.url), 'utf8');
+    for (const line of ['th *= 1.0 - uVSmooth;', '* (1.0 + ${f(V.kept.join)} * uVSmooth);', 'float dd = d + (1.0 - uVSmooth) * (', 'u.x) * (1.0 - uVSmooth);', '${f(V.bodyCarry)} * (1.0 - uVSmooth))', 'slope = vSlope * (1.0 - uVSmooth);']) expect(text, line).toContain(line);
+    // One share, the kept Fog body's alone: the hand that sets it is the one line above (0 in its glass, for every other kind and body).
+    expect(readFileSync(new URL('../src/world/vapour/index.ts', import.meta.url), 'utf8').split('u.uVSmooth.value =').length).toBe(2);
+  });
 
   it("the Fog jar's puff takes more of its own light by night, by the glass's night share, and none by day (lab, the lead's order of 12:36 PM item 2, Dec 14, 2026)", () => {
     expect(VAPOUR.bodies['jar-puff']!.nightLit).toBeGreaterThan(0);

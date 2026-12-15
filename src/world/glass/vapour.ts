@@ -43,7 +43,7 @@ uniform float uVGrain; // a kind's own share of a step by which its rays are off
 // stands, z the object's opacity (the drawer's; read by a free body alone, as its whole answer's share, at the text's end). All 1 at rest: then every line below is the old one.
 uniform vec3 uVArrival;
 uniform float uVNoFar; // the share of the long shade a body of its own leaves out (settings.ts, THE EGG ACROSS THE PUFF); 0 where none is said
-uniform float uVSmooth; // the share of its folds' shade and creases a kept body out of its glass loses (settings.ts, THE KEPT BODY STANDS SMOOTH); 0 where none is said
+uniform float uVSmooth; // the share by which a kept body out of its glass stands as one round mound: its folds' shade, creases, curls, heads, haze, carried edge and slope shade go and its bodies join wider (settings.ts, THE KEPT BODY STANDS SMOOTH); 0 where none is said
 uniform float uVNight; // the share of itself a body's light grows by with the sun well under the horizon (settings.ts, THE KEPT BODY BY NIGHT); 0 in its glass and where none is said
 uniform vec4 uVTone; // a kept body's dimming and how far this body is held at it (0 at rest: its own answer to the bit, 1: its own answer times that share, light and shade kept): a free body that forms in a kept body's place starts as dark as that body and pales (../vapour/parts.ts, THE KEPT SHARE)
 // How far the glass is gone, 0 at rest to 1 with no glass left, and how far the vapour is thinned away, 0 to 1.
@@ -113,7 +113,7 @@ float vHzS = 0.0; // the share by which the last place read is the right lobe's 
 float vForm(vec3 u, float n0, float pf){
   // The join is a sum over the bodies, so it does not hang on their order: a loop later each stands in the next one's
   // place and the mass is the same.
-  vec3 m = u * uVMassR; float kj = ${f(V.formJoin)} * uVMassR.x; float e = 0.0; float d1 = 1e3; float d2 = 1e3;${V.formEdge > 0 ? ' float rw = 0.0;' : ''}
+  vec3 m = u * uVMassR; float kj = ${f(V.formJoin)} * uVMassR.x * (1.0 + ${f(V.kept.join)} * uVSmooth); float e = 0.0; float d1 = 1e3; float d2 = 1e3;${V.formEdge > 0 ? ' float rw = 0.0;' : ''}
   for(int i = 0; i < ${FORM_N}; i++){
     vec3 q = m - vBlob[i].xyz; q.z *= ${f(V.formFlat)}; float di = length(q) - vBlob[i].w; ${V.formEdge > 0 ? 'float wi = exp(-min(di / kj, 60.0)); e += wi; rw += wi * vBlob[i].w;' : 'e += exp(-min(di / kj, 60.0));'}
     if(di < d1){ d2 = d1; d1 = di; } else if(di < d2){ d2 = di; }
@@ -122,7 +122,7 @@ float vForm(vec3 u, float n0, float pf){
   // The cleft between two bodies: where the nearest two are equally near the density dips, so each body is a mound
   // of its own for the light and the sun's steps find a way in between them.
   float cleft = 1.0 - ${f(V.formCleft)} * (1.0 - smoothstep(0.0, ${f(V.formCleftW)} * uVMassR.x, d2 - d1 + ${f(V.formCleftBump)} * uVMassR.x * (n0 - 0.5)));
-  float dd = d + ${f(V.formBump)} * uVMassR.x * (n0 - 0.5) - ${f(V.formHead)} * uVMassR.x * vHead(pf);
+  float dd = d + (1.0 - uVSmooth) * (${f(V.formBump)} * uVMassR.x * (n0 - 0.5) - ${f(V.formHead)} * uVMassR.x * vHead(pf));
   // formEdge (order of 12:25 PM, Dec 6: a body thins at its own edge): the density rises from nothing at the rim to
   // full over this share of the body's OWN radius (the joined bodies' radii weighed as the join weighs them), so the
   // edge is smoke that is seen through and no mass is opaque to its edge. 0: formSoft of the half width, as before.
@@ -140,7 +140,7 @@ float vForm(vec3 u, float n0, float pf){
   ${V.formHaze[0] > 0 ? `// formHaze (order of 12:25 PM, Dec 6: the right lobe holds no bodies, only a thin even veil): a level share of
   // density from formHaze[1] to formHaze[2] across the box, of no form of its own; vHzS is the share by which the
   // place is that haze and not a body (the threads and gaps even out by it: no threads, no whorl in the haze).
-  float val = (core + (1.0 - core) * thin) * cleft * (1.0 - (uVOwn > 0.5 ? uVClear : 0.0) * smoothstep(${f(V.clearWay[0])}, ${f(V.clearWay[1])}, u.x + ${f(V.clearWay[2])} * u.y + ${f(V.clearWay[3])} * (n0 - 0.5))); float hz = ${f(V.formHaze[0])} * (uVOwn > 0.5 ? uVHaze : 1.0) * smoothstep(${f(V.formHaze[1])}, ${f(V.formHaze[2])}, u.x);
+  float val = (core + (1.0 - core) * thin) * cleft * (1.0 - (uVOwn > 0.5 ? uVClear : 0.0) * smoothstep(${f(V.clearWay[0])}, ${f(V.clearWay[1])}, u.x + ${f(V.clearWay[2])} * u.y + ${f(V.clearWay[3])} * (n0 - 0.5))); float hz = ${f(V.formHaze[0])} * (uVOwn > 0.5 ? uVHaze : 1.0) * smoothstep(${f(V.formHaze[1])}, ${f(V.formHaze[2])}, u.x) * (1.0 - uVSmooth);
   vHzS = clamp(2.0 - val / max(hz, 1e-4), 0.0, 1.0);
   return max(${f(V.formVeil)}, max(val, hz));` : `return max(${f(V.formVeil)}, (core + (1.0 - core) * thin) * cleft);`}
 }
@@ -172,6 +172,7 @@ ${V.windTurns > 0 ? `vec3 vWind(vec3 pl){
   // outer one), so the lit body there is not ruled with ring lines.
   float calm = smoothstep(${f(V.windCalm[2])}, ${f(V.windCalm[3])}, length((pl.xy - uVMassC.xy) / uVMassR.xy - vec2(${f(V.windCalm[0])}, ${f(V.windCalm[1])})));
   float th = ${f(V.windTurns * 6.2832)} * (vHash(ci * 3.1 + 1.3) > 0.5 ? 1.0 : -1.0) * sv * cw * cw * calm;
+  th *= 1.0 - uVSmooth; // a kept body out of its glass loses its curls by the same share (settings.ts, THE KEPT BODY STANDS SMOOTH); 0 in its glass, to the bit
   float sn = sin(th), cs = cos(th);
   return p + vec3(cs * co.x - sn * co.y - co.x, sn * co.x + cs * co.y - co.y, 0.0) * cm;
 }` : 'vec3 vWind(vec3 pl){ return pl; }'}
@@ -253,7 +254,7 @@ float vapourDensityL(vec3 pl){
     vSlope += (1.0 - abs(2.0 * fk - 1.0)) * (vCarried(qc + vSunWay * (${f(V.slopeShadeM)} * uVMassR.x / ${f(V.massRefM)})).r - c.r);
     #endif
     // The level's billows travel with the body: a share of the bump is the carried read's own low part.
-    float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) + ${f(V.windForm)} * (pw - pl) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)}), fill, s4.g);
+    float body = vBody((mix(pl, q, ${f(V.bodyCarry)} * (1.0 - uVSmooth)) + ${f(V.windForm)} * (pw - pl) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)}), fill, s4.g);
     // Short steps through the veil where the march is drawn at half size (ruling D146): the drawer of the small
     // target defines VAPOUR_HALF, and the long step is then kept for the empty stretches alone.
     #ifdef VAPOUR_HALF
@@ -388,7 +389,7 @@ ${V.litEven > 0 ? `    // The sun's side is one body (the picture's lit left is 
       float ea0 = max(dot(de0, de0), 1e-6), eb0 = dot(oe0, de0), ec0 = dot(oe0, oe0) - 1.0;
       float far0 = max((sqrt(max(eb0 * eb0 - ea0 * ec0, 0.0)) - eb0) / ea0, 0.0);
       vLit = ${f(V.litEven)} * exp(-far0 * sigma * ${f(V.shadeMean)} * safePow(far0 / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)}) * ${f(V.litReach)}); }
-` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump, slope = vSlope; float here = len;
+` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump, slope = vSlope * (1.0 - uVSmooth); float here = len;
     fold *= 1.0 - uVSmooth; crease *= 1.0 - uVSmooth; // a kept body out of its glass loses its folds' shade and its creases by this share (settings.ts, THE KEPT BODY STANDS SMOOTH); 0 in its glass and where none is said, to the bit
     held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
 #if defined(VAPOUR_BACK) && !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)
