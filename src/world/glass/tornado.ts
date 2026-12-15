@@ -29,7 +29,7 @@ export const TORNADO = {
   // LAB 8 (Dec 15, 2026, the lead's ruling D1970 A: "a soft funnel"; its terms 3 and 4). The funnel is a narrow firm rope: by a ruler at mid height the picture's is 0.077 of the cloud's width
   // and lab 7's was 0.271 (main's 0.132), so its radii are smaller (`foot`, `waist`, `top`), its vapour thicker for its size (`air.sigmaPerM` 1000) so its outline is firm, and paler on the side the light comes in on
   // (`air.bright` 0.15); its masses run on past the box's top by `rise` of its height, into the cloud, so the narrow rope still meets it; its streaks' tile is smaller as it is (`streak`).
-  funnel: { foot: 0.3, waist: 0.23, top: 0.72, waistAt: 0.35, rise: 0.5, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [5.4, 1.2], streak: [1.4, 0.3, 0.04, 0.35] },
+  funnel: { foot: 0.39, waist: 0.3, top: 0.94, waistAt: 0.35, rise: 0.5, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [5.4, 1.2], streak: [1.4, 0.3, 0.04, 0.35] },
   // The spiral: its radius, a share of the cloud's height; how high it lies for its width (the eye looks down on it)
   // and how far it is turned in the sight's plane, radians (the picture's: the long axis falls to the right); where
   // its heart stands from the cloud's middle, shares of the sculpture's width and of the cloud's height (the two arms
