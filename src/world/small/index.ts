@@ -27,7 +27,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
 import { arcTubeMesh, arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point, mistMesh } from './geometry';
 import { tonightGlint, tonightCuedGlint, tonightHover, swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { WIND_BUBBLES, TUBE_BUBBLES, TONIGHT_CUE, TONIGHT_NOW, BOX_FADE, RING_ARC, RING_FORM, RING_SMOOTH, RING_MARK, RING_SUN_RAYS, MOON_LINE, NIGHT_HOUR, RING_NIGHT, LIST_NIGHT, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { WIND_BUBBLES, TUBE_BUBBLES, TONIGHT_CUE, TONIGHT_NOW, RING_HAND, BOX_FADE, RING_ARC, RING_FORM, RING_SMOOTH, RING_MARK, RING_SUN_RAYS, MOON_LINE, NIGHT_HOUR, RING_NIGHT, LIST_NIGHT, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -1259,36 +1259,81 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
 }
 
 /**
+ * LAB (the lead's D1871 of Dec 14, 2026; the stage seat's finding of 4:03 PM MT): the ring as its own drawer reads it from the hours staged in its part (createHourRingDrawer: the middle is the mean of their places,
+ * the radius the first one's distance from it, the tube the radius times RING.tubeShare), for a thing of another part that still stands as an hour of the ring. Null: the frame stages no ring.
+ * It holds while the ring's part stages every hour: the stage leaves a place-giver in the seat of each hour that travels (its head 30b246fb4: the ring hour's own values at its rest place, glass, vapour and opacity 0).
+ */
+const ringOfFrame = (frame: WorldFrame): { cx: number; cy: number; tubeM: number; hours: readonly WorldObject[] } | null => {
+  const hours = frame.objects.filter((object) => object.part === RING_PART_NAME && typeof object.values.hour === 'number'), n = hours.length;
+  if (!n) return null;
+  const cx = hours.reduce((s, o) => s + o.at.position[0], 0) / n, cy = hours.reduce((s, o) => s + o.at.position[1], 0) / n;
+  return { cx, cy, tubeM: Math.hypot(hours[0]!.at.position[0] - cx, hours[0]!.at.position[1] - cy) * RING.tubeShare, hours };
+};
+const NO_OFF = [0, 0, 0] as const;
+/**
  * The icon inside a jar of Places (the land's part, src/world/land/dome-inside.ts; MOTION 7.5: "the matching icon ... at medium size"): the icon of each
  * object's code at its box's width, as an hour of the ring is drawn. `part`: the name the land asks it by.
  */
 export function createDomeWeatherDrawer(context: PartContext, part: string, arrives = false, share = 1): PartDrawer {
   const shop = workshop(context), base = new Matrix4(), glintAt = new Matrix4(), glintSize = new Matrix4();
   let last: Readout[] = [];
+  // LAB (D1871): what an hour of Tonight takes from the ring's drawer by `ringShare` (createHourRingDrawer, the hours' loop; the same sums, by the share where a sum can be eased).
+  const ringHand = (pass: PartPass, body: WorldObject, spanM: number, ringShare: number, ring: ReturnType<typeof ringOfFrame>) => {
+    const frame = pass.frame, [x, y, z] = body.at.position, code = String(body.values.code), layout = frame.format.layout === 'iphone' ? 'iphone' : 'ipad';
+    const dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, far = Math.hypot(dx, dz), all = Math.hypot(dx, dy, dz) || 1;
+    // Its place: toward the eye by the ring's `frontTubes`, and off the tube's line as a clear night's body stands at its seat (the ring's hour of the same `k`, which gives the hour of the clock face; none staged: its own place), both by the share.
+    // What cannot be eased (the width's hold, the joined form, the events' rate) is the ring's while the share is `changeAt` or over and Tonight's under it (settings: RING_HAND).
+    const asRing = ringShare >= RING_HAND.changeAt;
+    const front = ring ? ((ring.tubeM * RING.frontTubes) / all) * ringShare : 0, seat = ring?.hours.find((one) => one.values.k === body.values.k)?.at.position ?? body.at.position;
+    const sx = ring ? seat[0] - ring.cx : 0, sy = ring ? seat[1] - ring.cy : 0, away = ring && (RING.nightOut.codes as readonly string[]).includes(code) ? ((ring.tubeM * nightOut(sx, sy, layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(sx, sy) || 1)) * ringShare : 0;
+    const raw = (spanM * frame.camera.focalPx) / (far || 1), arrival = body.arrival, partly = arrival !== undefined && (arrival.glass < 1 || arrival.vapour < 1 || arrival.opacity < 1);
+    return {
+      off: [dx * front + sx * away, dy * front + sy * away, dz * front] as const,
+      asRing,
+      ringPasses: shareOf(frame).hours as readonly string[],
+      px: asRing && shareOf(frame).small ? Math.min(raw, SMALL_PX) : raw,
+      joined: asRing && joinedAt(code, frame.format.tier),
+      rays: code === 'I01' ? (ringShare >= 1 ? RING_SUN_RAYS[layout] : Math.round((1 + (RING_SUN_RAYS[layout] - 1) * ringShare) / RING_HAND.raysStep) * RING_HAND.raysStep) : 1,
+      form: LAB_ROAD() !== 'none' && !STEPPED_HOUR(code) ? (partly ? [arrival!.glass, arrival!.vapour, arrival!.opacity] as const : STANDS) : undefined,
+      rest: 1 - ringShare,
+    };
+  };
   // `arrives` (Tonight's hours, settings: TONIGHT_HOURS_PART): each is drawn at the grade its arrival hands (./arrival.ts), as an hour of the ring, and not at all while nothing of it stands. `share`: the icon's width as a share of the box's (settings: TONIGHT_HOURS_SHARE).
-  const walk = (pass: PartPass): Readout[] => pass.objects.flatMap((body) => {
+  // AN HOUR THAT COMES FROM THE RING (LAB; the lead's D1871 of Dec 14, 2026): where the frame hands `values.ring` on an hour of Tonight (the stage: 1 while it stands as the ring's hour, 0 at its own place, eased over its travel), the hour is
+  // drawn by that share as the ring's drawer draws it and by the rest as this one does, so the frame in which it changes hands is one picture. By the share: its place off the tube's line and toward the eye, and Tonight's hover and glint
+  // (times what is left), the sun's rays, and the passes the ring's hours are not in (the ring's hours are in no mirror, and on iPhone and under `high` in no back pass): the hour wears the ring's forming dress for as long as any share stands and
+  // comes into those passes by that dress's opacity. What cannot be eased changes hands once, where the hour moves most (settings: RING_HAND.changeAt): its width's hold to SMALL_PX where the ring's is held, its joined form and its events' rate.
+  // None handed: as before, the same call with the same words.
+  const walk = (pass: PartPass): Readout[] => { let ringRead: ReturnType<typeof ringOfFrame> | undefined; return pass.objects.flatMap((body) => {
     const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0] * share, grade = arrives ? gradeOf(body.arrival) : WHOLE;
     if (grade === null) return [];
-    const px = (spanM * pass.frame.camera.focalPx) / (Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1);
+    const ringShare = arrives && typeof body.values.ring === 'number' ? Math.min(1, Math.max(0, body.values.ring)) : 0, asRing = ringShare > 0 && pass.frame.format.layout !== 'desktop';
+    const hand = asRing ? ringHand(pass, body, spanM, ringShare, ringRead === undefined ? (ringRead = ringOfFrame(pass.frame)) : ringRead) : null, [ox, oy, oz] = hand ? hand.off : NO_OFF, rest = hand ? hand.rest : 1;
+    // A pass the ring's hours are not in (the mirror; the back pass on iPhone and under `high`): the hour comes into it by its forming dress's opacity, times what is left of the share; with no forming dress, at the change.
+    const seen = !hand || hand.ringPasses.includes(pass.name) ? 1 : hand.form ? rest : hand.asRing ? 0 : 1;
+    if (seen <= 0) return [];
+    const px = hand ? hand.px : (spanM * pass.frame.camera.focalPx) / (Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1);
     // THE HOUR NOW (settings: TONIGHT_NOW; MOTION 7.3): Tonight's hours hover, a wave along the row, the hour now whole and the others at half, with their events at half rate.
-    const now = Number(body.values.index) === TONIGHT_NOW.index, lift = arrives && typeof body.values.phase === 'number' ? tonightHover(pass.frame.motionBars, body.values.phase, spanM, now, TONIGHT_NOW.others, px <= SMALL_PX, pass.frame.reducedMotion) : 0;
-    const readout = shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, undefined, undefined, arrives && !now);
+    const now = Number(body.values.index) === TONIGHT_NOW.index, lift = arrives && typeof body.values.phase === 'number' ? tonightHover(pass.frame.motionBars, body.values.phase, spanM, now, TONIGHT_NOW.others, px <= SMALL_PX, pass.frame.reducedMotion) * rest : 0;
+    const readout = hand
+      ? shop.draw(pass, base.makeTranslation(x + ox, y + oy + lift, z + oz), body.id, String(body.values.code), spanM, px, 'ring', false, grade, hand.joined, hand.rays, hand.form && seen < 1 ? [hand.form[0], hand.form[1], hand.form[2] * seen] : hand.form, undefined, !hand.asRing && !now)
+      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, undefined, undefined, arrives && !now);
     // THE GLINT (settings: TONIGHT_GLINT; MOTION 7.3): a small star of light at the hour's foot as the tube's light passes under it, once a loop; only an hour that stands whole catches it.
     if (arrives && readout.drawn && isWhole(grade) && typeof body.values.phase === 'number') {
       // Under the film's cue (settings: TONIGHT_CUE) the stars go by the cue, one hour each half beat from now, and the loop's own glint is off.
       const cued = (pass.frame.events ?? []).find((event) => event.name === TONIGHT_CUE.name && event.by === 'cue' && (event as { on?: unknown }).on === TONIGHT_CUE.on && !event.waiting); // `on`: the runtime's own field (RunningEvent, src/motion/events.ts), not yet in WorldEvent.
-      const on = cued
+      const on = (cued
         ? tonightCuedGlint(pass.frame.motionBars, cued.startBars, Number(body.values.index), TONIGHT_CUE.everyBeats, TONIGHT_GLINT.riseBeats, TONIGHT_GLINT.fadeBeats) * cued.strength
-        : tonightGlint(pass.frame.motionBars, body.values.phase, TONIGHT_GLINT.riseBeats, TONIGHT_GLINT.fadeBeats, pass.frame.reducedMotion);
+        : tonightGlint(pass.frame.motionBars, body.values.phase, TONIGHT_GLINT.riseBeats, TONIGHT_GLINT.fadeBeats, pass.frame.reducedMotion)) * rest;
       if (on > 0) {
         const starM = spanM * TONIGHT_GLINT.span, starPx = px * TONIGHT_GLINT.span;
         shop.plain(pass, `tonight-glint|${Math.round(starM * MICRO)}`, () => starMesh(starM, STARS.ring), { ...pearlDress('medium', starM * STARS.ring.waist * 2, RING.sparkle, [[0, 0]]), edgeCoverPx: STARS.edgePx, inner: { own: GLEAM.ringStar.own } },
-          glintAt.makeTranslation(x, y - spanM * TONIGHT_GLINT.foot, z).multiply(glintSize.makeScale(on, on, on)), undefined,
+          glintAt.makeTranslation(x + ox, y + oy - spanM * TONIGHT_GLINT.foot, z + oz).multiply(glintSize.makeScale(on, on, on)), undefined,
           [{ at: [0, 0, 0], radiusM: Math.max(TONIGHT_GLINT.radius, FINEST_PX / 2 / Math.max(starPx, 1e-6)) * starM, amount: TONIGHT_GLINT.amount * on }]);
       }
     }
     return [readout];
-  });
+  }); };
   return {
     passes: GLASS_PASSES,
     draw(pass: PartPass) {
