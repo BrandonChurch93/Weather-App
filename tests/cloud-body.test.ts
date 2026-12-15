@@ -1097,11 +1097,12 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
   });
   it("the Fog jar's puff has a cool white light of its own with the sun low, and no other body has one (lab, the lead's D1896, Dec 14, 2026)", () => {
     const row = VAPOUR.bodies['jar-puff']!;
-    expect(row.white![2]).toBeGreaterThan(row.white![0]); expect(row.white![3]).toBe(1); // blue over red, the whole share
+    expect(row.white![0]).toBeGreaterThan(1); expect(row.white![1]).toBeGreaterThan(0); expect(row.white![1]).toBeLessThan(0.5); // lighter, and a share of the zenith's tint: at 0.5 the box read 116, 132, 168
     expect(row.whiteDeg![0]).toBeLessThan(row.whiteDeg![1]); expect(row.whiteDeg![1]).toBeLessThan(45); // none at a high sun: 1 PM stands to the px
     for (const [name, other] of Object.entries(VAPOUR.bodies)) if (name !== 'jar-puff') expect(other.white, name).toBeUndefined();
     const text = readFileSync(new URL('../src/world/glass/vapour.ts', import.meta.url), 'utf8');
-    expect(text).toContain('L = mix(L, uVWhite.rgb * dot(L, vec3(0.2126, 0.7152, 0.0722)), uVWhite.a * (1.0 - smoothstep(uVWhiteAt.x, uVWhiteAt.y, Lt.sunDir.y)));');
+    expect(text).toContain('L = mix(L, dot(L, wk) * uVWhite.x * mix(vec3(1.0), wz, uVWhite.y), uVWhite.a * (1.0 - smoothstep(uVWhiteAt.x, uVWhiteAt.y, Lt.sunDir.y)));');
+    expect(text).toContain('vec3 wz = Lt.zenith / max(dot(Lt.zenith, wk), 1e-5);'); // the frame's zenith, read and not written
     expect(readFileSync(new URL('../src/world/vapour/index.ts', import.meta.url), 'utf8')).toContain('uVWhite: { value: new THREE.Vector4(1, 1, 1, 0) }'); // the glass's own cloud: share 0
     expect(readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8')).toContain('else (made.own.uVWhite.value as THREE.Vector4).w = 0;');
     expect(readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8')).not.toContain('uVWhite');

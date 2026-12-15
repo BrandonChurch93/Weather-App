@@ -42,7 +42,7 @@ uniform float uVGrain; // a kind's own share of a step by which its rays are off
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; read by a free body alone, as its whole answer's share, at the text's end). All 1 at rest: then every line below is the old one.
 uniform vec3 uVArrival;
-uniform vec4 uVWhite; // a body's own white light: the tone its light is turned to, by its own strength, and the share (settings.ts, THE PUFF'S OWN WHITE LIGHT); the share 0 where none is said
+uniform vec4 uVWhite; // a body's own white light: x times its light's own strength, turned white and by the share y to the zenith's own tint; a the share (settings.ts, THE PUFF'S OWN WHITE LIGHT); a 0 where none is said
 uniform vec2 uVWhiteAt; // the sun's heights (sines) between which that share falls from whole to none
 uniform float uVNoFar; // the share of the long shade a body of its own leaves out (settings.ts, THE EGG ACROSS THE PUFF); 0 where none is said
 uniform float uVSmooth; // the share by which a kept body out of its glass stands as one round mound: its folds' shade, creases, curls, heads, haze, carried edge and slope shade go and its bodies join wider (settings.ts, THE KEPT BODY STANDS SMOOTH); 0 where none is said
@@ -492,7 +492,8 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
       vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + Lsky;
       // The body's own white light (settings.ts, THE PUFF'S OWN WHITE LIGHT): with the sun low the light keeps its strength and takes the
       // row's tone, so a warm dusk sun and a blue shade do not tint a white cloud. Share 0 (every other body, a high sun): L to the bit.
-      L = mix(L, uVWhite.rgb * dot(L, vec3(0.2126, 0.7152, 0.0722)), uVWhite.a * (1.0 - smoothstep(uVWhiteAt.x, uVWhiteAt.y, Lt.sunDir.y)));
+      { vec3 wk = vec3(0.2126, 0.7152, 0.0722); vec3 wz = Lt.zenith / max(dot(Lt.zenith, wk), 1e-5);
+        L = mix(L, dot(L, wk) * uVWhite.x * mix(vec3(1.0), wz, uVWhite.y), uVWhite.a * (1.0 - smoothstep(uVWhiteAt.x, uVWhiteAt.y, Lt.sunDir.y))); }
 #ifdef VAPOUR_NEAR
       // The scene's small lights (a flash inside the cloud), by the kind's share, read at this place of the ray in one
       // loop (lightNearWay of the light's own text, a seam of Dec 6): the lights whole, the way they come from and how
