@@ -408,7 +408,16 @@ export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number
   const day = DECK_SHEET.dayByKind[kind!] ?? shares, turn = dayTurn(sunAltitudeDeg);
   // With the sun under the horizon the shares turn to the kind's set for that (underByKind) by underDeg; none of it from underDeg[0] up.
   const under = DECK_SHEET.underByKind[kind!] ?? shares, d = Math.min(1, Math.max(0, (sunAltitudeDeg - DECK_SHEET.underDeg[0]) / (DECK_SHEET.underDeg[1] - DECK_SHEET.underDeg[0]))), low = d * d * (3 - 2 * d);
-  return [0, 1, 2].map((i) => (1 - low) * shares[i]! + low * under[i]! + (day[i]! - shares[i]!) * turn) as Rgb;
+  const line = lineShare(kind, sunAltitudeDeg);
+  return [0, 1, 2].map((i) => line * ((1 - low) * shares[i]! + low * under[i]! + (day[i]! - shares[i]!) * turn)) as Rgb;
+}
+
+/** A twilight row's share at the sun's line (DECK_SHEET.lineByKind): 1 outside the row's heights and in a kind not named, its least between the two middle ones. */
+export function lineShare(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  const row = kind ? DECK_SHEET.lineByKind[kind] : undefined;
+  if (!row || !(sunAltitudeDeg > row.deg[0]) || !(sunAltitudeDeg < row.deg[3])) return 1;
+  const step = (a: number, b: number) => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - a) / (b - a))); return t * t * (3 - 2 * t); };
+  return 1 - (1 - row.least) * step(row.deg[0], row.deg[1]) * (1 - step(row.deg[2], row.deg[3]));
 }
 
 /** What a kind's sheet is multiplied by where it is seen, by channel (DECK_SHEET.seenByKind): 1, 1, 1 where none is named. */

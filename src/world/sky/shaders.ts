@@ -98,6 +98,7 @@ uniform float uDeckThrough;
 uniform float uDeckLit;
 // The share of a day sheet's band kept at the frame's right (DECK_RELIEF lean, or the kind's own).
 uniform float uDeckLean;
+uniform float uDeckMassLean;
 // A storm's heavy deck over its slot (DECK_RELIEF heavy): the sine of the height of the deck's under edge over the
 // line, the chart's own count round the compass and the share of the slot's light kept at the frame's right in
 // the sharp sky; the deck's own share by channel over that edge. 0, 0, 0 and 1, 1, 1 in a kind with none.
@@ -741,7 +742,9 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   if(uDeckRelief.y > 0.0){
     float thick;
     skyDeckSeen = skyDeckBillow(up, soft, 1.0, thick);
-    sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen);
+    float gain = uDeckRelief.y;
+    if(uDeckMassLean < 1.0) gain = 1.0 + (gain - 1.0) * mix(1.0, uDeckMassLean, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
+    sky *= mix(uDeckRelief.x, gain, skyDeckSeen);
   }
   sky *= 1.0 + uDeckBand * exp(-max(up.y, 0.0) / max(uDeckRelief.z, 0.001)) * mix(1.0, uDeckLean, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
   // A heavy deck (DECK_RELIEF heavy): over its under edge the sheet keeps the deck's own share by channel, so the

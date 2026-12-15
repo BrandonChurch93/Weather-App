@@ -459,6 +459,21 @@ export const SUN_GLOW = {
  * picture's rows: at 16.8, 18.8, 3.35 they read 36, 70, 102 and 30, 63, 94. No higher: the type's judge has its
  * lowest words at 3.22 (Desktop "mph") and 3.20 (iPad "8 AM") to 1 there, none under 3 on the three sizes
  * (MEASURED). LACKS: the picture is palest at its top, ours darkest there. A STAND-IN as the row is.
+ * lineByKind (Dec 15, 2026; a FIRST FORM): a twilight row's share of itself at the sun's line. The stage's soft
+ * shade behind the page's type leaves as the sun comes down to the line (config look.shade.wholeSunDeg), and there
+ * the row's sets stood brighter than at any other hour: the clear zenith's light they are shares of climbs faster
+ * in those minutes than the exposure falls. MEASURED on main b29e9fff, Desktop Now with the page off, the frame's
+ * mean of 255 on Jan 15 in Denver: ice 70 to 72 by day, 106.2 at 4:57 PM (the sun 0.22 degrees up), 82.2 at 5:10
+ * PM; snow 100 to 103 by day, 112.3 at 4:57 PM, 65.5 at 5:10 PM; and by the kit's judge of the type
+ * (tests/type-ground.mjs) at 4:57 PM 17 runs of ice's page and 21 of snow's stood over their ground limit on
+ * Desktop, the lowest 2.57 to 1. deg: the sun's heights; the share is 1 at the first and under and at the fourth
+ * and over, least between the second and the third, a smooth step each way. The first height is over the kinds'
+ * own hour (the sun 1.78 degrees under) and the fourth under dayByDeg, so the pictures' hour and the day are as
+ * they were, to the bit. Snow's begins lower than ice's because ice has its own set under the horizon
+ * (underByKind) and snow's sheet is already over the judge's limit at 7:16 AM, the sun 0.73 degrees under. FITTED
+ * on the kit's judge on the three sizes, the numbers in the head's mail: ice 0.6 left the hero's line over at 4:57
+ * PM (0.142 of 0.141), snow 0.6, 0.45 and 0.4 left 7, 4 and 1 runs over on Desktop. AUTHORED, a STAND-IN as the
+ * rows are: no sheet's light is measured here. LACKS: snow's frame still climbs a little from 4:50 to 4:57 PM.
  * seenByKind: what a kind's sheet is multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so
  * the sea's mirror), 1, 1, 1 where not named; the light that falls on the bodies and the sea is the sheet's own and
  * does not take it. AUTHORED and named as such, not physics, as the clear day's blue is (CLEAR_DAY): the approved
@@ -540,6 +555,7 @@ export const DECK_SHEET = {
   underDeg: [-0.9, -1.75] as readonly [number, number],
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
+  lineByKind: { ice: { deg: [-0.9, -0.2, 1.5, 6], least: 0.55 }, snow: { deg: [-1.75, -0.2, 1.5, 4], least: 0.38 } } as Readonly<Record<string, { readonly deg: readonly [number, number, number, number]; readonly least: number }>>,
   seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72], tornado: [2.2, 2.3, 1.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   // The sheet's late light (air.ts deckLateLight, uDeckLate), a first form FITTED on the page; no measurement is
   // claimed. The sheet's light is the sun through it and the air over it, which fall with the sun's height-sine and
@@ -705,6 +721,18 @@ export const DECK_SHEET = {
  * ring's side labels stand on the gap itself, and kit/spec/SCREENS.md 8 gives up the picture's brightness under the
  * type before the type. FITTED on the type with the stage's soft shade on for this kind (look.shade.kinds); the
  * numbers are in the head's mail. Desktop keeps the whole band, to the bit at its own hour.
+ * ice's right side and its band on iPad (Dec 15, 2026; a FIRST FORM): the approved Showcase Freezing Rain and Sleet
+ * has its pale band at the left alone and a dark slate sheet at the right, where ours had small pale masses and the
+ * band right across, under Desktop's readings (MEASURED in one box, x 1098 to 1340 and y 397 to 515 CSS px of 1408
+ * by 792, linear light: the picture 0.043, ours 0.152 at its own hour; the kit's judge of the type counted 8 runs of
+ * the readings over their ground limit there on main b29e9fff, "mph" 0.194 of 0.109). lean, its own: 0.05 of the
+ * band at the right. massLean, a row's own: the share of a mass's gain over the sheet (light - 1) kept at the right
+ * by the band's own lean across (leanAcross), 1 where a row names none and the sky is as it was to the bit; under 0
+ * a mass stands under the sheet's own level there, still over the hollows. With lean 0.05 and massLean 0 two
+ * readings stayed over ("mph" 0.120); with -0.5 none on Desktop from 7:10 AM to 5:04 PM. bandByLayout, ipad: the
+ * hero's third line stands over the band's upper part there (0.171 of 0.141 on main; 0.147 at 0.6; under at 0.5).
+ * LACKS: on iPad the hour word that lies on the horizon line ("8 AM") is still over its limit on its glass
+ * ground, 0.172 of 0.141 where main reads 0.229; the band alone would have to stand near a quarter to pass it.
  */
 export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
@@ -721,10 +749,10 @@ export const DECK_RELIEF = {
     hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.85, iphone: 0.7 } },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
-    ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
+    ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04, lean: 0.05, massLean: -0.5, bandByLayout: { ipad: 0.5 } },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
     blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8 },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; massLean?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**
