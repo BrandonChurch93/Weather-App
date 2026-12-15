@@ -79,9 +79,17 @@ export function standWeek(objects: readonly StoodObject[]): boolean {
  * The share of a standing thing's image that is its tight image, cut by the waves, and not the soft column: 1 on a frame whose standing
  * bodies are Tonight's hours alone (no plate, no sculpture: the approved Tonight pictures show each hour's image under it, broken by the
  * ripples), 0 on every other frame, where the sea is as it was to the bit. A foreign line of the small things' builder (Dec 11, 2026).
+ *
+ * IN A MOVE (the lead's ruling D1899, Dec 14, 2026; found by the stage's and the world's seats): it was a switch, 0 to 1 in the one frame
+ * the last plate or sculpture left the frame's list, and the sea stepped. Now it arrives over frames: the most any hour or detail is here
+ * as glass (`glassHere`), less by the most any plate or sculpture is still seen (its fade times the more of its vapour and its glass, as
+ * `plateShares` reads a plate). At rest every share is 1 and the result is the same 1 or 0 as before.
  */
-export function standTight(objects: readonly StoodObject[]): number {
-  const alone = objects.some((o) => o.part === STAND.hourPart || STAND.detailParts.includes(o.part)) && !objects.some((o) => o.part === STAND.bodyPart || STAND.plateParts.includes(o.part)) ? 1 : 0;
+export function standTight(objects: readonly (StoodObject & { arrival?: { opacity: number; glass: number; vapour: number } })[]): number {
+  const unit = (x: number) => Math.min(1, Math.max(0, x));
+  const here = Math.max(0, ...objects.filter((o) => o.part === STAND.hourPart || STAND.detailParts.includes(o.part)).map((o) => unit(glassHere(o))));
+  const over = Math.max(0, ...objects.filter((o) => o.part === STAND.bodyPart || STAND.plateParts.includes(o.part)).map((o) => (o.arrival ? unit(o.arrival.opacity) * unit(Math.max(o.arrival.vapour, o.arrival.glass)) : 1)));
+  const alone = here * (1 - over);
   return Math.max(alone, ...objects.filter((o) => STAND.sinkParts.includes(o.part)).map(standsOver));
 }
 
