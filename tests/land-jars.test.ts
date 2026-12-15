@@ -323,11 +323,14 @@ describe('what stands inside the jars of Places', () => {
         if (of.round) expect(endTop, kind).toBe(0); else expect(endTop, kind).toBeGreaterThan(0.5 * middleTop);
         // The outer wall at the plate covers what the form says, from side to side, less toward its two ends by the form's edge (the fog's); an inner wall nothing at its two ends.
         const side = (i: number): number => Math.sin((Math.PI * i) / n) ** of.edge;
-        for (let i = 0; i <= n; i++) expect((1 - mesh.across[i * (rows + 1)]! ** 2) ** 2, `${kind} ${i}`).toBeCloseTo(of.cover[0]! * side(i), 5);
+        for (let i = 0; i <= n; i++) expect((1 - mesh.across[i * (rows + 1)]! ** 2) ** 2, `${kind} ${i}`).toBeCloseTo(of.cover[0]! * side(i) * (of.foot ?? 1), 5);
         if (of.edge) expect(mesh.across[0]!, kind).toBe(1); else expect(side(0), kind).toBe(1);
         expect(mesh.across[outer]!, kind).toBe(1);
         // The far side at the plate covers `back` of what the near side does at its own place.
-        for (let i = n + 1; i <= n + far; i++) expect((1 - mesh.across[i * (rows + 1)]! ** 2) ** 2, `${kind} ${i}`).toBeCloseTo(of.cover[0]! * of.back! * Math.abs(Math.sin((Math.PI * i) / n)) ** of.edge, 5);
+        for (let i = n + 1; i <= n + far; i++) expect((1 - mesh.across[i * (rows + 1)]! ** 2) ** 2, `${kind} ${i}`).toBeCloseTo(of.cover[0]! * of.back! * Math.abs(Math.sin((Math.PI * i) / n)) ** of.edge * (of.foot ?? 1), 5);
+        // A body with a soft foot (the fog's, LAB Dec 14, 2026; the lead's D1948, pool term 6): that share of its cover at the plate (the two lines above), and its rows
+        // closer toward the plate: the first stands at (1 / rows) to the power A.footRows of the top. None: even rows.
+        expect(at((n / 2) * (rows + 1) + 1)[1] / at((n / 2) * (rows + 1) + rows)[1], kind).toBeCloseTo((1 / rows) ** (of.foot === undefined ? 1 : A.footRows), 6);
         // No lumps: along a row the outer wall's cover is one number, times the edge's share of the place. Lumps: it is not.
         const row1 = Array.from({ length: columns }, (_, i) => mesh.across[i * (rows + 1) + 1]!);
         const told = (1 - row1[n / 2]! ** 2) ** 2;
