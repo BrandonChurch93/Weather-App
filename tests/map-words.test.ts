@@ -119,7 +119,7 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
   it('cloud: "Cloud over the Great Lakes." / "Overcast in Chicago and Seattle. Storm cloud over Atlanta."', async () => {
     expect(await read('cloud')).toEqual(['Cloud over the Great Lakes.', 'Overcast in Chicago and Seattle. Storm cloud over Atlanta.']);
   });
-  it('rain: a storm whose place (8.1) is no headline city: the headline names the nearest headline city (3.11 with 7.6), never the storm place and never a far saved place; the chip after the place in view is at the storm place', async () => {
+  it('rain: a storm whose place (8.1) is no headline city, with no headline city within 30 miles: the headline names the storm place (3.11 with 7.6 as D1876 amends them), never a far headline city and never a far saved place; the chip after the place in view is at the storm place', async () => {
     // The day's one warning, moved 13.7 degrees west to the Red River: Denver is the nearest saved place, 500 miles off.
     const moved = async (file: string): Promise<unknown> => {
       const reply = await fromDisk(join(ROOT, file));
@@ -137,22 +137,24 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
       const source = createSource(config, address, options);
       await source.load(address);
       const v = source.values(address, INSTANT);
-      // Two values. The headline's city: Oklahoma City, the nearest of the headline cities (Waurika, 2,000 people,
-      // is no saved place, no anchor and no place of 250,000 people, so no sentence of 3.11 may name it).
-      expect([v.get('map.headline')?.text, v.get('map.headline')?.raw, v.get('map.line')?.text]).toEqual(['Storms over Oklahoma City.', 'Oklahoma City', 'Thunderstorms until 11 PM EDT.']);
+      // One value (D1876; before it: 'Storms over Oklahoma City.', the nearest headline city at any distance).
+      // Oklahoma City stands about 90 miles from the moved storm, further than the 30 miles of 8.1, so it is not
+      // named: the storm's own place is, Waurika, 2,000 people.
+      expect([v.get('map.headline')?.text, v.get('map.headline')?.raw, v.get('map.line')?.text]).toEqual(['Storms over Waurika.', 'Waurika', 'Thunderstorms until 11 PM EDT.']);
       // The storm place of 8.1: Waurika, the largest place within 30 miles of the moved point.
       expect([v.get('storm.city' as never)?.raw, v.get('storm.lat' as never)?.raw, v.get('storm.lon' as never)?.raw]).toEqual(['waurika-ok', 34.17, -98]);
     }
-    // With the fields: the place in view, the city under the warning (the storm place, with its note), then the
-    // city the headline names (7.6, R24's order).
+    // With the fields: the place in view, then the city under the warning (the storm place, with its note), which
+    // the headline names. Oklahoma City is no city the headline names (before D1876 it was third, as the named city).
     const source = createSource(config, address, { shipped: moved, shippedBytes: bytes, places });
     await source.load(address);
     const v = source.values(address, INSTANT);
-    expect(v.ids('city').slice(0, 3)).toEqual(['denver-co', 'waurika-ok', 'oklahoma-city-ok']);
+    expect(v.ids('city').slice(0, 2)).toEqual(['denver-co', 'waurika-ok']);
+    expect(v.ids('city')[2]).not.toBe('oklahoma-city-ok');
     expect(v.get('city[waurika-ok].condition' as never)?.text).toBe('Thunderstorms until 11 PM EDT');
     expect(v.get('city[oklahoma-city-ok].condition' as never)?.text ?? '').not.toMatch(/until/);
   });
-  it('8.1, the third tier, on made data: a storm with no place inside its polygon and none within 30 miles has no city; no chip is the storm\'s, and the headline names the nearest headline city', async () => {
+  it('8.1, the third tier, on made data: a storm with no place inside its polygon and none within 30 miles has no city; no chip is the storm\'s, and the headline names the region (D1876), never a far headline city', async () => {
     // The day's one warning, moved to the emptiest part of the place list in Nevada (38.5, -116.25: the nearest
     // place of the list is 60 miles off), its area said as two counties.
     const AT = { latitude: 38.5, longitude: -116.25 };
@@ -194,12 +196,18 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
       expect(ids, layer).not.toContain('nye-nv');
       for (const id of ids) expect(v.get(`city[${id}].condition` as never)?.text ?? '', `${layer} ${id}`).not.toMatch(/until/);
       if (layer === 'rain') {
-        // 3.11 with 7.6 sets no limit of distance: the nearest headline city is named, never the county.
-        expect([v.get('map.headline')?.text, v.get('map.line')?.text]).toEqual([`Storms over ${nearestHeadline.name}.`, 'Thunderstorms until 11 PM EDT.']);
+        // D1876 (before it: `Storms over ${nearestHeadline.name}.`, the nearest headline city at any distance, and
+        // that city second among the chips): no headline city within 30 miles and no storm place, so the headline
+        // names the region the warning's first county lies in (Nye, NV: the Southwest), in the words of "Rain over
+        // {region}." A region has no chip.
         expect(nearestHeadline.miles).toBeGreaterThan(30);
-        expect(ids.slice(0, 2)).toEqual(['denver-co', nearestHeadline.id]);
+        expect([v.get('map.headline')?.text, v.get('map.headline')?.raw, v.get('map.line')?.text]).toEqual(['Storms over the Southwest.', 'Southwest', 'Thunderstorms until 11 PM EDT.']);
+        expect(v.get('map.headline')?.text).not.toContain(nearestHeadline.name);
+        expect(ids[0]).toBe('denver-co');
       }
       if (layer === 'wind') expect(v.get('city[atlanta-ga].gust' as never)?.text).not.toBe('70 mph');
+      // A storm named by its region has no city for "Gusts to {n} mph near {city}." or "Storm cloud over {city}."
+      if (layer === 'wind' || layer === 'cloud') expect(v.get('map.line')?.text ?? '', layer).not.toMatch(/Gusts to|Storm cloud over/);
     }
   });
   it('one storm, one city, one point (8.1): on the showcase day the headline\'s city, the storm\'s city and the storm\'s chip are one; a headline of another city fails here', async () => {

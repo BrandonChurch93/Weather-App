@@ -122,13 +122,18 @@ describe.skipIf(!existsSync(join(ROOT, 'data', 'recorded', DAY_TWO, 'manifest.js
   const given: Record<string, Values> = {};
   beforeAll(async () => { for (const layer of LAYERS) given[layer] = await valuesOf(`&recorded=${DAY_TWO}`, layer); });
 
-  it('three sizes, four layers: none is without but Fort Worth on Rain, whose chip would cost the storm\'s own (Waurika, the storm\'s city by DATA 8.1)', () => {
+  // D1876 (before it: 'desktop rain: fort-worth-tx', 'ipad rain: fort-worth-tx', 'iphone rain: fort-worth-tx', Fort
+  // Worth named 96 miles from the storm with no chip): the headline names the storm's own place, which has its chip.
+  it('three sizes, four layers: none is without; on Rain the headline names Waurika, the storm\'s city by DATA 8.1, whose chip is the storm\'s own', () => {
     const without: string[] = [];
     for (const size of SIZES) for (const layer of LAYERS) for (const id of read(given[layer]!, size, layer, 0, DAY_TWO).without) without.push(`${size} ${layer}: ${id}`);
-    expect(without).toEqual(['desktop rain: fort-worth-tx', 'ipad rain: fort-worth-tx', 'iphone rain: fort-worth-tx']);
+    expect(without).toEqual([]);
+    expect(given.rain!.get('map.headline')?.text).toBe('Storms over Waurika.');
   });
 
-  it('Cloud on Desktop and iPad: "Storm cloud over Fort Worth" has Fort Worth\'s chip (before: none)', () => {
-    for (const size of ['desktop', 'ipad'] as const) expect(read(given.cloud!, size, 'cloud', 0, DAY_TWO).chips, size).toContain('fort-worth-tx');
+  // D1876 (before it: "Storm cloud over Fort Worth" with Fort Worth's chip).
+  it('Cloud on Desktop and iPad: "Storm cloud over Waurika" has Waurika\'s chip', () => {
+    expect(given.cloud!.get('map.line')?.text).toContain('Storm cloud over Waurika.');
+    for (const size of ['desktop', 'ipad'] as const) expect(read(given.cloud!, size, 'cloud', 0, DAY_TWO).chips, size).toContain('waurika-ok');
   });
 });
