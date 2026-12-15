@@ -109,7 +109,8 @@ describe('dust and smoke keep a sky as the sun falls', () => {
         expect(swallowOf(kind, deg).keep).toEqual([...row.keep]);
         const u = sky(kind, deg);
         three(u.uWallLight.value).forEach((v, i) => expect(v).toBeCloseTo(wall.light[i]! * row.keep[i]!, 12));
-        const own = swallowOf(kind, deg).own, fill = fills(deg, H, undefined, vis, own);
+        // Restated Dec 15, 2026 (NIGHT_KEPT): the fills were read with no kind, fills(deg, H, undefined, vis, own); at 30 under the kind's night floor is now shown as at the night pictures' hour.
+        const own = swallowOf(kind, deg).own, fill = fills(deg, H, undefined, vis, own, 0, [0, 0, 0], kind);
         three(u.uSeaUp.value).forEach((v, i) => expect(v).toBeCloseTo(fill.seaUp[i]! * row.keep[i]!, 12));
       }
       const mid = swallowOf(kind, (row.keepDeg[0] + row.keepDeg[1]) / 2).keep;

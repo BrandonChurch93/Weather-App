@@ -80,7 +80,8 @@ describe('the night sky\'s own ground', () => {
   it('is written once, with held maths, and added last in the body of the sky', () => {
     expect(SKY).toContain('vec3 skyNight(vec3 up){');
     expect(SKY).toContain('float skyNightOwn(){ return 1.0 - smoothstep(');
-    expect(SKY).toContain('float skyNightShare(){ return max(skyNightOwn(), uDusk); }');
+    // Restated Dec 15, 2026 (NIGHT_KEPT, tests/sky-night-kept.test.ts): it read max(skyNightOwn(), uDusk); the ground's least share before the night pictures' hour is the third.
+    expect(SKY).toContain('float skyNightShare(){ return max(max(skyNightOwn(), uDusk), uNightHeld); }');
     expect(SKY).toContain('float share = skyNightShare();');
     expect(SKY).toContain('float h = max(up.y, 0.0);');
     expect(SKY).toContain('safeNormalize2(up.xz)');
@@ -183,9 +184,10 @@ describe('the night\'s own light in the fills: overhead, the horizon\'s ring and
 
   it('leaves the day\'s fills as they were, to the bit, while the day\'s light is over the night\'s', () => {
     const src = readFileSync(new URL('../src/world/sky/air.ts', import.meta.url), 'utf8');
-    expect(src).toContain('Math.max(v, nightOverhead[i]!)');
-    expect(src).toContain('Math.max(v, nightRing[i]!)');
-    expect(src).toContain('Math.max(v, nightSea[i]!)');
+    // Restated Dec 15, 2026 (NIGHT_KEPT): the three read Math.max(v, nightOverhead[i]!), nightRing and nightSea bare; the floor is now entered by kept, which is 1 over the night pictures' hour and with no kind.
+    expect(src).toContain('Math.max(v, nightOverhead[i]! * kept)');
+    expect(src).toContain('Math.max(v, nightRing[i]! * kept)');
+    expect(src).toContain('Math.max(v, nightSea[i]! * kept)');
     for (const alt of [60, 20, 4, 0]) {
       const f = fills(alt, H);
       for (let i = 0; i < 3; i += 1) {

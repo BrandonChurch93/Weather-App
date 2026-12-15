@@ -57,7 +57,8 @@ describe('the dusk\'s own ground', () => {
     }
     expect(SKY).toContain('uniform float uDusk;');
     expect(SKY).toMatch(/float skyNightOwn\(\)\{ return 1\.0 - smoothstep\([-0-9.]+, [-0-9.]+, uSunDir\.y\); \}/);
-    expect(SKY).toContain('float skyNightShare(){ return max(skyNightOwn(), uDusk); }');
+    // Restated Dec 15, 2026 (NIGHT_KEPT, tests/sky-night-kept.test.ts): it read max(skyNightOwn(), uDusk); the ground's least share before the night pictures' hour is the third.
+    expect(SKY).toContain('float skyNightShare(){ return max(max(skyNightOwn(), uDusk), uNightHeld); }');
     // The stars come out by the night's own share: the dusk's ground does not brighten them.
     expect(SKY).toContain('float night = skyNightOwn() * stars;');
   });
