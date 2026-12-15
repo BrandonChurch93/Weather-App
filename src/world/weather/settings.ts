@@ -593,7 +593,7 @@ export const RAIN = {
   // 2.98 px wide, ours 2.3; a first try at the drop's own width swelled the feet into white capsules). The drop at a thread's
   // foot takes `sun` on its body as its thread does, and keeps `bead` of the horizon's pale light (the lead's eye,
   // D1960: the picture's beads are amber lit; ours were pale with a dark rim). None in a box.
-  nigh: { px: [810, 900], lead: 0.6, len: 1.5, sun: 2.0, wide: 1.3, bead: 0.5 },
+  nigh: { px: [810, 900], lead: 0.6, len: 1.5, sun: 2.0, wide: 1.3, bead: 0.2 },
   // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
