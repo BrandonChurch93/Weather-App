@@ -104,10 +104,12 @@ describe('Now: a long place name keeps to its room', () => {
     expect(cut).toContain('Rancho Santa Margarita</h1>');
     const seat = nameEnd(propsOf([667, 375], named('Rancho Santa Margarita', 'California', false)), 'short')!;
     expect(seat.whole).toBeGreaterThan(seat.end);
-    // The page holds the name to its room; the pill stands after the Short tab pill here, so the room is a plain length.
+    // The page holds the name to its room; the pill stands after the Short tab pill here, so the room takes nothing
+    // for it. The tab pill at the name's right is wider at a larger text size, and the room is less by that
+    // (`TAB_PILL_HALF_GROWS`, tests/now-pill-raised.test.ts): a length by f, the room as it was at f 1.
     expect(seat.room).toBeDefined();
     expect(nameRoomAt(seat.room!, 1)).toBeCloseTo(seat.end, 6);
-    expect(cut).toContain(`max-width:${seat.room!.clear}px`);
+    expect(cut).toContain(`max-width:max(0px, ${seat.room!.clear + seat.room!.grows!}px - ${seat.room!.grows!}px * clamp(1, var(--f, 1), 1.3))`);
     // On a wide frame the same name stands whole at f 1, and a short one is written as it was at any text size.
     expect(nameEnd(propsOf([1440, 900], named('Rancho Santa Margarita', 'California', false)), 'canonical')!.whole).toBeUndefined();
     expect(drawn([1440, 900], 'Denver', 'Colorado')).not.toContain('text-overflow');
