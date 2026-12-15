@@ -178,8 +178,17 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
     expect(town.longitude).toBeLessThan(storm.longitude - 0.2);
     const between = (town.longitude + storm.longitude) / 2;
     const headlineIn = (west: number, east: number) => source.values(address, DAY_TWO, { layout: 'iphone', west, south: 24, east, north: 42 }).get('map.headline')?.text;
-    // D1951 (before it: 'Storms over Wichita Falls.' in the four lines below).
-    expect(headlineIn(between, -75)).toBe('Storms near Wichita Falls.');
+    // D1951 (before it: 'Storms over Wichita Falls.' in the lines below).
+    // D1933 in a view that holds the storm and not the town (before it: the town's name here too, with no chip of it in
+    // view): the region's words, and the storm's chip stays at its own place, inside the polygon, with the warning's word.
+    const alone = source.values(address, DAY_TWO, { layout: 'iphone', west: between, south: 24, east: -75, north: 42 });
+    expect(headlineIn(between, -75)).toBe('Storms over the Plains.');
+    expect(alone.get('map.line')?.text).toBe('Tornado until 6:45 PM CST.');
+    expect([alone.get('storm.city')?.raw, alone.get('storm.near' as never)]).toEqual(['waurika-ok', undefined]);
+    expect(alone.get(`storm[${alone.ids('storm')[0]}].city`)?.raw).toBe('waurika-ok');
+    expect(alone.get('city[waurika-ok].condition')).toMatchObject({ text: 'Tornado until 6:45 PM CST', short: 'Tornado' });
+    expect(alone.ids('city')).toContain('waurika-ok');
+    expect(alone.ids('city')).not.toContain('wichita-falls-tx');
     // The town in view and the storm east of it: the words hold too.
     expect(headlineIn(-110, between)).toBe('Storms near Wichita Falls.');
     // Both in view.
