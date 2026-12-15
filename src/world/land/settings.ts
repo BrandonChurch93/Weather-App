@@ -229,8 +229,13 @@ export const LAND_GLASS = {
   // took the lit side's light (lit over shaded 2.02, 2.00, 1.44 where the base reads 2.33, 2.67, 2.06); a second mirrored lobe (10 and 48) was a faint lift.
   glint: { gain: 6, tight: 10, crest: { gain: 1.4, tight: 2 } },
   slabEdge: { share: 0.18, footShare: 0.8, times: 1.5, fill: [12, 0.3, 0], band: { share: 0.55, tilt: 0.1, width: 0.5 } },
-  slabSparkle: { amount: 10, sky: 2, cellM: 0.01, share: 0.6, size: 0.22, depthM: 0.01, least: 0.2, tall: 5, top: { cells: 1, times: 0 } },
-  slabLine: { share: 1.2, tilt: 0.45, width: 0.1, footTilt: -0.28, warm: 0.5 },
+  // LAB (the wall's glints and its one line, Dec 15, 2026, 4:27 PM MT; the slab 0.14 m thick): the glints were many short ticks; approved 09 has
+  // fewer upright strokes that stand most of the wall's height, so the cells are 1.4 cm wide and 9 times as tall, 4 in 10 of them lit. The rim's
+  // line stood a third of the way down the thicker wall as a second pale line under the shore's (SEEN on Desktop and iPad Map Rain at NOW), and the
+  // foot's warm line as an orange line on the sea at the south-west foot (the stage seat's look): both are off (`share` and `warm` 0), and the
+  // top's own shore line is the wall's one bright line, as the picture's.
+  slabSparkle: { amount: 10, sky: 2, cellM: 0.014, share: 0.4, size: 0.3, depthM: 0.01, least: 0.2, tall: 9, top: { cells: 1, times: 0 } },
+  slabLine: { share: 0, tilt: 0.45, width: 0.1, footTilt: -0.28, warm: 0 },
 } as const;
 
 /**
