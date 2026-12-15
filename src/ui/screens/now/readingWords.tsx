@@ -38,9 +38,9 @@ export function ReadingWords({ frame, layout, reading, flow }: { frame: FrameLay
   return (
     <Sized flow={flow}>
       <Box fill>
-        <Seated frame={frame} flow={seated} was={was?.label ?? null} here={here.label}><T role="label">{reading.label}</T></Seated>
-        <Seated frame={frame} flow={turn ? turn.across : seated} rise={turn?.rise} was={was?.value ?? null} here={here.value}><WithUnit text={reading.value.text} before={reading.before} /></Seated>
-        {reading.third ? <Seated frame={frame} flow={flow} was={was?.third ?? null} here={here.third}><T role="secondLine">{reading.third}</T></Seated> : null}
+        <Seated frame={frame} flow={seated} was={was?.label ?? null} here={here.label}><T role="label" dip={reading.marks?.label}>{reading.label}</T></Seated>
+        <Seated frame={frame} flow={turn ? turn.across : seated} rise={turn?.rise} was={was?.value ?? null} here={here.value}><WithUnit text={reading.value.text} before={reading.before} dip={reading.marks?.value} /></Seated>
+        {reading.third ? <Seated frame={frame} flow={flow} was={was?.third ?? null} here={here.third}><T role="secondLine" dip={reading.marks?.third}>{reading.third}</T></Seated> : null}
       </Box>
     </Sized>
   );

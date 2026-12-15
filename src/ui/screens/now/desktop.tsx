@@ -16,13 +16,14 @@ import { lineWide, roleSize, roleWide } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
 import { frameLayout } from '../../layout/layout';
 import { easedSize, typeScale } from '../../type/ease';
-import { PICTURE_TRACKING_EM, TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE } from '../../type/settings';
+import { HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { titleWidth } from '../../type/width';
 import { SHORT_PILL_HALF } from '../reading/marks';
 import { textSizeNow } from '../shared/textSize';
 import { ringSeen } from './ringSeen';
 import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, sizedIn, type Flow, type Seat } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
+import { placeMarks, type DipMark } from '../shared/move';
 import { HOUR_DOT as DOT, HOUR_LIST, HOUR_ROW, HourRowWords, dotLight, dotPlaces, HourTrace, TRACE, tracePath, tracePoints } from './hourWords';
 export { tracePath } from './hourWords';
 
@@ -37,9 +38,12 @@ export interface ReadingLines {
   before?: string;
   third?: string;
   spoken: string;
+  /** In a move between two places: which of the label, the figure with its unit and the third line stand and which dip (shared/move.tsx, `placeMarks`). */
+  marks?: Record<string, DipMark>;
 }
 
-export function readings({ values }: ScreenProps): ReadingLines[] {
+export function readings(props: ScreenProps): ReadingLines[] {
+  const { values } = props;
   const get = (name: ValueName) => values.get(name);
   const out: ReadingLines[] = [];
   const speed = get('wind.speed');
@@ -78,7 +82,7 @@ export function readings({ values }: ScreenProps): ReadingLines[] {
       spoken: copy.readAloud.reading(copy.page.sun, time.spoken),
     });
   }
-  return out;
+  return out.map((r) => ({ ...r, marks: placeMarks(props, `reading:${r.name}`) }));
 }
 
 /**
@@ -605,6 +609,16 @@ export const NUMERAL_DOWN = 16;
 export const NUMERAL_BASELINE = 0.86;
 /** The room kept between the numeral and the readings' column on iPhone, reference px. */
 export const NUMERAL_ROOM = 10;
+/** The reference phone's width, px: the floor of the hero figure gives way only on windows narrower than this. */
+export const PHONE_REFERENCE_WIDE = 393;
+/**
+ * A phone narrower than the reference: the room the figure keeps before the readings' column, px of the window by
+ * the part's own widths (a figure's advance, wider than its ink). At the floor's size the figure stays there
+ * wherever it ends this far before the column or farther; nearer, it is set smaller until it ends this far before.
+ * 6: at 320 wide a figure of two digits ends 7 px before the column at the floor and stays as it is; at 375 wide
+ * one of three digits ends 9.5 px before it and stays as it is.
+ */
+export const NUMERAL_CLEAR_NARROW = 6;
 
 /** The numeral's own style: its fit where it is set smaller, and its way down at a raised text size (`numeralDown`). */
 function numeralStyle(fit: number | undefined, down: number): CSSProperties | undefined {
@@ -667,7 +681,16 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const numeralWide = temp ? lineWide(temp.text, roleNumeral) - 0.05 * roleNumeral * temp.text.length : 0;
   const squeeze = rows.most !== undefined && numeralWide > rows.most ? rows.most / numeralWide : 1;
   const fitHere = (rows.fit ?? 1) * squeeze;
-  const numeralTop = rows.numeral + (1 - squeeze) * roleNumeral * NUMERAL_BASELINE;
+  // The phone's floor (css.ts) gives way on a window narrower than the reference, and only where the figure at the
+  // floor's size would stand nearer the readings' column than NUMERAL_CLEAR_NARROW: there its size is written out,
+  // so that it ends that far before the column, and its top is the one for that size. Elsewhere the floor holds.
+  // FOUND Dec 14, 2026 at 320 x 640 on hot: held at the floor the figure stood in the readings' column.
+  const floorWide = roleNumeral > 0 ? (numeralWide / roleNumeral) * HERO_FLOOR_IPHONE_PX : 0;
+  const roomAtFloor = rows.most !== undefined ? (rows.most + NUMERAL_ROOM) * frame.s - NUMERAL_CLEAR_NARROW : Infinity;
+  const numeralPx = frame.layout === 'iphone' && frame.W < PHONE_REFERENCE_WIDE && squeeze < 1 && !flow && roleNumeral * squeeze * typeScale('iphone', frame.s) < HERO_FLOOR_IPHONE_PX && floorWide > roomAtFloor
+    ? (HERO_FLOOR_IPHONE_PX * roomAtFloor) / floorWide
+    : null;
+  const numeralTop = rows.numeral + (1 - (numeralPx !== null ? numeralPx / (roleNumeral * typeScale('iphone', frame.s)) : squeeze)) * roleNumeral * NUMERAL_BASELINE;
   const fitDrawn = old && flow ? (old.fit ?? 1) + (fitHere - (old.fit ?? 1)) * flow.size : squeeze === 1 ? rows.fit : fitHere;
   // The opening (MOTION 9.3): how far the condition has arrived, 1 when no opening runs.
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
@@ -697,6 +720,8 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   // The words of a state at a raised text size (R44): a line grows only as far as it ends on the page's margin, never
   // under 1. FOUND on a live still at 393 x 852 with f 1.3, Dec 12, 2026: the first line of the state that has no
   // weather ran off the right edge. Only where the block is placed in the frame's own px, as the phones place it.
+  // Place to place, word by word (D1849): the temperature, the condition, the feels line and the note each stand where their text is the same at both places.
+  const marks = placeMarks(props, 'hero');
   const saidRoom = at.space === 'frame' ? (frame.W - frame.margin - at.x) / frame.s : null;
   const saidGrow = (text: string, role: 'condition' | 'body'): number =>
     saidRoom === null ? TEXT_SIZE_FACTOR.max : Math.min(TEXT_SIZE_FACTOR.max, Math.max(TEXT_SIZE_FACTOR.min, saidRoom / Math.max(1, roleWide(text, role, frame.layout))));
@@ -729,21 +754,21 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
         <Sized flow={flow}>
         <Box>
           {temp ? (
-            <Seated frame={frame} flow={flow} was={old ? { x: -(old.inset ?? 0), y: old.numeral } : null} here={{ x: -(rows.inset ?? 0), y: numeralTop }}><T role="heroNumeral" heading={title} style={numeralStyle(fitDrawn, rows.numeralDown && !flow ? frame.px(rows.numeralDown) : 0)}>{temp.text}</T></Seated>
+            <Seated frame={frame} flow={flow} was={old ? { x: -(old.inset ?? 0), y: old.numeral } : null} here={{ x: -(rows.inset ?? 0), y: numeralTop }}><T role="heroNumeral" heading={title} dip={marks.numeral} style={numeralPx !== null ? { ...numeralStyle(fitDrawn, rows.numeralDown ? frame.px(rows.numeralDown) : 0), fontSize: numeralPx } : numeralStyle(fitDrawn, rows.numeralDown && !flow ? frame.px(rows.numeralDown) : 0)}>{temp.text}</T></Seated>
           ) : title ? (
             <Unseen>{copy.tab.now}</Unseen>
           ) : null}
           {/* In an opening the temperature stands from the first frame; what follows it in the hero comes up with the condition (R47). The box is always there. */}
           <div data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
-            {condition ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.condition } : null} here={{ x: 0, y: rows.condition }}><T role="condition" style={rows.conditionUnpainted ? { opacity: 0 } : undefined}>{condition.text}</T></Seated> : null}
-            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}>{rows.feelsFollows ? <span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(rows.feels - rows.condition)}px * (${F} - 1))` }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></span> : <T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T>}</Seated> : null}
+            {condition ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.condition } : null} here={{ x: 0, y: rows.condition }}><T role="condition" dip={marks.condition} style={rows.conditionUnpainted ? { opacity: 0 } : undefined}>{condition.text}</T></Seated> : null}
+            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}>{rows.feelsFollows ? <span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(rows.feels - rows.condition)}px * (${F} - 1))` }}><T role="line" dip={marks.line} style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></span> : <T role="line" dip={marks.line} style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T>}</Seated> : null}
             {linesDrawn.length > 0 && (rows.note !== undefined || (old !== null && old.note !== undefined)) ? (
               <>
                 <Seated frame={frame} flow={flow} was={noteSeat(old, 0, 0)} here={noteSeat(rows, 0, 0)}>
-                  <span data-bar="" style={{ display: 'block', width: frame.px(between(3, 3, flow)), height: frame.px(between(40, 40, flow)), borderRadius: frame.px(1.5), background: 'linear-gradient(#ff8a5c, #ffd36b, #7fe0a6, #6aa8ff, #b48cff)' }} />
+                  <span data-bar="" data-dip={marks.note} style={{ display: 'block', width: frame.px(between(3, 3, flow)), height: frame.px(between(40, 40, flow)), borderRadius: frame.px(1.5), background: 'linear-gradient(#ff8a5c, #ffd36b, #7fe0a6, #6aa8ff, #b48cff)' }} />
                 </Seated>
                 {linesDrawn.map((text, i) => (
-                  <Seated key={text} frame={frame} flow={flow} was={noteSeat(old, 15, NOTE_LINE_UNDER_BAR + i * 22)} here={noteSeat(rows, 15, NOTE_LINE_UNDER_BAR + i * 22)}><T role="sentence" style={{ maxWidth: frame.px(between(330, 330, flow)) }}>{text}</T></Seated>
+                  <Seated key={text} frame={frame} flow={flow} was={noteSeat(old, 15, NOTE_LINE_UNDER_BAR + i * 22)} here={noteSeat(rows, 15, NOTE_LINE_UNDER_BAR + i * 22)}><T role="sentence" dip={marks.note} style={{ maxWidth: frame.px(between(330, 330, flow)) }}>{text}</T></Seated>
                 ))}
               </>
             ) : null}
@@ -933,6 +958,8 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
     const shows = (at: number): number => { const k = rows[at]?.k; return k === undefined ? 1 : props.reflow?.arrange(`hour:${k}`) === 1 ? props.reflow.seen?.(`hour:${k}`) ?? 1 : 0; };
     const under = flow && i < rows.length - 1 && shows(i) > 0 ? Math.min(1, shows(i + 1) / shows(i)) : 1;
     const cut = `linear-gradient(#000 ${frame.px(HOURS.step)}px, rgb(0 0 0 / ${under}) ${frame.px(HOURS.step)}px)`;
+    // Place to place, word by word (D1849): the hour's name, its degrees with the dot they set, and its chance of rain.
+    const marks = placeMarks(props, `hour:${row.k}`);
     return {
       name: `hour:${row.k}` as const,
       sized: sizedIn(flow),
@@ -948,18 +975,18 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
             <HourRowWords frame={frame} flow={flow} label={row.label} value={row.temp} chance={row.pop} lit={i === 0} />
           ) : (
             <>
-              <Put frame={frame} x={HOUR_ROW.label.x} y={HOUR_ROW.label.y}><T role="label" lit={i === 0}>{row.label.text}</T></Put>
-              {row.pop ? <Put frame={frame} x={HOUR_ROW.chance.x} y={HOUR_ROW.chance.y}><T role="chanceOfRain">{row.pop.text}</T></Put> : null}
+              <Put frame={frame} x={HOUR_ROW.label.x} y={HOUR_ROW.label.y}><T role="label" lit={i === 0} dip={marks.label}>{row.label.text}</T></Put>
+              {row.pop ? <Put frame={frame} x={HOUR_ROW.chance.x} y={HOUR_ROW.chance.y}><T role="chanceOfRain" dip={marks.chance}>{row.pop.text}</T></Put> : null}
             </>
           )}
           {/* The dot, the rule and the row's piece of the line are the list's own: from the ring they come once the words are half way to their seats. */}
           {flow && furniture > 0 ? <span data-comes="" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: frame.px(2 * HOURS.step), pointerEvents: 'none', opacity: furniture < 1 ? furniture : undefined, ...(under < 1 ? { maskImage: cut, WebkitMaskImage: cut } : null) }}><HourTrace dots={places} row={i} px={frame.px} left={0} /></span> : null}
           {dot !== null && furniture > 0 ? (
             <Put frame={frame} x={dot} y={18} align="centre">
-              <span data-dot="" data-comes={flow ? '' : undefined} style={{ display: 'block', width: frame.px(2 * rowDot.ends), height: frame.px(2 * rowDot.ends), marginTop: frame.px(-rowDot.ends), borderRadius: '50%', background: dotLight(rowDot, frame.px), opacity: furniture < 1 ? furniture : undefined }} data-dip="value" />
+              <span data-dot="" data-comes={flow ? '' : undefined} style={{ display: 'block', width: frame.px(2 * rowDot.ends), height: frame.px(2 * rowDot.ends), marginTop: frame.px(-rowDot.ends), borderRadius: '50%', background: dotLight(rowDot, frame.px), opacity: furniture < 1 ? furniture : undefined }} data-dip={marks.value ?? 'value'} />
             </Put>
           ) : null}
-          {flow ? null : <Put frame={frame} x={HOUR_ROW.value.x} y={HOUR_ROW.value.y} align="right"><T role="value">{row.temp.text}</T></Put>}
+          {flow ? null : <Put frame={frame} x={HOUR_ROW.value.x} y={HOUR_ROW.value.y} align="right"><T role="value" dip={marks.value}>{row.temp.text}</T></Put>}
           {/* MEASURED on approved Desktop 01: the rule is the 1 px under the row's 36 (y 186 under the first row), about 18% white; the last row has none. */}
           {i < rows.length - 1 && furniture > 0 ? <span data-hairline="" data-comes={flow ? '' : undefined} style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 1, background: 'rgb(255 255 255 / 0.18)', opacity: furniture < 1 ? furniture : undefined }} data-dip="same" /> : null}
         </Box>
@@ -1016,6 +1043,8 @@ export interface WeekRow {
   nudge?: readonly number[];
   /** Where the row is laid from: Desktop's from the frame's middle, with the hero the camera fits there (SCREENS 53). Left out, the corner. */
   from?: Place['from'];
+  /** The text size factor the row's type is held at where its days stand too near for the root's (phone.tsx, `weekGrow`). */
+  grow?: number;
 }
 
 /** How each layout arranges a day of Now's week row: the form and the rows `desktopParts`, `ipadParts` and `phoneParts` hand `weekRow`; a test holds them equal. */
@@ -1029,6 +1058,7 @@ export const DAY_ON_NOW: Record<TypeLayout, DayArrangement> = {
 export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
   const { frame, values, nav } = props;
   const out: ScreenPart[] = [];
+  const held = row.grow !== undefined && row.grow < textSizeNow() ? ({ display: 'contents', [TEXT_SIZE_VARIABLE]: row.grow } as CSSProperties) : null;
   for (let d = 0; d < (row.days ?? 7) && d < values.count('day'); d += 1) {
     const name = values.get(`day[${d}].name`);
     if (!name) continue;
@@ -1036,6 +1066,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
     const low = values.get(`day[${d}].low`);
     const icon = values.get(`day[${d}].icon`);
     const flow = flowOf(props, `day:${d}`);
+    const column = <DayColumn frame={frame} name={name} high={high} low={low} marks={placeMarks(props, `day:${d}`)} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} flow={flow} was={flow ? DAY_ON_NOW[flow.from] : undefined} />;
     out.push({
       name: `day:${d}`,
       sized: sizedIn(flow),
@@ -1044,7 +1075,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
       block: { limit: limitUnder(...dayColumnInks({ high, low, lit: d === 0, rows: row.rows })) },
       press: () => nav.go('week'),
       spoken: high && low && icon ? `${copy.readAloud.day(name.spoken, icon.spoken, bare(high.text), bare(low.text))}. ${copy.readAloud.opens(copy.screen.thisWeek)}` : `${name.spoken}. ${copy.readAloud.opens(copy.screen.thisWeek)}`,
-      content: <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} flow={flow} was={flow ? DAY_ON_NOW[flow.from] : undefined} />,
+      content: held ? <span data-held-f="" style={held}>{column}</span> : column,
     });
   }
   return out;

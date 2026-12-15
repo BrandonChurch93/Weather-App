@@ -8,7 +8,7 @@
 // text fades up over the second beat") and Search's list with it.
 import type { CSSProperties, ReactNode } from 'react';
 import type { MoveNow } from '../../../motion';
-import type { Route, ScreenPart, ScreenProps } from '../contract';
+import type { Route, ScreenPart, ScreenProps, ValueName, Values } from '../contract';
 import { loadConfig } from '../../../core/config';
 import { dipClass, nearClass } from '../../type';
 
@@ -99,7 +99,8 @@ type Ends = Pick<MoveNow['from'], 'route' | 'place'> & { kind?: MoveNow['from'][
  *   (`partSame`), and where the two kinds stand at one moment the place's whole line does. Every other part (a title, a drawing), and whoever asks with no
  *   part's name (the frame's cross of the two sides, the shade behind the type, a screen's icons), keeps the cross
  *   through the vapour's beat, so nothing that is the same on both sides blinks. Only on the screens whose numbers
- *   are the place's. Place to place keeps its cross for every part (line 1130).
+ *   are the place's. Place to place dips inside its own beat (line 1130; the lead's D1819): out over the first half of beat 2, in over the
+ *   second; the words that are the same at both places stand (`placeEqual`, `placeStands`).
  * - Reduced motion, the 1-beat fade: out over the first half, in over the second, with no order.
  * The opening is not a move a screen reads: the frame brings a screen's parts in itself (`ScreenPart.arrives`,
  * `props.opening`).
@@ -138,6 +139,15 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     if (!goes || !comes) return 1;
     return leaving ? 1 - clamp01(2 * goes.share - 1) : clamp01(2 * comes.share);
   }
+  if (fade && placeFades(move) && ofThePlace) {
+    // The lead's ruling D1826, term 3 (Dec 14, 2026, 12:43 PM MT: "Reduced motion: one fade, no doubled words"): a reduced fade between two
+    // places is the same dip on the fade's own share. The words that change go out over its first half and come in over its second; a part
+    // that is no word of the place's keeps the fade's cross; and whoever asks with no part's name gets 1, as a screen handed no move does
+    // (the frame lays the fade on what it draws itself, src/ui/frame/fade.ts). The words that are the same at both places stand: `placeStands`.
+    if (part === undefined) return 1;
+    if (KIND_DIP.test(part)) return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
+    return leaving ? 1 - fade.share : fade.share;
+  }
   if (fade) {
     if (!routes && !ofThePlace) return 1;
     return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
@@ -166,7 +176,12 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     // One beat carries both sides: `numbers` in place to place, the vapour's beat in kind to kind.
     const cross = traveller(move, 'numbers') ?? traveller(move, 'vapour-moves');
     if (!cross) return 1;
-    const dips = !places && part !== undefined && KIND_DIP.test(part) && !(SAME_AT_ONE_MOMENT.test(part) && sameMoment(move));
+    const dips = part !== undefined && KIND_DIP.test(part) && (places || !(SAME_AT_ONE_MOMENT.test(part) && sameMoment(move)));
+    // The lead's ruling D1819 (Dec 14, 2026, 11:56 AM MT, on Denver to Nampa: two temperatures stood one over the other): place to place
+    // dips too, inside its own beat (9.3, "Beat 2: ... the numbers cross-fade"): the side left goes out over the beat's first half and the
+    // side arrived at comes in over its second, so the beat still carries both and no two numbers stand at one place. The words that are
+    // the same at both places do not dip: `placeEqual`, `placeStands`.
+    if (dips && places) return leaving ? 1 - clamp01(2 * cross.share) : clamp01(2 * cross.share - 1);
     const clears = dips ? traveller(move, 'new-glass-clears') : null;
     if (clears) return leaving ? 1 - clamp01(2 * cross.share - 1) : clamp01(2 * clears.share);
     return leaving ? 1 - cross.share : cross.share;
@@ -248,17 +263,124 @@ export function partSame(move: MoveNow | null | undefined, drawn: Ends | null | 
 }
 
 /**
+ * PLACE TO PLACE, THE WORDS THAT ARE THE SAME AT BOTH PLACES (the lead's ruling D1819, Dec 14, 2026, 11:56 AM MT): "NO to dimming a word whose
+ * text is the same at both places ... those stand lit and still through the whole move (hour names, day names, the readings' labels, the date
+ * line when equal)"; "a word that is equal at both places does not change its own strength in any frame". A cross does not do that: two halves
+ * drawn one over the other are three quarters (MEASURED on main f21aa1e8a, iPhone, Denver to Nampa: the name of an hour 221 of 255 at rest,
+ * 184 at the beat's half). So such a word is drawn by one side alone, whole: the side left until the half of the numbers' beat, the side arrived
+ * at from there, where everything that dips is at nothing.
+ *
+ * `placeStands`: how much of such a word is there on the side drawn, 1 or 0; null where the move is not one between two places on a screen
+ * whose numbers are the place's.
+ */
+export function placeStands(move: MoveNow | null | undefined, drawn: Ends | null | undefined): number | null {
+  if (!move || move.state.done || !move.state.running || !drawn) return null;
+  if (move.from.route !== move.to.route || move.from.place === move.to.place || !OF_THE_PLACE.includes(drawn.route)) return null;
+  // Under reduced motion the fade's own share carries the dip (`placeFades`).
+  const cross = traveller(move, 'numbers') ?? traveller(move, 'fade');
+  if (!cross) return null;
+  const leaving = drawn.place === move.from.place;
+  return (cross.share < PLACE_HALF) === leaving ? 1 : 0;
+}
+/**
+ * Whether the move is a reduced fade between two places of one screen whose numbers are the place's: there the screens dip their own words
+ * as in full motion (D1826, term 3), so the frame hands them the move and lays no share on the two sides' words itself (src/ui/frame/fade.ts).
+ */
+export function placeFades(move: MoveNow | null | undefined): boolean {
+  if (!move || move.state.done || !move.state.running || !traveller(move, 'fade')) return false;
+  return move.from.route === move.to.route && move.from.place !== move.to.place && OF_THE_PLACE.includes(move.from.route);
+}
+/** The share of the numbers' beat at which the words that are the same at both places pass from the side left to the side arrived at: the dip's own nothing. */
+export const PLACE_HALF = 0.5;
+
+/**
+ * PLACE TO PLACE, WORD BY WORD (the lead's ruling D1849, Dec 14, 2026, 2:40 PM MT: "a unit is part of its reading. A unit (mph, the percent sign,
+ * in, PM) may dip with its figure only where the figure's text differs between the two places. Where the figure's text is the same at both
+ * places, figure and unit both stand lit and still. A label that is the same at both places always stands."). A part's words are told one by
+ * one: each is a group of the names its text is written from, and it is the same where every one of them reads the same at both places. The
+ * screens draw each word of these parts with its mark (`placeMarks`): `same`, it stands; `value`, it dips. A unit is drawn inside its figure
+ * and goes with it.
+ */
+export type WordGroups = Readonly<Record<string, readonly ValueName[]>>;
+export type DipMark = 'same' | 'value' | undefined;
+/** A reading's words: its label (the sun's is told by which comes next; the others are the copy's own), its figure with its unit, and the line under it. */
+const READING_WORDS: Readonly<Record<string, WordGroups>> = {
+  wind: { label: [], value: ['wind.speed', 'wind.dir'], third: ['wind.gust'] },
+  humidity: { label: [], value: ['hum.value'], third: ['hum.dew'] },
+  pressure: { label: [], value: ['pres.value'], third: ['pres.trend'] },
+  sun: { label: ['sun.next'], value: ['sun.next_time'], third: ['sun.until'] },
+};
+/** The hero's words with no hour chosen: the temperature, the condition, the feels line and the note (a warning takes the note's room). */
+const HERO_WORDS: WordGroups = { numeral: ['now.temp'], condition: ['now.condition'], line: ['now.feels', 'day[0].high', 'day[0].low'], note: ['now.note', 'place.warning'] };
+/** The words of a part of a place's own, by the part's name; null for a part that is told whole (`placeEqual`). */
+export function placeWords(part: string): WordGroups | null {
+  const hour = /^hour:(\d+)$/.exec(part);
+  if (hour) return { label: [`hour[${Number(hour[1])}].label`], value: [`hour[${Number(hour[1])}].temp`], chance: [`hour[${Number(hour[1])}].pop`] };
+  const day = /^day:(\d+)$/.exec(part);
+  if (day) return { label: [`day[${Number(day[1])}].name`], value: [`day[${Number(day[1])}].high`], second: [`day[${Number(day[1])}].low`], chance: [`day[${Number(day[1])}].pop`] };
+  const reading = /^reading:(.+)$/.exec(part);
+  if (reading) return READING_WORDS[reading[1]!] ?? null;
+  if (part === 'hero') return HERO_WORDS;
+  return null;
+}
+/** True where every one of the names reads the same at the other place of the move. A word no name tells (a reading's label) is the copy's own and the same wherever the two places are. */
+function sameThere(move: MoveNow, drawn: Ends, values: Values | undefined, names: readonly ValueName[]): boolean {
+  if (names.length === 0) return true;
+  const there = drawn.place === move.from.place ? move.to.place : move.from.place;
+  const other = there ? values?.of?.(there) : undefined;
+  return values !== undefined && other !== undefined && names.every((name) => values.get(name)?.text === other.get(name)?.text);
+}
+/**
+ * The marks of a part's words in a move between two places, for the screen that draws them (`data-dip` on each word; src/ui/type/css.ts,
+ * `.dipLabel`): `same` on a word whose text is the same at both places, `value` on one whose text differs. Every mark undefined outside such
+ * a move, on a screen whose numbers are not the place's, and with an hour chosen on the hero (the words are then the hour's).
+ */
+export function placeMarks(props: Pick<ScreenProps, 'move' | 'address' | 'values'>, part: string): Record<string, DipMark> {
+  const move = props.move ?? null;
+  const words = placeWords(part);
+  if (!move || !words || placeStands(move, props.address) === null || (part === 'hero' && (move.from.time != null || move.to.time != null))) return {};
+  return Object.fromEntries(Object.entries(words).map(([word, names]) => [word, sameThere(move, props.address, props.values, names) ? 'same' : 'value']));
+}
+/**
+ * Which words of a part are the same at both places of a move, told from the two places' own values (`Values.of`): `all`, every word of
+ * it, and the part stands; `label`, some of them (each word then says which it is by its mark, `placeMarks`; a reading's or a fact's label that
+ * no value tells stands with no mark); `date`, on the place's part the line under the name; null, none, and the whole part dips. Where the other
+ * place's values cannot be read nothing is known to be the same but what the copy alone says (a reading's label that no value tells).
+ */
+export function placeEqual(move: MoveNow, drawn: Ends, part: string, values: Values | undefined): 'all' | 'label' | 'date' | null {
+  const same = (names: readonly ValueName[]): boolean => names.length > 0 && sameThere(move, drawn, values, names);
+  const words = placeWords(part);
+  if (words) {
+    // The hero with an hour chosen: the words are the hour's, and nothing is told.
+    if (part === 'hero' && (move.from.time != null || move.to.time != null)) return null;
+    const groups = Object.values(words);
+    const equal = (names: readonly ValueName[]): boolean => sameThere(move, drawn, values, names);
+    // A word that is there: one the copy alone writes, or one a value of this place writes. A word neither place has is no word that stands.
+    const there = (names: readonly ValueName[]): boolean => names.length === 0 || names.some((name) => values?.get(name) !== undefined);
+    if (groups.every(equal) && groups.some(same)) return 'all';
+    return groups.some((names) => there(names) && equal(names)) ? 'label' : null;
+  }
+  // A reading that is not one of Now's four, and a fact: the label is the copy's own.
+  if (/^(reading|fact):/.test(part)) return 'label';
+  if (part === 'place') return !same(['place.date', 'place.time']) ? null : same(['place.name', 'place.state']) ? 'all' : 'date';
+  // The word NOW stands where the place's hour puts it on the ring's face.
+  if (part === 'own:now-mark') return same(['place.time']) ? 'all' : null;
+  return null;
+}
+
+/**
  * One part's content, with how much of it is there. The box is always drawn, so nothing inside is made again when a move starts or ends.
  * `same` (a change of kind, `partSame`): some words of the part keep the cross while its values dip. The box then stands
  * at the greater of the two shares and the type's sheet brings each word down to its own (`--dip-value`, `--dip-same`).
  */
-function Shown({ shown, same, inControl, near, children }: { shown: number; same: { words: SameWords; shown: number } | null; inControl: boolean; near: string | undefined; children: ReactNode }) {
+function Shown({ shown, same, inControl, near, children }: { shown: number; same: { words: SameWords; shown: number; turned?: boolean } | null; inControl: boolean; near: string | undefined; children: ReactNode }) {
   // Inside a control (the frame draws the part as a button) the box is a span; elsewhere a div, so a heading may sit in it.
   const Box = inControl ? 'span' : 'div';
   const said = (share: number) => Math.floor(share * 1000 + 0.5) / 1000;
   const top = same ? Math.max(shown, same.shown) : shown;
   const of = (share: number) => (top > 0 ? said(share / top) : 0);
-  const dip = same ? ({ '--dip-value': of(shown), '--dip-same': of(same.shown) } as CSSProperties) : null;
+  // `turned` (place to place, the place's part): the sheet's `date` gives the line under the name the values' share and the name the same words'; there the line is the same and the name dips.
+  const dip = same ? ({ '--dip-value': of(same.turned ? same.shown : shown), '--dip-same': of(same.turned ? shown : same.shown) } as CSSProperties) : null;
   return (
     <Box
       className={same ? [near, dipClass(same.words)].filter(Boolean).join(' ') : near}
@@ -292,10 +414,32 @@ export function nearOf(props: Pick<ScreenProps, 'address' | 'values'> & { frame?
   return address ? nearClass(address.route, kindDrawn({ address, values: props.values }), part, props.frame?.layout) : undefined;
 }
 
+/** The screens that draw each word of an hour, a day, a reading and the hero with its mark (`placeMarks`): Now on every layout, and This Week's days. */
+const MARKED: readonly Route[] = ['now', 'week'];
+
 /** The screen's parts as the move has them. Every screen hands its list through this. */
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
-  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} same={partSame(move, props.address, part.name)} inControl={part.press !== undefined} near={part.bare ? undefined : nearOf(props, part.name)}>{part.content}</Shown> }));
+  // Place to place (D1819): the words that are the same at both places stand, drawn by one side alone; the rest of a part dips.
+  // The glance draws one side alone (src/ui/frame/Frame.tsx: no other side there), so there the words that are the same stand on the side drawn in every frame.
+  const side = placeStands(move, props.address);
+  const glance = side !== null && props.frame?.layout === 'glance';
+  const stands = glance ? 1 : side;
+  return parts.map((part) => {
+    const told = stands !== null && move ? placeEqual(move, props.address, part.name, props.values) : null;
+    // A part some of whose words stand asks each word for its mark (`placeMarks`). Where the words are drawn with none (a move between two
+    // layouts, whose pieces are the flow's own; a screen that is not Now or This Week) a label that differs would stand with no mark, so there
+    // such a part dips whole, as before D1849.
+    const unmarked = told === 'label' && placeWords(part.name) !== null && (props.reflow !== undefined || !MARKED.includes(props.address.route));
+    const equal = unmarked && placeMarks(props, part.name).label === 'value' ? null : told;
+    // The glance in full motion: its one side goes out over the whole of the numbers' beat, as before D1819, and the side arrived at stands
+    // whole from the frame the words change hands, where that beat ends. The dip's half would leave the glance with no word from the beat's
+    // half to its end (MEASURED on d463f400b, 400 by 300, Denver to Nampa: no temperature on frames 115 to 152).
+    const dips = glance && !placeFades(move) ? partShown(move, props.address) : partShown(move, props.address, part.name);
+    const shown = equal === 'all' && stands !== null ? stands : dips;
+    const same = stands === null ? partSame(move, props.address, part.name) : equal === 'label' || equal === 'date' ? (stands === dips ? null : { words: equal, shown: stands, turned: equal === 'date' }) : null;
+    return { ...part, content: <Shown shown={shown} same={same} inControl={part.press !== undefined} near={part.bare ? undefined : nearOf(props, part.name)}>{part.content}</Shown> };
+  });
 }
 
 /** A screen whose parts follow the move. */

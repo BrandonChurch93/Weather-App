@@ -25,6 +25,7 @@
 import type { MoveNow } from '../../motion';
 import type { FrameLayout, OpeningView, Place, ScreenPart, ScreenProps } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
+import { textSizeNow } from '../screens/shared/textSize';
 import { SHADE_LIMIT_WHITE, limitUnder } from './ink';
 import { shadeShown, wordFades } from '../type/wordFade';
 import { GROUND_PANEL, coverShare } from './face';
@@ -91,6 +92,22 @@ export function partBlockRect(part: BlockPart, frame: FrameLayout): BlockRect | 
     width: width * scale,
     height: height * scale,
   };
+}
+
+/**
+ * A type block at the text size f of R44 (1 to 1.3). A part states the box of its type as the type stands at 1
+ * (typeBox.ts measures at 1, and the screens that ask it apply the text size to their own rows themselves), and on
+ * the page the type grows by f from the corner its part hangs on (`at.hang`: to the right and down of a part hung
+ * by its left top, to both sides of one hung by its centre). So the block is the stated box grown by f from that
+ * corner. MEASURED Dec 14, 2026 on Storm, iPad, at 1.3: the type stood 21.0, 19.5 and 37.3 px past the right side
+ * of the three boxes stated for it. The larger box is the safe side: a box a screen has grown itself is grown
+ * again here and only shades more. At 1 the box is handed back as it is, the same object.
+ */
+export function blockAtTextSize(rect: BlockRect, part: Pick<BlockPart, 'at'>, f: number): BlockRect {
+  if (!(f > 1)) return rect;
+  const [hangX, hangY] = part.at.hang ?? ['left', 'top'];
+  const width = rect.width * f, height = rect.height * f;
+  return { x: rect.x - HANG[hangX] * (width - rect.width), y: rect.y - HANG[hangY] * (height - rect.height), width, height };
 }
 
 /** The parts of a list that could be blocks and state no box: by name, in the list's order. */
@@ -196,9 +213,10 @@ export interface ShadeSide {
 /**
  * The frame's type blocks. `own`: the side the address draws; `other`: the other side of a move's cross (cross.ts)
  * or null; `panels`: the panels of the same frame (the frame's own and the screen's), as handed to the canvas;
- * `most`: the stage's `SHADE_BLOCKS_MOST`.
+ * `most`: the stage's `SHADE_BLOCKS_MOST`; `f`: the text size the page's type stands at (`blockAtTextSize`), the
+ * root's own where it is not given, 1 where no page stands.
  */
-export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: readonly InterfacePanel[], most: number, slide: Slide | null = null): ShadeBlock[] {
+export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: readonly InterfacePanel[], most: number, slide: Slide | null = null, f: number = textSizeNow()): ShadeBlock[] {
   const { address, frame } = own.props;
   if (!address.ui || frame.layout === 'glance' || searchCoversCanvas(address.route, frame.layout)) return [];
   // Search's ground (the whole frame, lent to the side left in a move to a Search that covers the canvas) is no glass a part stands on.
@@ -206,7 +224,8 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
   const entries: Entry[] = [];
   const add = (rect: BlockRect, part: BlockPart, share: number, side: number, kin = false, row = false): void => {
     if (!(share > 0) || glass.some((panel) => inside(rect.x + rect.width / 2, rect.y + rect.height / 2, panel))) return;
-    entries.push({ rect, limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side, kin, row, name: part.name });
+    // Whether the part stands on glass is asked of the box as stated; the block handed on is that box at the text size.
+    entries.push({ rect: blockAtTextSize(rect, part, f), limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side, kin, row, name: part.name });
   };
   [own, other].forEach((side, index) => {
     if (side === null) return;

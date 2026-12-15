@@ -5,7 +5,7 @@
 // over the other, and the word never stands at the new end's place while the icons stand at the old end's.
 // Since Dec 11, 2026 the hero, the days, the readings and the like dip the same way (the lead saw the hero's
 // 84 over 82 midway); a title and a drawing keep their cross through the beat the vapour moves, and place to place
-// keeps its cross for every part (line 1130, "the numbers cross-fade"). Inside a part that dips, the words that are
+// dips inside its own beat (the lead's D1819; tests/screens-place-dip.test.ts). Inside a part that dips, the words that are
 // the same on both sides keep the cross: a label, the place's name, and the place's whole line and a day's name
 // where the two kinds stand at one moment (the lead's fault rows of 6:10 PM MT that day).
 import { readFileSync } from 'node:fs';
@@ -124,20 +124,24 @@ describe('the ring\'s own type in a kind move', () => {
       near(shown(turn(1.75), OLD, name) + shown(turn(1.75), NEW, name), 1);
     }
   });
-  it('place to place keeps its cross for the ring\'s type too (MOTION 9.3, "the numbers cross-fade")', () => {
+  // The lead's ruling D1819 (Dec 14, 2026, 11:56 AM MT; tests/screens-place-dip.test.ts): place to place dips inside its own beat. These two lines said the cross before.
+  it('place to place dips the ring\'s type inside beat 2: neither side at the half (MOTION 9.3, "the numbers cross-fade")', () => {
     const swipe = (beats: number) => moveAt('#/?place=denver-co', '#/?place=nampa-id', beats);
     for (const name of RING) {
-      near(shown(swipe(1.5), '#/?place=denver-co', name), 0.5);
-      near(shown(swipe(1.5), '#/?place=nampa-id', name), 0.5);
+      near(shown(swipe(1.25), '#/?place=denver-co', name), 0.5);
+      near(shown(swipe(1.5), '#/?place=denver-co', name), 0);
+      near(shown(swipe(1.5), '#/?place=nampa-id', name), 0);
+      near(shown(swipe(1.75), '#/?place=nampa-id', name), 0.5);
     }
   });
-  // The lead's fault rows of Dec 11, 2026, 6:10 PM MT: "only a value that changes should dip".
-  // Promised in the mail of 6:17 PM MT: place to place, every part that dips in a change of kind crosses.
-  it('place to place keeps its cross for every part that dips in a change of kind, and marks no words as the same', () => {
+  it('place to place: of every part that dips in a change of kind one side alone is there, and only a reading\'s label is marked the same', () => {
     const [a, b] = ['#/?place=denver-co', '#/?place=nampa-id'];
     for (const name of ['hero', 'place', 'headline', 'day:2', 'reading:wind', 'fact:0', 'own:reading', 'own:readings', 'own:sentence', 'own:warning', 'hour:3']) for (const beats of [1.25, 1.5, 1.75]) {
-      near(shown(moveAt(a, b, beats), a, name) + shown(moveAt(a, b, beats), b, name), 1);
-      expect(same(moveAt(a, b, beats), a, name), name).toBeNull();
+      expect(Math.min(shown(moveAt(a, b, beats), a, name), shown(moveAt(a, b, beats), b, name)), name).toBe(0);
+      // D1819: the label stands, drawn by the side left until the beat's half and by the side arrived at from it; with no values told only the copy's own labels are known.
+      const side = beats < 1.5 ? a : b;
+      if (/^(reading:|fact:)/.test(name) && beats !== 1.5) expect(same(moveAt(a, b, beats), side, name), name).toMatchObject({ words: 'dipLabel', same: 1, box: 1 });
+      else if (beats !== 1.5) expect(same(moveAt(a, b, beats), side, name), name).toBeNull();
     }
   });
   it('a reading\'s and a fact\'s label keep the cross while the value dips; the box stands at the greater share and the type\'s sheet brings each down to its own', () => {
