@@ -200,9 +200,10 @@ describe('what stands inside the jars of Places', () => {
   it('the air a jar holds: the fog\'s, the storm\'s, the moon\'s and the sun\'s own, a wet one for a kind that rains, none for any other kind', () => {
     const A = JARS.air;
     expect(Object.keys(A.kinds)).toEqual(['fog', 'thunderstorm', 'clear_night', 'sunny']);
-    // The sun's jar holds a thin haze (a first form, Dec 12, 2026): lower than the fog, thinner at the plate.
+    // The sun's jar holds a thin haze (a first form, Dec 12, 2026): under the jar's middle, thinner at the plate than the fog. (Restated Dec 15, 2026: it was "lower than
+    // the fog", and the fog's pool now stands lower, free of its cloud; the fog's own bounds are below.)
     expect(airOfKind('sunny', config.kinds)).toEqual({ ...A.mist, ...A.kinds.sunny });
-    expect(A.kinds.sunny.top).toBeLessThan(A.kinds.fog.top);
+    expect(A.kinds.sunny.top).toBeLessThan(0.5);
     expect(A.kinds.sunny.cover[0]).toBeLessThan(A.kinds.fog.cover[0]);
     for (const kind of ['partly_cloudy', 'cloudy', 'snow', 'windy', 'stars', null, undefined]) expect(airOfKind(kind, config.kinds), String(kind)).toBeUndefined();
     for (const kind of ['rain', 'showers', 'rainbow', 'heavy_rain']) expect(airOfKind(kind, config.kinds), kind).toEqual({ ...A.mist, ...A.wet });
