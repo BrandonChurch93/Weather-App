@@ -119,9 +119,10 @@ const falls = (objects: readonly WorldObject[]): WorldObject[] => objects.filter
  * THE POOL COMES WITH ITS JAR'S FIRST VAPOUR (LAB, Dec 15, 2026, 9:41 AM MT; the lead's D1948, pool term 4: "the pool is in the jar from the first frame the dome is seen").
  * SEEN at head 047e4f06, Now to Places at 7:42 PM, iPhone page 2 and iPad: the dome's rim and its cloud stood from frame 128 and the pool, by the glass's share alone,
  * came between frames 180 and 190, ten frames. How far a pool is here, 0 to 1: the jar's opacity by the greater of its glass and its vapour (the stage's arrival, read,
- * never written), as its cloud comes. No arrival: whole, so at rest it is the same to the bit.
+ * never written), as its cloud comes. No arrival: whole, so at rest it is the same to the bit. 10:39 AM MT: the vapour's share SQUARED (SEEN at head e9e4dbb7, frames 124
+ * to 140: by the plain share the pool stood plainer than its glass and its cloud, a pale box before the dome; by the fourth power it trailed its cloud again).
  */
-export const poolHere = (jar: WorldObject): number => (jar.arrival ? Math.min(1, Math.max(0, jar.arrival.opacity)) * Math.min(1, Math.max(0, jar.arrival.glass, jar.arrival.vapour)) : 1);
+export const poolHere = (jar: WorldObject): number => (jar.arrival ? Math.min(1, Math.max(0, jar.arrival.opacity)) * Math.min(1, Math.max(0, jar.arrival.glass, Math.max(0, jar.arrival.vapour) ** 2)) : 1);
 /**
  * THE AIR COMES WITH ITS JAR'S CLOUD (LAB, Dec 14, 2026, evening; the lead's order on head 31d90c6a: "the pool and the cloud come together: the mist begins with the tuft at
  * frames 196 to 200 and grows with the cloud, not 16 frames after the glass"). How far the jar's own cloud of vapour is there, 0 to 1, eased, at 1 less what is kept of the

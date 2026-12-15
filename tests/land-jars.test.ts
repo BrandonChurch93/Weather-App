@@ -431,11 +431,11 @@ describe('what stands inside the jars of Places', () => {
     }
   });
 
-  it('the pool comes with its jar\'s first vapour: whole with no arrival, by the opacity and the greater of the glass and the vapour with one', () => {
+  it('the pool comes with its jar\'s first vapour: whole with no arrival, by the opacity and the greater of the glass and the vapour squared with one', () => {
     const jar = (arrival?: { glass: number; vapour: number; opacity: number }) => ({ arrival } as unknown as WorldObject);
     expect(poolHere(jar())).toBe(1);
     expect(poolHere(jar({ glass: 0, vapour: 0, opacity: 1 }))).toBe(0);
-    expect(poolHere(jar({ glass: 0, vapour: 0.5, opacity: 1 }))).toBe(0.5);
+    expect(poolHere(jar({ glass: 0, vapour: 0.5, opacity: 1 }))).toBe(0.25);
     expect(poolHere(jar({ glass: 0.75, vapour: 0.5, opacity: 1 }))).toBe(0.75);
     expect(poolHere(jar({ glass: 1, vapour: 1, opacity: 0.25 }))).toBe(0.25);
     expect(poolHere(jar({ glass: 3, vapour: 1, opacity: 2 }))).toBe(1);
