@@ -279,6 +279,15 @@ describe('what stands inside the jars of Places', () => {
             if (v % per === 1 + H.corners / 4) sizes.add((x - heaps.position[(v - 1 - H.corners / 4) * 3]!).toFixed(5));
           }
           expect(sizes.size, kind).toBe(of.heaps);
+          // Each heap's shade (LAB, Dec 14, 2026): as many rounds, each wider than its heap by H.shade.size, its middle lower than its heap's, leaving the frame's H.shade.deep there.
+          const shades = heapsMesh(widthM, heightM, of, true), side = 1 + H.corners / 4;
+          expect(shades.across.length, kind).toBe(heaps.across.length);
+          expect(Array.from(shades.index), kind).toEqual(Array.from(heaps.index));
+          for (let v = 0; v < shades.across.length; v += per) {
+            expect(shades.position[v * 3 + 1]!, `${kind} shade ${v}`).toBeLessThan(heaps.position[v * 3 + 1]!);
+            expect((1 - shades.across[v]! ** 2) ** 2, `${kind} shade ${v}`).toBeCloseTo(H.shade.deep, 5);
+            expect(shades.position[(v + side) * 3]! - shades.position[v * 3]!, `${kind} shade ${v}`).toBeCloseTo(H.shade.size * (heaps.position[(v + side) * 3]! - heaps.position[v * 3]!), 5);
+          }
         }
         let highest = 0;
         for (let v = 0; v < walls; v++) {

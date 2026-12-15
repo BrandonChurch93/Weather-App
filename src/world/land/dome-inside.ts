@@ -247,19 +247,20 @@ export function underMesh(widthM: number, of: Air): ValleyRibbons {
  * the eye), whole at the middle and nothing at the rim: unlike in size, height and depth by the round's own number alone (no chance in it), every one inside the jar and
  * on or over the plate. Rounds laid one over another read as a heaped top with round shoulders; turned a little about the upright, the near ones pass the far ones.
  */
-export function heapsMesh(widthM: number, heightM: number, of: Air): ValleyRibbons {
+export function heapsMesh(widthM: number, heightM: number, of: Air, shade = false): ValleyRibbons {
   const H = JARS.air.heaps, R = widthM / 2, top = of.top * heightM, position: number[] = [], across: number[] = [], index: number[] = [];
-  const middle = Math.sqrt(1 - Math.sqrt(H.cover));
+  // With `shade`: each round's own shade (H.shade), wider and lower than it, so the round over it covers its upper part and its lower part darkens the pool under the round.
+  const middle = Math.sqrt(1 - Math.sqrt(shade ? H.shade.deep : H.cover)), grow = shade ? H.shade.size : 1, drop = shade ? H.shade.drop : 0;
   for (let i = 0; i < (of.heaps ?? 0); i++) {
     const size = R * (H.sizeR[0] + (H.sizeR[1] - H.sizeR[0]) * told(i, 5)), high = size * H.tall;
     const z = R * H.deep * (2 * told(i, 6) - 1), reach = Math.max(0, JARS.air.rings[0]! * Math.sqrt(R * R - z * z) - size);
     const x = reach * (2 * ((i + told(i, 7)) / (of.heaps ?? 1)) - 1), y = Math.max(high, top * (H.at[0] + (H.at[1] - H.at[0]) * told(i, 8)));
-    const first = position.length / 3;
-    position.push(x, y, z);
+    const first = position.length / 3, down = y - drop * high;
+    position.push(x, down, z);
     across.push(middle);
     for (let k = 0; k < H.corners; k++) {
       const a = (2 * Math.PI * k) / H.corners;
-      position.push(x + size * Math.sin(a), y - high * Math.cos(a), z);
+      position.push(x + grow * size * Math.sin(a), down - grow * high * Math.cos(a), z);
       across.push(1);
       index.push(first, first + 1 + k, first + 1 + ((k + 1) % H.corners));
     }
@@ -331,6 +332,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     if (of?.heaps && !heaps) airs.set(key, (heaps = drawValleys(context.renderer, heapsMesh(jar.box[0], jar.box[1], of), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true, tint: JARS.air.tint })));
     return heaps;
   };
+  /** The heaps' shades (heapsMesh with `shade`): a dark body under the heaps, one a kind and a jar's size, made where the kind's air has `heaps`. */
+  const shadesOf = (jar: WorldObject, objects: readonly WorldObject[]): ValleysDrawn | undefined => {
+    const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'shades ' + String(kind) + ' ' + jar.box[1];
+    let shades = airs.get(key);
+    if (of?.heaps && !shades) airs.set(key, (shades = drawValleys(context.renderer, heapsMesh(jar.box[0], jar.box[1], of, true), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.air.heaps.shade.colour, gain: 1, leastPx: 1, dark: true, through: true })));
+    return shades;
+  };
   /** The drops on a jar's glass: one body a count and a jar's size, made where there is none. With `rim`: the beads' dark (LAB, D1776 item 2), a body that leaves less of the frame under it. */
   const dropsOf = (jar: WorldObject, rim = false): ValleysDrawn => {
     const count = dropsOfKind(jar.values.kind, context.config.kinds), key = (rim ? 'rims ' : 'drops ') + count + ' ' + jar.box[0] + ' ' + jar.box[1];
@@ -401,7 +409,8 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           const second = drifts ? airOf(jar, pass.frame.objects, true) : undefined;
           if (second) { second.draw(pass.camera, stand(turn - sway * D.counter), seen * D.share, undefined, light); draws += 1; }
           // Its heaps over both, turned further than the bodies (JARS.air.heaps.sway of the first's), so they pass one another as it drifts.
-          const heaps = heapsOf(jar, pass.frame.objects);
+          const heaps = heapsOf(jar, pass.frame.objects), shades = heaps ? shadesOf(jar, pass.frame.objects) : undefined;
+          if (shades) { shades.draw(pass.camera, stand(turn + sway * JARS.air.heaps.sway), seen); draws += 1; }
           if (heaps) { heaps.draw(pass.camera, stand(turn + sway * JARS.air.heaps.sway), seen, undefined, light); draws += 1; }
         }
         // Then the drops on each jar's glass, over its air and what stands inside.
