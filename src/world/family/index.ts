@@ -42,6 +42,8 @@ export interface IconPiece {
   nearerM?: number;
   /** A solid with flat faces: its thickness between them, metres. */
   slabM?: number;
+  /** LAB (I17 sitting 14): a clear solid's own take of the light that passes through it, a metre, the same of every colour (the bolt's dark clear body, `BOLT.edge.takesPerM`). */
+  takesPerM?: number;
   /** A solid with a light of its own (a moon is a light, D91): its colour, its lights in the body's own space at a share of the fitted amount (given anew for each draw), and the most times that amount it may be given toward dusk. */
   inner?: { own: readonly [number, number, number]; lights: (share: number, gleam?: { at: number; share: number }) => GlassInnerLight[]; most: number };
   /** A bolt's own light (settings: BOLT.pulse): the bell at a place on the bolt (0 its top to 1 its tip; null: its middle, wide) at a level and the hour's share, in the piece's own space. In a dress that has a light within already (I19's crescent) it takes that light's colour. */
@@ -203,7 +205,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   if (code === 'I36') return CURTAIN.takes.map((takes, n) => piece(`curtain${n}`, 'curtain', 'solid', null, curtainMesh(spanM, scale, n), { ...small, climb: fold(n), takes, acrossM: 2 * spanM * CURTAIN.folds[1][1], milk: { ...paleBody(spanM * (CURTAIN.top - CURTAIN.foot)), cover: BOLT.body.cover * CURTAIN.cover } }));
   // LAB (I17 sitting 9): I19's bolt is I17's own bolt piece, a third draw as I18 has (it was one mesh with the crescent under the crescent's dress, where the lab's rounded bolt stood dark: Now at 10 PM, Desktop, F300;
   // main's one bell put back moved 0 px, so the cause was the mesh in that dress, not the light). The two storm icons now carry one bolt: its clear body, its warm lines and the light along its right edge.
-  const bolt = (boltM: number): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.edge.rim, rimThin: BOLT.edge.rimThin, sheen: BOLT.edge.sheen, wall: BOLT.edge.wall, tube: BOLT.edge.tube, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare }, pulse: glow(boltM) });
+  const bolt = (boltM: number): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.edge.rim, rimThin: BOLT.edge.rimThin, sheen: BOLT.edge.sheen, takesPerM: BOLT.edge.takesPerM, wall: BOLT.edge.wall, tube: BOLT.edge.tube, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare }, pulse: glow(boltM) });
   // LAB (I17 sitting 13; settings: STORM_GLOW): the storm cloud's own slow light within (kit/spec/MOTION.md 2.2: "An object whose turn has not come keeps its slow inner light"; the icons' table,
   // I19: "A storm lit from inside at night"), one soft bell in the lightning's own colour that wanders inside the cloud once a loop. The medium scale alone (the small's row: "Bolt glow swells").
   const lit = (body: IconPiece, W: number): IconPiece => {
@@ -304,6 +306,7 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   // A tinted solid: what the glass takes across the ball's own middle, told as what it takes a metre of the true chord.
   // The sun's amber is told across its body's own middle (the body is `SUN.bodyShare` of the ball).
   if (across && piece.acrossM) solid.absorbPerM = across.map((v) => v / (piece.acrossM! * (piece.fire ? SUN.bodyShare : 1))) as [number, number, number];
+  if (piece.takesPerM !== undefined && !solid.absorbPerM) solid.absorbPerM = [piece.takesPerM, piece.takesPerM, piece.takesPerM];
   if (piece.blur !== undefined) solid.blur = piece.blur;
   if (piece.rim !== undefined) solid.rim = piece.rim;
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
