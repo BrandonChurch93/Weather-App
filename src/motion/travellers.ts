@@ -58,10 +58,14 @@ export const CARRIED: readonly CarriedPair[] = [
  * one frame; on 9e6308aae, changed under vapour at the half of its way while still large, a tan cloud was cut to a dark icon between
  * frames 119 and 120 (842 px changed by more than 24 of 255 in the stage's rows, beside about 300 on the frames round it).
  * START values, by no picture.
+ * `riseOne`: `one`'s body ends its way this share of `other`'s box height above `other`'s place. The large sculpture's vapour
+ * stands low in its glass and the small icon's cloud stands high in its box, over its drops; with no rise the two vapours stood
+ * as two things, one under the other (MEASURED on 4e94678a0, a phone 320 wide, frames 86 to 96: the old tan vapour's middle about
+ * 12 px under the new cloud's). The body goes whole and rigid to that place; it is not seen at its way's end.
  */
-export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number }
+export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number }
 export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
-  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65 },
+  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.25 },
 ];
 /**
  * `placeGiver` (LAB, the first frame's step, MEASURED Dec 14, 2026 on 320x640: 2,794 px changed from frame 0 to 1 where main changes 453): the
