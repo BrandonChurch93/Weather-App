@@ -20,15 +20,15 @@ describe('Tornado\'s funnel and spiral', () => {
   });
 
   it('the spiral is the same after half a turn, so half a turn a loop closes; its masses carry no noise and its dark body keeps at most the light it gets', () => {
-    // LAB (D1814): the spiral's own dress stands in threads now; the two arms of masses are the form with `threads: null` (main's), read here as before.
-    const milk = spiralDress(0.263, { spiral: { threads: null } }).milk!;
+    // Restated Dec 14, 2026 (LAB, D1874): the two arms of masses are no longer made (old: spiralDress(0.263, { spiral: { threads: null } }), 60 masses, the second mass of an arm below the first's line); the dress in threads is read.
+    const milk = spiralDress(0.263).milk!;
     const key = (l: readonly number[]) => l.map((v) => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(7)).join(',');
     const turned = milk.lobes.map(([x, y, z, r]) => key([-x, -y, z, r])).sort();
     expect(turned).toEqual(milk.lobes.map(key).sort());
-    // One dress (the lead's ruling of Dec 8, 2026, 5:26 AM MT): the dark body's masses first (one at the middle, a ring about it), then the heart's, then the two arms'. 60 as before: the loop a pixel is no longer.
+    // One dress (the lead's ruling of Dec 8, 2026, 5:26 AM MT): the dark body's masses first (one at the middle, a ring about it), then the heart's, then the one mass of the threads. Old: 60 with the two arms' masses.
     const dark = TORNADO.spiral.body[0] + 1;
-    expect(milk.lobes).toHaveLength(dark + TORNADO.spiral.heart[0] + 2 * TORNADO.spiral.masses);
-    expect(milk.lobes).toHaveLength(60);
+    expect(milk.lobes).toHaveLength(dark + TORNADO.spiral.heart[0] + 1);
+    expect(milk.lobes).toHaveLength(13);
     expect(milk.unlit).toBe(dark);
     // The dark body is wider than any lit mass, and the heart's light falls to its half inside the arms' reach.
     for (const lobe of milk.lobes.slice(dark)) expect(lobe[3]).toBeLessThan(milk.lobes[0]![3]);
@@ -39,9 +39,7 @@ describe('Tornado\'s funnel and spiral', () => {
     // The picture's winding and the kit's sense (MOTION 3.19; the lead's ruling of Dec 8, 2026, 3:20 AM MT): an arm
     // winds outward clockwise as the eye sees it (its second mass stands below the first's line), and the whole turns
     // the other way round, its lower edge from left to right, so the arms trail; half the rate where motion is reduced.
-    const second = milk.lobes[dark + TORNADO.spiral.heart[0] + 1]!;
-    expect(second[0]).toBeGreaterThan(0);
-    expect(second[1]).toBeLessThan(0);
+    for (const strand of TORNADO.spiral.threads.strands) expect(strand[1]).toBeGreaterThan(0); // the threads wind as the arms did
     expect(pipeline).toContain('makeRotationZ(Math.PI * envU.uVLoop.value)');
   });
 
@@ -64,17 +62,19 @@ describe('Tornado\'s funnel and spiral', () => {
     const glowing = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true }), threaded = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true, threads: 2 });
     expect(glowing).not.toContain('uMilkThread');
     expect(glowing).not.toContain('uMilkStrand');
-    expect(threaded).toContain(' uniform vec4 uMilkThread, uMilkTorn, uMilkBreak; uniform vec3 uMilkSmoke, uMilkGrain; uniform vec2 uMilkGap; uniform vec4 uMilkStrand[2];');
+    expect(threaded).toContain(' uniform vec4 uMilkThread, uMilkTorn, uMilkBreak, uMilkSmoke, uMilkGrain; uniform vec2 uMilkGap; uniform vec4 uMilkStrand[2];'); // restated Dec 14, 2026 (D1874): the smoke and the grain carry the ring in their fourth; old: uniform vec3 uMilkSmoke, uMilkGrain
     expect(threaded).toContain('{ vec4 ts = uMilkStrand[0]; tf = max(tf, ts.w * safePow(');
     expect(threaded).toContain('{ vec4 ts = uMilkStrand[1]; tf = max(tf, ts.w * safePow(');
     expect(threaded).toContain('smoothstep(uMilkBreak.z - uMilkBreak.w, uMilkBreak.z + uMilkBreak.w, tb.x))); }'); // D1823: each strand is broken by its own part of the noise
     expect(threaded).toContain('smoothstep(uMilkBreak.z - uMilkBreak.w, uMilkBreak.z + uMilkBreak.w, tb.y))); }');
-    expect(threaded).toContain('hs *= mix(uMilkThread.y, 1.0, tf); Lm *= (uMilkTint.rgb + uMilkHeart.rgb * hs) * td;'); // D1823: the dark smoke between the arms
+    expect(threaded).toContain('hs *= mix(uMilkThread.y, 1.0, tf); Lm *= (uMilkTint.rgb * tk + uMilkHeart.rgb * hs) * td;'); // restated Dec 14, 2026 (D1874): the body's own light comes in round a dark ring (tk); old: uMilkTint.rgb + ...
+    expect(threaded).toContain('tk = smoothstep(uMilkSmoke.w, uMilkGrain.w, tr);'); // D1823: the dark smoke between the arms
     expect(threaded).toContain('/ (1.0 + dot(hp, hp) * uMilkGlow.y) * mix(uMilkGap.y, 1.0, tf) * td); if(uMilkGlow.w > 0.0) Lm /= 1.0 + max(Lm.r, max(Lm.g, Lm.b)) / uMilkGlow.w; }');
     const dress = read('src/world/glass/dress.ts'), pipeline = read('src/world/pipeline.ts');
     expect(dress).toContain('...(bodied && opts.milk?.tint && opts.milk.threads ? { threads: opts.milk.threads.strands.length } : {}),');
     expect(dress).toContain('own.uMilkThread = { value: new THREE.Vector4(t.sharp, t.floor, t.core[0], t.core[1]) }; own.uMilkGap = { value: new THREE.Vector2(t.gap, t.glowFloor) };');
-    expect(pipeline).toContain('spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH, form));');
+    expect(pipeline).toContain('spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));'); // restated Dec 14, 2026: the lab's other numbers (__labGlow) are out of the draw
+    expect(pipeline).not.toContain('__labGlow');
   });
 
   it('the funnel\'s masses stand inside its card, turn whole turns a loop, and narrow to the foot', () => {
@@ -92,9 +92,9 @@ describe('Tornado\'s funnel and spiral', () => {
     // A round body in the light (Dec 12, 2026): its masses take the sun on their own face and its far side is shaded.
     // Restated Dec 12, 2026 (the lead's term: a darker body, the picture's a thick dark grey-green rope). Old: sun 1.5,
     // bright 0.16, no grey, no tint.
-    expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 0.7, bright: 0.11, grey: 0.85, tint: [0.82, 1, 0.9] });
+    expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 0.7, bright: 0.05, grey: 0.85, tint: [0.82, 1, 0.9] }); // restated Dec 14, 2026 (LAB, D1874: a grey rope where the picture has a thick dark funnel); old: bright 0.11
     expect(spiralDress(0.263).milk!.billow).toBeUndefined();
-    expect(TORNADO.spiral).toMatchObject({ radius: 0.6, soft: 0.0225, softer: 0.0026 });
+    expect(TORNADO.spiral).toMatchObject({ radius: 0.6 }); // restated Dec 14, 2026: the arms' masses are gone; old: soft 0.0225, softer 0.0026
     // The funnel is a rope of strands (Dec 12, 2026): its dress names streaks on its light, their tile by the box's
     // width and their turn by its height; the spiral names none.
     const streak = funnelDress(w, h).milk!.streak!;
@@ -187,7 +187,7 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(spiralDress(0.263).milk?.glow).toBe(true);
     expect(funnelDress(0.1, 0.3).milk?.glow).toBeUndefined();
     // The share is the pipeline's, a frame at a time: 0 unless a flash's light is entered, so a frame with no flash is drawn as it was; the night's share over what the hour shows of the flash, the day's share at the most.
-    expect(pipeline).toContain('fit = exposureOf(LIGHTNING.fitSunDeg), now = postMat.uniforms.uExposure.value as number, shown = lightningShare(fit, now) * now / fit; spiral.milkNear?.(0, [boltsLit > 0 ? lab?.glow ?? Math.min(g.share, g.night / Math.max(shown, 1e-9) ** g.fall) : 0, 1 / (reach * reach), lab?.take ?? g.take, (lab?.most ?? g.most) / now]); }');
+    expect(pipeline).toContain('fit = exposureOf(LIGHTNING.fitSunDeg), now = postMat.uniforms.uExposure.value as number, shown = lightningShare(fit, now) * now / fit; spiral.milkNear?.(0, [boltsLit > 0 ? Math.min(g.share, g.night / Math.max(shown, 1e-9) ** g.fall) : 0, 1 / (g.reach * g.reach), g.take, g.most / now]); }'); // restated Dec 14, 2026: the lab's other numbers (lab?.glow, reach, take, most) are out of the draw
     expect(TORNADO.glow.reach).toBeGreaterThan(1);
     expect(TORNADO.glow.take).toBeGreaterThanOrEqual(1);
     expect(TORNADO.glow.night).toBeGreaterThan(0);
