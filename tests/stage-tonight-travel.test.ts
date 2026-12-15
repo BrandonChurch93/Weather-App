@@ -180,9 +180,9 @@ describe('LAB: Now into Tonight, the showcase draws back and becomes the first h
         if (will && firstNew < 0) firstNew = f;
         if (was && will) {
           together += 1;
-          // Both stand as vapour alone, the one thinning as the other gathers, in one box as it is drawn.
+          // The old one stands as vapour alone and thins as the new one gathers (as clear glass where the pair says so), in one box as it is drawn.
           expect(was.arrival?.glass, `frame ${f}`).toBe(0);
-          expect(will.arrival?.glass, `frame ${f}`).toBe(0);
+          expect(will.arrival?.glass, `frame ${f}`).toBe(law.otherClear ? 1 : 0);
           expect((was.arrival?.vapour ?? 0) + (will.arrival?.vapour ?? 0), `frame ${f}`).toBeCloseTo(1, 9);
           expect(was.box[0], `frame ${f}`).toBeCloseTo(will.box[0] * TONIGHT_HOURS_SHARE, 9);
           expect(was.at.position, `frame ${f}`).toEqual(will.at.position);
