@@ -91,9 +91,9 @@ export const CARRIED: readonly CarriedPair[] = [
  * over into vapour. Beat 2: the same vapour moves into the new outline.") set the glass before the vapour. The joined form is this one
  * number at `cross`, for the lead's ruling.
  */
-export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number; risesFor: readonly string[]; endsFor: Readonly<Record<string, { span: number; rise: number; aside: number }>>; glassUntil: number }
+export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number; risesFor: readonly string[]; endsFor: Readonly<Record<string, { span: number; rise: number; aside: number }>>; glassUntil: number; /** LAB cell (the vapour carries the size): the way by which `one`'s glass is wholly clouded over, clouding from the way's start with its box held at its own size; from there its vapour alone draws back to `other`'s drawn size, so no glass changes size on either end (kit/spec/MOTION.md 2.3, line 257). Null: the glass clouds late, by `glassUntil`. */ glassBy: number | null }
 export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
-  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4, risesFor: ['glass'], endsFor: { 'clear-night-crescent': { span: 0.57, rise: 0.1, aside: 0.07 } }, glassUntil: -0.5 },
+  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4, risesFor: ['glass'], endsFor: { 'clear-night-crescent': { span: 0.57, rise: 0.1, aside: 0.07 } }, glassUntil: -0.5, glassBy: 0.15 },
 ];
 /**
  * LAB: the way of a traveller of `CARRIED_UNDER_VAPOUR` at which its old body's vapour begins to thin (`at - over * cross`; with
