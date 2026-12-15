@@ -62,8 +62,21 @@ describe('the rain with the eye near', () => {
     expect(sun[1]).toContain('+ sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint) * nighSun;');
     // the drop's body keeps a share of the horizon's pale light: light()'s own light, times a share
     expect(sun[1]).toContain(`sunLight.horizon * uDrop.x * dropLit * mix(1.0, ${f(RAIN.nigh.bead)}, vNigh)`);
+    // a near thread gathers more of the sky behind it: the sky's own light, times a share
+    expect(RAIN.nigh.sky).toBeGreaterThan(1);
+    expect(code.filter((row) => row.includes('RAIN.nigh.sky') || row.includes(`mix(1.0, ${f(RAIN.nigh.sky)}, vNigh * leadL)`)))
+      .toEqual([`  fineCol *= mix(1.0, ${f(RAIN.nigh.sky)}, vNigh * leadL); // and more again with the eye near`]);
+    // the near drop is dark glass: its body keeps a share of its light away from a thin lit rim and its one glint
+    expect(RAIN.nigh.glass).toBeGreaterThan(0);
+    expect(RAIN.nigh.glass).toBeLessThan(1);
+    expect(RAIN.nigh.rim[0]).toBeLessThan(RAIN.nigh.rim[1]);
+    const glass = code.filter((row) => row.trim().startsWith('dropCol *='));
+    expect(glass).toHaveLength(1);
+    expect(glass[0]).toContain(`dropCol *= mix(1.0, mix(${f(RAIN.nigh.glass)}, 1.0, max(smoothstep(${f(RAIN.nigh.rim[0])}, ${f(RAIN.nigh.rim[1])}, dropRim), dropGlint)), vNigh);`);
+    // it darkens before the small lights are added, never after
+    expect(code.findIndex((row) => row.trim().startsWith('dropCol *='))).toBeLessThan(code.findIndex((row) => row.trim().startsWith('dropCol += vNear')));
     // nowhere else, and no colour is named
-    expect(code.filter((row) => row.includes('vNigh') && !row.includes('varying'))).toHaveLength(2);
+    expect(code.filter((row) => row.includes('vNigh') && !row.includes('varying'))).toHaveLength(4);
     for (const row of sun) expect(row).not.toMatch(/nighSun \* vec3|vec3\(\s*[0-9][^)]*\) \* nighSun/);
   });
 
