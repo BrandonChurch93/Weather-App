@@ -69,6 +69,15 @@ export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
   { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4 },
 ];
 /**
+ * LAB: the way of a traveller of `CARRIED_UNDER_VAPOUR` at which its old body's glass is clouded over (`at - over * cross`): from
+ * there the old body is vapour alone. Null: the traveller changes no hands under vapour. Read by the bow's leaving
+ * (src/motion/events.ts, `bowShootAt`), so that no bow stands once its cloud is vapour.
+ */
+export function cloudedOverWay(traveller: string): number | null {
+  const law = CARRIED_UNDER_VAPOUR.find((one) => one.traveller === traveller);
+  return law ? law.at - law.over * law.cross : null;
+}
+/**
  * `placeGiver` (LAB, the first frame's step, MEASURED Dec 14, 2026 on 320x640: 2,794 px changed from frame 0 to 1 where main changes 453): the
  * `one` end's part may read its place from all its things together (the ring's middle is the mean of its hours' places, the small things'
  * drawer). So while a pair travels in the other's part, the `one` end stays staged in its own part at its rest place with nothing of it
