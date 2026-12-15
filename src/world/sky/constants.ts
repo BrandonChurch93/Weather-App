@@ -284,6 +284,13 @@ export const DUSK = {
  * what they show at +15 to what the settled night shows at +110, while the air's light is held to the even level
  * (AIR_HELD). With the night met late the blue stood and then went grey at the end (MEASURED, saturation of the
  * sky's top at +30, +45, +65, +80, +110: 0.85, 0.88, 0.87, 0.80, 0.66; of the band 0.69, 0.74, 0.74, 0.65, 0.32).
+ * Snow's heights again, Dec 14, 2026 (the pane's refit, DECK_SHEET.duskByKind, LAB): the night comes in from 1.8
+ * under (5:09 PM; the sun of Snow's own hour is 1.776 under and stays outside) and the rows end 14.65 under
+ * (6:20 PM), where the frame stands at the settled night's level and stays on it down to the exposure's first row.
+ * DECIDED so that the 5-minute step stays in the band of D1737 on the three sizes: with the pane the fall starts
+ * at 57.05, 51.71, 51.32 (frame mean, text on, Desktop, iPad, iPhone) over the settled night's 42.29, 42.58, 43.14; ended 20.28 under the
+ * step would be 0.73, 0.45, 0.41, ended 14.65 under it is 1.04, 0.64, 0.58. course and sea are the rows before, moved by the
+ * sun's height to the new fall. The figures above this paragraph are of the heights before it.
  * holdDeg (B1), with no kind: between these two heights the ground's share is held so that it is shown falling
  * evenly from what it shows at the first to what the night's own shows at the second.
  * The exposure curve and the stars are not touched: the stars come out by the night's own share, not the ground's.
@@ -295,7 +302,7 @@ export const NIGHT_HELD = {
   courseByLayout: { ipad: [0.98, 1.01, 1.029, 1.125, 1.144, 1.132, 1.105, 1.067, 1.037], iphone: [0.98, 1.028, 1.038, 1.129, 1.143, 1.134, 1.105, 1.066, 1.037] } as Readonly<Record<string, readonly number[]>>,
   sea: [0.7, 0.573, 0.605, 0.663, 0.729, 0.78, 0.816, 0.899, 0.933] as readonly number[],
   byKind: {
-    snow: { meetDeg: [-2.9, -5.45] as readonly [number, number], fallDeg: [-2.9, -18] as readonly [number, number], even: true, course: [0.19, 0.19, 0.4308, 0.9323, 1, 1, 1, 1, 1] as readonly number[], sea: [0.448, 0.448, 0.4667, 0.5057, 0.5731, 0.6449, 0.7324, 0.8273, 0.9136] as readonly number[], hue: [0, 0, 0, 0, 0, 0, 0, 0, 0] as readonly number[] },
+    snow: { meetDeg: [-1.8, -5.45] as readonly [number, number], fallDeg: [-1.8, -14.65] as readonly [number, number], even: true, course: [0.19, 0.19, 0.2012, 0.4061, 0.8061, 0.9729, 1, 1, 1] as readonly number[], sea: [0.448, 0.448, 0.4489, 0.4648, 0.4959, 0.5461, 0.6054, 0.6713, 0.7469] as readonly number[], hue: [0, 0, 0, 0, 0, 0, 0, 0, 0] as readonly number[] },
   } as Readonly<Record<string, { readonly meetDeg: readonly [number, number]; readonly fallDeg: readonly [number, number]; readonly course: readonly number[]; readonly sea: readonly number[]; readonly even?: boolean; readonly hue?: readonly number[] }>>,
   hue: [0.74, 0.97, 1.2] as readonly [number, number, number],
   hueKeep: 2,
@@ -351,21 +358,38 @@ export const NIGHT_HELD = {
  * 105 140 182, 95 123 159, 86 110 142, 80 100 132 at +30 to +80. Where the greyed light falls under the night's
  * own, the night's own is what shows, so the cloud meets the settled night's colour without a step. The frame's
  * mean fell by up to 0.69 of a level with it, and the heights above are FITTED again with it in.
+ * The rows again, Dec 14, 2026 (the pane's refit, DECK_SHEET.duskByKind, and the lead's D1839: "minutes 5:51 to
+ * 5:54 PM need heights"; LAB). deg: 1.8 under (5:09 PM, just under the sun of Snow's own hour, which stays
+ * outside) to 14.65 under (6:20 PM; why, at NIGHT_HELD.byKind). at: the sun's heights every minute from 5:10 PM to
+ * 5:55 PM and at 6:00, 6:05, 6:10 and 6:15 PM. keep, keepByLayout: FITTED on the three sizes, text on, to the even
+ * course from the frame's mean at 5:09 PM to the settled night's at 6:20 PM, with one bend: from 5:31 PM to
+ * 5:34 PM the night's part is still under the day's fills (a change of NIGHT_HELD's course there moves no pixel,
+ * MEASURED: frame mean the same to 0.001 at 5:28, 5:32, 5:33, 5:34 PM), those fall faster than the even line, and
+ * the share here may not climb to make it up (the air's light never climbs after sunset). So the frame goes under
+ * the line there, by 0.24 on Desktop (with a lead-in from 5:25 PM that keeps its 5-minute steps under 1.2), 0.29 on
+ * iPad and 0.33 on iPhone, and comes back with no rise by 5:38 PM, 5:49 PM and 6:15 PM. On the lab's draws the
+ * frame stands within 0.08 of that course on the three sizes. low, lit, litGrey: FITTED on Desktop, text off,
+ * before the last rounds of keep; with these keeps the band's saturation stands within 0.02 of an even fall and
+ * the hero cloud's within 0.03. low's last number is under the one before it, as fitted. LACKS: the hero cloud's
+ * brightness stands under an even fall by up to 7.2 levels (at +45 minutes); its hue stands at 216 from +30 to
+ * +55 minutes and reaches the night's 223 only at +80 (even: 219 at +55); lit rises to 4.75, a large number for a
+ * stand-in.
+ * Every figure above this paragraph is of the rows before it.
  * The exposure curve, the stars and the Moon are not touched.
  */
 export const AIR_HELD = {
   byKind: {
     snow: {
-      deg: [-2.9, -20.28] as readonly [number, number],
-      at: [-2.96, -3.14, -3.32, -3.49, -3.67, -3.85, -4.03, -4.2, -4.38, -4.56, -4.74, -4.92, -5.09, -5.27, -5.45, -5.63, -5.81, -5.99, -6.17, -6.35, -6.53, -6.71, -6.89, -7.07, -7.25, -7.43, -7.61, -7.79, -7.98, -8.16, -8.34, -8.52, -8.7, -8.89, -9.07, -9.25, -9.43, -9.62, -9.8, -9.98, -10.9, -11.83, -12.75, -13.68, -14.62, -15.55, -16.49, -17.43, -18.38, -19.33] as readonly number[],
-      keep: [0.9879, 0.9584, 0.9277, 0.9003, 0.8704, 0.842, 0.8136, 0.7892, 0.7683, 0.7496, 0.7353, 0.7256, 0.7221, 0.7177, 0.7139, 0.7107, 0.7094, 0.7065, 0.7036, 0.7004, 0.6756, 0.6456, 0.6159, 0.5865, 0.5591, 0.5296, 0.5, 0.4697, 0.4414, 0.4306, 0.4219, 0.4109, 0.4001, 0.3887, 0.378, 0.3675, 0.3595, 0.3486, 0.3414, 0.3342, 0.2981, 0.2661, 0.2338, 0.2076, 0.1747, 0.1444, 0.1114, 0.082, 0.0512, 0.0252] as readonly number[],
+      deg: [-1.8, -14.65] as readonly [number, number],
+      at: [-1.91, -2.09, -2.26, -2.44, -2.61, -2.79, -2.96, -3.14, -3.32, -3.49, -3.67, -3.85, -4.03, -4.2, -4.38, -4.56, -4.74, -4.92, -5.09, -5.27, -5.45, -5.63, -5.81, -5.99, -6.17, -6.35, -6.53, -6.71, -6.89, -7.07, -7.25, -7.43, -7.61, -7.79, -7.98, -8.16, -8.34, -8.52, -8.7, -8.89, -9.07, -9.25, -9.43, -9.62, -9.8, -9.98, -10.9, -11.83, -12.75, -13.68] as readonly number[],
+      keep: [0.9935, 0.974, 0.9514, 0.9267, 0.9013, 0.8759, 0.8515, 0.8273, 0.7953, 0.7646, 0.7316, 0.7003, 0.6694, 0.6433, 0.6216, 0.6028, 0.5896, 0.5823, 0.5817, 0.5808, 0.5806, 0.5804, 0.5802, 0.5786, 0.5778, 0.5689, 0.5419, 0.514, 0.4853, 0.4561, 0.429, 0.3999, 0.3772, 0.3591, 0.3388, 0.3187, 0.3009, 0.282, 0.263, 0.2437, 0.231, 0.2206, 0.2131, 0.2031, 0.1938, 0.1846, 0.1465, 0.118, 0.0859, 0.056] as readonly number[],
       keepByLayout: {
-        ipad: [0.9862, 0.9533, 0.9195, 0.8887, 0.8565, 0.8253, 0.794, 0.7677, 0.7449, 0.7254, 0.7104, 0.7007, 0.6975, 0.6941, 0.6912, 0.6893, 0.6889, 0.6875, 0.6861, 0.6844, 0.6576, 0.6255, 0.5938, 0.5626, 0.5332, 0.502, 0.4705, 0.4381, 0.4067, 0.3966, 0.3878, 0.3774, 0.3672, 0.3563, 0.3462, 0.3363, 0.3283, 0.3179, 0.3113, 0.3051, 0.2727, 0.2431, 0.2126, 0.1848, 0.1542, 0.1229, 0.0917, 0.0653, 0.0395, 0.0194],
-        iphone: [0.9867, 0.954, 0.921, 0.8901, 0.8579, 0.8266, 0.7961, 0.7706, 0.7481, 0.7289, 0.7144, 0.7057, 0.702, 0.6989, 0.6964, 0.6949, 0.6946, 0.6941, 0.6932, 0.6922, 0.6658, 0.6347, 0.604, 0.5738, 0.5448, 0.5146, 0.4837, 0.4525, 0.4223, 0.4121, 0.4029, 0.3927, 0.3825, 0.3717, 0.3613, 0.3512, 0.3429, 0.3324, 0.3261, 0.3197, 0.2868, 0.2557, 0.2238, 0.193, 0.1616, 0.131, 0.0976, 0.0684, 0.0408, 0.0203],
+        ipad: [0.9943, 0.9751, 0.9525, 0.9267, 0.9005, 0.8742, 0.8496, 0.8234, 0.7889, 0.7558, 0.7207, 0.6871, 0.6547, 0.6273, 0.604, 0.5843, 0.5707, 0.5634, 0.5629, 0.5627, 0.5625, 0.5623, 0.5621, 0.5619, 0.5617, 0.5531, 0.5223, 0.4913, 0.4607, 0.4308, 0.4027, 0.3729, 0.3509, 0.3344, 0.3155, 0.2962, 0.2788, 0.2619, 0.2433, 0.2235, 0.212, 0.2035, 0.197, 0.1885, 0.1802, 0.1722, 0.1389, 0.1147, 0.0864, 0.0556],
+        iphone: [0.9944, 0.9759, 0.9543, 0.9301, 0.9044, 0.8787, 0.855, 0.8295, 0.7965, 0.7634, 0.7298, 0.6968, 0.6647, 0.6382, 0.615, 0.5959, 0.5824, 0.5761, 0.5753, 0.5751, 0.5749, 0.5747, 0.5745, 0.5743, 0.5741, 0.5654, 0.5342, 0.5035, 0.4733, 0.4438, 0.4156, 0.386, 0.3637, 0.3468, 0.3279, 0.3082, 0.2884, 0.2718, 0.2537, 0.2347, 0.2227, 0.2122, 0.2049, 0.196, 0.188, 0.1819, 0.1484, 0.1238, 0.0938, 0.0626],
       } as Readonly<Record<string, readonly number[]>>,
-      low: [0, 0.085, 0.17, 0.26, 0.31, 0.37, 0.41, 0.46, 0.5] as readonly number[],
-      lit: [1, 1.1, 1.2, 1.38, 1.5, 1.65, 1.8, 2, 2] as readonly number[],
-      litGrey: [0, 0.08, 0.215, 0.38, 0.45, 0.48, 0.47, 0.43, 0.22] as readonly number[],
+      low: [0, 0.03, 0.15, 0.28, 0.43, 0.6, 0.7, 0.74, 0.66] as readonly number[],
+      lit: [1, 1.02, 1.1, 1.1, 1.45, 2, 2.7, 3.3, 4.75] as readonly number[],
+      litGrey: [0, 0.05, 0.16, 0.28, 0.38, 0.42, 0.5, 0.54, 0.58] as readonly number[],
     },
   } as Readonly<Record<string, { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[]; readonly keepByLayout: Readonly<Record<string, readonly number[]>>; readonly low?: readonly number[]; readonly lit?: readonly number[]; readonly litGrey?: readonly number[] }>>,
   greyUp: 0.03,
@@ -566,6 +590,15 @@ export const SUN_GLOW = {
  * 0.00143, 0.00253, 0.02356 there (air.ts skyAir), brought down by what the air under the sheet adds toward the
  * line (the fourth trial's whole sky stood over the pictures' by a tenth to a fifth by channel, MEASURED). It
  * follows the zenith's light down into the night.
+ * Snow's row again, Dec 14, 2026 (the lead's D1790 (5), "fit the 7:10 AM pane toward the picture", LAB). FITTED
+ * on Desktop, interface text off, at 7:10 AM against the approved Snow picture in 24 boxes, together with the wide
+ * glow's light and measures (LOW_GLOW.ownByKind.snow.wide, LOW_GLOW.wideDeg). The row was 5.6, 8.2, 1.7. The
+ * weighted rms of the 24 boxes fell from 15.77 to 6.61 levels of 255 (the sky's top right 17 60 101 before, 4 42 81
+ * now, the picture's 6 37 77), and the frame no longer stands brighter after its own hour than at 9:00 AM (frame
+ * mean at 7:19, 7:40, 8:10, 9:00 AM: 112.0, 108.4, 99.5, 102.9 before; 98.2, 98.1, 99.4, 102.9 now). MEASURED.
+ * The row acts at dusk as at dawn, so the evening starts lower with it (frame mean at 5:15 PM, text on, Desktop
+ * 50.76 with the air's hold as it was, against 62.29 before): the hold begins higher and its rows are fitted again
+ * (AIR_HELD, NIGHT_HELD.byKind). FITTED on Desktop's picture alone: there is no approved Snow for iPad or iPhone.
  * dayByKind, dayByDeg (fault 349, the lead's rulings of 12:46 PM and 1:11 PM MT, Dec 9, 2026: Snow drew its noon
  * darker than its dawn, a near black sky, since the row went out by 6 degrees of sun and no depth was named for the
  * day; "the sheet keeps its dawn colour into the day"). The row stays the sheet's light at every hour. The clear
@@ -670,7 +703,7 @@ export const DECK_SHEET = {
   // sky." (4.43 to 1 on 0.187 where white allows 0.183; MEASURED). AUTHORED.
   highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.185, 0.28, 0.493], band: [1.3, 1.55, 1.9], bandUp: 0.04, lean: 0.12 } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number]; band?: readonly [number, number, number]; bandUp?: number; lean?: number }>>,
   slantLeast: 0.03,
-  duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
+  duskByKind: { snow: [3.26, 4.4503, 0.8476], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
   underDeg: [-0.9, -1.75] as readonly [number, number],
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
@@ -1476,7 +1509,7 @@ export const LOW_GLOW = {
   // and gone by 0.3; half as bright 25 px of 1584 over the line); light, its light by channel in the sky's own
   // measure. sunDeg: the sun's heights between which it comes in and between which it goes again, so the strip is a
   // thing of the dawn and the dusk and no other hour has it.
-  ownByKind: { snow: { reachDeg: 15, heightDeg: 0.45, light: [1.9, 0.72, 0.1], wide: [0.125, 0.12, 0.135], sunDeg: [-8, -4, 0, 3] } } as Readonly<Record<string, { reachDeg: number; heightDeg: number; light: readonly [number, number, number]; wide: readonly [number, number, number]; sunDeg: readonly [number, number, number, number] }>>,
+  ownByKind: { snow: { reachDeg: 15, heightDeg: 0.45, light: [1.9, 0.72, 0.1], wide: [0.0888, 0.1313, 0.209], sunDeg: [-8, -4, 0, 3] } } as Readonly<Record<string, { reachDeg: number; heightDeg: number; light: readonly [number, number, number]; wide: readonly [number, number, number]; sunDeg: readonly [number, number, number, number] }>>,
   // The own glow's form (the lead's ruling of 12:57 AM MT, Dec 7, 2026): a LEVEL STREAK, the same height along its
   // length, not the fall above (whose foot lies past the frame's edge, so it stood as a wedge that widened to the
   // edge). ownLiftDeg: how far its middle stands over the line, so the dark far air shows under it (the picture's
@@ -1486,6 +1519,9 @@ export const LOW_GLOW = {
   // ring's light so the bodies see it): a smooth bell round the same foot, the light wide at its middle, of the
   // measures wideDeg[0] along the horizon and wideDeg[1 to 3] up by channel, degrees. AUTHORED and FITTED to Showcase
   // Snow's left third (see the report of the head).
+  // wide and wideDeg again, Dec 14, 2026 (the lead's D1790 (5), LAB): FITTED with Snow's twilight row at 7:10 AM
+  // against the approved picture (DECK_SHEET.duskByKind, where the figures stand). They were 0.125, 0.12, 0.135 and
+  // 15, 9, 13, 22. wideDeg is read by the wide glow alone, and only Snow has one.
   // ownEnd, ownThin and ownFall, Dec 11, 2026 (a visitor's sweep of 3:41 PM MT read the streak on Desktop as "a pale
   // flat bar at the left edge on the horizon, cut square at its right end"; a bar is a missing part by order 278): the
   // end was 0.6 to 1.05 of the reach at one height to its last pixel, and its height fell by the low glow's own power
@@ -1502,7 +1538,7 @@ export const LOW_GLOW = {
   // they were, to the bit. LACKS: the picture's strip is broken into two or three bright patches and lies on a dark
   // far band; ours is one even band over open water.
   ownLiftDeg: 1.15, ownEnd: [0.1, 1.3] as readonly [number, number], ownThin: 0.85, ownFall: 2,
-  wideDeg: [15, 9, 13, 22] as readonly [number, number, number, number],
+  wideDeg: [20.764, 9.183, 12.486, 16.237] as readonly [number, number, number, number],
   // The rows since the lead's ruling of 4:48 AM MT, Dec 7, 2026 (the lilac left of the middle, the type the limit),
   // FITTED to strips 2% of the frame high over the horizon's row on each layout's approved Now picture, medians,
   // MEASURED on the stills of the head's report. Desktop: wider, lower and bluer (it was reach 12, height 3.5, tint
