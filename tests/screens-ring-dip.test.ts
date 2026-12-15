@@ -125,7 +125,7 @@ describe('the ring\'s own type in a kind move', () => {
     }
   });
   // The lead's ruling D1819 (Dec 14, 2026, 11:56 AM MT; tests/screens-place-dip.test.ts): place to place dips inside its own beat. These two lines said the cross before.
-  it('place to place dips the ring\'s type inside beat 2: neither side at the half (MOTION 9.3, "the numbers cross-fade")', () => {
+  it('place to place dips the ring\'s type inside beat 2: neither side at the half (the lead\'s D1819, in the beat MOTION 9.3 names for the numbers)', () => {
     const swipe = (beats: number) => moveAt('#/?place=denver-co', '#/?place=nampa-id', beats);
     for (const name of RING) {
       near(shown(swipe(1.25), '#/?place=denver-co', name), 0.5);
