@@ -75,13 +75,13 @@ describe('where the numbers cross', () => {
 
 describe('the frame drawn in the cross', () => {
   const host: StoreHost = { href: () => `http://host.test/${A}`, push: () => undefined, replace: () => undefined, listen: () => () => undefined };
-  const drawn = (beats: number): string => {
+  const drawn = (beats: number, W = 1408, H = 792): string => {
     const moving = moveAt(A, B, beats);
     const stands = moving && moving.state.share >= 0.5 ? B : A;
     const other = crossOther(moving, on(stands));
     return renderToStaticMarkup(
       createElement(Frame, {
-        W: 1408, H: 792, insets: { top: 0, right: 0, bottom: 0, left: 0 }, store: createStore(config, host, 'hash', '/'), values: stands === A ? valuesA : valuesB, worldMinutes: 600, motionBars: 8 + beats * BEAT, reducedMotion: false,
+        W, H, insets: { top: 0, right: 0, bottom: 0, left: 0 }, store: createStore(config, host, 'hash', '/'), values: stands === A ? valuesA : valuesB, worldMinutes: 600, motionBars: 8 + beats * BEAT, reducedMotion: false,
         moving, shown: on(stands), ...(other ? { other: { address: other, values: other.place === 'nampa-id' ? valuesB : valuesA } } : {}),
       }),
     );
@@ -104,6 +104,20 @@ describe('the frame drawn in the cross', () => {
     expect(third).toContain(TEMP_B);
     expect(third).not.toContain(TEMP_A);
     expect(third).not.toContain('data-move-other');
+  });
+  // LAB (D1962 (6), Dec 14, 2026): Glance drew one side only, so the place arrived at stood whole in one frame at the move's half.
+  it('Glance (400x300) draws both places in beat 2 as well, and one alone before and after', () => {
+    expect(frameLayout(400, 300, { top: 0, right: 0, bottom: 0, left: 0 }).layout).toBe('glance');
+    const page = drawn(1.5, 400, 300);
+    expect(page).toContain(TEMP_A);
+    expect(page).toContain(TEMP_B);
+    expect(page).toContain('data-move-other="nampa-id"');
+    expect(page.indexOf(TEMP_B)).toBeLessThan(page.lastIndexOf(TEMP_A));
+    const first = drawn(0.5, 400, 300), third = drawn(2.5, 400, 300);
+    expect(first).toContain(TEMP_A);
+    expect(first).not.toContain(TEMP_B);
+    expect(third).toContain(TEMP_B);
+    expect(third).not.toContain(TEMP_A);
   });
 });
 
