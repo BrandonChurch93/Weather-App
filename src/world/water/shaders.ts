@@ -569,7 +569,7 @@ void main(){
 
 export const RING_FRAG = /* glsl */ `
 ${GUARD}
-uniform float uRingSpeed, uCrestGap, uPix, uRingPad; uniform vec3 uCamPos, uRingAt; uniform vec2 uHollowShape;
+uniform float uRingSpeed, uCrestGap, uPix, uRingPad; uniform vec3 uCamPos, uRingAt; uniform vec2 uHollowShape; uniform vec4 uKeep;
 uniform float uRingSeen; // D1411 (a head by D1449): the share of the leaving fall that still stands; 1 for the feet's rings
 varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow; varying float vBold;
 void main(){
@@ -593,7 +593,10 @@ void main(){
   float alongM = (far * far + uCamPos.y * uCamPos.y) * uPix / max(abs(uCamPos.y), 1e-3), acrossM = far * uPix;
   float c = abs(dot(out2, view));
   float seen = 1.0 - smoothstep(${f(RINGS.seenRad[0])}, ${f(RINGS.seenRad[1])}, dph * (c * alongM + sqrt(max(1.0 - c * c, 0.0)) * acrossM));
-  float slope = amp * envl * sin(ph) * dph * inside * fine * seen;
+  // D1882 (a), LAB: a crossing's ring keeps to its own foot (./feet.ts, crossKeep): along the row (xy) it thins from z to nothing at w, the
+  // midline to its neighbour, so two rings never join into one line. The rain's and the feet's copies hold no such uniform: 0, and no cut.
+  float keep = uKeep.w > 0.0 ? 1.0 - smoothstep(uKeep.z, uKeep.w, abs(dot(vP, uKeep.xy))) : 1.0;
+  float slope = amp * envl * sin(ph) * dph * inside * fine * seen * keep;
   // The hollow under the landing (D227): a soft dark disc, its middle a little toward the eye, in the third channel.
   float hr = length(vP + view * (vHollow.x * uHollowShape.y));
   float hollow = vHollow.y * (1.0 - smoothstep(vHollow.x * (1.0 - uHollowShape.x), vHollow.x, hr));

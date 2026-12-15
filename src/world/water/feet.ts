@@ -51,6 +51,18 @@ const smooth = (a: number, b: number, v: number): number => { const t = Math.min
 /** A crossing's ring (D1798, LAB): the plate's axis on the resting water, its rim's radius (m), the packet's age (real s), its share of its whole height. */
 export interface Crossing { x: number; z: number; r: number; age: number; tall: number }
 /**
+ * Where a crossing's ring keeps to its own foot (D1882 (a), LAB): the row's direction on the water (x, z), and along it, from the ring's
+ * axis, where the ring begins to thin and where it is nothing: the midline to the nearest neighbour. All 0 with fewer than two: no cut.
+ */
+export const crossKeep = (at: readonly { x: number; z: number }[]): [number, number, number, number] => {
+  let near = Infinity, dx = 0, dz = 0;
+  for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) {
+    const x = at[j]!.x - at[i]!.x, z = at[j]!.z - at[i]!.z, d = Math.hypot(x, z);
+    if (d > 1e-6 && d < near) { near = d; dx = x / d; dz = z / d; }
+  }
+  return near < Infinity ? [dx, dz, (FEET.cross.keepFrom * near) / 2, near / 2] : [0, 0, 0, 0];
+};
+/**
  * The rings of the frame's crossings (D1798, LAB): one for each pillar that bears the stage's crossing word (FEET.cross.key), from the rim
  * of the plate it rises under (the pillar's own rim where no plate stands over it). No word, no ring: at rest there is none.
  */
@@ -158,7 +170,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
   const X = FEET.cross, crossMat = ringMat.clone();
   Object.assign(crossMat.uniforms, material.uniforms, {
     uReach: { value: new Vector3(X.reachM, X.reachM, far) }, uLife: { value: new Vector3(X.lifeS, X.lifeS, FEET.lifeS) }, uCrests: { value: new Vector3(X.crests, X.crests, train) },
-    uHeight: { value: new Vector4(X.heightM[layout], NEAR, 1, X.heightM[layout]) }, uCrestGap: { value: X.crestGapM }, uRingFade: { value: X.fadeS }, uHollowDepth: { value: 0 },
+    uHeight: { value: new Vector4(X.heightM[layout], NEAR, 1, X.heightM[layout]) }, uCrestGap: { value: X.crestGapM }, uRingFade: { value: X.fadeS }, uHollowDepth: { value: 0 }, uKeep: { value: new Vector4() },
   });
   const crossData = new Float32Array(FEET.most * RING_STRIDE), crossAttr = new InstancedBufferAttribute(crossData, RING_STRIDE).setUsage(DynamicDrawUsage);
   const crossGeo = new InstancedBufferGeometry().setIndex(ringGeo.index).setAttribute('position', ringGeo.attributes.position).setAttribute('aRing', crossAttr);
@@ -190,6 +202,8 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
       // D1411 (a head by D1449): the feet's rings and dark grow with the pillar; whole with no pillar in the frame.
       const grow = up === null ? 1 : smooth(0, FEET.rise.fullUp, up);
       crossings = still ? [] : crossingsOf(objects); if (crossings.length > 0) drawnAt = -1; else crossGeo.instanceCount = 0;
+      // Every pillar that bears the word keeps its neighbour off, whether its own ring has come in yet or not.
+      crossMat.uniforms.uKeep!.value.fromArray(crossKeep(objects.filter((o) => o.part === 'pillars' && typeof o.values?.[X.key] === 'number').map((o) => ({ x: o.at.position[0], z: o.at.position[2] }))));
       material.uniforms.uHeight.value.x = tall * grow; material.uniforms.uHeight.value.w = tall * P.tallTimes[layout] * grow; material.uniforms.uHollowDepth.value = D.depth * grow;
       glide.share = rain === undefined || up === null || feet.length === 0 ? 0 : smooth(0, FEET.rise.squareUp, up);
       const g = glide.share, from = rain === undefined ? about : [rain.at.position[0], rain.at.position[2], RINGS.squareM];

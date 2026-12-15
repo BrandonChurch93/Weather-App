@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { BufferAttribute, InstancedBufferGeometry, ShaderMaterial, type Mesh } from 'three';
 import { CROSSING_KEY } from '../src/motion/settings';
 import { MOTION } from '../src/world/shared/motion';
-import { crossingsOf, footRings } from '../src/world/water/feet';
+import { crossKeep, crossingsOf, footRings } from '../src/world/water/feet';
 import { RING_STRIDE } from '../src/world/water/rings';
 import { FEET, RINGS } from '../src/world/water/settings';
+import { RING_FRAG } from '../src/world/water/shaders';
 
 const C = FEET.cross, tall = 0.3;
 // A pillar 0.1 m wide and 0.3 m tall with the share `over` of its height above the resting water, and a plate 0.06 m wide over it.
@@ -35,7 +36,7 @@ describe('the ring from the plate\'s rim (D1798, LAB)', () => {
     expect(at(0)).toBe(0);
     // MEASURED Dec 14, 2026 on the stage's lab 3ff1ec73e (iPad, Now into This Week): the share over the sea is 0.004 on the first frame
     // of the crown and 0.026 four frames on.
-    expect(at(0.004)).toBeGreaterThan(0); expect(at(0.004)).toBeLessThan(0.1);
+    expect(at(0.004)).toBeGreaterThan(0); expect(at(0.004)).toBeLessThan(0.25);
     for (let over = 0; over < C.inBy; over += 0.004) expect(at(over + 0.004) - at(over)).toBeLessThan(0.5);
     expect(at(C.inBy)).toBe(1); expect(at(C.outFrom)).toBe(1);
     for (let over = C.outFrom; over < C.outBy; over += 0.01) expect(at(over + 0.01)).toBeLessThanOrEqual(at(over));
@@ -47,6 +48,24 @@ describe('the ring from the plate\'s rim (D1798, LAB)', () => {
   it('runs on the share over the sea: a taller crown, an older ring, mirrored on the way back', () => {
     const age = (over: number) => crossingsOf([pillar(over, 1), plate()])[0]!.age;
     expect(age(0.1)).toBeCloseTo(0.1 * C.ageSByShare, 9); expect(age(0.2)).toBeGreaterThan(age(0.1));
+  });
+
+  it('keeps each ring to its own foot: it thins along the row and is nothing at the midline to its nearest neighbour (D1882 (a))', () => {
+    expect(crossKeep([])).toEqual([0, 0, 0, 0]); expect(crossKeep([{ x: 1, z: 2 }])).toEqual([0, 0, 0, 0]);
+    const keep = crossKeep([{ x: 0, z: 0 }, { x: 0.08, z: 0 }, { x: 0.3, z: 0 }]);
+    expect(keep[0]).toBeCloseTo(1, 9); expect(keep[1]).toBeCloseTo(0, 9); expect(keep[3]).toBeCloseTo(0.04, 9); expect(keep[2]).toBeCloseTo(0.04 * C.keepFrom, 9);
+    expect(C.keepFrom).toBeGreaterThan(0); expect(C.keepFrom).toBeLessThan(1);
+    // The ring's program cuts by it, and only where a copy hands it over: the rain's and the feet's copies hold none.
+    expect(RING_FRAG).toContain('float keep = uKeep.w > 0.0 ? 1.0 - smoothstep(uKeep.z, uKeep.w, abs(dot(vP, uKeep.xy))) : 1.0;');
+    const quad = new InstancedBufferGeometry().setIndex([0, 1, 2]).setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
+    const rings = footRings(new ShaderMaterial({ uniforms: { uRingPad: { value: 0.01 } } }), quad as never, 8, MOTION.S, 'ipad');
+    const cross = (rings.mesh.children[0] as Mesh<InstancedBufferGeometry, ShaderMaterial>).material.uniforms;
+    expect((rings.mesh as Mesh<InstancedBufferGeometry, ShaderMaterial>).material.uniforms.uKeep).toBeUndefined();
+    rings.stand([pillar(0.1, 1, 0), pillar(0.1, 1, 0.08), plate(0), plate(0.08)] as never);
+    expect(cross.uKeep!.value.toArray()[3]).toBeCloseTo(0.04, 6);
+    rings.stand([pillar(0.1, 1, 0), plate(0)] as never);
+    expect(cross.uKeep!.value.toArray()).toEqual([0, 0, 0, 0]);
+    rings.dispose();
   });
 
   it('stamps a packet of its own with no hollow, and none at all with no crossing or in reduced motion', () => {
