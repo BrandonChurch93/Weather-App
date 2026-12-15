@@ -273,7 +273,7 @@ export function sinkMesh(widthM: number, heightM: number, of: Air): ValleyRibbon
  * middle 123, 127, 138, and 117, 122, 134, then 112, 116, 130, then 93, 90, 106: the middle is met, the pool goes dim and cool to the glass where the picture's goes
  * light and, by the glass, warm). A body with heaps has thin lit walls by the glass (`side` 1 and -1 across the eye), JARS.air.heaps.sides: on the air's outer ring
  * from the glass's side a quarter round to the middle of the near face, its cover `cover` at the side falling to nothing at the middle by the cosine to the power
- * `power` (the `rim`: pale and broad; the `sun`: warm and narrow); up the wall the cover goes from `foot` of it at the plate to the whole at `peak` of the wall's
+ * `power` (the `rim`: pale, under the heaps; the `sun`: warm, over them, of a lesser cover); up the wall the cover goes from `foot` of it at the plate to the whole at `peak` of the wall's
  * height, by the share of the way to the power `rise`, and to nothing at its top (`top` of the body's top). Drawn as lights that cover (./valleys.ts `over` with
  * a `most` over 1): the picture's sides are paler than a light added to ours can make them. No lift, no clock.
  */
@@ -550,23 +550,25 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
             model.elements[5] = Math.max(H.lower.least, 1 - H.lower.by * Math.max(0, high - H.lower.from));
             return model;
           };
-          // THE POOL'S LIT SIDES (sidesMesh), over the body and its shade, under the heaps and their shades (Dec 15, 2026, 7:49 AM MT; SEEN at head 7257d14d: laid over the
-          // heaps they were a smooth veil, and the heaps by the glass told less): where direct sun reaches the stage (the frame's uSunShare; none under a covered sky,
-          // so Fog at 1 PM is as it was), and less to an eye over the jar, as the pool's shade is. Both sides take the rim's pale light, broad; both take the sun's
-          // warm light by the glass too, narrow, the side that looks toward the sun as the sky shows it (uSunDir turned by uSkyTurn, as the sky's shader turns it) the
+          // THE POOL'S LIT SIDES (sidesMesh; Dec 15, 2026, 7:49 AM MT, then 8:15 AM MT): where direct sun reaches the stage (the frame's uSunShare; none under a covered
+          // sky, so Fog at 1 PM is as it was), and less to an eye over the jar, as the pool's shade is. The rim's pale light, broad, on both sides, over the body and its
+          // shade and UNDER the heaps and their shades (SEEN at head 7257d14d: over the heaps it was a smooth veil, and the heaps by the glass told less). The sun's
+          // warm light LAST, over the heaps, at a lesser cover (SEEN at head 8d8a1fac: under the heaps too, the sides by the glass stood tan and short of the picture's
+          // pale pink two and three steps in): the side that looks toward the sun as the sky shows it (uSunDir turned by uSkyTurn, as the sky's shader turns it) the
           // whole of it and the other JARS.air.heaps.sides.sun.least of it. Each is white taken its own `tint` of the way to the sun's hue after the air (the frame's
           // uSunCol): pale at noon, warm at a low sun. Both by the sun's strength up to the whole at 1 over `per` (the greatest channel of uSunCol), cover and light
           // alike: none at night, and no dark veil then. All read, never written.
           const sunCol = frameLight?.uSunCol?.value as ArrayLike<number> | undefined;
+          let sidesBy = 0, sidesToward = 0, sidesHue: number[] | undefined;
           if (pools && shut < 1 && sunCol) {
             const L = H.sides, sun = frameLight?.uSunDir?.value as { x: number; z: number } | undefined, sky = (frameLight?.uSkyTurn?.value as ArrayLike<number> | undefined) ?? [1, 0];
             const sx = sun ? sun.x * sky[0]! - sun.z * sky[1]! : 0, sz = sun ? sun.x * sky[1]! + sun.z * sky[0]! : 0, flat = Math.hypot(sx, sz), toward = flat > 0 ? (sx * Math.cos(turn) - sz * Math.sin(turn)) / flat : 0;
             const strong = Math.max(sunCol[0]!, sunCol[1]!, sunCol[2]!), by = Math.min(1, strong * L.per), whole = by * seen * (1 - shut) * Math.max(0, 1 - H.sink.high * Math.max(0, high - H.lower.from));
             const hue = strong > 0 ? [(sunCol[0]! / strong) * by, (sunCol[1]! / strong) * by, (sunCol[2]! / strong) * by] : [0, 0, 0];
+            sidesBy = whole; sidesToward = toward; sidesHue = hue;
             if (whole > 0) for (const side of [1, -1] as const) {
-              const rim = sidesOf(jar, pass.frame.objects, side, 'rim'), looks = L.sun.least + (1 - L.sun.least) * Math.max(0, side * toward), lit = looks > 0 ? sidesOf(jar, pass.frame.objects, side, 'sun') : undefined;
+              const rim = sidesOf(jar, pass.frame.objects, side, 'rim');
               if (rim) { rim.draw(pass.camera, stand(turn), whole, undefined, hue); draws += 1; }
-              if (lit) { lit.draw(pass.camera, stand(turn), whole * looks, undefined, hue); draws += 1; }
             }
           }
           for (const half of [0, 1]) { const shades = shadesOf(jar, pass.frame.objects, half); if (shades) { shades.draw(pass.camera, rolled(half), seen); draws += 1; } }
@@ -578,6 +580,11 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
             const heaps = heapsOf(jar, pass.frame.objects, half), wisps = wispy > 0 ? wispsOf(jar, pass.frame.objects, half) : undefined;
             if (heaps) { heaps.draw(pass.camera, rolled(half), seen, undefined, light); draws += 1; }
             if (wisps) { wisps.draw(pass.camera, rolled(half), wispy, undefined, light); draws += 1; }
+          }
+          // The sides' sun light, last, over the heaps (see THE POOL'S LIT SIDES above).
+          if (sidesBy > 0) for (const side of [1, -1] as const) {
+            const S = H.sides.sun, looks = S.least + (1 - S.least) * Math.max(0, side * sidesToward), lit = sidesOf(jar, pass.frame.objects, side, 'sun');
+            if (lit) { lit.draw(pass.camera, stand(turn), sidesBy * looks, undefined, sidesHue); draws += 1; }
           }
         }
         // Then the drops on each jar's glass, over its air and what stands inside.
