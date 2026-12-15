@@ -607,7 +607,7 @@ export const RAIN = {
   // its low end and thins to its top, `lead.parts.shape`; made wider that read as spindles, the picture has even rods).
   // `tall`: at a thread's foot the glass dark stands in the swelling too and falls soft to nothing this many of the
   // ball's radii above the ball's middle, so the bead's dark is a soft body drawn thin upward, not a dot.
-  nigh: { px: [760, 800], lead: 0.85, len: 3.0, sun: 2.2, wide: 1.5, rim: [0.93, 1.0], low: [0.35, 0.6], soft: 0.04, even: 1.0, tall: 2.5 },
+  nigh: { px: [760, 800], lead: 0.85, len: 3.0, sun: 2.2, wide: 1.5, rim: [0.93, 1.0], low: [0.35, 0.6], soft: 0.04, even: 1.0, tall: 4.0 },
   // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
