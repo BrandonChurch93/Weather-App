@@ -208,9 +208,12 @@ export const NIGHT = {
  * from there, so it is gone when the dusk is. It multiplied the night by its whole gain while the share was over 0
  * at all, and the frame dropped in one minute as the dusk ended (MEASURED on main be15c75e, Rainbow on Desktop, text
  * off, Jun 18, the whole frame's mean 26.72 at 9:59 PM, sun 13.33 under, and 20.66 at 10:00 PM, its low sky 33.8 and
- * 24.0, where the minutes either side rise by about 0.6). AUTHORED at 5: the share is 0.2 with the sun 12.42 under,
- * so the horizon dims over the dusk's last degree (about 8 minutes in June) and every height over that stands to
- * the bit. While the night's own ground is not in yet (the sun over 6 under: the dusk coming in) it is whole.
+ * 24.0, where the minutes either side rise by about 0.6). AUTHORED at 2: the share is 0.5 with the sun 11.7 under,
+ * so the horizon dims over the dusk's last 1.7 degrees (about 13 minutes in June) and every height over that stands
+ * to the bit. A first form at 5 (the last degree alone) took the drop away and left the frame falling for six
+ * minutes on a row that rises before and after (MEASURED, the same frames: 22.08 at 9:52 PM, 20.06 at 9:58 PM,
+ * 21.74 at 10:02 PM); at 2 the row has no fall. While the night's own ground is not in yet (the sun over 6 under:
+ * the dusk coming in) it is whole.
  * rose: the last of the sun's own colour low over the place where the sun went down, a small lilac patch and no band
  * (https://en.wikipedia.org/wiki/Belt_of_Venus names the band opposite; this is the bright side's): added last,
  * toward the sun's own bearing, so it stands where the sun truly is, and before the deck, since that light comes
@@ -238,7 +241,7 @@ export const DUSK = {
   fallDeg: [-10, -13.4] as readonly [number, number],
   most: 1,
   tint: [0.8, 0.95, 1.05] as readonly [number, number, number],
-  low: 2, lowUp: 0.15, lowTight: 5, lowOut: 5,
+  low: 2, lowUp: 0.15, lowTight: 5, lowOut: 2,
   rose: [0.01, 0.0045, 0.01] as readonly [number, number, number],
   roseUp: 0.04, roseTight: 14,
 } as const;
