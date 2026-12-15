@@ -156,7 +156,10 @@ export default defineScene({
     }
     const glow = hour * SUNRISE_GLOW_SHARE;
     // It stands in the tube itself, about the tube's centre line, so it is clear of the hour objects over the tube.
-    const end = (frameWidthM * OVERRUN_SHARE) / 2 - glow / 2;
+    // The run's two ends are the run's own (LAB, Dec 15, 2026: on a window that sees past the picture's side the run is longer, above,
+    // and a glow held at the picture's run's end stood inside it, so the water's copy had gold east of it on a polar night). On a
+    // window no wider than the picture these are the ends they were, to the bit.
+    const end = runEast - glow / 2, westEnd = runWest + glow / 2;
     // The sunrise stands between the two labelled points its time falls between, by the hours each shows.
     const ahead = HOURS_AHEAD[layout];
     const columnAt = (hoursAhead: number): number => {
@@ -167,7 +170,7 @@ export default defineScene({
       return xOf(points[at][0]) + (xOf(points[at + 1][0]) - xOf(points[at][0])) * share;
     };
     const wanted = hours === null ? xOf(points[Math.round((count - 1) * SUNRISE_NO_VALUE_HOUR_SHARE)][0]) : columnAt(hours);
-    const glowX = noSunrise ? runEnd : Math.min(end, Math.max(-end, wanted));
+    const glowX = noSunrise ? runEast : Math.min(end, Math.max(westEnd, wanted));
     objects.push(box(UNIT, 'tonight.sunrise', 'sunrise-glow', [glowX, tubeY(glowX), 0], [glow, glow, glow], { hoursAhead: hours, held: noSunrise || glowX !== wanted, phase: 0 }));
     return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
