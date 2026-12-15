@@ -16,7 +16,7 @@ import { stageMove } from '../src/motion/stageMove';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FALL_WHOLE, hearFall } from '../src/scenes/map/fall';
-import { FALL_BOXED, FALL_BOXED_VALUE, FALL_DRIVEN_VALUE, FALL_GAP_VALUE, FALL_OPEN, FALL_TOWARD_EYE_M, HURRICANE } from '../src/scenes/map/settings';
+import { FALL_BOXED, FALL_BOXED_VALUE, FALL_DRIVEN_VALUE, FALL_GAP_VALUE, FALL_OPEN, FALL_TOWARD_EYE_M, HURRICANE, SLAB_THICK_M } from '../src/scenes/map/settings';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FIRST_PLACE_AT } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
@@ -36,8 +36,12 @@ const START_BARS = 3 + 0.25 / BEATS_PER_BAR;
 const NEAR = 1e-9;
 /** `swell`'s steepest slope (3x^2 - 2x^3 at its half), and the room over it a frame's step of the word may take. */
 const SWELL_STEEPEST = 1.5, STEP_ROOM = 1.01;
-/** The box's top less Now's belly, metres, on every layout: the two numbers sent to the rain (Dec 7, 2026, 3:16 AM MT). */
-const TOP_RISES_M = 0.21;
+/**
+ * The box's top less Now's belly, metres, on every layout: the two numbers sent to the rain (Dec 7, 2026, 3:16 AM MT). It was told
+ * as one number, 0.21, when the slab was 0.07 m thick; it is the slab's thickness and 0.14 m over the land's top, and it is told so
+ * here (Dec 15, 2026) since the box rides on the land: on a slab of 0.07 m this asks the same 0.21 as before.
+ */
+const TOP_RISES_OVER_LAND_M = 0.14, TOP_RISES_M = SLAB_THICK_M + TOP_RISES_OVER_LAND_M;
 
 const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null });
 const staged = (path: string, bars: number, layout: Layout): WorldFrame => {
