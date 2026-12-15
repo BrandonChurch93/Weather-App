@@ -418,10 +418,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           // the glass, no hard edge, back at the loop's end"): the heaps are two sets (every other one), each going once round a small upright ring across the eye in
           // JARS.air.heaps.roll.periodBars of the frame's bars (the loop, kit/spec/MOTION.md M5), the second half a turn behind, so one set rises as the other sinks and they
           // pass one another. Their shades first, both sets, then the heaps over them. Still under reduced motion. No clock read here.
+          // SEEN FROM ABOVE the heaps stand lower (JARS.air.heaps.lower), so they lie on the floor's round and are not a haze hung over it; an eye near the floor's level: as it was.
           const H = JARS.air.heaps, rolls = pass.frame.reducedMotion ? 0 : 1;
           const rolled = (half: number): Matrix4 => {
             const p = (2 * Math.PI * pass.frame.motionBars) / H.roll.periodBars + half * Math.PI, side = rolls * H.roll.slide * jar.box[0] * Math.cos(p);
-            return model.makeRotationY(turn).setPosition(x + side * Math.cos(turn), floor + rolls * H.roll.rise * jar.box[1] * Math.sin(p), z - side * Math.sin(turn));
+            model.makeRotationY(turn).setPosition(x + side * Math.cos(turn), floor + rolls * H.roll.rise * jar.box[1] * Math.sin(p), z - side * Math.sin(turn));
+            model.elements[5] = Math.max(H.lower.least, 1 - H.lower.by * Math.max(0, high - H.lower.from));
+            return model;
           };
           for (const half of [0, 1]) { const shades = shadesOf(jar, pass.frame.objects, half); if (shades) { shades.draw(pass.camera, rolled(half), seen); draws += 1; } }
           for (const half of [0, 1]) { const heaps = heapsOf(jar, pass.frame.objects, half); if (heaps) { heaps.draw(pass.camera, rolled(half), seen, undefined, light); draws += 1; } }

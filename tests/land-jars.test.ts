@@ -296,6 +296,11 @@ describe('what stands inside the jars of Places', () => {
           expect(Array.from(sets[1]!.position.slice(0, per * 3)), kind).toEqual(Array.from(heaps.position.slice(per * 3, 2 * per * 3)));
           expect(Number.isInteger(2 / H.roll.periodBars), kind).toBe(true);
           expect(Number.isInteger(2 / A.drift.periodBars), kind).toBe(true);
+          // Seen from above the heaps stand lower and never flat or upside down: a named least share of their height is kept whatever the eye's height.
+          expect(H.lower.from, kind).toBeGreaterThan(0);
+          expect(H.lower.by, kind).toBeGreaterThan(0);
+          expect(H.lower.least, kind).toBeGreaterThan(0);
+          expect(H.lower.least, kind).toBeLessThan(1);
           for (let v = 0; v < heaps.across.length; v++) for (const way of [-1, 1]) {
             const x = heaps.position[v * 3]! + way * H.roll.slide * widthM, y = heaps.position[v * 3 + 1]! + way * H.roll.rise * heightM, z = heaps.position[v * 3 + 2]!, over = Math.max(0, y - (heightM - R));
             expect(y, `${kind} rolled heap ${v}`).toBeGreaterThanOrEqual(-1e-6);
