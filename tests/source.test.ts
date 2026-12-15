@@ -160,6 +160,27 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
       }
     }
   });
+  it('the first storm\'s words hold in a view that holds the storm, though the town they name lies outside it (Dec 14, 2026: the Southeast view on iPhone stood with no words); a view with neither does not get them', async () => {
+    const address = at(`/map?recorded=${id}&layer=rain`);
+    const bytes = async (file: string) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null);
+    const source = createSource(config, address, { sameOrigin: repo, sameOriginBytes: bytes });
+    await source.load(address);
+    await vi.waitFor(() => expect(source.values(address, DAY_TWO).ids('city').length).toBeGreaterThan(8));
+    const storm = stormPosition(warnings[0]!)!;
+    const at_ = gazetteer.name.findIndex((name, n) => name === 'Wichita Falls' && gazetteer.state[n] === 'TX');
+    const town = { longitude: gazetteer.longitude[at_]! };
+    // The town named stands west of the storm: a view whose west side runs between the two holds the storm alone.
+    expect(town.longitude).toBeLessThan(storm.longitude - 0.2);
+    const between = (town.longitude + storm.longitude) / 2;
+    const headlineIn = (west: number, east: number) => source.values(address, DAY_TWO, { layout: 'iphone', west, south: 24, east, north: 42 }).get('map.headline')?.text;
+    expect(headlineIn(between, -75)).toBe('Storms over Wichita Falls.');
+    // The town in view and the storm east of it: the words hold too.
+    expect(headlineIn(-110, between)).toBe('Storms over Wichita Falls.');
+    // Both in view.
+    expect(headlineIn(-110, -75)).toBe('Storms over Wichita Falls.');
+    // Neither in view: the words are not the storm's.
+    expect(headlineIn(-90, -75)).not.toBe('Storms over Wichita Falls.');
+  });
   it('one city per storm in the storms\' order; a tornado warning gives no gust, so the chip keeps the field\'s (3.8)', async () => {
     const v = await read('wind');
     expect(v.ids('storm').length).toBe(8);

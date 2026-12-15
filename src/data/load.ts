@@ -188,7 +188,8 @@ export interface SetValues {
   /** What the Map's words were worked from, kept so that a view (D71) can have its own: the fields read and the set's part in them. Absent with no field read. */
   mapParts?: { read: MapRead; context: MapContext };
   /** The first storm's words on the rain layer and the city they name, while a warning is active (3.11). */
-  stormRain?: { words: Record<string, Written>; cityId: string | null };
+  /** The first storm's words on the rain layer, the town they name, and the storm's own position (`at`). */
+  stormRain?: { words: Record<string, Written>; cityId: string | null; at?: { latitude: number; longitude: number } | null };
   /** A set with no map field of its own (a kind): the Map's words by layer, said of its one place, and that place. They stand where a layer has no words of a field or a storm. */
   placeWords?: { id: string; words: Record<string, Record<string, Written>> };
   /** Where each city of `cities` stands and how many people it holds (7.6), for the cities a view holds. */
@@ -473,7 +474,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
       storm:
         first === null
           ? null
-          : { city: stormCityId !== null && typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
+          : { city: stormCityId !== null && typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), ...(stormOwn ? { own: stormOwn } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
       underWarning: new Set([...options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id), ...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : []))]),
     };
     // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
@@ -639,7 +640,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   });
   const cityPoints: NonNullable<SetValues['cityPoints']> = {};
   for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
-  return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), ...(placeWords ? { placeWords } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
+  return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), ...(placeWords ? { placeWords } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId, at: first === null ? null : stormPosition(first) } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -1379,7 +1380,10 @@ function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null
     Object.assign(words, under.words);
     Object.assign(named, under.named);
   }
-  if (set.stormRain && (box === null || !stormAt || inBox(box, stormAt.latitude, stormAt.longitude))) {
+  // They hold while the storm's own position or the town they name is in view (the same test as the field's own words,
+  // `mapFieldParts`, so a view never stands with neither).
+  const stormOwn = set.stormRain?.at ?? null;
+  if (set.stormRain && (box === null || (!stormAt && !stormOwn) || (stormAt !== undefined && inBox(box, stormAt.latitude, stormAt.longitude)) || (stormOwn !== null && inBox(box, stormOwn.latitude, stormOwn.longitude)))) {
     words.rain = set.stormRain.words;
     if (set.stormRain.cityId !== null) named.rain = [set.stormRain.cityId];
     else delete named.rain;
