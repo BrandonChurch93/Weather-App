@@ -187,6 +187,12 @@ export function intensityOfGrid(words: { intensity: string | null }[]): Intensit
   if (all.includes('light') || all.includes('very_light')) return 'light';
   return null;
 }
+/**
+ * LAB, Dec 15, 2026. The Weather Service draws the icon `snow` for an hour it words as rain and snow (SEEN Live at
+ * Boise, 8:05 AM MT: 11 AM, 38 degrees, "Slight Chance Rain And Snow Showers", icon `snow,20`; the app said light
+ * snow). The hour's own words say which: such an hour is read as `rain_snow`.
+ */
+export const saysRainAndSnow = (words: string | null | undefined): boolean => /\brain and snow\b/i.test(words ?? '');
 /** When there is no code (4.6, D13): the grid's weather word, when its coverage is likely or definite. */
 export function codeOfGridWeather(words: { coverage: string | null; weather: string | null }[]): string | null {
   const sure = words.filter((w) => w.coverage === 'likely' || w.coverage === 'definite').map((w) => w.weather ?? '');

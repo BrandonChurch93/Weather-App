@@ -4,7 +4,7 @@
 // `placeValues` is one pure function: it makes no call and reads no clock.
 // The instant is passed in, and so is the sky (the sun and moon port).
 import { copy } from '../ui/copy';
-import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
+import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, saysRainAndSnow, type Intensity, type Kind, type Look, type MoonInput } from './codes';
 import { MOON_WORDS, moonSentence } from './moonWords';
 import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
 import type { SkyPlace, SkyPort } from './skyPort';
@@ -461,7 +461,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
     const period = periodAt(start);
     if (!period) break;
     const tempF = fahrenheit(period.temperature) ?? fahrenheit(layerAt(grid, 'temperature', start));
-    const code = codeAt(period.icon, start, 'hour');
+    const iconCode = codeAt(period.icon, start, 'hour');
+    // An hour drawn `snow` and worded rain and snow is rain and snow (codes.ts, `saysRainAndSnow`).
+    const code = iconCode?.code === 'snow' && saysRainAndSnow(period.shortForecast) ? { ...iconCode, code: 'rain_snow' } : iconCode;
     // The hour's sun or moon is the sky's at the hour its label names (`start + listOn`): the clock that names an hour names its day or night.
     const look = code ? hourLookOf({ code: code.code, day: isDay(start + listOn, code.word), intensity: intensityAt(start), moon: moonAt(start + listOn), tempF, feelsF: fahrenheit(layerAt(grid, 'apparentTemperature', start)) }) : null;
     const pop = percent(period.pop);

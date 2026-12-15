@@ -22,6 +22,8 @@ Values are held by the names of DATA 3.12, each as `{ text, spoken, raw }`, with
 
 `hour[k]`, as the screens count it: `hour[0]` is NOW (label "NOW", the readings themselves); `hour[1]` is h0, the whole hour nearest the instant; `hour[k]` is the whole hour k - 1 after h0. The hours list on Now starts at `listFrom`. An hour chart's eight columns are `hour[0]`, then `hour[2]` to `hour[8]`: NOW stands in for h0, so `hour[1]` has no chart value.
 
+An hour's code comes out of its icon address (DATA 4.6), but for one case (LAB, Dec 15, 2026): the Weather Service draws the icon `snow` for an hour it words as rain and snow ("Chance Rain And Snow Showers"), and such an hour is read as `rain_snow` (I22, "Rain and snow"; `codes.ts`, `saysRainAndSnow`). Days and the reading at NOW keep the icon's code.
+
 `day[d]` counts days from TODAY at 0.
 
 The group `air.*` is for scenes only. No screen shows it and it is not among the names of SCREENS or DATA 3.12. Each name is given only where the set holds a source for it; absent, `get` returns `undefined` and the scene keeps the figure of `config.kinds`.
