@@ -119,7 +119,9 @@ describe('the head of the bow', () => {
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain('const cloudField = makeSdf(lobes, GLASS.smoothK);');
     expect(pipeline).toContain('if (run.lit < 1) {');
-    expect(pipeline).toContain('bowEye.copy(cam.position).applyMatrix4(invModel);');
+    // Restated Dec 15, 2026 (LAB, the bow sized with its sculpture): the eye is the built cloud's camera where the frame sizes the sculpture; was one line, bowEye.copy(cam.position).applyMatrix4(invModel);
+    expect(pipeline).toContain('if (bowSize === 1) bowEye.copy(cam.position); else bowEye.fromArray(toBuilt([cam.position.x, cam.position.y, cam.position.z], sized.low, bowSize));');
+    expect(pipeline).toContain('bowEye.applyMatrix4(invModel);');
     expect(pipeline).toContain('} else bowU.uBowEdge.value = BOW.edgeAngleRad;');
   });
 });
