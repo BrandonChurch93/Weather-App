@@ -5,6 +5,7 @@ export const STAND = {
   bodyPart: 'glass', // the part of the large sculpture
   // Tonight has neither plate nor sculpture: its hour sculptures stand over the water as the bodies (a foreign line of the small things' builder, the lead's order of Dec 11, 2026, 1:13 PM MT; before it both depths lay at the eye there and the sea put out all of the mirror, so no hour had an image in the water).
   hourPart: 'hour-sculptures',
+  handKey: 'ring', // the number each travelling hour bears between Now's ring and its place on Tonight: the stage's word (src/motion/travellers.ts, shareKey), 1 on the ring and 0 at its place
   // The detail pages (Wind, Humidity, Pressure, Sun, Moon) have neither plate nor the large sculpture: their own sculptures stand over
   // the water as the bodies (the water's own, Dec 12, 2026; before it both depths lay at the eye there and the sea put out every image
   // past half a metre: the ring, the drop, the arch and the Moon had no image in the water at all, where approved Desktop 04 to 08 show one).
@@ -70,6 +71,30 @@ export function standGoing<T extends StoodObject & { arrival?: { way?: string; s
   const going = objects.filter((o) => o.part === STAND.hourPart && (o.arrival?.way === 'unform' || o.arrival?.way === 'form'));
   const left = going.length > 0 ? Math.max(...going.map((o) => Math.min(1, Math.max(0, o.arrival!.way === 'unform' ? 1 - (o.arrival!.share ?? 0) : (o.arrival!.share ?? 1))))) : 1;
   return { going, left };
+}
+
+/**
+ * Tonight's hours that travel by the stage's hand between Now's ring and their places (the stage's word of Dec 14, 2026: each
+ * travelling hour bears the number STAND.handKey, 1 on Now's ring and 0 at its place on Tonight, by the traveller's own ease, both
+ * ways, absent at rest). MEASURED on the stage's joint 107fa276, iPad: the six stood in the list whole in the first frame of the
+ * move, at the ring's place, and the far depth went from 6.000 m to 4.723 m in that frame, and back in the last. They come into the
+ * read by the hand's share, 1 less that number (the most of them), as the formed hours come by theirs (standGoing).
+ */
+export function standHand<T extends StoodObject & { values?: Readonly<Record<string, unknown>> }>(objects: readonly T[]): { going: T[]; left: number } {
+  const ring = (o: T) => o.values?.[STAND.handKey];
+  const going = objects.filter((o) => o.part === STAND.hourPart && typeof ring(o) === 'number');
+  return { going, left: going.length > 0 ? Math.max(...going.map((o) => Math.min(1, Math.max(0, 1 - (ring(o) as number))))) : 1 };
+}
+
+/**
+ * The plates as they come into the read and leave it in a move: by what is seen of them (opacity by the greater of vapour and glass,
+ * the most of them), as the tight share reads them (standTight). MEASURED on the stage's joint 107fa276, Now into Tonight: the seven
+ * plates left the list at a seen share of 0.02 and the near depth went 2.10 m in that frame on iPad, 1.68 m on the phone and 0.78 m
+ * on Desktop, under hours whose images stood whole. A plate with no arrival is whole and is not named here.
+ */
+export function standFade<T extends StoodObject & { arrival?: { opacity: number; glass: number; vapour: number } }>(objects: readonly T[]): { going: T[]; left: number } {
+  const going = objects.filter((o) => STAND.plateParts.includes(o.part) && o.arrival !== undefined);
+  return { going, left: going.length > 0 ? Math.max(...going.map((o) => Math.min(1, Math.max(0, o.arrival!.opacity)) * Math.min(1, Math.max(0, Math.max(o.arrival!.vapour, o.arrival!.glass))))) : 1 };
 }
 
 /** How much of a thing stands over the water, 0 to 1: whole, but a part that sinks (`sinkParts`), which goes by its box: its top at the water is none of it. */

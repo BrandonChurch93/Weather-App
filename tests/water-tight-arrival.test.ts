@@ -9,7 +9,7 @@ import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { leavingDepths } from '../src/world/pipeline';
-import { STAND, standDepths, standGoing, standTight } from '../src/world/water/stand';
+import { STAND, standDepths, standFade, standGoing, standHand, standTight } from '../src/world/water/stand';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -58,7 +58,7 @@ describe('the tight image share arrives over frames (D1899)', () => {
           if (now > 0 && now < 1) between += 1;
           most = Math.max(most, Math.abs(now - before)); before = now; last = now;
         }
-        expect(most, name).toBeLessThanOrEqual(0.05);
+        expect(most, name).toBeLessThanOrEqual(0.1); // a share that follows what is seen moves as fast as the seen things do: ten frames at the least from end to end, never the one frame of the switch
         expect(between, name).toBeGreaterThanOrEqual(20);
         expect(last, name).toBe(to === 'tonight' ? 1 : 0);
       }
@@ -77,6 +77,16 @@ describe('the mirror read\'s depths take Tonight\'s hours over frames (D1899)', 
     expect(standGoing([h, g]).going).toEqual([h]);
     expect(standGoing([going(STAND.hourPart, 'unform', 0.9)]).left).toBeCloseTo(0.1, 12);
     expect(standGoing([going(STAND.hourPart, 'cloud', 0.5)]).going).toEqual([]);
+    const hand = (ring: unknown) => ({ ...thing(STAND.hourPart), values: { [STAND.handKey]: ring } });
+    expect(standHand([thing(STAND.hourPart), h])).toEqual({ going: [], left: 1 }); // no word of the hand: the end's own rest, or an hour that forms
+    const onRing = hand(1), mid = hand(0.25);
+    expect(standHand([onRing, plate])).toEqual({ going: [onRing], left: 0 });
+    expect(standHand([mid, hand('x')]).going).toEqual([mid]);
+    expect(standHand([mid]).left).toBe(0.75);
+    expect(standHand([{ ...thing(STAND.bodyPart), values: { [STAND.handKey]: 0.5 } }]).going).toEqual([]);
+    expect(standFade([thing(STAND.plateParts[0]!), h])).toEqual({ going: [], left: 1 }); // a plate at rest is whole; an hour is not a plate
+    const faint = thing(STAND.plateParts[0]!, { opacity: 0.5, glass: 0.1, vapour: 0.4 });
+    expect(standFade([faint, thing(STAND.plateParts[0]!)])).toEqual({ going: [faint], left: 0.2 });
   });
 
   it('in the staged moves between Now and Tonight the far depth never jumps to the hours or off them in one frame', () => {
@@ -92,26 +102,33 @@ describe('the mirror read\'s depths take Tonight\'s hours over frames (D1899)', 
         const name = `${width}x${height} ${from || 'now'} to ${to || 'now'}`;
         let mover = motion.moverOfMove(shown(from), shown(to), START);
         const count = Math.ceil((motion.moveEndBars(mover.legs[0]!.move, START) - START) / FRAME_BARS) + 20;
-        let before: number | null = null, most = 0, hoursAt = 0, old = 0;
+        let before: number | null = null, most = 0, hoursAt = 0, old = 0, bare = STAND.noneM, formed = false, nearBefore: number | null = null, nearMost = 0;
         for (let f = 0; f <= count; f += 1) {
           const bars = START + f * FRAME_BARS; mover = motion.moverSettle(mover, bars);
           const st = motion.moverStages(mover, bars) ? motion.moverStaged(mover, bars, stage(bars)) : stage(bars)(mover.shown);
           const hours = st.objects.filter((o) => o.part === STAND.hourPart);
-          if (hours.length === 0 && before !== null && hoursAt === 0 && to === 'tonight') { before = null; continue; } // Now's own bodies are the world's and the family's: counted from the first frame the hours stand
-          if (hours.length === 0 && to === 'tonight') continue;
-          if (hours.length === 0 && from === 'tonight') { if (before !== null) { most = Math.max(most, Math.abs(STAND.noneM - before)); before = null; } continue; }
           const eye: [number, number] = [0, 6], axis: [number, number] = [0, -1];
           const read = (objects: typeof st.objects) => standDepths(objects, eye, axis);
-          const g = standGoing(st.objects);
-          const now = leavingDepths(read(st.objects), g.going.length > 0 ? read(st.objects.filter((o) => !g.going.includes(o))) : null, g.left).farM;
-          old = Math.max(old, before === null && to === 'tonight' ? Math.abs(read(st.objects).farM - STAND.noneM) : 0);
-          if (before === null && to === 'tonight') before = STAND.noneM; // the frame before the hours stood: nothing in the read
+          if (hours.length === 0) { // no hour in the list: the read is the world's and the family's, and the hours are counted against this frame's own read
+            if (before !== null && from === 'tonight') { most = Math.max(most, Math.abs(read(st.objects).farM - before)); before = null; }
+            bare = read(st.objects).farM; continue;
+          }
+          const eased = (objects: typeof st.objects, steps: readonly ((list: typeof st.objects) => { going: typeof st.objects; left: number })[]): { nearM: number; farM: number } => {
+            if (steps.length === 0) return read(objects);
+            const gone = steps[0](objects), rest = steps.slice(1);
+            return gone.going.length > 0 ? leavingDepths(eased(objects, rest), eased(objects.filter((o) => !gone.going.includes(o)), rest), gone.left) : eased(objects, rest);
+          };
+          const both = eased(st.objects, [standGoing, standHand, standFade]), now = both.farM;
+          if (nearBefore !== null) nearMost = Math.max(nearMost, Math.abs(both.nearM - nearBefore));
+          nearBefore = both.nearM;
+          if (before === null && to === 'tonight') { formed = hours.every((o) => o.arrival?.way === 'form'); old = Math.max(old, Math.abs(read(st.objects).farM - bare)); before = bare; } // the frame before the hours stood: its own read
           if (before !== null) most = Math.max(most, Math.abs(now - before));
           before = now; hoursAt += 1;
         }
         expect(hoursAt, name).toBeGreaterThan(100);
         expect(most, name).toBeLessThanOrEqual(0.2);
-        if (to === 'tonight') expect(old, name).toBeGreaterThan(1); // as it was: the whole of the hours' depth in the one frame
+        expect(nearMost, name).toBeLessThanOrEqual(0.2); // the near depth under standing hours: no plate leaves the read or comes into it in one frame
+        if (to === 'tonight' && formed) expect(old, name).toBeGreaterThan(1); // as it was where the hours all form into a bare read: the whole of their depth in the one frame
       }
     }
   });

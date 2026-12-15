@@ -38,7 +38,7 @@ import { lostByLevel, waveTrains } from './water/trains';
 import { reflowUp, reflowWeight, relayPlace, relayWave, tapFold } from './water/reflow';
 import { glassHere, plateDiscs, plateShares, slushLies, standDepths } from './water/stand';
 import { standTight } from './water/stand'; // the small things' line, apart so the line above stays the water's whole
-import { slabEdge, standFoot, standGoing, standSlab, standWeek, weekQuietBand } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
+import { slabEdge, standFoot, standFade, standGoing, standHand, standSlab, standWeek, weekQuietBand } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
 import { footRings } from './water/feet';
 import { fallSeen, rainField } from './water/field';
 import { seaShore } from './water/shore';
@@ -1021,8 +1021,16 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The water's line (Dec 14, 2026; the lead's D1899): Tonight's hours come into the read and leave it the same way (./water/stand.ts, standGoing), laid over the
     // world's read above (the same read of the list without them), so the depths never step in the frame the hours stand in the list or are gone from it. With no
     // hour in a move the read is the world's, to the bit.
-    const hoursGo = frame.opening == null ? standGoing(rowStood.objects) : null, noHours = hoursGo && hoursGo.going.length > 0 ? rowStood.objects.filter((object) => !hoursGo.going.includes(object)) : null;
-    const stood = noHours && hoursGo ? leavingDepths(stoodWorld, leavingDepths(stoodOf(noHours), going ? stoodOf(noHours.filter((object) => object !== going)) : null, going?.arrival ? (going.arrival.way === 'unform' ? 1 - going.arrival.share : going.arrival.share) : 1), hoursGo.left) : stoodWorld;
+    // And the hours that travel by the stage's hand come in by the hand's share the same way (./water/stand.ts, standHand), and the plates by what is seen of them
+    // (standFade): each step is laid over the one before.
+    type Stood = typeof rowStood.objects;
+    const worldOf = (objects: Stood) => (objects === rowStood.objects ? stoodWorld : leavingDepths(stoodOf(objects), going ? stoodOf(objects.filter((object) => object !== going)) : null, going?.arrival ? (going.arrival.way === 'unform' ? 1 - going.arrival.share : going.arrival.share) : 1));
+    const easedOf = (objects: Stood, steps: readonly ((list: Stood) => { going: Stood; left: number })[]): { nearM: number; farM: number } => {
+      if (steps.length === 0) return worldOf(objects);
+      const gone = steps[0](objects), rest = steps.slice(1);
+      return gone.going.length > 0 ? leavingDepths(easedOf(objects, rest), easedOf(objects.filter((object) => !gone.going.includes(object)), rest), gone.left) : easedOf(objects, rest);
+    };
+    const stood = frame.opening == null ? easedOf(rowStood.objects, [standGoing, standHand, standFade]) : stoodWorld;
     bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
     bgMat.uniforms.uTight.value = standTight(frame.objects); // Tonight's hours: their images tight, cut by the waves (the small things' builder's foreign line, Dec 11, 2026)
     { const week = standWeek(frame.objects), band = week ? weekQuietBand(WATER.tightFoot.week[layout], frame.shade?.blocks, rtH / pr) : WATER.tightFoot.band; (bgMat.uniforms.uTightFoot.value as THREE.Vector3).set(week ? 1 : standFoot(frame.objects) * WATER.tightFoot.share[layout], band[0], band[1]); } // the water's line (Dec 12, 2026): quiet under iPhone's page names and dock, and behind the week's words
