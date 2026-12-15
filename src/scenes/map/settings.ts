@@ -37,13 +37,15 @@ export const MAP_HEADING_DEG = 332;
 
 /**
  * The slab's thickness in metres. It stands on the resting water's level.
- * LAB (Dec 15, 2026, the stage's builder, on the land seat's find of 3:47 PM MT; lab only, not passed): it was 0.07, whose near wall
- * on Desktop is 6 px on the Gulf coast (MEASURED on main b29e9fffa, columns 700 and 780 of 1408), under half of approved Desktop
- * 09's 13.5 px at the same two columns and a third of MOTION 12.7's "a near wall of 15 to 20 px". At 0.17 the wall is 13.5 and 14 px
- * there: the picture's. (0.14 gives 12 and 11; 0.20 gives 15 and 16.) Everything that stands on the land rides on this one number
+ * LAB (Dec 15, 2026, the stage's builder, on the land seat's find of 3:47 PM MT; lab only, not passed): it was 0.07. MEASURED from
+ * the rim's bright line to the first dark row of the sea, in CSS px, on a column read every 2 picture px (Map Rain, frame 240):
+ * Desktop column 700 of 1408: approved Desktop 09 13, at 0.07 8, at 0.14 13.5, at 0.17 15.5, at 0.20 17. iPad column 500 of 1194:
+ * approved iPad 09 14, at 0.07 10.5, at 0.14 16.5, at 0.17 19. iPad column 580: approved 15, at 0.07 9, at 0.14 14, at 0.17 16.
+ * 0.14 is the pictures' wall. MOTION 12.7 says "a near wall of 15 to 20 px", which the pictures do not show (13 to 15) and which
+ * 0.17 would meet: which of the two rules is the lead's. Everything that stands on the land rides on this one number
  * (the chips, the camera's own height, the clouds, the cells, the fall's foot, the close-up's spot), so the top holds its place.
  */
-export const SLAB_THICK_M = 0.17;
+export const SLAB_THICK_M = 0.14;
 /**
  * The stand-in box's turn about the vertical, degrees: FITTED, the turn at which the rectangle that holds the land's rim (`LAND_RIM_DEG`)
  * is smallest, to a tenth of a degree (`tests/map-slab.test.ts` holds it to that). It was -4, MOTION 12.7's "far edge falls to the right
