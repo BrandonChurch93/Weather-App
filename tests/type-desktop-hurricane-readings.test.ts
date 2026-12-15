@@ -19,8 +19,9 @@ describe('the readings and the warning on Desktop under Hurricane', () => {
   const three = nearClass('now', 'hurricane', 'own:warning', NEAR_SHORT_LAYOUT);
   const one = nearClass('now', 'sunny', 'own:warning', NEAR_DESKTOP_LAYOUT);
 
-  it('the kind is Hurricane alone and the layout is Desktop', () => {
-    expect(NEAR_DESKTOP_KINDS).toEqual(['hurricane']);
+  // Restated Dec 14, 2026: Hurricane alone became Hurricane and Ice (tests/type-desktop-ice-readings.test.ts).
+  it('the kinds are Hurricane and Ice and the layout is Desktop', () => {
+    expect(NEAR_DESKTOP_KINDS).toEqual(['hurricane', 'ice']);
     expect(NEAR_DESKTOP_LAYOUT).toBe('desktop');
     expect(LAYOUTS).toContain(NEAR_DESKTOP_LAYOUT);
   });
@@ -38,7 +39,8 @@ describe('the readings and the warning on Desktop under Hurricane', () => {
     for (const kind of NEAR_DESKTOP_KINDS) {
       for (const part of readings) {
         expect(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT), `${kind} ${part}`).toBe(deep);
-        expect(nearClass('now', kind, part, NEAR_SHORT_LAYOUT), `${kind} ${part} on its side`).toBe(row);
+        // Restated Dec 14, 2026: on a phone on its side Hurricane's readings wear the row's rim, Ice's the half rim (settings.ts, NEAR_SHORT_LIGHT_KINDS).
+        expect(nearClass('now', kind, part, NEAR_SHORT_LAYOUT), `${kind} ${part} on its side`).toBe(kind === 'hurricane' ? row : half);
       }
       expect(nearClass('now', kind, 'own:warning', NEAR_DESKTOP_LAYOUT), kind).toBe(three);
     }
