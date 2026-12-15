@@ -42,6 +42,7 @@ uniform float uVGrain; // a kind's own share of a step by which its rays are off
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; read by a free body alone, as its whole answer's share, at the text's end). All 1 at rest: then every line below is the old one.
 uniform vec3 uVArrival;
+uniform float uVNight; // the share of itself a body's light grows by with the sun well under the horizon (settings.ts, THE KEPT BODY BY NIGHT); 0 in its glass and where none is said
 uniform vec4 uVTone; // a kept body's dimming and how far this body is held at it (0 at rest: its own answer to the bit, 1: its own answer times that share, light and shade kept): a free body that forms in a kept body's place starts as dark as that body and pales (../vapour/parts.ts, THE KEPT SHARE)
 // How far the glass is gone, 0 at rest to 1 with no glass left, and how far the vapour is thinned away, 0 to 1.
 float vGone(){ return uVOwn > 0.5 ? 1.0 - clamp(uVArrival.x, 0.0, 1.0) : 0.0; }
@@ -321,6 +322,10 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   vec4 kind = vKind(), fk = vFillK(); vec3 lit = vLitK(); float sigma = uVSigma * kind.x;
 ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec3(0.0); float T = 1.0;
   Light Lt = light(ro, vec3(0.0, 1.0, 0.0));
+  // THE KEPT BODY BY NIGHT (settings.ts): a body carried out of its glass has no night share handed, and its fills are near nothing
+  // after dark, so it stood black wisps on the night's air. It takes more of its own light as the sun goes under the horizon, by the
+  // sun's own height (the frame's light, read here and nowhere written). By day and in its glass (uVNight 0) to the bit.
+  kind.w *= 1.0 + uVNight * (1.0 - smoothstep(${f(Math.sin((V.kept.nightDeg[0] * Math.PI) / 180))}, ${f(Math.sin((V.kept.nightDeg[1] * Math.PI) / 180))}, Lt.sunDir.y));
   // A kind's air (uVAir): the sky's own light behind the body, read once on the eye's line at the horizon and higher
   // from the frame's soft panorama. The place's light, sun, fill and small lights in their shade, does not stand under the
   // kind's share of it: a body in a lit air (Fog by night, when the fills are near nothing and the fog's sky is grey)

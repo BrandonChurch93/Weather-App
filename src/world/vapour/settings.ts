@@ -118,6 +118,14 @@ export const VAPOUR = {
    * 1 PM, frame 200, the body's px against the sky patch, mean and darkest tenth: 3 0.78 and 0.61, 6 0.84 and 0.73, 10 0.99 and 0.84;
    * frame 203 with the tone: 3 and 0.25 0.78 and 0.60, 8 and 0.4 0.99 and 0.74, 10 and 0.5 1.06 and 0.79). SEEN at 8: a small pale
    * cloud with a grey foot on Desktop, iPad and iPhone; the dark creases in it stand (the sculpture's own).
+   * THE KEPT BODY BY NIGHT (lab, the lead's order of 12:36 PM, item 2, 6:17 PM MT). `night`: the share of itself the kept kind's
+   * light grows by with the sun well under the horizon, by the same share of its glass gone as `lit` (./index.ts hands it as uVNight;
+   * ../glass/vapour.ts reads the sun's height from the frame's own light, since the glass's night share is not handed to the vapour's
+   * draw). `nightDeg`: the sun heights, in degrees, it runs between: all of it at and under the first, none at and over the second, so
+   * the day is to the bit. At 10 PM the kept Fog body stood BLACK ragged wisps on the navy air at frames 200 to 202 on both sizes
+   * (SEEN on 50cc1e44; MEASURED, iPad frame 200, the body's px against the sky patch beside the jar, mean and darkest tenth: none 0.90
+   * and 0.34, 4 1.96 and 1.32, 8 2.41 and 1.36, 16 2.97 and 1.41, 32 3.59 and 1.47; the puff at frame 204 stood 1.89 and 1.28). 4:
+   * the body stands about as light as the puff it becomes, so the one vapour starts at its tone and pales.
    * THE KEPT BODY LOOSENS (lab, the lead's D1834, Dec 14, 2026, 2:45 PM MT: "at frame 200 a dark hard-edged blocky lump low in the jar").
    * A body of a kind named in `as` stands looser as its glass goes: its row's density less `loose` of itself with no glass left, by
    * `looseBy`, the power on the glass gone (./index.ts, updateVapourUniforms). By the glass alone, so nothing steps on the frame the
@@ -132,7 +140,7 @@ export const VAPOUR = {
    * small shaded cloud over the kept smoke at frame 202 that swells to its whole size at frame 206, on iPad and iPhone.
    * WRONG STILL: on an iPhone the kept smoke is slate on the slate sea and reads faintly at frames 200 and 201.
    */
-  kept: { lift: 1.5, rise: 0.5, full: 0.09, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 8, small: 0.4, cover: 0.3 },
+  kept: { lift: 1.5, rise: 0.5, full: 0.09, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 8, night: 4, nightDeg: [-12, 0], small: 0.4, cover: 0.3 },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
@@ -982,6 +990,9 @@ export const VAPOUR = {
     // sitting: 1 and 2 still a dark heap, 4 a dim grey cloud about as light as the jar's pool, 8 paler than the pool.
     // 5 to 3 with the row's lighter underside (item 4, 5:22 PM MT, THE PUFF'S UNDERSIDE AND REST): at 5 a pale cloud lighter than the
     // pool, at 3 a dim blue grey cloud with its hollows lifted, at 2 dimmer (SEEN at rest, 10 PM, iPad, one sitting).
+    // 3 to 6 (item 2 again, 6:17 PM MT): at 3 a dark flat slab stood across the middle of the cloud at 10 PM (SEEN, iPad, frame 208); at 6
+    // the slab is softer and the cloud a pale blue grey (MEASURED there, mean and darkest tenth against the sky patch: 3 2.07 and 1.30,
+    // 6 2.52 and 1.51, 10 3.05 and 1.81). The slab still shows at 6.
     // THE PUFF AS A HEAP (lab, Dec 14, 2026, 9:21 AM MT): the five masses drew a ragged white tuft a quarter of the jar wide (the free fall
     // took most of each). `even` 0.4: the body takes its outline from its masses, so the heap is theirs: five along a level floor, three
     // heads over the gaps between them (a head straight over a floor mass drew a teat under the base, SEEN). tile 1.5 and join 0.04:
@@ -993,7 +1004,7 @@ export const VAPOUR = {
     // (0.2 and under: the body thins to a wisp). The row leans as the picture's: low and long to the left, the top right of the
     // middle; the right end's mass is small and low (0.62, radius 0.22) under its head, so no ball stands at that end.
     // WRONG STILL: no heads as small as the picture's, its base rounder than the picture's flat one; the jar's floor has no fog of its own.
-    'jar-puff': { free: 1, join: 0.04, grain: 2, steps: 0.5, even: 0.36, tile: 3, keptTone: [0.4, 0.4, 0.41], nightLit: 3, masses: [[-0.8, -0.38, 0, 0.2], [-0.52, -0.32, 0.05, 0.32], [-0.14, -0.3, 0, 0.4], [0.28, -0.3, 0, 0.4], [0.62, -0.36, 0, 0.22], [-0.36, 0.02, 0, 0.32], [0.1, 0.26, 0, 0.44], [0.44, 0.04, 0, 0.34]] },
+    'jar-puff': { free: 1, join: 0.04, grain: 2, steps: 0.5, even: 0.36, tile: 3, keptTone: [0.4, 0.4, 0.41], nightLit: 6, masses: [[-0.8, -0.38, 0, 0.2], [-0.52, -0.32, 0.05, 0.32], [-0.14, -0.3, 0, 0.4], [0.28, -0.3, 0, 0.4], [0.62, -0.36, 0, 0.22], [-0.36, 0.02, 0, 0.32], [0.1, 0.26, 0, 0.44], [0.44, 0.04, 0, 0.34]] },
     'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
