@@ -834,11 +834,18 @@ export const PLATE_THIN_RIM = 0;
  * - `PLATE_THIN_EDGE`: the edge's share and its fill (shares of the zenith's, the horizon's and the sea's light). MEASURED on iPad by three knock-outs at share 0.45, the
  *   roll's brightest row at 7:42 PM and the rim's green under Fog at 1 PM: zenith 8 alone 39, 57, 97 and 200; horizon 4 alone 95, 102, 131 and 186; sea 8 alone 26, 22, 31
  *   and 90. The picture's roll is 38, 60, 78 (approved iPad 16, 16 own px): the horizon's light is the more of it, the zenith's keeps it blue.
+ *   LESS OF THE ZENITH (Dec 15, 2026, 1:52 AM MT; D1948 base term d): by five scratch stills, the roll's mean at 7:42 PM and its brightest row under Fog at 1 PM beside the fog
+ *   in the jar (166) and the sea beside (129): 2.3 and 1.15: 46, 55, 85 and 171; 0 and 2.2: 62, 68, 95 and 163; 1 and 1.7: 53, 61, 88 and 166; 0.5 and 1.4: 50, 57, 84 and
+ *   153; 1.2 and 1.2: 46, 54, 81 and 159. The last keeps the dusk and is 12 levels less pale at 1 PM.
  * - `PLATE_THIN_TOP`: the top's fill, about a quarter of the Week's plate's: under Fog at 1 PM the top stood as a white round inside the jar (green 195 beside the fog's 171).
  * - `PLATE_THIN_LINE`: the Week's plate's lines with one warm line along the roll's sun side and no second place across from it (the lead's D1948, base term c). The sun
  *   stands behind the jar, so its own place on the roll is not seen: the line is the `also` place, turned 295 degrees to the near arc on the sun's side, at 6 with the sun's
  *   own at 1. SEEN on iPad at 7:42 PM, Dec 15, 2026, 12:00 AM MT: at 168 it stood on the far side from the sun, at 75 it was not seen. The points themselves are not drawn
  *   on a thin plate (./index.ts).
+ *   ONE LINE, NOT A PATCH (Dec 15, 2026, 1:50 AM MT, by five scratch stills on iPad at 7:42 PM): the Week's plate's two lines (the shoulder's at a tilt of 0.75, the foot's
+ *   at -0.08) lay on the low roll as one cream patch over its whole face at the left end (about 170, 133, 107). The foot's line is put out of reach (`footTilt` -2: no
+ *   face has that tilt); the one left stands lower on the shoulder (`tilt` 0.45, `width` 0.08: at 0.75 and 0.04 it broke into dashes a px high) and runs further along
+ *   the arc (`tight` 8 for 30, `also.share` 5 for 6). SEEN: one thin warm line from the roll's left end along its near shoulder; none under Fog at 1 PM.
  * - `PLATE_THIN_BAND`: no band on the roll's face. FOUND by knock-out on iPad at 7:42 PM, Dec 15, 2026, 12:23 AM MT: the Week's plate's band lay as a dark row across the roll
  *   (35, 44, 72 between rows of 47, 56, 86) and broke into dark dashes round the top, so the base read as two stacked bands; without it the roll is one face.
  * - NO TINT OF ITS OWN (tried Dec 15, 2026, about 12:28 AM MT and taken back at 1:12 AM MT). The fill alone cannot give the picture's roll (the zenith's light and the horizon's both
@@ -847,10 +854,10 @@ export const PLATE_THIN_RIM = 0;
  *   fill at 2.6 and 1.3: 36, 55, 79 and 176. But in the grey fog at 1 PM the tinted roll read mint green (163, 171, 170 at 0.25; 161, 176, 173 at 0.5), SEEN on iPad, Desktop
  *   and iPhone: the number toward, the eye away. The base keeps the Week's plate's tint.
  */
-export const PLATE_THIN_EDGE = { share: 0.45, fill: [2.3, 1.15, 0] as [number, number, number] };
+export const PLATE_THIN_EDGE = { share: 0.45, fill: [1.2, 1.2, 0] as [number, number, number] };
 export const PLATE_THIN_TOP = [0.2, 0.35, 0] as [number, number, number];
 export const PLATE_THIN_BAND = { ...PLATE.edgeBand, share: 0 };
-export const PLATE_THIN_LINE = { ...PLATE.line, sunSide: { amount: 1, tight: 30, also: { share: 6, turnDeg: 295 } } };
+export const PLATE_THIN_LINE = { ...PLATE.line, tilt: 0.45, footTilt: -2, width: 0.08, sunSide: { amount: 1, tight: 8, also: { share: 5, turnDeg: 295 } } };
 /** The thin plate's arrival: the Week's plate's with no vapour over it, so the base comes in as glass with its jar. MEASURED Dec 14, 2026, 11:46 PM MT on iPad, Fog at 1 PM,
  *  Now to Places: with the vapour at the Week's cover the base stood as a white round on the grey sea before the jar had it (green 208, 200, 192, 185 on frames 196, 208,
  *  216, 220, beside the sea's 141 to 128, and 170 at rest); at 0 it reads 156, 158, 170, 170 (the lead's D1948, item 4). */
