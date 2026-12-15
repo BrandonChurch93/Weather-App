@@ -65,7 +65,7 @@ describe('Tornado\'s funnel and spiral', () => {
     const glowing = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true }), threaded = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true, threads: 2 });
     expect(glowing).not.toContain('uMilkThread');
     expect(glowing).not.toContain('uMilkStrand');
-    expect(threaded).toContain(' uniform vec4 uMilkThread, uMilkTorn, uMilkBreak, uMilkSmoke, uMilkVol; uniform vec3 uMilkGap; uniform vec4 uMilkStrand[2];'); // restated Dec 14, 2026 (LAB 7, D1936: uMilkVol joins; old: ..., uMilkSmoke; uniform vec3 uMilkGap;) and (LAB 6): the grain's uniform is gone and the ring's outer end rides in uMilkGap.z; old: ..., uMilkSmoke, uMilkGrain; uniform vec2 uMilkGap; (D1874: the smoke and the grain carried the ring in their fourth); old: uniform vec3 uMilkSmoke, uMilkGrain
+    expect(threaded).toContain(' uniform vec4 uMilkThread, uMilkTorn, uMilkBreak, uMilkSmoke; uniform vec3 uMilkGap; uniform vec4 uMilkStrand[2];'); // restated Dec 15, 2026 (LAB 8, D1970 A term 1: the cover's cut made the pale chips and is gone; old: ..., uMilkSmoke, uMilkVol; uniform vec3 uMilkGap;)
     expect(threaded).toContain('{ vec4 ts = uMilkStrand[0]; tf = max(tf, ts.w * safePow(');
     expect(threaded).toContain('{ vec4 ts = uMilkStrand[1]; tf = max(tf, ts.w * safePow(');
     expect(threaded).toContain('smoothstep(uMilkBreak.z - uMilkBreak.w, uMilkBreak.z + uMilkBreak.w, tb.x))); }'); // D1823: each strand is broken by its own part of the noise
@@ -86,7 +86,7 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(Number.isInteger(f.turns)).toBe(true);
     for (const [x, y, z, r] of lobes) {
       expect(Math.hypot(x, z) + 2 * r).toBeLessThan((w * f.card[0]) / 2);
-      expect(Math.abs(y)).toBeLessThanOrEqual(h / 2 + 1e-12);
+      expect(y).toBeGreaterThanOrEqual(-h / 2 - 1e-12); expect(y).toBeLessThanOrEqual(h * (0.5 + f.rise) + 1e-12); // restated Dec 15, 2026 (LAB 8, D1970 A term 3: the narrow rope runs on past the box's top by `rise`, into the cloud); old: Math.abs(y) <= h / 2
     }
     expect(lobes[0][3]).toBeLessThan(lobes[lobes.length - 1][3]);
     // The picture's funnel flares wide into the cloud (Dec 12, 2026): its top is more than three waists wide, and the
@@ -95,14 +95,14 @@ describe('Tornado\'s funnel and spiral', () => {
     // A round body in the light (Dec 12, 2026): its masses take the sun on their own face and its far side is shaded.
     // Restated Dec 12, 2026 (the lead's term: a darker body, the picture's a thick dark grey-green rope). Old: sun 1.5,
     // bright 0.16, no grey, no tint.
-    expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 0.7, bright: 0.05, grey: 0.85, tint: [0.82, 1, 0.9] }); // restated Dec 14, 2026 (LAB, D1874: a grey rope where the picture has a thick dark funnel); old: bright 0.11
+    expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 0.7, bright: 0.15, grey: 0.85, tint: [0.82, 1, 0.9] }); // restated Dec 15, 2026 (LAB 8, D1970 A term 3: a narrow firm rope, paler on its lit side); old: bright 0.05 (restated Dec 14, 2026, D1874; before that 0.11)
     expect(spiralDress(0.263).milk!.billow).toBeUndefined();
     expect(TORNADO.spiral).toMatchObject({ radius: 0.6 }); // restated Dec 14, 2026: the arms' masses are gone; old: soft 0.0225, softer 0.0026
     // The funnel is a rope of strands (Dec 12, 2026): its dress names streaks on its light, their tile by the box's
     // width and their turn by its height; the spiral names none.
     const streak = funnelDress(w, h).milk!.streak!;
     expect(streak[0]).toBe(1.4);
-    expect(streak[1]).toBeCloseTo(w * 0.8, 12);
+    expect(streak[1]).toBeCloseTo(w * 0.3, 12); // restated Dec 15, 2026 (LAB 8: the streaks' tile is smaller as the rope is); old: w * 0.8
     expect(streak[2]).toBe(0.04);
     expect(streak[3]).toBeCloseTo((2 * Math.PI * 0.35) / h, 9);
     expect(spiralDress(0.263).milk!.streak).toBeUndefined();
@@ -200,7 +200,8 @@ describe('Tornado\'s funnel and spiral', () => {
   it('LAB 6 (D1874 (d) and the lead\'s eye on lab 5): the smoke stands in volumes with no grain, its noise goes once round the heart, and only the Tornado\'s glass has the thicker wall', () => {
     const threaded = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true, threads: 2 });
     expect(threaded).toContain('float tu = ta + uMilkTorn.z * tl;'); // old: 2.0 * (...), every volume twice round
-    expect(threaded).toContain('td = 1.0 - (1.0 - uMilkSmoke.x) * tin * smoothstep(uMilkSmoke.y, uMilkSmoke.z, tw.x); am *= 1.0 - uMilkVol.x * tk * (1.0 - smoothstep(uMilkVol.y, uMilkVol.z, tw.x + uMilkVol.w * (tb.y - 0.5))); }'); // old: times the grain, a third read of the noise. LAB 7 (D1936): the same noise cuts the dark body's cover too (old pin: the line ended at tw.x); })
+    expect(threaded).toContain('td = 1.0 - (1.0 - uMilkSmoke.x) * tin * smoothstep(uMilkSmoke.y, uMilkSmoke.z, tw.x); } hs *= mix(uMilkThread.y, 1.0, tf);'); // old: times the grain, a third read of the noise. Restated Dec 15, 2026 (LAB 8, D1970 A term 1): lab 7's cut of the cover by the same noise (am *= 1.0 - uMilkVol.x * tk * ...) made the pale chips and is gone
+    expect(threaded).not.toContain('uMilkVol');
     expect(threaded).not.toContain('uMilkGrain');
     expect(TORNADO.spiral.threads).not.toHaveProperty('grain');
     expect(TORNADO.wallM).toBeGreaterThan(GLASS.wallM);
