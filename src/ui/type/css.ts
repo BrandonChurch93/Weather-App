@@ -33,6 +33,7 @@ import {
   NEAR_RING_SHADOW,
   RING_NEAR_SHADOW,
   NEAR_ROW_SHADOW,
+  NEAR_ROW_UNIT_WIDE_EM,
   NEAR_SHORT_LIGHT_SHADOW,
   NEAR_SHADOW,
   NEAR_LINE_VEIL,
@@ -169,6 +170,16 @@ export function typeCss(): string {
       `  text-shadow: ${[
         ONE_SHADOW,
         ...Array.from({ length: NEAR_ROW_SHADOW.wide.times }, () => `0 0 calc(${NEAR_ROW_SHADOW.wide.blurEm}em * var(--type-shade, 1)) ${shadeAt(NEAR_ROW_SHADOW.wide.share)}`),
+        ...Array.from({ length: NEAR_ROW_SHADOW.close.times }, () => `0 0 calc(${NEAR_ROW_SHADOW.close.blurPx}px * var(--type-s) * var(--type-shade, 1)) ${shadeAt(NEAR_ROW_SHADOW.close.share)}`),
+      ].join(', ')};`,
+      '}',
+    ].join('\n'),
+    '/* A unit inside a .nearRow box (settings.ts, NEAR_ROW_UNIT_WIDE_EM): the same layers, the wide ones by its number\'s reach. */',
+    [
+      '.nearRow .unit {',
+      `  text-shadow: ${[
+        ONE_SHADOW,
+        ...Array.from({ length: NEAR_ROW_SHADOW.wide.times }, () => `0 0 calc(${NEAR_ROW_UNIT_WIDE_EM}em * var(--type-shade, 1)) ${shadeAt(NEAR_ROW_SHADOW.wide.share)}`),
         ...Array.from({ length: NEAR_ROW_SHADOW.close.times }, () => `0 0 calc(${NEAR_ROW_SHADOW.close.blurPx}px * var(--type-s) * var(--type-shade, 1)) ${shadeAt(NEAR_ROW_SHADOW.close.share)}`),
       ].join(', ')};`,
       '}',

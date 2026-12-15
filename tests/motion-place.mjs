@@ -3,7 +3,7 @@
 // the frame hands the world is the place of the instant. On the move's first frame it is the left place's own, so the
 // sun and the light do not step and the start of the move is the left address drawn alone; at its end it is the arrived
 // place's; between, it glides with the sky. And the camera's heading in a move goes the short way round.
-// Called by tests/motion-move.mjs; run alone it takes about 3 minutes.
+// Called by tests/motion-move.mjs; run alone it takes about 6 minutes (see `LIMIT_MINUTES`).
 import { pathToFileURL } from 'node:url';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
@@ -65,8 +65,13 @@ export async function shortWayRound(page, check) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
-  const LIMIT_MINUTES = 6;
+  /**
+   * The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). 8, not the 6 it was (the lead's
+   * D1659, Dec 14, 2026, fault row 640): alone in the lock on main 304ddf4d the file was cut at 361 s in its close, exit 3, with
+   * every line ok, and under 8 it ended in 359 s, exit 0 (both MEASURED by the keeper's seat on its machine; the limit and its
+   * reason are carried from its lab keeper/fair-end 494d25c5f, nothing else of that lab). Past 7 minutes the cure is the test, not the limit.
+   */
+  const LIMIT_MINUTES = 8;
   const { failures, check } = steps(LIMIT_MINUTES);
   const config = readJson('config/showcase.json');
   await withApp(async ({ browser, origin }) => {
