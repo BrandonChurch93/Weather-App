@@ -374,6 +374,17 @@ export const NIGHT_HELD = {
  * brightness stands under an even fall by up to 7.2 levels (at +45 minutes); its hue stands at 216 from +30 to
  * +55 minutes and reaches the night's 223 only at +80 (even: 219 at +55); lit rises to 4.75, a large number for a
  * stand-in.
+ * The keeps again, Dec 14, 2026 (after the wide glow's light was cut for the type, LOW_GLOW.ownByKind.snow.wide;
+ * LAB). The glow's mean in the ring fell with it, and the frame with the keeps as they were fell by up to 0.71 of
+ * a level on Desktop, 0.57 on iPad and 0.52 on iPhone (5:22 to 5:25 PM; under 0.02 from 5:43 PM), and the level
+ * at the start by 0.56, 0.43 and 0.39 (MEASURED, text on, the lab's draws). keep, keepByLayout: each number moved
+ * by the difference of the two even courses less that fall, over the fit's own slope. The keeps got room under
+ * the bend, so the bend is smaller: the frame goes under the even line by 0.08 on Desktop (5:32 to 5:34 PM), 0.19
+ * on iPad (back by 5:49 PM) and 0.23 on iPhone (back by 6:20 PM, so its 5-minute steps stay over 0.5). On the
+ * lab's draws at fourteen minutes from 5:26 to 5:50 PM the frame stands within 0.04 of that course on the three
+ * sizes and no minute rises. With these keeps, Desktop, text off: the band's saturation within 0.02 of an even
+ * fall, the hero cloud's within 0.03; LACKS as before: the hero cloud's brightness under an even fall by up to
+ * 7.8 levels (at +45 minutes), its hue at 216 from +30 to +55 minutes (even: 219 at +55).
  * Every figure above this paragraph is of the rows before it.
  * The exposure curve, the stars and the Moon are not touched.
  */
@@ -382,10 +393,10 @@ export const AIR_HELD = {
     snow: {
       deg: [-1.8, -14.65] as readonly [number, number],
       at: [-1.91, -2.09, -2.26, -2.44, -2.61, -2.79, -2.96, -3.14, -3.32, -3.49, -3.67, -3.85, -4.03, -4.2, -4.38, -4.56, -4.74, -4.92, -5.09, -5.27, -5.45, -5.63, -5.81, -5.99, -6.17, -6.35, -6.53, -6.71, -6.89, -7.07, -7.25, -7.43, -7.61, -7.79, -7.98, -8.16, -8.34, -8.52, -8.7, -8.89, -9.07, -9.25, -9.43, -9.62, -9.8, -9.98, -10.9, -11.83, -12.75, -13.68] as readonly number[],
-      keep: [0.9935, 0.974, 0.9514, 0.9267, 0.9013, 0.8759, 0.8515, 0.8273, 0.7953, 0.7646, 0.7316, 0.7003, 0.6694, 0.6433, 0.6216, 0.6028, 0.5896, 0.5823, 0.5817, 0.5808, 0.5806, 0.5804, 0.5802, 0.5786, 0.5778, 0.5689, 0.5419, 0.514, 0.4853, 0.4561, 0.429, 0.3999, 0.3772, 0.3591, 0.3388, 0.3187, 0.3009, 0.282, 0.263, 0.2437, 0.231, 0.2206, 0.2131, 0.2031, 0.1938, 0.1846, 0.1465, 0.118, 0.0859, 0.056] as readonly number[],
+      keep: [0.9942, 0.9751, 0.9529, 0.9287, 0.9037, 0.8797, 0.8548, 0.8324, 0.8009, 0.7695, 0.7384, 0.7078, 0.6775, 0.6515, 0.6299, 0.6112, 0.5981, 0.5906, 0.5899, 0.5885, 0.5876, 0.5868, 0.5864, 0.5857, 0.5848, 0.5737, 0.5433, 0.5122, 0.4815, 0.4513, 0.4232, 0.3936, 0.3703, 0.3518, 0.3319, 0.3118, 0.2924, 0.2738, 0.257, 0.2379, 0.2252, 0.2132, 0.206, 0.1962, 0.1871, 0.1801, 0.1431, 0.1154, 0.084, 0.0549] as readonly number[],
       keepByLayout: {
-        ipad: [0.9943, 0.9751, 0.9525, 0.9267, 0.9005, 0.8742, 0.8496, 0.8234, 0.7889, 0.7558, 0.7207, 0.6871, 0.6547, 0.6273, 0.604, 0.5843, 0.5707, 0.5634, 0.5629, 0.5627, 0.5625, 0.5623, 0.5621, 0.5619, 0.5617, 0.5531, 0.5223, 0.4913, 0.4607, 0.4308, 0.4027, 0.3729, 0.3509, 0.3344, 0.3155, 0.2962, 0.2788, 0.2619, 0.2433, 0.2235, 0.212, 0.2035, 0.197, 0.1885, 0.1802, 0.1722, 0.1389, 0.1147, 0.0864, 0.0556],
-        iphone: [0.9944, 0.9759, 0.9543, 0.9301, 0.9044, 0.8787, 0.855, 0.8295, 0.7965, 0.7634, 0.7298, 0.6968, 0.6647, 0.6382, 0.615, 0.5959, 0.5824, 0.5761, 0.5753, 0.5751, 0.5749, 0.5747, 0.5745, 0.5743, 0.5741, 0.5654, 0.5342, 0.5035, 0.4733, 0.4438, 0.4156, 0.386, 0.3637, 0.3468, 0.3279, 0.3082, 0.2884, 0.2718, 0.2537, 0.2347, 0.2227, 0.2122, 0.2049, 0.196, 0.188, 0.1819, 0.1484, 0.1238, 0.0938, 0.0626],
+        ipad: [0.9948, 0.9759, 0.9536, 0.928, 0.9022, 0.8768, 0.8525, 0.8272, 0.7934, 0.76, 0.7267, 0.6938, 0.6622, 0.6348, 0.6117, 0.5921, 0.5786, 0.5713, 0.5708, 0.5698, 0.5687, 0.5682, 0.568, 0.5678, 0.5674, 0.5574, 0.525, 0.4923, 0.4604, 0.4293, 0.4, 0.3694, 0.3466, 0.3293, 0.3104, 0.2909, 0.2721, 0.2551, 0.2378, 0.218, 0.2068, 0.1973, 0.1909, 0.1826, 0.1745, 0.1681, 0.1359, 0.1124, 0.0849, 0.0547],
+        iphone: [0.9949, 0.9767, 0.9555, 0.9317, 0.9062, 0.8813, 0.8579, 0.8334, 0.8011, 0.7678, 0.736, 0.7037, 0.6723, 0.6459, 0.6229, 0.6039, 0.5906, 0.5843, 0.5836, 0.5827, 0.5817, 0.5813, 0.5809, 0.5807, 0.5805, 0.5708, 0.5379, 0.5056, 0.4743, 0.4436, 0.4143, 0.3839, 0.3609, 0.3433, 0.3244, 0.3047, 0.2849, 0.2684, 0.2504, 0.2314, 0.2196, 0.2092, 0.202, 0.1933, 0.1854, 0.1793, 0.1463, 0.122, 0.0924, 0.0612],
       } as Readonly<Record<string, readonly number[]>>,
       low: [0, 0.03, 0.15, 0.28, 0.43, 0.6, 0.7, 0.74, 0.66] as readonly number[],
       lit: [1, 1.02, 1.1, 1.1, 1.45, 2, 2.7, 3.3, 4.75] as readonly number[],
