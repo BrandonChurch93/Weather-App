@@ -104,5 +104,7 @@ describe('the bow reads the runtime\'s event bow.shoot', () => {
     expect(pipeline).toContain('bowRun(frame.events, arriving)');
     expect(pipeline).toContain('bowU.uBowState.value.set(run.lit, alt <= 0 ? 0 : BOW.strength * run.bright * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), alt <= 0 ? 0 : run.head, sunDir.x < 0 ? 1 : -1);');
     expect(pipeline).not.toContain('bow.shoot fires at bar 0, beat 0 of the test clip');
+    // LAB (Dec 15, 2026): an arriving event takes the sculpture's glass share as a leaving one of the same kind does; only a leaving event of a move to another kind keeps the event alone.
+    expect(pipeline).toContain("const bowSeen = arrival && (!bowShoot || bowShoot.leaving !== true || airMove.kindTo == null || airMove.kindTo === 'rainbow') ? Math.min(Math.max(arrival.glass * arrival.opacity, 0), 1) : 1");
   });
 });
