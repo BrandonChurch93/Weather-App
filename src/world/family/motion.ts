@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { BLIZZARD, BOW, CLOUD, COLD, CRYSTAL, CURTAIN, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS, SMOKE, RIBBON_RUN } from './settings';
+import { STORM_GLOW, BLIZZARD, BOW, CLOUD, COLD, CRYSTAL, CURTAIN, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS, SMOKE, RIBBON_RUN } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -91,6 +91,15 @@ export function boltLight(loop: number, small: boolean, reduced: boolean): { at:
   if (small) return { at: null, level: swell(BOLT.pulsesPerLoop * loop) };
   const at = boltPulse(loop);
   return { at, level: low + (1 - low) * Math.sin(Math.PI * at) };
+}
+
+/**
+ * LAB (I17 sitting 13; settings: STORM_GLOW): where the storm cloud's slow light stands inside the cloud at a share of the loop (`x`, `y`: -1 to 1 of its sway, once round a loop, so the loop
+ * closes) and its level about 1 (`breath` either side, once a loop). Reduced motion: it stands in its middle and swells once a loop.
+ */
+export function stormGlow(loop: number, reduced: boolean): { x: number; y: number; level: number } {
+  const a = TURN * loop, level = 1 + STORM_GLOW.breath * Math.sin(a);
+  return reduced ? { x: 0, y: 0, level } : { x: Math.cos(a), y: Math.sin(2 * a), level };
 }
 
 /**

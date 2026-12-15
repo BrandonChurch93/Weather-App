@@ -1555,6 +1555,21 @@ export const BOLT = {
 // stand at the same height by the same two numbers; four fifths of this cloud's height is 0.44); the crescent keeps its place (its top stands 0.15 of the span over the cloud's, a quarter of the
 // cloud's height) and its own `moon`: less of its light within and less of the sky's mirror on its face than I09's (`lightShare` 0.6 to 0.2, `sheen` 6 to 2; at 0.1 nothing more was seen).
 // The bolt's pale body at a half and at a quarter was tried: a darker blade, further from the picture's bright one, so it stays whole.
+/**
+ * LAB (I17 sitting 13, lands nowhere until a sheet passes): THE STORM CLOUD'S OWN SLOW LIGHT. kit/spec/MOTION.md 2.2: "An object whose turn has not come keeps its slow inner light"; the icons'
+ * table, I19: "A storm lit from inside at night"; `lightning.glow`: "A soft light moves inside the cloud and fades"; 3.8: "a faint purple light wanders inside the cloud at ±5% (1 cycle per
+ * loop), so the cloud is never dead between flashes". Until now the icon's cloud had no light within: at 10 PM it stood a near black body in a thin outline (my eye on sitting 12, wrong 1).
+ * One soft bell of the glass's own light within (`inner`), in the lightning's own colour (LIGHTNING.rgb times `rgbTimes`, as the bolt's), that wanders once a loop about `at` by `sway` (shares
+ * of the cloud's width about its middle), `radius` round and drawn out `half` to either side; `amount` at its middle level by night (from `NIGHT_RIM.fullDeg` under the horizon down), `day` its share from the horizon up, `breath` either side of it; `most` as the bolt's. Its picture in the
+ * sea keeps the bolt's share (`BOLT.pulse.image`, D1388).
+ * THE LIT WALL (`ring` over 0; the form that stands): the glass lays a body's own light OVER its vapour (shaders.ts, "the body's own lights, after its milk"), so the bell in the cloud's middle
+ * stood as a pale fog over the smoke at every strength (SEEN, Desktop, Now at 10 PM, F300: 1 a white blob, 0.03 to 0.2 a lilac smudge, a band a pink bar; by day a pink smudge). So the light lies
+ * along the inside of the wall, where the glass is clear: a band over the crown of each of the four outer masses (`ring`: how far out from the mass's middle, a share of its radius; `ringHalf`:
+ * the band's half length, the same share) and one along the foot (`footUp` over the lowest point, `footHalf` to either side, `footShare` of the others' amount: at 1 a hard bar, at 0.5 still a
+ * bar), the smoke dark between them; the brightest place goes round the wall once a loop (`run` either side of the level). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 31 lab stills
+ * a side. STILL WRONG: a flat lilac band, not light in glass; the smoke itself takes none of it (the glass's to give: a body's light under its vapour). NOT BUILT: the events (`lightning.glow`, `lightning.strike` on the screen's one timetable).
+ */
+export const STORM_GLOW = { rgbTimes: 2.5, at: [0, 0] as readonly [number, number], sway: [0.12, 0.03] as readonly [number, number], radius: 0.04, half: 0.1, amount: 0.2, day: 0.1, breath: 0.05, most: 64, ring: 0.72, ringHalf: 0.9, run: 0.3, footUp: 0.045, footHalf: 0.32, footShare: 0.3 } as const;
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */

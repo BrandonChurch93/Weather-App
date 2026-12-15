@@ -21,10 +21,10 @@ import { coreLevel } from '../smoke';
 import { ICE_PLATE } from '../water/ice';
 import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoLiquid, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonLine, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type CloudForm, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { MOTION } from '../shared/motion';
-import { barSlide, measuredLine, ribbonPasses, ribbonRun, strandClimb, curtainPass, armPoint, bowGleam, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
+import { barSlide, measuredLine, ribbonPasses, ribbonRun, strandClimb, curtainPass, armPoint, bowGleam, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, stormGlow, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, kindMoonHere, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, kindMoonHere, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, STORM_GLOW, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -204,8 +204,25 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // LAB (I17 sitting 9): I19's bolt is I17's own bolt piece, a third draw as I18 has (it was one mesh with the crescent under the crescent's dress, where the lab's rounded bolt stood dark: Now at 10 PM, Desktop, F300;
   // main's one bell put back moved 0 px, so the cause was the mesh in that dress, not the light). The two storm icons now carry one bolt: its clear body, its warm lines and the light along its right edge.
   const bolt = (boltM: number): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.edge.rim, rimThin: BOLT.edge.rimThin, sheen: BOLT.edge.sheen, wall: BOLT.edge.wall, tube: BOLT.edge.tube, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare }, pulse: glow(boltM) });
-  if (code === 'I19') return [moonPiece(spanM * THUNDER_NIGHT.moonShare, scale, NIGHT_CLOUD.moon[scale], { ...NIGHT_CLOUD.glass, ...THUNDER_NIGHT.moon }), cloud(THUNDER_NIGHT.cloudShare, true), bolt(spanM * THUNDER_NIGHT.boltShare)];
-  return [...behind, cloud(wide, true, false, undefined, cut), bolt(spanM * BOLT.heightShare)];
+  // LAB (I17 sitting 13; settings: STORM_GLOW): the storm cloud's own slow light within (kit/spec/MOTION.md 2.2: "An object whose turn has not come keeps its slow inner light"; the icons' table,
+  // I19: "A storm lit from inside at night"), one soft bell in the lightning's own colour that wanders inside the cloud once a loop. The medium scale alone (the small's row: "Bolt glow swells").
+  const lit = (body: IconPiece, W: number): IconPiece => {
+    if (scale !== 'medium') return body;
+    const rgb = LIGHTNING.rgb, T = STORM_GLOW.rgbTimes;
+    return { ...body, climb: { own: [rgb[0] * T, rgb[1] * T, rgb[2] * T], most: STORM_GLOW.most, lights: (loop, reduced, share): GlassInnerLight[] => {
+      const G = { ...STORM_GLOW, ...(labI17().storm ?? {}) } as typeof STORM_GLOW, now = stormGlow(loop, reduced); // the lab page's numbers are read at the draw, so a lab cell changes no piece
+      if (!(G.ring > 0)) return [{ at: [(G.at[0] + G.sway[0] * now.x) * W, (G.at[1] + G.sway[1] * now.y) * W, 0], radiusM: G.radius * W, amount: G.amount * now.level * share, along: [G.half * W, 0, 0] }];
+      // THE LIT WALL: the glass lays a body's own light over its vapour (the glass's text, shaders.ts: "the body's own lights, after its milk"), so a bell in the cloud's middle stood as a pale fog
+      // over the smoke. The light lies along the inside of the wall instead, where the glass is clear: a band over the crown of each of the four outer masses and one along the foot, the smoke left
+      // dark between them; the brightest place goes round the wall once a loop (`run`).
+      const lobes = (body.mesh as { lobes?: readonly (readonly number[])[] }).lobes ?? [], outer = lobes.slice(0, 4), foot = Math.min(...lobes.map((L) => L[1] - L[3])), n = outer.length + 1;
+      const level = (k: number): number => G.amount * now.level * share * (1 + (reduced ? 0 : G.run) * Math.cos(2 * Math.PI * (loop - k / n)));
+      const bands = outer.map((L, k): GlassInnerLight => { const dx = L[0], dy = L[1] - (foot + G.footUp * W), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d; return { at: [L[0] + ux * L[3] * G.ring, L[1] + uy * L[3] * G.ring, 0], radiusM: G.radius * W, amount: level(k), along: [-uy * L[3] * G.ringHalf, ux * L[3] * G.ringHalf, 0] }; });
+      return [...bands, { at: [0, foot + G.footUp * W, 0], radiusM: G.radius * W, amount: level(outer.length) * G.footShare, along: [G.footHalf * W, 0, 0] }];
+    } } };
+  };
+  if (code === 'I19') return [moonPiece(spanM * THUNDER_NIGHT.moonShare, scale, NIGHT_CLOUD.moon[scale], { ...NIGHT_CLOUD.glass, ...THUNDER_NIGHT.moon }), lit(cloud(THUNDER_NIGHT.cloudShare, true), spanM * THUNDER_NIGHT.cloudShare), bolt(spanM * THUNDER_NIGHT.boltShare)];
+  return [...behind, lit(cloud(wide, true, false, undefined, cut), spanM * wide), bolt(spanM * BOLT.heightShare)];
 }
 
 /** What the glass is told of a piece: its body, its grade by size (ruling D77), a shell's wall, and for a solid the small bodies' glass (D80): its true radius, its reach, its slab and its tint along the chord. */
@@ -244,9 +261,10 @@ export const bySun = (pass: PartPass, of: (sunDeg: unknown) => number): number =
 const moonShareTo = (most: number | undefined) => (sunDeg: unknown): number => moonShare(sunDeg, most);
 
 /** LAB (D1751, I17 sitting 7; lands nowhere): a lab page's numbers laid over a piece's dress by the piece's name (`window.__LAB.dress`; `window.__LAB.times`: a number by its path times a share), and over the bolt's edge light (`window.__LAB.edge`; `legs`: the three still bands' shares). */
-type LabI17 = { form?: CloudForm; dress?: Record<string, Partial<GlassDressOptions>>; times?: Record<string, Record<string, number>>; edge?: Partial<Record<keyof typeof BOLT.edge, number>> & { legs?: readonly number[] } };
+type LabI17 = { form?: CloudForm; dress?: Record<string, Partial<GlassDressOptions>>; times?: Record<string, Record<string, number>>; edge?: Partial<Record<keyof typeof BOLT.edge, number>> & { legs?: readonly number[] }; storm?: Partial<Record<string, number | readonly number[]>> };
 const labI17 = (): LabI17 => (globalThis as { __LAB?: LabI17 }).__LAB ?? {};
-const labTag = (): string => { const lab = labI17(); return lab.dress || lab.times || lab.form ? `|lab${JSON.stringify([lab.dress, lab.times, lab.form])}` : ''; };
+const stormDay = (): number => { const day = labI17().storm?.day; return typeof day === 'number' ? day : STORM_GLOW.day; };
+const labTag = (): string => { const lab = labI17(); return lab.dress || lab.times || lab.form || lab.storm ? `|lab${JSON.stringify([lab.dress, lab.times, lab.form, lab.storm])}` : ''; };
 const labDress = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => {
   const over = labI17().dress?.[piece.name] ?? {}, times = labI17().times?.[piece.name];
   if (!labI17().dress?.[piece.name] && !times) return dress;
@@ -965,7 +983,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const p = places[piece.place];
           // A bolt's own light (BOLT.pulse), given anew for each draw: where it stands on the bolt at this share of the loop, at the share the hour's exposure leaves it.
           // I29's climbing light (SMOKE.climb), given anew for each draw, at the share the hour's exposure leaves it (as the bolt's).
-          if (piece.climb) one.dress.inner(piece.climb.lights(loop, frame.reducedMotion, bySun(pass, moonShareTo(piece.climb.most)), frame.air.windMph));
+          if (piece.climb) one.dress.inner(piece.climb.lights(loop, frame.reducedMotion, bySun(pass, moonShareTo(piece.climb.most)) * (piece.place === 'cloud' ? boltImage(pass.name) * (stormDay() + (1 - stormDay()) * bySun(pass, nightShare)) : 1), frame.air.windMph)); // the storm cloud's light (STORM_GLOW): the bolt's share in the image in the sea (D1388), and by day its `day` share alone
           if (piece.pulse && !piece.inner) { const now = boltLight(loop, scale !== 'medium', frame.reducedMotion); one.dress.inner(piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)) * boltImage(pass.name))); }
           // The piece's own light (a moon's), given anew for each draw at the share the hour's exposure leaves it.
           if (piece.inner) one.dress.inner(piece.inner.lights(bySun(pass, moonShareTo(piece.inner.most)), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }));
