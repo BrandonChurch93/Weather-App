@@ -31,14 +31,14 @@ describe('the cloud inside the Storm tower moves', () => {
     const own = { floorM: 0.1, small: true, body: 4 } as const;
     const plain = glassFrag(0, false, 'solid', false, own), up = glassFrag(0, false, 'solid', false, { ...own, flow: 'up' }), out = glassFrag(0, false, 'solid', false, { ...own, flow: 'out' });
     expect(plain).not.toContain('uMilkClimb');
-    expect(plain).toContain('thick *= mix(1.0 - uMilk.z, 1.0, vNoise((uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y).r);');
+    expect(plain).toContain('thick*=mix(1.-uMilk.z,1.,vNoise((uInvModelOwn*vec4(Pm,1.)).xyz/uMilk.y).r);'); // restated Dec 15, 2026 (Tornado LAB 9, the size line): the same line without spaces; old: 'thick *= mix(1.0 - uMilk.z, 1.0, vNoise((uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y).r);'
     for (const text of [up, out]) {
       expect(text).toContain('uniform float uMilkClimb;');
       expect(text).toContain('vec3 mq = (uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y;');
       expect(text).toContain('float mn = vNoise(mq).r; thick *= mix(1.0 - uMilk.z, 1.0, mn);');
       // the wisps: the cover is cut between them by the same one read of the noise (no read more)
       expect(text).toContain('uniform vec4 uMilkWisp;');
-      expect(text).toContain('am *= mix(1.0 - uMilkWisp.x, 1.0, smoothstep(uMilkWisp.y, uMilkWisp.z, mn));');
+      expect(text).toContain('am*=mix(1.-uMilkWisp.x,1.,smoothstep(uMilkWisp.y,uMilkWisp.z,mn));'); // restated Dec 15, 2026 (Tornado LAB 9, the size line): the same line without spaces; old: 'am *= mix(1.0 - uMilkWisp.x, 1.0, smoothstep(uMilkWisp.y, uMilkWisp.z, mn));'
       expect(text.split('vNoise(mq)').length).toBe(2);
     }
     expect(up).toContain('mq.y = mq.y * uMilkWisp.w - uMilkClimb;'); expect(up).not.toContain('abs(mq.x)');
