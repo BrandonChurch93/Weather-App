@@ -1285,7 +1285,11 @@ export const CLOUD = {
   // (`wallShare` 0.6 of the wall's width: at 0.45 the two lines ran into one and the night's second line was gone; at 1 the cloud inside a cloud), the smoke's masses are smaller in the middle with
   // clear glass round them (`smokeShare` 0.75: the line keeps the lobes it had, the glass's `tube.lobes`; at 0.65 with the line drawn in too the foot waved), and the line is brighter for 10 PM
   // (`lineTimes` 1.6). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 27 lab stills.
-  vessel: { wallShare: 0.6, smokeShare: 0.75, lineTimes: 1.6, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 2, wisps: { tileTimes: 1.62, noise: 1.2, thinBright: 2, cut: [1.0, 0.35, 0.65, 1.0] as readonly [number, number, number, number] } },
+  // Sitting 14 (the lead's eye on sitting 13: "None is near the approved thick clear lobed glass ... no stepped edge at 1 to 1"): the vessel's lit rim was one hard bright line a pixel wide at the outline
+  // (`tube.smokeRim` 100 thinned by the power `smokeRimThin` 8), and the steps seen at 1 to 1 were that line's. `rim`, `rimThin`: the vessel's own, a broad soft band (4, thinned by 1.5) that reads as the
+  // wall's thickness; `facingFloor`: the far side's share of it (0.4 to 0.3), so the band is graded round the body. Tried: 1.5 by 0.7 (milky), 2 by 1 (flat all round), 8 by 2.5 and 12 by 3.5 (a line again);
+  // `rimLit` 0.5 and 1 (a white cap on the top head); `edgeRingPx` 1.5 and `edgeCoverPx` 2.5 (no change seen at 1 to 1). By eye, Desktop, MON at 1 PM and Now at 10 PM, F300.
+  vessel: { rim: 4, rimThin: 1.5, facingFloor: 0.3, wallShare: 0.6, smokeShare: 0.75, lineTimes: 1.6, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 2, wisps: { tileTimes: 1.62, noise: 1.2, thinBright: 2, cut: [1.0, 0.35, 0.65, 1.0] as readonly [number, number, number, number] } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
@@ -1567,9 +1571,11 @@ export const BOLT = {
  * along the inside of the wall, where the glass is clear: a band over the crown of each of the four outer masses (`ring`: how far out from the mass's middle, a share of its radius; `ringHalf`:
  * the band's half length, the same share) and one along the foot (`footUp` over the lowest point, `footHalf` to either side, `footShare` of the others' amount: at 1 a hard bar, at 0.5 still a
  * bar), the smoke dark between them; the brightest place goes round the wall once a loop (`run` either side of the level). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 31 lab stills
- * a side. STILL WRONG: a flat lilac band, not light in glass; the smoke itself takes none of it (the glass's to give: a body's light under its vapour). NOT BUILT: the events (`lightning.glow`, `lightning.strike` on the screen's one timetable).
+ * a side. Sitting 14 (the lead's eye: "a broad flat lilac band with stepped edges and a pale bar along the lower lobe ... the cloud's lit wall outshines the crescent"): the bands are thin, short and
+ * faint (`radius` 0.04 to 0.025, `ringHalf` 0.9 to 0.6, `amount` 0.2 to 0.06) and the foot's is gone (`footShare` 0.3 to 0): on the guest with the Moon the lit pixels' 95th percentile of luma is 139
+ * where the crescent's face has a mean of 150 (MEASURED, Desktop, Now at 10 PM, F300; at 0.2 it was 160). STILL WRONG: a faint lilac line, not light in glass; the smoke itself takes none of it (the glass's to give: a body's light under its vapour). NOT BUILT: the events (`lightning.glow`, `lightning.strike` on the screen's one timetable).
  */
-export const STORM_GLOW = { rgbTimes: 2.5, at: [0, 0] as readonly [number, number], sway: [0.12, 0.03] as readonly [number, number], radius: 0.04, half: 0.1, amount: 0.2, day: 0.1, breath: 0.05, most: 64, ring: 0.72, ringHalf: 0.9, run: 0.3, footUp: 0.045, footHalf: 0.32, footShare: 0.3 } as const;
+export const STORM_GLOW = { rgbTimes: 2.5, at: [0, 0] as readonly [number, number], sway: [0.12, 0.03] as readonly [number, number], radius: 0.025, half: 0.1, amount: 0.06, day: 0.1, breath: 0.05, most: 64, ring: 0.72, ringHalf: 0.6, run: 0.3, footUp: 0.045, footHalf: 0.32, footShare: 0 } as const;
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
