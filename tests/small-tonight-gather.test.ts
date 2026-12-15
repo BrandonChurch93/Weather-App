@@ -94,9 +94,12 @@ describe('LAB: an hour of Tonight that gathers under vapour', () => {
     expect(lumpLight('cloudy').fill).not.toEqual(plain.fill); // a kind's own row
   });
 
-  it('its light is one named level and the world seat\'s two terms, each a share (D1895, D1898)', () => {
+  it('its light is one law of level by the sky\'s light with two named ends, and the world seat\'s two terms, each a share (D1895, D1898, D1906 (2), D1943 (3))', () => {
     const L = TONIGHT_GATHER.light;
-    for (const share of [L.level, L.sunFloor, L.shade]) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
+    for (const share of [L.dark, L.bright, L.sunFloor, L.shade]) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
+    expect(L.bright).toBeLessThan(L.dark); // less of the light under a bright sky
+    expect(L.from).toBeGreaterThan(0); expect(L.from).toBeLessThan(L.to); // the zenith's mean, in the light's own units
+    expect(Object.keys(L).sort()).toEqual(['bright', 'dark', 'from', 'shade', 'sunFloor', 'to']); // one law: no row by kind, no level of its own
   });
 
   it('its falling things leave the cloud\'s middle one after another and are in place, to the bit, as the vapour comes whole (D1894)', () => {
