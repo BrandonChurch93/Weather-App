@@ -1296,7 +1296,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // LAB (Dec 14, 2026, the stage's finding from its Tonight travel lab): the bow stood whole beside a sculpture whose arrival says none of its glass stands. The bow's brightness and its head take what the
     // arrival says of the glass (how far it is clear times its opacity), only where no bow.shoot event runs (an event is the bow's own way of going and coming and keeps it); the run itself where the frame
     // hands no arrival or a whole one, to the bit.
-    const bowSeen = arrival && !frame.events?.some((one) => one.name === 'bow.shoot') ? Math.min(Math.max(arrival.glass * arrival.opacity, 0), 1) : 1, bowRan = bowRun(frame.events, arriving);
+    // Second form (Dec 14, 2026, the lead's order of 5:55 PM MT: in a move of screens out of Now the bow stood whole to the frame its cloud left the stage and was gone in one step): the same where the
+    // event is a leaving one and the kind stays `rainbow` (a move of screens: the leaving event runs the move's lead beats, longer than the old sculpture stands). A move to another kind keeps the event alone.
+    const bowShoot = frame.events?.find((one) => one.name === 'bow.shoot');
+    const bowSeen = arrival && (!bowShoot || (bowShoot.leaving === true && (airMove.kindTo == null || airMove.kindTo === 'rainbow'))) ? Math.min(Math.max(arrival.glass * arrival.opacity, 0), 1) : 1, bowRan = bowRun(frame.events, arriving);
     state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowSeen < 1 ? { lit: bowRan.lit, head: bowRan.head * bowSeen, bright: bowRan.bright * bowSeen } : bowRan, restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring' && (object.arrival?.share ?? 1) > 0));
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
