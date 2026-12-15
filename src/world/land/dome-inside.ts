@@ -116,6 +116,13 @@ export const jarIconsSmallPart: PartFactory = (context) => withJar(createDomeWea
 /** The jars' fall boxes among a frame's objects: the lights and the bolt are placed by them. */
 const falls = (objects: readonly WorldObject[]): WorldObject[] => objects.filter((one) => one.part === DOME_WEATHER && one.values.piece === 'fall');
 /**
+ * THE POOL COMES WITH ITS JAR'S FIRST VAPOUR (LAB, Dec 15, 2026, 9:41 AM MT; the lead's D1948, pool term 4: "the pool is in the jar from the first frame the dome is seen").
+ * SEEN at head 047e4f06, Now to Places at 7:42 PM, iPhone page 2 and iPad: the dome's rim and its cloud stood from frame 128 and the pool, by the glass's share alone,
+ * came between frames 180 and 190, ten frames. How far a pool is here, 0 to 1: the jar's opacity by the greater of its glass and its vapour (the stage's arrival, read,
+ * never written), as its cloud comes. No arrival: whole, so at rest it is the same to the bit.
+ */
+export const poolHere = (jar: WorldObject): number => (jar.arrival ? Math.min(1, Math.max(0, jar.arrival.opacity)) * Math.min(1, Math.max(0, jar.arrival.glass, jar.arrival.vapour)) : 1);
+/**
  * THE AIR COMES WITH ITS JAR'S CLOUD (LAB, Dec 14, 2026, evening; the lead's order on head 31d90c6a: "the pool and the cloud come together: the mist begins with the tuft at
  * frames 196 to 200 and grows with the cloud, not 16 frames after the glass"). How far the jar's own cloud of vapour is there, 0 to 1, eased, at 1 less what is kept of the
  * sculpture in the jar (as the bolt's, boltUnder); none where the jar holds no cloud of vapour. The air's share is the greater of this and the jar's seat (jarSeat).
@@ -505,13 +512,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           const [x, , z] = jar.at.position, air = airOf(jar, pass.frame.objects), [seat] = jarSeat(jar, pass.frame.objects);
           // THE POOL RIDES IN WITH ITS GLASS (LAB, Dec 14, 2026, late evening; the lead's D1948, pool term 4: "the pool is in the jar from the first frame the dome is seen, it
           // rides in with the glass"; before it the pool stood on the plate and came by the seat, hard to read before frame 208). A body with heaps stands on its jar's own foot,
-          // whole by the glass's share alone, so it comes down on the plate inside its glass. The jar's place is the stage's: no lift is made here.
+          // whole by the glass's share alone (9:41 AM MT, Dec 15: by its first vapour, poolHere), so it comes down on the plate inside its glass. The jar's place is the stage's: no lift is made here.
           // EVERY AIR (LAB, Dec 15, 2026, 3:14 AM MT; SEEN on iPad, Now to Places at frames 192 to 208, Rain, Thunderstorm and Sunny: the others stood on the plate by the greater of
           // the jar's seat and its own cloud (jarSeat, airWithCloud), a pale or violet stump on the bare plate under the lifted glass): every jar's air stands on its jar's own
           // foot as the pool does. MEASURED: from frame 224 on the frames are the same to the bit for the three kinds. 3:32 AM MT: their share stays the greater of the seat
           // and the cloud, as it was (whole by the glass alone, as the pool is, a violet slab with a level foot hung in the sky at frame 176 where the glass is a faint line).
           const own = airOfKind(shownKind(jar.values.kind, jar.values.index, pass.frame.objects), context.config.kinds), pools = own?.heaps !== undefined, floor = jar.at.position[1] - jar.box[1] / 2;
-          const come = pools ? 1 : Math.max(seat, airWithCloud(jar, pass.frame.objects)), there = glassHere(jar) * come, turn = Math.atan2(eye.x - x, eye.z - z);
+          const come = pools ? 1 : Math.max(seat, airWithCloud(jar, pass.frame.objects)), there = (pools ? poolHere(jar) : glassHere(jar) * come), turn = Math.atan2(eye.x - x, eye.z - z);
           const stand = (angle: number): Matrix4 => model.makeRotationY(angle).setPosition(x, floor, z);
           // THE FOG DRIFTS (LAB, Dec 14, 2026, evening; the lead's order 1: "heaps of unlike heights with soft shoulders that move"): a body with billow is two bodies of unlike
           // lumps and heads, each at JARS.air.drift.share, swaying apart about the jar's upright by the frame's own bars (motionBars; no clock read here); still under reduced motion.

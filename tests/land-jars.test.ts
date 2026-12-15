@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, heapsMesh, wispsMesh, sinkMesh, sidesMesh, underMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, heapsMesh, wispsMesh, sinkMesh, sidesMesh, underMesh, airOfKind, poolHere, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -429,6 +429,16 @@ describe('what stands inside the jars of Places', () => {
         if (!of.lump) expect(told, kind).toBeCloseTo(of.cover[0]! * (1 - 1 / rows) ** of.fall * (1 + of.rise / rows), 5);
       }
     }
+  });
+
+  it('the pool comes with its jar\'s first vapour: whole with no arrival, by the opacity and the greater of the glass and the vapour with one', () => {
+    const jar = (arrival?: { glass: number; vapour: number; opacity: number }) => ({ arrival } as unknown as WorldObject);
+    expect(poolHere(jar())).toBe(1);
+    expect(poolHere(jar({ glass: 0, vapour: 0, opacity: 1 }))).toBe(0);
+    expect(poolHere(jar({ glass: 0, vapour: 0.5, opacity: 1 }))).toBe(0.5);
+    expect(poolHere(jar({ glass: 0.75, vapour: 0.5, opacity: 1 }))).toBe(0.75);
+    expect(poolHere(jar({ glass: 1, vapour: 1, opacity: 0.25 }))).toBe(0.25);
+    expect(poolHere(jar({ glass: 3, vapour: 1, opacity: 2 }))).toBe(1);
   });
 
   it('the drops on the glass (a first form, Dec 12, 2026): on the near half of every jar\'s wall, more on a wet kind\'s, inside the jar, the same every time, each turned to the eye', () => {
