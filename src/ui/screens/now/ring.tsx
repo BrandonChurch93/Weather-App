@@ -52,6 +52,7 @@ export interface Ring {
   /**
    * iPhone, a ring's band shorter than the picture's (`lowHourGrow`): the lowest hour's chance of rain stands beside its
    * temperature, as iPad's does, and its two lines end over `over`, px of the frame; `f` the text size in force.
+   * The top hour's stands beside its temperature there too, so its first line stands clear under the hero's type.
    */
   low?: { over: number; f: number };
   /** Which hours carry type: 1 to 12 on iPad, every second one on iPhone. */
@@ -424,7 +425,10 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const flow = flowOf(props, `hour:${k}`);
     // A phone's ring band shorter than the picture's: the lowest hour's chance of rain beside its temperature too (`lowHourGrow`), at rest and where a move ends in it.
     const low = ring.low !== undefined && face === 6 && pop !== undefined ? ring.low : null;
-    const beside = pop !== undefined && (low !== null || chanceBeside(frame.layout, label.text));
+    // The same phone's top hour (row 529): its three lines stood up into the hero's type, the warning's label on its
+    // first line. Two lines sit lower by the third's height (`ringSeat`), and the room over them is the label's.
+    const top = ring.low !== undefined && face === 0 && pop !== undefined;
+    const beside = pop !== undefined && (low !== null || top || chanceBeside(frame.layout, label.text));
     const tempWide = frame.px(lineWide(temp.text, roleSize('value', frame.layout)));
     const popWide = pop ? frame.px(lineWide(pop.text, roleSize('chanceOfRain', frame.layout))) : 0;
     const wide = Math.max(labelWide(label.text, frame), tempWide, beside ? tempWide + 2 * (frame.px(CHANCE_BESIDE_GAP * roleSize('value', frame.layout)) + popWide) : popWide);

@@ -63,13 +63,14 @@ const over = (a: Rect, b: Rect): boolean => a.x < b.x + b.width - 1e-6 && a.x + 
 const faceOf = (label: string): number => Number(/^(\d{1,2})/.exec(label)![1]) % 12;
 
 /** One hour's type on a frame: its clock position, and the box of its type as set (its width as the part states it, its lines' own height). */
+// Three lines where the part states the box of three (60 px): where the ring's band is short the top and the lowest hours set their chance of rain beside the degrees, two lines (tests/top-hour-phone.test.ts, tests/low-hour-phone.test.ts).
 interface Seat { name: string; face: number; type: Rect; pop: boolean }
 function seats(frame: FrameLayout, values: Values, parts: readonly ScreenPart[]): Seat[] {
   return parts.filter((part) => part.name.startsWith('hour:')).map((part) => {
     const k = Number(part.name.slice(5));
     const stated = partBlockRect(part, frame)!;
     const pop = values.get(`hour[${k}].pop`) != null;
-    return { name: part.name, face: faceOf(values.get(`hour[${k}].label`)!.text), pop, type: { x: stated.x, y: stated.y + 2 * frame.s, width: stated.width, height: (pop ? PHONE_HOUR_THREE : PHONE_HOUR_TWO) * frame.s } };
+    return { name: part.name, face: faceOf(values.get(`hour[${k}].label`)!.text), pop, type: { x: stated.x, y: stated.y + 2 * frame.s, width: stated.width, height: (pop && stated.height > 50 * frame.s ? PHONE_HOUR_THREE : PHONE_HOUR_TWO) * frame.s } };
   });
 }
 
