@@ -18,7 +18,7 @@ import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { GLASS_OVER_PASS, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
 import { CAP, capMesh } from './glass/cap';
 import { backDress, backMesh } from './glass/back';
-import { TORNADO, card, funnelDress, spiralDress, type SpiralLab } from './glass/tornado';
+import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
 import { STREAMS, streamsMesh } from './glass/streams';
 import { HURRICANE, hurricaneMesh } from './glass/hurricane';
 import { DROP, DROP_BEAD_DRESS, dropBeadMesh, dropBubbles, dropDrip, dropGlassMesh, dropMist, dropWater } from './glass/drop';
@@ -1154,10 +1154,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         funnel.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.set(1, k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)).multiply(capTmp.makeRotationY(a)), [capTmp.makeRotationY(-a).multiply(capLean.set(1, -k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))]);
       } else {
         const wide = 4 * cloudH; // the card covers the cloud whole and stands a cloud's height behind the masses: the cloud's own depth cuts the spiral (the dress's `inside`). The spiral stands in the cloud's own frame (the cloud's matrix and its share about its low point, as the cloud is drawn), its heart at a named place from the cloud's middle, turned and laid flat as the picture has it: it moves and scales with the cloud (the lead's ruling of Dec 8, 2026, 5:26 AM MT; the stage's box is not read for its place)
-        { const form = (globalThis as { __labGlow?: { form?: SpiralLab } }).__labGlow?.form, key = form ? JSON.stringify(form) : ''; if (spiral && key !== spiralKey) { spiral.dispose(); spiral = undefined; } spiralKey = key; spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH, form)); } // LAB (D1814): `__labGlow.form` names other numbers of the spiral for a measure; the dress is made anew where they change
+        spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));
         // LAB (the world's builder, Dec 14, 2026, the lead's order D1567; LAB ONLY): the spiral's lit masses show the glow's light of light() while a flash gives light, in the light's own violet, by a named share
-        // (TORNADO.glow: its night share over what the hour's exposure leaves shown of the flash's fitted light, so the glow stands as it does at deep night, and never more than the day's share); 0 with no flash, so a frame with none is drawn as it was. `__labGlow` names other numbers for a measure.
-        { const g = TORNADO.glow, lab = (globalThis as { __labGlow?: { glow?: number; reach?: number; take?: number; most?: number } }).__labGlow, reach = lab?.reach ?? g.reach, fit = exposureOf(LIGHTNING.fitSunDeg), now = postMat.uniforms.uExposure.value as number, shown = lightningShare(fit, now) * now / fit; spiral.milkNear?.(0, [boltsLit > 0 ? lab?.glow ?? Math.min(g.share, g.night / Math.max(shown, 1e-9) ** g.fall) : 0, 1 / (reach * reach), lab?.take ?? g.take, (lab?.most ?? g.most) / now]); }
+        // (TORNADO.glow: its night share over what the hour's exposure leaves shown of the flash's fitted light, so the glow stands as it does at deep night, and never more than the day's share); 0 with no flash, so a frame with none is drawn as it was.
+        { const g = TORNADO.glow, fit = exposureOf(LIGHTNING.fitSunDeg), now = postMat.uniforms.uExposure.value as number, shown = lightningShare(fit, now) * now / fit; spiral.milkNear?.(0, [boltsLit > 0 ? Math.min(g.share, g.night / Math.max(shown, 1e-9) ** g.fall) : 0, 1 / (g.reach * g.reach), g.take, g.most / now]); }
         formed(spiral, object);
         spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix).multiply(capTmp.makeTranslation(TORNADO.spiral.at[0] * W, cloudCy + TORNADO.spiral.at[1] * cloudH, 0)).multiply(capTmp.makeRotationZ(TORNADO.spiral.tilt)).multiply(capTmp.makeScale(1, TORNADO.spiral.flat, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
       }
@@ -1242,7 +1242,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const streams = new Map<string, { cuts: Map<Level, GlassDress>; wide: number }>(), streamsTurn = new THREE.Euler(); // the wind sculpture (./glass/streams.ts), by part: its three cuts
   /** A body formed as far as its own arrival says (MOTION 9.1); whole where the frame hands none. */
   const formed = (dress: GlassDress, object: WorldObject) => { const a = object.arrival; dress.arrival(a ? a.glass : 1, a ? a.vapour : 1, a ? a.opacity : 1); };
-  let spiralKey = ''; // LAB (D1814): the lab numbers the spiral's dress was made by
   let funnel: GlassDress | undefined, spiral: GlassDress | undefined; // the two bodies of Tornado (./glass/tornado.ts): undefined until a frame carries them
   function runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]) {
     const r = renderer;
@@ -1298,7 +1297,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     setSkyShade(skyU, frame.shade, rtH, pr, frame.camera, rtW / pr, undefined, frame.air); // the soft shade behind the type: the scene's one field (./shared/shade.ts), filled once a frame
     // The frame's lightning, from its running events: where the cloud stands, by the exposure of the hour. None where no sculpture stands or no flash gives light.
     flashes = flashesOf(frame, seed, MOTION.beatsPerBar, config.motion.liveBeatSeconds);
-    if ((globalThis as { __labGlow?: { off?: boolean } }).__labGlow?.off) flashes = []; // LAB (D1567): the same frame with no flash, to measure a flash against
     const heartAt = flashAt.set(0, cloudCy, 0).applyMatrix4(model);
     // The cloud's middle and its size as the frame has them: the built ones where the frame's glass is the built width.
     const heartHere = sized.share === 1 ? [heartAt.x, heartAt.y, heartAt.z] as const : toFrame([heartAt.x, heartAt.y, heartAt.z], sized.low, sized.share);
