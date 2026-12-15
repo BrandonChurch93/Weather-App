@@ -365,14 +365,25 @@ export function duskShare(sunAltitudeDeg: number): number {
 /** LAB (NIGHT_KEPT): whether a kind's night is kept at the night pictures' level: every named kind but those whose own picture stands deeper. */
 const keeps = (kind: string | null | undefined): boolean => !!kind && !NIGHT_KEPT.deeper.includes(kind);
 
-/** LAB (NIGHT_KEPT): what the fills' night floor is entered by for a kind: the exposure at fromDeg over the exposure here from fromDeg down, so the floor is shown as at fromDeg; 1 over it. */
+/**
+ * LAB (NIGHT_KEPT): what the fills' night floor is entered by for a kind: the exposure at fromDeg over the exposure
+ * here from fromDeg down, so the floor is shown as at fromDeg; and (cell 5) the exposure at holdDeg over the exposure
+ * here from holdDeg up to the dusk's rise, so the floor is shown at the level of the night pictures' hour from the
+ * dusk on and the fills come down to it and no further. 1 between the two and over the dusk's rise.
+ */
 export function nightFloorKept(sunAltitudeDeg: number, kind?: string | null): number {
-  return keeps(kind) && sunAltitudeDeg < NIGHT_KEPT.fromDeg ? exposureOf(NIGHT_KEPT.fromDeg) / exposureOf(sunAltitudeDeg) : 1;
+  if (!keeps(kind)) return 1;
+  if (sunAltitudeDeg < NIGHT_KEPT.fromDeg) return exposureOf(NIGHT_KEPT.fromDeg) / exposureOf(sunAltitudeDeg);
+  if (sunAltitudeDeg < NIGHT_KEPT.holdDeg) return 1;
+  // It comes in over the dusk's own rise (DUSK.riseDeg), so over that the floor is the bare one, to the bit: no day
+  // frame and no kind's own hour over it is moved, in thin air or thick.
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - DUSK.riseDeg[0]) / (DUSK.riseDeg[1] - DUSK.riseDeg[0])));
+  return 1 + (exposureOf(NIGHT_KEPT.holdDeg) / exposureOf(sunAltitudeDeg) - 1) * t * t * (3 - 2 * t);
 }
 
 /** LAB (NIGHT_KEPT): what the night's ground is multiplied by for a kind: from fromDeg down its shown level there over its shown level here; 1 over it. */
 export function nightKept(sunAltitudeDeg: number, kind?: string | null): number {
-  return keeps(kind) && sunAltitudeDeg < NIGHT_KEPT.fromDeg ? (nightFloorKept(sunAltitudeDeg, kind) * nightShare(NIGHT_KEPT.fromDeg)) / nightShare(sunAltitudeDeg) : 1;
+  return keeps(kind) && sunAltitudeDeg < NIGHT_KEPT.fromDeg ? ((exposureOf(NIGHT_KEPT.fromDeg) / exposureOf(sunAltitudeDeg)) * nightShare(NIGHT_KEPT.fromDeg)) / nightShare(sunAltitudeDeg) : 1;
 }
 
 /** LAB (NIGHT_KEPT): the ground's least share for a kind between the dusk's fall (DUSK.fallDeg[0]) and holdDeg: the share that shows the ground's level at holdDeg; 0 outside. */
@@ -475,7 +486,7 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   const sheet: Rgb = through > 0 ? (sunDirect(sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm).map((v) => v * through) as Rgb) : [0, 0, 0];
   const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * (DECK.throughShare + dusk[i]) + sheet[i]) * cover) as Rgb;
   const horizonDay = mean(0, 15);
-  // LAB (NIGHT_KEPT): from fromDeg down a kept kind's floor is shown as at fromDeg (kept is 1 over it and with no kind).
+  // LAB (NIGHT_KEPT): a kept kind's floor is shown as at the night pictures' hour from the dusk's rise down (kept is 1 over it and with no kind).
   const kept = nightFloorKept(sunAltitudeDeg, kind);
   const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]! * kept)) as Rgb;
   const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]! * kept)) as Rgb;

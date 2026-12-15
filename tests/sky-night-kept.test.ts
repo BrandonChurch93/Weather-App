@@ -1,10 +1,12 @@
 // LAB (cell 3, NIGHT_KEPT): the night kept at the level of its approved pictures. From the night pictures' hour down
 // the night's ground and the fills' night floor are shown as at that hour; before it, from the dusk's fall, the
 // ground is never shown under that level. The exposure's curve, the stars and the Moon are not in it.
+// Cell 5: the fills' night floor is shown at that level before the hour too, from the dusk's rise down, so the fills
+// come down to the night's level after sunset and do not dip under it and rise again.
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { DUSK, EXPOSURE_CURVE, NIGHT_KEPT } from '../src/world/sky/constants';
-import { duskShare, exposureOf, fills, nightFloorKept, nightHeld, nightKept, nightOverhead, nightRing, nightSea, nightShare } from '../src/world/sky/air';
+import { duskShare, exposureOf, farVisibilityKm, fills, nightFloorKept, nightHeld, nightKept, nightOverhead, nightRing, nightSea, nightShare } from '../src/world/sky/air';
 import { setSky, skyUniforms } from '../src/world/sky';
 import { sunPosition } from '../src/data/astro';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
@@ -92,7 +94,39 @@ describe('the night kept at the level of its pictures (NIGHT_KEPT, lab cell 3)',
         expect(main.seaUp[i]!).toBeGreaterThanOrEqual(nightSea[i]!);
       }
     }
-    for (const deg of [20, 0, -6, -12, H]) expect(at(deg, 'clear_night')).toEqual(at(deg, null));
+    for (const deg of [20, 0, -1.78, DUSK.riseDeg[0], -13.46, H]) expect(at(deg, 'clear_night')).toEqual(at(deg, null));
+  });
+
+  it('shows the floor before its hour at the level of that hour, from the dusk\'s rise down (cell 5)', () => {
+    const at = (deg: number, kind: string | null) => fills(deg, SHOWCASE_PLACE.heightM, undefined, undefined, 0, 0, [0, 0, 0], kind);
+    // Over the dusk's rise it is the bare floor, to the bit, in every kind's own air: no day frame is moved.
+    for (const kind of Object.keys(kinds)) for (const deg of [90, 45, 20, 7.5, 0, -1, -1.78, DUSK.riseDeg[0]]) {
+      expect(nightFloorKept(deg, kind), `${kind} ${deg}`).toBe(1);
+      const km = farVisibilityKm(kind, null);
+      expect(fills(deg, SHOWCASE_PLACE.heightM, undefined, km, 0, 0, [0, 0, 0], kind), `${kind} ${deg}`).toEqual(fills(deg, SHOWCASE_PLACE.heightM, undefined, km));
+    }
+    // From the rise's end to the hour the floor is shown at the hour's level itself, and it meets 1 at the hour.
+    for (const deg of [DUSK.riseDeg[1], -6, -8, -10, -12, -13.4]) expect(nightFloorKept(deg, 'snow') * exposureOf(deg), String(deg)).toBeCloseTo(exposureOf(HOLD), 12);
+    expect(nightFloorKept(HOLD, 'snow')).toBe(1);
+    expect(nightFloorKept(-13.46, 'snow')).toBe(1);
+    // So each fill comes down to the night's level and stays: never under it from the rise's end on, never rising
+    // on the way by more than a thousandth of itself (bare, the sea's stood at 0.58 of it with the sun 7 under).
+    const parts = ['zenith', 'horizon', 'seaUp'] as const, floor = { zenith: nightOverhead, horizon: nightRing, seaUp: nightSea };
+    const last = { zenith: Infinity, horizon: Infinity, seaUp: Infinity };
+    for (let deg = DUSK.riseDeg[0]; deg >= HOLD; deg -= 0.05) {
+      const f = at(deg, 'snow');
+      for (const part of parts) {
+        const now = f[part][2]! * exposureOf(deg), level = floor[part][2]! * exposureOf(HOLD);
+        expect(now, `${part} ${deg}`).toBeLessThanOrEqual(last[part] * 1.001);
+        if (deg <= DUSK.riseDeg[1]) expect(now, `${part} ${deg}`).toBeGreaterThanOrEqual(level * (1 - 1e-12));
+        last[part] = now;
+      }
+    }
+    const bare = at(-7, null), kept = at(-7, 'snow');
+    expect(bare.seaUp[2]! / kept.seaUp[2]!).toBeGreaterThan(0.55);
+    expect(bare.seaUp[2]! / kept.seaUp[2]!).toBeLessThan(0.62);
+    // The deeper kinds and a sky with no kind keep the bare floor there.
+    for (const kind of [...NIGHT_KEPT.deeper, null]) expect(at(-8, kind)).toEqual(at(-8, undefined as never));
   });
 
   it('hands the two numbers to the shader, which reads them on the ground alone', () => {
