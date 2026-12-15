@@ -40,8 +40,20 @@ describe('the rain with the eye near', () => {
     expect(streak[0]).toContain(`lenBy * mix(1.0, ${f(RAIN.nigh.len)}, nigh) * `);
     // nowhere else: three readings of it after it is made, none in the fragment
     const code = (text: string) => text.split('\n').filter((row) => !row.trim().startsWith('//')).join('\n');
-    expect(code(RAIN_VERT).match(/\bnigh\b/g)).toHaveLength(3);
+    // nowhere else in the vertex but the one varying that hands it on
+    expect(line('vNigh =')).toEqual(['  vNigh = nigh;']);
+    expect(code(RAIN_VERT).match(/\bnigh\b/g)).toHaveLength(4);
     expect(code(RAIN_FRAG).match(/\bnigh\b/g)).toBeNull();
+  });
+
+  it('takes more of the sun\'s own light on a thread, through light() and by no tint', () => {
+    expect(RAIN.nigh.sun).toBeGreaterThan(1);
+    const code = RAIN_FRAG.split('\n').filter((row) => !row.trim().startsWith('//'));
+    const rows = code.filter((row) => row.includes('vNigh') && !row.includes('varying'));
+    expect(rows).toHaveLength(1);
+    // the sun's term alone: the light is light()'s sun, times a share; no colour is named
+    expect(rows[0]!.trim().startsWith(`col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x * mix(1.0, ${f(RAIN.nigh.sun)}, vNigh), vLead.x)`)).toBe(true);
+    expect(rows[0]).not.toMatch(/vec3\(\s*[0-9]/);
   });
 
   it('has no uniform of its own', () => {
