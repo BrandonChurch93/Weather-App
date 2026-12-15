@@ -130,7 +130,7 @@ export function shownNumber(value: Value): number {
 }
 
 /** The hour chart. `px` turns reference px into frame px. */
-export function HourChart({ columns, places, px, grow }: { columns: readonly ChartColumn[]; places: NonNullable<ReadingPlaces['chart']>; px: (n: number) => number; grow?: number }): ReactNode {
+export function HourChart({ columns, places, px, grow, labelGrow }: { columns: readonly ChartColumn[]; places: NonNullable<ReadingPlaces['chart']>; px: (n: number) => number; grow?: number; labelGrow?: number }): ReactNode {
   const heights = dotHeights(columns.map((column) => shownNumber(column.value)));
   const width = px(places.step * CHART_COLUMNS);
   const height = px(places.labels - places.values + 17);
@@ -182,7 +182,7 @@ export function HourChart({ columns, places, px, grow }: { columns: readonly Cha
             </span>
             <span className={`${styles.dot} ${lit ? styles.lit : ''}`} style={{ left: '50%', top: points[i]!.y, width: side, height: side }} aria-hidden="true" data-dot="" />
             {labelled ? (
-              <span className={`${styles.cell} ${typeClass('label', { lit })}`} style={{ top: px(places.labels - places.values + places.drop[1]) }} aria-hidden="true" data-chart-label="">
+              <span className={`${styles.cell} ${typeClass('label', { lit })}`} style={{ top: px(places.labels - places.values + places.drop[1]), ...(labelGrow !== undefined ? { [TEXT_SIZE_VARIABLE]: labelGrow } : null) } as CSSProperties} aria-hidden="true" data-chart-label="" data-held-f={labelGrow !== undefined ? '' : undefined}>
                 {column.label!.text}
               </span>
             ) : null}
@@ -371,6 +371,19 @@ export function shortChartFits(frame: FrameLayout): boolean {
 /** The least room between two values of the hour chart at a larger text size (R44), reference px. */
 export const CHART_VALUE_CLEAR = 4;
 const heldGrow = (grow: number, f: number): number | undefined => (grow < f ? grow : undefined);
+/** The least room between two hour labels of the chart at a larger text size (R44), reference px: about two of the spaces inside a label, so two hours still read as two. */
+export const CHART_LABEL_CLEAR = 6;
+/**
+ * R44 (FOUND Dec 15, 2026, iPad and Desktop at f 1.3 on Wind and Humidity: every column carries its hour and a column is
+ * 52 px wide, so "10 PM", "11 PM" and "12 AM" stood end to end with nothing between them): the text size the chart's hour
+ * labels take, the largest at which the widest keeps `CHART_LABEL_CLEAR` to the next labelled column, never under 1.
+ */
+export function chartLabelGrow(columns: readonly ChartColumn[], chart: Pick<NonNullable<ReadingPlaces['chart']>, 'step' | 'labelled'>, layout: FrameLayout['layout'], f: number): number {
+  const at = chart.labelled.filter((i) => columns[i]?.label !== undefined);
+  if (at.length < 2) return f;
+  const apart = Math.min(...at.slice(1).map((i, k) => i - at[k]!));
+  return textSizeIn(Math.max(...at.map((i) => labelWide(columns[i]!.label!.text, layout))), chart.step * apart - CHART_LABEL_CLEAR, f);
+}
 
 /** The parts of a reading page in the layout in view. */
 export function readingParts({ frame, state, values }: ScreenProps, spec: ReadingSpec): ScreenPart[] {
@@ -474,7 +487,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
         // One column alone is the lit one, so its box carries the lit ink's row and no stricter one.
         block: { width: chart.step * columns.length, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: columns.length > 1 ? limitUnder('label.lit', CHART_VALUE.white, 'label') : limitUnder('label.lit') },
         // R44 (FOUND live Dec 12, 2026, iPhone at f 1.3: Pressure's values ran into one another): the values grow as far as a column holds the widest with `CHART_VALUE_CLEAR` beside it.
-        content: <HourChart columns={columns} places={chart} px={px} grow={heldGrow(textSizeIn(Math.max(...columns.map((column) => roleWide(column.value.text, 'secondLine', frame.layout))), chart.step - CHART_VALUE_CLEAR, f), f)} />,
+        content: <HourChart columns={columns} places={chart} px={px} grow={heldGrow(textSizeIn(Math.max(...columns.map((column) => roleWide(column.value.text, 'secondLine', frame.layout))), chart.step - CHART_VALUE_CLEAR, f), f)} labelGrow={heldGrow(chartLabelGrow(columns, chart, frame.layout, f), f)} />,
       });
     }
   }
