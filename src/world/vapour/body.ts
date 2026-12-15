@@ -334,6 +334,8 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // THE EGG ACROSS THE PUFF (settings.ts, `noFar`): a row that says so leaves out that share of the long shade, which is counted
       // through the sculpture's ring of round bodies and not through this body's own masses. None said: 0, to the bit.
       made.own.uVNoFar.value = row.noFar ?? 0;
+      // THE PUFF'S OWN WHITE LIGHT (settings.ts, `white`, `whiteDeg`): a row that says so turns its light to its own tone with the sun low.
+      if (row.white) { (made.own.uVWhite.value as THREE.Vector4).fromArray(row.white); (made.own.uVWhiteAt.value as THREE.Vector2).set(Math.sin(((row.whiteDeg?.[0] ?? 0) * Math.PI) / 180), Math.sin(((row.whiteDeg?.[1] ?? 90) * Math.PI) / 180)); } else (made.own.uVWhite.value as THREE.Vector4).w = 0;
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;

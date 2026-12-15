@@ -137,6 +137,11 @@ export const VAPOUR = {
    * haze out, the small body goes; slope out, the strokes go; heads out, a fuller mound; join 1, one round mound on a foot; join 3, a
    * ball on a foot (too far). In its glass (share 0) every line multiplies by 1.0: to the bit.
    * WRONG STILL: a domed mound taller than the puff's flat wide cloud, with a mottled foot; it is nearer the puff's form, not the same.
+   * THE SPOTS IN THE MOUND (lab, 8:45 PM MT): dark spots stood inside the mound at frames 200 to 201, plain at 10 PM. READ by three
+   * sittings, iPad Fog 10 PM, frame 200: not holes (denser, loose 0.4, they stand darker), not the grain, the gaps, the clefts or the
+   * long shade (each put out alone: the same spots); they are the six steps' shade (put out whole: no spot, and a flat mound with no
+   * shade at all). `noSix`: the share of that shade the kept body loses by the same share; at 0.3 the spots stand, at 0.6 they are
+   * faint and the far side still shades. WRONG STILL: faint spots.
    * `small` 0.4 to 0.6 with it (one sitting, iPad Fog 1 PM, frame 204, four rows: at 0.4 the puff stood about 70 px wide where the
    * mound it follows stands about 95 px, a dip in size; at 0.6 about 97 px; at 0.7 wider than the mound).
    * THE KEPT BODY LOOSENS (lab, the lead's D1834, Dec 14, 2026, 2:45 PM MT: "at frame 200 a dark hard-edged blocky lump low in the jar").
@@ -157,7 +162,7 @@ export const VAPOUR = {
    * swells. SEEN in one sitting, iPad Fog 1 PM, frames 203 and 208, five rows: 0.3 with `rise` 0.5 a small soft cloud at 203 and about
    * four fifths of its size at 208; with `rise` 0.75 or 1 (and 0.2) the jar read near empty at frame 203.
    */
-  kept: { lift: 1.5, rise: 0.5, full: 0.3, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 8, night: 4, nightDeg: [-12, 0], smooth: 1, join: 1, small: 0.6, cover: 0.3 },
+  kept: { lift: 1.5, rise: 0.5, full: 0.3, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 8, night: 4, nightDeg: [-12, 0], smooth: 1, join: 1, noSix: 0.6, small: 0.6, cover: 0.3 },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
@@ -1030,7 +1035,17 @@ export const VAPOUR = {
     // (0.2 and under: the body thins to a wisp). The row leans as the picture's: low and long to the left, the top right of the
     // middle; the right end's mass is small and low (0.62, radius 0.22) under its head, so no ball stands at that end.
     // WRONG STILL: no heads as small as the picture's, its base rounder than the picture's flat one; the jar's floor has no fog of its own.
-    'jar-puff': { free: 1, join: 0.04, grain: 2, steps: 0.5, even: 0.36, tile: 3, keptTone: [0.4, 0.4, 0.41], nightLit: 6, noFar: 1, masses: [[-0.8, -0.38, 0, 0.2], [-0.52, -0.32, 0.05, 0.32], [-0.14, -0.3, 0, 0.4], [0.28, -0.3, 0, 0.4], [0.62, -0.36, 0, 0.22], [-0.36, 0.02, 0, 0.32], [0.1, 0.26, 0, 0.44], [0.44, 0.04, 0, 0.34]] },
+    // THE PUFF'S OWN WHITE LIGHT (lab, the lead's D1896, Dec 14, 2026, 8:35 PM MT: "a cool white light of the puff's own at dusk (as it
+    // has by night), aimed at the picture's figures in that box, blue over red"). CAUSE (the land seat's knock-out, and my own read of
+    // the same box): under another kind's dusk sky the warm sun tints the puff tan and its shade stands navy. `white`: the tone the row's
+    // light is turned to, by the light's own strength (red, green, blue, and the share); `whiteDeg`: the sun's height, degrees, under
+    // which the share is whole and over which it is none (./body.ts hands them as uVWhite and uVWhiteAt; ../glass/vapour.ts turns the
+    // light after the sun and the sky are summed, before a flash's own light). MEASURED, iPad Places, frame 240, the box x 590 to 620,
+    // y 455 to 465 on the Fog jar's cloud: 7:42 PM 135, 110, 116 before and 132, 135, 151 after (approved 16: 133, 136, 153); 8:15 PM
+    // 167, 149, 209 before and 167, 171, 186 after; 10 PM 85, 96, 131 before and 110, 114, 130 after; 1 PM 0 px of the frame differ.
+    // iPhone, Places page 2, 7:42 PM, its cloud: 136, 109, 112 before and 132, 135, 150 after. The tone was found in two sittings
+    // ([1.1, 1.2, 1.5] read 120, 125, 137; [1.3, 1.45, 1.9] read 127, 134, 148). One row, the Fog jar's puff alone.
+    'jar-puff': { free: 1, join: 0.04, grain: 2, steps: 0.5, even: 0.36, tile: 3, keptTone: [0.4, 0.4, 0.41], nightLit: 6, noFar: 1, white: [1.44, 1.5, 2.04, 1], whiteDeg: [12, 20], masses: [[-0.8, -0.38, 0, 0.2], [-0.52, -0.32, 0.05, 0.32], [-0.14, -0.3, 0, 0.4], [0.28, -0.3, 0, 0.4], [0.62, -0.36, 0, 0.22], [-0.36, 0.02, 0, 0.32], [0.1, 0.26, 0, 0.44], [0.44, 0.04, 0, 0.34]] },
     'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
@@ -1137,7 +1152,7 @@ export const VAPOUR = {
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { keptTone?: readonly [number, number, number]; nightLit?: number; noFar?: number; gone?: number; free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { keptTone?: readonly [number, number, number]; nightLit?: number; noFar?: number; white?: readonly [number, number, number, number]; whiteDeg?: readonly [number, number]; gone?: number; free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },

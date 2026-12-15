@@ -92,6 +92,7 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
     uVNight: { value: 0 },
     uVSmooth: { value: 0 },
     uVNoFar: { value: 0 },
+    uVWhite: { value: new THREE.Vector4(1, 1, 1, 0) }, uVWhiteAt: { value: new THREE.Vector2(0, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
     uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) },
