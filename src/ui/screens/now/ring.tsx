@@ -6,7 +6,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Press } from '../../controls/Press';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
-import { footHoursShown, nowWordsShown, partShown } from '../shared/move';
+import { footHoursShown, nowWordsShown, partShown, placeMarks } from '../shared/move';
 import { flowOf, sizedIn } from '../shared/reflow';
 import { T } from '../shared/Type';
 import { CHANCE_BESIDE_GAP, HOUR_ROW, HourStackWords, RING_NEAR, chanceBeside, chanceSeat, dotPlaces, onFace } from './hourWords';
@@ -395,6 +395,8 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const footShown = (Math.cos(face * TURN) <= FOOT_HOURS_FROM ? footHoursShown(props.move, props.address) : null) ?? nowWordsShown(props.move, props.address);
     const whole = footShown === null ? 1 : partShown(props.move, props.address, `hour:${k}`);
     const foot = footShown === null || whole <= 0 || footShown >= whole ? undefined : Math.floor((footShown / whole) * 1000 + 0.5) / 1000;
+    // Place to place, word by word (D1849): the hour's name, its degrees and its chance of rain.
+    const marks = placeMarks(props, `hour:${k}`);
     out.push({
       name: `hour:${k}`,
       sized: sizedIn(flow),
@@ -405,16 +407,16 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
         <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} seen={props.reflow?.seen?.(`hour:${k}`) ?? 1} marks={rows.includes(k) ? { dots, row: rows.indexOf(k), under: under(rows.indexOf(k)) } : null} />
       ) : (
         <span data-foot={foot} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4), opacity: foot }}>
-          <T role="label" style={RING_NEAR}>{label.text}</T>
+          <T role="label" style={RING_NEAR} dip={marks.label}>{label.text}</T>
           {pop && beside ? (
             <span style={{ position: 'relative', display: 'flex' }}>
-              <T role="value" style={RING_NEAR}>{temp.text}</T>
-              <span data-beside="1" style={chanceSeat(1, frame.px(roleSize('value', frame.layout)), frame.px(roleSize('chanceOfRain', frame.layout)), ring.gap ?? frame.px(4))}><T role="chanceOfRain" style={RING_NEAR}>{pop.text}</T></span>
+              <T role="value" style={RING_NEAR} dip={marks.value}>{temp.text}</T>
+              <span data-beside="1" style={chanceSeat(1, frame.px(roleSize('value', frame.layout)), frame.px(roleSize('chanceOfRain', frame.layout)), ring.gap ?? frame.px(4))}><T role="chanceOfRain" style={RING_NEAR} dip={marks.chance}>{pop.text}</T></span>
             </span>
           ) : (
             <>
-              <T role="value" style={RING_NEAR}>{temp.text}</T>
-              {pop ? <T role="chanceOfRain" style={RING_NEAR}>{pop.text}</T> : null}
+              <T role="value" style={RING_NEAR} dip={marks.value}>{temp.text}</T>
+              {pop ? <T role="chanceOfRain" style={RING_NEAR} dip={marks.chance}>{pop.text}</T> : null}
             </>
           )}
         </span>

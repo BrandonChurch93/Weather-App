@@ -9,6 +9,7 @@ import { PICTURE_TRACKING_EM } from '../../type/settings';
 import { titleWidth } from '../../type/width';
 import { heroPart, placePart, readings, textSizeNow, WARNING_BOX, warningPart, weekRow } from './desktop';
 import { firstHourShown } from './hoursFrom';
+import { placeMarks } from '../shared/move';
 
 const COLUMN = 300;
 
@@ -238,8 +239,8 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
       spoken: r.spoken,
       content: (
         <Box fill>
-          <Put frame={frame} y={4}><T role="label">{r.label}</T></Put>
-          <Put frame={frame} y={21}><WithUnit text={r.value.text} before={r.before} /></Put>
+          <Put frame={frame} y={4}><T role="label" dip={r.marks?.label}>{r.label}</T></Put>
+          <Put frame={frame} y={21}><WithUnit text={r.value.text} before={r.before} dip={r.marks?.value} /></Put>
         </Box>
       ),
     });
@@ -252,6 +253,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
     const label = values.get(`hour[${k}].label`);
     const temp = values.get(`hour[${k}].temp`);
     if (!label || !temp) continue;
+    const marks = placeMarks(props, `hour:${k}`);
     out.push({
       name: `hour:${k}`,
       group: 'hours',
@@ -261,8 +263,8 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
       spoken: `${label.spoken}, ${temp.spoken}`,
       content: (
         <Box fill>
-          <Put frame={frame} x={SHORT_HOUR.width / 2} y={SHORT_HOUR.label} align="centre"><T role="label" lit={i === 1}>{label.text}</T></Put>
-          <Put frame={frame} x={SHORT_HOUR.width / 2} y={SHORT_HOUR.temp} align="centre"><T role="value">{temp.text}</T></Put>
+          <Put frame={frame} x={SHORT_HOUR.width / 2} y={SHORT_HOUR.label} align="centre"><T role="label" lit={i === 1} dip={marks.label}>{label.text}</T></Put>
+          <Put frame={frame} x={SHORT_HOUR.width / 2} y={SHORT_HOUR.temp} align="centre"><T role="value" dip={marks.value}>{temp.text}</T></Put>
         </Box>
       ),
     });

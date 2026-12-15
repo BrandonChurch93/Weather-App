@@ -12,20 +12,22 @@ export interface TypeProps {
   /** True for the words that name the screen: they are set as its heading. */
   heading?: boolean;
   style?: CSSProperties;
+  /** In a move between two places (shared/move.tsx, `placeMarks`): `same`, the word's text is the same at both places and it stands; `value`, it differs and it dips. */
+  dip?: 'same' | 'value';
   children?: ReactNode;
 }
 
 /** One line of type in a role. */
-export function T({ role, lit, heading, style, children }: TypeProps) {
+export function T({ role, lit, heading, style, dip, children }: TypeProps) {
   const Tag = heading ? 'h1' : 'span';
-  return <Tag className={typeClass(role, { lit })} style={{ display: 'block', margin: 0, lineHeight: 1, whiteSpace: 'nowrap', ...style }}>{children}</Tag>;
+  return <Tag className={typeClass(role, { lit })} data-dip={dip} style={{ display: 'block', margin: 0, lineHeight: 1, whiteSpace: 'nowrap', ...style }}>{children}</Tag>;
 }
 
-/** A written value with its unit set small after it: "9" then "mph". `before` is a word set before the number ("W"). */
-export function WithUnit({ text, before, role = 'value' }: { text: string; before?: string; role?: TypeRoleName }) {
+/** A written value with its unit set small after it: "9" then "mph". `before` is a word set before the number ("W"). The unit is inside the figure's own type, so it goes and stands with it (`dip`). */
+export function WithUnit({ text, before, role = 'value', dip }: { text: string; before?: string; role?: TypeRoleName; dip?: 'same' | 'value' }) {
   const { number, unit, percent } = splitUnit(text);
   return (
-    <T role={role}>
+    <T role={role} dip={dip}>
       {before ? `${before} ` : ''}
       {number}
       {unit !== '' ? <span className={unitClass({ percent })} style={{ lineHeight: 1 }}>{unit}</span> : null}

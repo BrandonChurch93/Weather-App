@@ -10,7 +10,7 @@
 
 import type { Address } from '../../app/address';
 import type { MoveNow } from '../../motion';
-import { partShown } from '../screens/shared/move';
+import { partShown, placeFades } from '../screens/shared/move';
 
 /** The move every move is under reduced motion (src/motion/moves.ts). */
 export const REDUCED_FADE = 'reduced-fade';
@@ -24,6 +24,13 @@ export interface FadeSides {
   /** The other side's address, and how much of it is there: 1 less `own`. */
   other: Readonly<Address>;
   otherShare: number;
+  /**
+   * The keeper's line (Dec 14, 2026; the lead's ruling D1826, term 3: "Reduced motion: one fade, no doubled words"): a fade between two
+   * places of a screen whose numbers are the place's. There the screens dip their own words (`placeFades`, src/ui/screens/shared/move.tsx:
+   * the one left out over the first half, the one arrived at in over the second, the words the same at both standing), so the frame hands
+   * them the move and lays no share on the two screens itself. Both sides are still drawn, so the page is the same whichever it stands on.
+   */
+  dips: boolean;
 }
 
 /**
@@ -38,9 +45,10 @@ export function fadeSides(move: MoveNow | null | undefined, drawn: Side): FadeSi
   const same = (one: Side, two: Side): boolean => one.route === two.route && one.place === two.place && one.kind === two.kind;
   const leaving = same(drawn, move.from);
   if (leaving === same(drawn, move.to)) return null;
-  if (partShown(move, move.from) >= 1 && partShown(move, move.to) >= 1) return null;
+  const dips = placeFades(move);
+  if (!dips && partShown(move, move.from) >= 1 && partShown(move, move.to) >= 1) return null;
   const own = leaving ? 1 - share : share;
-  return { own, other: leaving ? move.to : move.from, otherShare: 1 - own };
+  return { own, other: leaving ? move.to : move.from, otherShare: 1 - own, dips };
 }
 
 /** The other side of a reduced fade, beside the address the frame stands on; null where `fadeSides` is. */
