@@ -189,6 +189,38 @@ describe('place to place: a word that is the same at both places stands lit and 
     }
   });
 
+  it('the glance in full motion: its one side goes out over the whole of the numbers\' beat and the side arrived at is whole from the frame the words change hands; no more than 2 frames in a row under 0.03', () => {
+    // MEASURED on d463f400b (400 by 300, Denver to Nampa, the live page): with the dip's half the glance held no temperature on frames 115 to 152.
+    const hero = (move: MoveNow | null, hash: string): number => {
+      const part = { name: 'hero', at: { x: 0, y: 0 }, content: createElement('b', null, 'hero') } as unknown as ScreenPart;
+      const markup = renderToStaticMarkup(createElement(Fragment, null, inMove({ move, address: on(hash), values: valuesOf(on(hash).place), frame: { layout: 'glance' } } as unknown as ScreenProps, [part])[0]!.content));
+      return Number(/opacity:([\d.]+)/.exec(markup)?.[1] ?? 1);
+    };
+    let run = 0;
+    let longest = 0;
+    let before: number | null = null;
+    for (const beats of FRAMES) {
+      const move = moveAt(A, B, beats);
+      // The frame draws the side left until the words change hands (beat 2, where the numbers' beat ends), the side arrived at from there.
+      const stood = beats < 2 ? A : B;
+      const seen = hero(move, stood);
+      // The markup says a share to three places.
+      expect(Math.abs(seen - partShown(move, on(stood))), `beat ${beats}`).toBeLessThanOrEqual(1e-3);
+      if (beats >= 2) expect(seen, `beat ${beats}`).toBe(1);
+      if (beats <= 1) expect(seen, `beat ${beats}`).toBe(1);
+      if (before !== null && beats < 2) expect(Math.abs(seen - before), `beat ${beats}`).toBeLessThanOrEqual(1 / 30 + 2e-3);
+      before = seen;
+      run = seen < 0.03 ? run + 1 : 0;
+      longest = Math.max(longest, run);
+    }
+    expect(longest).toBeLessThanOrEqual(2);
+    // The reduced fade keeps its dip on the glance: out over the fade's first half, in over its second.
+    const fade = (share: number) => moveNow(moverOfMove(at(A), at(B), 8, { reducedMotion: true }), 8 + share * BEAT);
+    near(hero(fade(0.25), A), 0.5);
+    expect(hero(fade(0.5), A)).toBe(0);
+    near(hero(fade(0.75), B), 0.5);
+  });
+
   it('the place\'s part wears the sheet\'s `date` turned: the name dips and the line under it stands', () => {
     const half = drawn(moveAt(A, B, 1.25), A, 'place');
     expect(half.words).toBe('dipDate');
