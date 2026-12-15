@@ -236,15 +236,18 @@ describe('what stands inside the jars of Places', () => {
       for (const kind of ['fog', 'thunderstorm', 'clear_night', 'rain']) {
         // The fog's form is held to the same facts while its number is 0, at the top its last sitting drew it at.
         const of: Air = airOfKind(kind, config.kinds) ?? { ...A.mist, ...A.kinds.fog, top: 0.45 }, mesh = airMesh(widthM, heightM, of), at = (v: number) => [mesh.position[v * 3]!, mesh.position[v * 3 + 1]!, mesh.position[v * 3 + 2]!] as const;
-        expect(mesh.index.length / 3, kind).toBe(A.rings.length * n * rows * 2);
-        expect(mesh.across.length, kind).toBe(A.rings.length * perWall);
+        // A body with `back` (the fog's) goes on round the far side by its outer wall: as many columns more, the outer wall's alone.
+        const far = of.back ? n : 0, outer = perWall + far * (rows + 1);
+        expect(mesh.index.length / 3, kind).toBe((A.rings.length * n + far) * rows * 2);
+        expect(mesh.across.length, kind).toBe(A.rings.length * perWall + far * (rows + 1));
         expect(Math.max(...mesh.index), kind).toBe(mesh.across.length - 1);
         let highest = 0;
         for (let v = 0; v < mesh.across.length; v++) {
-          const [x, y, z] = at(v), wall = Math.floor(v / perWall), row = v % (rows + 1);
-          // Inside the jar: on its own ring, on the eye's side of the body, from the plate up to the straight wall's top at most.
+          const [x, y, z] = at(v), wall = v < outer ? 0 : 1 + Math.floor((v - outer) / perWall), row = v % (rows + 1);
+          // Inside the jar: on its own ring, on the eye's side of the body (the outer wall's far columns on the far side), from the plate up to the straight wall's top at most.
           expect(Math.hypot(x, z), `${kind} ${v}`).toBeCloseTo(A.rings[wall]! * R, 6);
-          expect(z, `${kind} ${v}`).toBeGreaterThanOrEqual(-1e-6);
+          if (v < outer && Math.floor(v / (rows + 1)) > n) expect(z, `${kind} ${v}`).toBeLessThanOrEqual(1e-6);
+          else expect(z, `${kind} ${v}`).toBeGreaterThanOrEqual(-1e-6);
           expect(y, `${kind} ${v}`).toBeGreaterThanOrEqual(0);
           expect(y, `${kind} ${v}`).toBeLessThanOrEqual(Math.min(heightM - R, of.top * heightM * (1 + of.lift)) + 1e-6);
           // A cover as the program takes it: 0 whole, 1 nothing; nothing at a wall's top.
@@ -261,7 +264,9 @@ describe('what stands inside the jars of Places', () => {
         const side = (i: number): number => Math.sin((Math.PI * i) / n) ** of.edge;
         for (let i = 0; i <= n; i++) expect((1 - mesh.across[i * (rows + 1)]! ** 2) ** 2, `${kind} ${i}`).toBeCloseTo(of.cover[0]! * side(i), 5);
         if (of.edge) expect(mesh.across[0]!, kind).toBe(1); else expect(side(0), kind).toBe(1);
-        expect(mesh.across[perWall]!, kind).toBe(1);
+        expect(mesh.across[outer]!, kind).toBe(1);
+        // The far side at the plate covers `back` of what the near side does at its own place.
+        for (let i = n + 1; i <= n + far; i++) expect((1 - mesh.across[i * (rows + 1)]! ** 2) ** 2, `${kind} ${i}`).toBeCloseTo(of.cover[0]! * of.back! * Math.abs(Math.sin((Math.PI * i) / n)) ** of.edge, 5);
         // No lumps: along a row the outer wall's cover is one number, times the edge's share of the place. Lumps: it is not.
         const row1 = Array.from({ length: columns }, (_, i) => mesh.across[i * (rows + 1) + 1]!);
         const told = (1 - row1[n / 2]! ** 2) ** 2;
