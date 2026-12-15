@@ -84,8 +84,10 @@ describe('LAB: Now into Tonight, the hours travel from the ring', () => {
           expect(one.length, `frame ${f}, ${ring.id}`).toBe(1);
           // Until its travel starts (TONIGHT_TRAVEL_BEATS, after the showcase has begun to draw back) it is the ring's own hour in
           // the ring's part; on its way it is whole (no arrival) and it wears Tonight's part, so the tube goes by the hours that stay.
-          if (f > 0 && f <= TRAVEL_FIRST_FRAME) expect(one[0].part, `frame ${f}, ${ring.id}`).toBe(ring.part);
-          if (f > TRAVEL_FIRST_FRAME && f < frames.length - 1) {
+          const first = frames.findIndex((those) => those.some((object) => (object.id === ring.id || object.id === hour.id) && object.part === TONIGHT_HOURS_PART));
+          expect(first, `${ring.id} first wears Tonight's part`).toBe(TRAVEL_FIRST_FRAME + 1);
+          if (f > 0 && f < first) expect(one[0].part, `frame ${f}, ${ring.id}`).toBe(ring.part);
+          if (f >= first && f < frames.length - 1) {
             expect(one[0].arrival, `frame ${f}, ${ring.id}`).toBeUndefined();
             expect(one[0].part, `frame ${f}, ${ring.id}`).toBe(TONIGHT_HOURS_PART);
           }
