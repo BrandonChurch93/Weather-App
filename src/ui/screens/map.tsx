@@ -75,7 +75,7 @@ const map: ScreenDefinition = {
     const body = TYPE_ROLES.line.size[layout];
     const lineWhite = { [TYPE_WHITE_VARIABLE]: HEADLINE_LINE_WHITE };
     // Where the blocks stand: the same places the chips keep clear of. Short: the same blocks in the frame's own px.
-    const place = mapBlockPlaces(frame, { line, note });
+    const place = mapBlockPlaces(frame, { headline, line, note });
     // A line of two sentences that wraps on a phone breaks between them, so no town stands alone on the second line.
     const lineRoom = phone && !short ? place.headline.width ?? at.headline.width : undefined;
     const whole = line === undefined || lineRoom === undefined ? null : sentenceLines(line, body, lineRoom);
