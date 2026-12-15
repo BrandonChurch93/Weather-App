@@ -79,7 +79,7 @@ describe('the rain with the eye near', () => {
     expect(even).toHaveLength(1);
     expect(even[0]).toContain(`(1.0 - smoothstep(0.45, 1.0, partUp)), ${f(RAIN.nigh.even)} * vNigh)), vLead.x * (1.0 - night));`);
     // near, the thread is longer and the swelling at its foot is not: the swelling's share is divided by the same lengthening
-    expect(code.filter((row) => row.includes(`swell = safePow(smoothstep(1.0 - uFleckB.z / mix(1.0, ${f(RAIN.nigh.len)}, vNigh), 1.0, down), uSwell.x) * footOn;`))).toHaveLength(1);
+    expect(code.filter((row) => row.includes(`swell = safePow(smoothstep(1.0 - uFootSwell / mix(1.0, ${f(RAIN.nigh.len)}, vNigh), 1.0, down), uSwell.x) * footOn;`))).toHaveLength(1);
     // near, the bead's one small glint stands at a named point inside its ball, toward the sun and up, in the one glint row
     expect(RAIN.nigh.glint[0]).toBeGreaterThan(0);
     expect(RAIN.nigh.glint[1]).toBeGreaterThan(0);
