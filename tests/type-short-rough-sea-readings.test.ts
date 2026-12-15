@@ -25,7 +25,8 @@ describe('the readings on a phone on its side under a kind whose days row wears 
   it('every kind whose days row wears the full rim has its readings there on the same ground', () => {
     for (const kind of NEAR_ROW_KINDS) {
       expect(NEAR_SHORT_KINDS, kind).toContain(kind);
-      for (const part of readings) expect(nearClass('now', kind, part, NEAR_SHORT_LAYOUT), `${kind} ${part}`).toBe(nearClass('now', kind, 'day:0', NEAR_SHORT_LAYOUT));
+      // Restated Dec 14, 2026: the reading's class was the day's whole class; a day under a kind of NEAR_ROW_DEEP_KINDS now wears a second class after the row's, for its low (tests/type-week-row-low-deep.test.ts).
+      for (const part of readings) expect(nearClass('now', kind, part, NEAR_SHORT_LAYOUT), `${kind} ${part}`).toBe(nearClass('now', kind, 'day:0', NEAR_SHORT_LAYOUT)!.split(' ')[0]);
     }
     expect(NEAR_SHORT_KINDS.filter((kind) => !NEAR_SHORT_LIGHT_KINDS.includes(kind)).sort()).toEqual([...NEAR_ROW_KINDS].sort());
   });
@@ -33,7 +34,9 @@ describe('the readings on a phone on its side under a kind whose days row wears 
   it('no other layout and no other part of the two kinds is touched', () => {
     for (const kind of ['windy', 'blizzard']) {
       for (const layout of [undefined, ...LAYOUTS.filter((name) => name !== NEAR_SHORT_LAYOUT)]) for (const part of readings) expect(nearClass('now', kind, part, layout), `${kind} ${part} ${layout}`).toBeUndefined();
-      for (const part of ['hero', 'place', 'hour:2', 'own:now-mark', 'day:3', 'own:warning']) expect(nearClass('now', kind, part, NEAR_SHORT_LAYOUT), `${kind} ${part}`).toBe(nearClass('now', kind, part));
+      // Restated Dec 14, 2026: 'day:3' stood in this list; the day's low now wears more close layers on this layout (tests/type-week-row-low-deep.test.ts), the row's class kept first.
+      for (const part of ['hero', 'place', 'hour:2', 'own:now-mark', 'own:warning']) expect(nearClass('now', kind, part, NEAR_SHORT_LAYOUT), `${kind} ${part}`).toBe(nearClass('now', kind, part));
+      expect(nearClass('now', kind, 'day:3', NEAR_SHORT_LAYOUT)!.split(' ')[0], `${kind} day:3`).toBe(nearClass('now', kind, 'day:3'));
     }
   });
 });
