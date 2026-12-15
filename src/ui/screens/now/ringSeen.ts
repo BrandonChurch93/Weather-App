@@ -40,7 +40,8 @@ export function ringSeen(frame: FrameLayout): RingSeen | null {
   if (frame.layout !== 'iphone' || bands === null) return null;
   return {
     x: frame.W / 2 - PHONE_RING.leftOfMiddle * frame.s,
-    y: Math.max(bands.ringTop + bands.ringHeight / 2 - PHONE_RING.aboveBandMiddle * frame.s, bands.weekTop + PHONE_RING.platformFootUnderWeek * frame.s - (bands.ringRadius * PHONE_RING.platformFoot) / PHONE_RING.atRadius),
+    // Where the week row has lost its platforms (`weekIcons` false, the shortest phones) nothing hangs from the ring and it keeps its band's middle.
+    y: Math.max(bands.ringTop + bands.ringHeight / 2 - PHONE_RING.aboveBandMiddle * frame.s, bands.weekIcons ? bands.weekTop + PHONE_RING.platformFootUnderWeek * frame.s - (bands.ringRadius * PHONE_RING.platformFoot) / PHONE_RING.atRadius : -Infinity),
     radiusPx: bands.ringRadius,
   };
 }

@@ -46,4 +46,10 @@ describe('the hour ring stays over the week band (lab, D1946 road (a))', () => {
     // The ring stands lower than its band's middle less 6 px, where it was.
     expect(ring.y).toBeGreaterThan(frame.bands!.ringTop + frame.bands!.ringHeight / 2 - PHONE_RING.aboveBandMiddle * frame.s);
   });
+
+  it.each([[375, 667], [360, 640], [320, 640]] as const)('in a %i x %i window (the week row has lost its platforms) the ring is at its band\'s middle less 6 px', (W, H) => {
+    const frame = frameLayout(W, H, NONE);
+    expect(frame.bands!.weekIcons).toBe(false);
+    expect(ringSeen(frame)!.y).toBeCloseTo(frame.bands!.ringTop + frame.bands!.ringHeight / 2 - PHONE_RING.aboveBandMiddle * frame.s, 9);
+  });
 });
