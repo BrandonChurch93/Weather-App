@@ -115,7 +115,7 @@ export function weekQuietBand(band: readonly number[], blocks: readonly { rect: 
  */
 export function plateShares(objects: readonly (StoodObject & { arrival?: { opacity: number; glass: number; vapour: number } })[], most: number): number[] {
   const unit = (x: number) => Math.min(1, Math.max(0, x));
-  const shares = objects.filter((o) => STAND.plateParts.includes(o.part)).slice(0, most).map((o) => (o.arrival ? unit(o.arrival.opacity) * unit(Math.max(o.arrival.vapour, o.arrival.glass)) : 1));
+  const shares = objects.filter((o) => STAND.plateParts.includes(o.part)).slice(0, most).map((o) => (o.arrival ? unit(o.arrival.opacity) * unit(Math.max(o.arrival.vapour, o.arrival.glass)) : 1) * (o.box ? unit((2 * (o.at.position[1] + o.box[1] / 2)) / o.box[1]) : 1)); // the stage's factor (rows 580 and 594): the dark leaves as the plate's top comes down to the sea (1 while its top is half its thickness over the sea or more)
   while (shares.length < most) shares.push(0);
   return shares;
 }

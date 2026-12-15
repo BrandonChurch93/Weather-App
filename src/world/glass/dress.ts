@@ -314,6 +314,8 @@ export interface GlassDress {
    * where this is never called. Throws where the dress named no `arrival`.
    */
   arrival(glass: number, vapour: number, opacity: number): void;
+  /** The level a dress that names `waterCut` is cut at, metres, for the draws that follow (until it is called again). Nothing on a dress with no cut. */
+  waterCutAt(levelM: number): void;
   /** The vapour's light for the draws that follow (until it is called again): the milk's `bright`, `cover`, `sun`, `shade` and `fill`, each as the dress names it, and with `tint` the body's own colour where the dress names one. Nothing on a body with no milk. */
   milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number], tint?: readonly [number, number, number]): void;
   /** How far the vapour of a dress with `milk.flow` has moved, in tiles of its noise, for the draws that follow (until it is called again). A whole tile is the same picture. Nothing for a dress with no flow. */
@@ -752,6 +754,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     const share = opts.arrival?.plain ? plainShare : (x: number) => x;
     set.x = share(forming.glass); set.y = share(unit(vapour)); set.z = forming.opacity;
   }
+  function waterCutAt(levelM: number): void { if (cut) (cut.uWaterCut.value as THREE.Vector2).x = levelM; }
   function disc(x: number, y: number, z: number, radiusM: number): void {
     if (!arrives) return;
     (own.uSmallDisc!.value as THREE.Vector4).set(x, y, z, 0); forming.disc = radiusM;
@@ -769,5 +772,5 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!opts.fire) return;
     const to = own.uFire!.value as THREE.Vector4, rgb = opts.fire.rgb; to.x = rgb[0] * share; to.y = rgb[1] * share; to.z = rgb[2] * share;
   }
-  return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, disc, milkLight, milkClimb, fireLight, warmBuffers };
+  return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, waterCutAt, disc, milkLight, milkClimb, fireLight, warmBuffers };
 }

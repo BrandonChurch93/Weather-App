@@ -6,7 +6,7 @@ import { defineScene } from '../contract';
 import type { WorldCamera, WorldObject } from '../contract';
 import { cameraConfig } from '../camera';
 import { CAMERA_FAR_M, CAMERA_NEAR_M, WORLD_SKY_ID, WORLD_WATER_ID } from '../settings';
-import { ICON_SIDE_SHARES, PLATE_PART, PLATE_SHEAR_SHARE, PLATE_THICK_SHARES, iconGapShare } from '../now/settings';
+import { ICON_SIDE_SHARE, PLATE_PART, PLATE_SHEAR_SHARE, PLATE_THICK_SHARES, iconGapShare } from '../now/settings';
 import { airOf, box, kindOf } from '../shared';
 import { ICON_CODES, ICON_COLUMNS, ICON_GRID, ICONS_UNIT } from './settings';
 
@@ -43,7 +43,7 @@ export default defineScene({
   stage(input) {
     const { address, format, config } = input, layout = format.layout;
     const grid = iconGrid(config, layout, format.width, format.height);
-    const thick = grid.widthM * PLATE_THICK_SHARES[layout], side = grid.widthM * ICON_SIDE_SHARES[layout];
+    const thick = grid.widthM * PLATE_THICK_SHARES[layout], side = grid.widthM * ICON_SIDE_SHARE;
     const objects: WorldObject[] = [box(ICONS_UNIT, WORLD_SKY_ID, 'sky', [0, 0, 0], [0, 0, 0]), box(ICONS_UNIT, WORLD_WATER_ID, 'water', [0, 0, 0], [0, 0, 0])];
     for (const cell of grid.cells) {
       // As Now's row (src/scenes/now/stage.ts): the plate on the sea, the icon over its top face; the lens's lean taken back.

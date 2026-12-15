@@ -6,8 +6,9 @@
 
 import type { MotionBars } from '../core/time';
 import { barsOfBeats, beatsOfBars, clamp01, type Beats, type Share } from './clock';
-import { ease, form, unform, type EaseWord, type GlassState, type MoveWord } from './ease';
+import { ease, form, timeOfWay, unform, type EaseWord, type GlassState, type MoveWord } from './ease';
 import {
+  CROWN_AT_SEA_WAY,
   ARRIVAL_GAP_BEATS, BOW_LEAD_BEATS, BOW_LONG_MOVE_BEATS, FALL_AFTER_BEATS, FORM_BEATS, HOUR_MOVE_MIN_BEATS, HOVER_BEATS, KIND_BEATS,
   OPENING_FILM_SWELL_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, PLACE_BEATS, REDUCED_FADE_BEATS, RELEASE_BEATS,
   SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_FIT, SIZE_REFLOW_BEATS, SIZE_RING, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
@@ -88,11 +89,48 @@ export const MOVES = Object.fromEntries([
  * icon never hangs over a plate that has gone), and are at rest half a beat before the end, so a pillar's foot is past the
  * week's day words as early as it was.
  */
-export const WEEK_LIFT_BEATS = [1, 3.5] as const;
+/**
+ * LAB ONLY (the lead's D1791, Dec 14, 2026; kit/FAULTS.md row 594; KEEPER's yes of 9:46 AM MT). The lift this much earlier, in beats:
+ * 0.42 of a frame of the 60 a second grid at the film's beat. It sets where the crossing stands ON a frame and nothing else: on a
+ * live page, whose frames fall anywhere, it changes nothing a viewer can tell. WHY: from beat 1 the crown broke the sea at frame
+ * 79.54, so frame 80 drew it 0.46 of a frame grown, a dash about 10 px wide under a hanging icon (Desktop, MEASURED 0.30 to 0.79 mm
+ * over the sea). With this it breaks at frame 79.12 and frame 80 draws it 0.88 of a frame grown (0.59 to 1.53 mm; about 35 px),
+ * and the plate's top is still over the sea at frame 79 (under at 79.02). The row's icons, their pillars and the plates all read
+ * `WEEK_LIFT_BEATS`, so the three start together still, and `WEEK_PLATES_UNDER_BEAT` moves with it by its own sum.
+ * NOT HELD BY THE GRID ALONE (the keeper's word, 10:03 AM MT): since a crown is not drawn as a speck (settings.ts,
+ * `CROWN_SEEN_OF_PLATE`) there are frames with neither plate nor crown on the grid too (Desktop 1 to 2), and off it, with the move
+ * started a part of a frame late or at the film's beat, the count is 0 to 3 (MEASURED, tests/stage-rise.test.ts, 'the crossing off
+ * the frame grid'). What this number still gives on the grid is the crown a frame sooner. HELD by tests/stage-rise.test.ts ('the
+ * crossing stands on the frame grid': the first frame after the break finds the crown 0.8 of a frame grown or more, with the
+ * plate's top over the sea on the frame before): do not round it back to 1 and 3.5.
+ */
+export const WEEK_LIFT_ON_GRID_BEATS = 0.42 / 60;
+export const WEEK_LIFT_BEATS = [1 - WEEK_LIFT_ON_GRID_BEATS, 3.5 - WEEK_LIFT_ON_GRID_BEATS] as const;
+/**
+ * Now to This Week, the camera's first beat (kit/FAULTS.md row 580, the lead's D1141 of Dec 13, 2026). The camera goes nearer
+ * and up from the move's first frame, and Now's plates stand at the frame's foot: on iPad the plate and the crown that takes its
+ * icon were under the frame's foot from frame 80 to frame 85 of 240 (MEASURED on the frame's own numbers), so the icon stood over
+ * nothing that was in the frame. The camera waits half a beat; a whole beat holds too and costs the camera's pace more.
+ */
+export const WEEK_CAMERA_FROM_BEAT = 0.5;
+/**
+ * Now to This Week, the plates' sinking (kit/FAULTS.md rows 580 and 594). 9.4: "their pillars rise out of the sea beneath them as
+ * rigid wholes. The plates sink under the water."
+ * LAB ONLY (the lead's D1722 and D1773, Dec 14, 2026), in place of `WEEK_PLATES_SINK_TIMES` (the plate under long after the
+ * crown came, the crown welling up inside it: the hat, refused). The plate's top is under the sea BEFORE the crown's top breaks
+ * it, by this much, in beats: a tenth of a frame at 60 a second at the live beat. A whole frame left one frame of 240 with neither
+ * plate nor crown under the icons (frame 79 there, 161 back; D1773 (2): no frame may be bare); the crown breaks the sea between
+ * frames 79 and 80, and a tenth of a frame before it lies between the same two, so frame 79 has the plate and frame 80 the crown
+ * (held on every frame of both ways, three layouts, by tests/motion-stage.test.ts and tests/stage-rise.test.ts). The plate's top
+ * meets the sea at half its way (settings.ts, `PLATE_TOP_UNDER_BOX`), so its way is twice the time to there. The kit gives the
+ * plate's sink no time of its own.
+ */
+export const WEEK_PLATE_LEADS_CROWN_BEATS = 1 / 600;
+export const WEEK_PLATES_UNDER_BEAT = WEEK_LIFT_BEATS[0] + 2 * (timeOfWay('swell', CROWN_AT_SEA_WAY) * (WEEK_LIFT_BEATS[1] - WEEK_LIFT_BEATS[0]) - WEEK_PLATE_LEADS_CROWN_BEATS);
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
-const screen = (from: string, to: string, travels: Traveller[]): MoveSpec => ({
-  ...MOVES['screen-to-screen'], from, to, travels: [t('camera', 'swell', 0, 4), ...travels, ...REST],
+const screen = (from: string, to: string, travels: Traveller[], cameraFromBeat = 0): MoveSpec => ({
+  ...MOVES['screen-to-screen'], from, to, travels: [t('camera', 'swell', cameraFromBeat, 4), ...travels, ...REST],
 });
 const sheet = (from: string, to: string, travels: Traveller[]): MoveSpec => ({
   ...MOVES['tab-to-tab'], from, to, travels, oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
@@ -103,7 +141,7 @@ function forward(from: string, to: string): MoveSpec | null {
   if (from === 'storm' && to === 'warning') return sheet(from, to, [t('warning-sheet', 'settle', 0, TAB_BEATS)]);
   if (INSTRUMENTS.includes(from) && INSTRUMENTS.includes(to)) return { ...MOVES['tab-to-tab'], from, to };
   if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', 0, 4), t('showcase-to-first-hour', 'swell', 0, 4), t('ribbon', 'form', 2, 4)]);
-  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1])]);
+  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_PLATES_UNDER_BEAT)], WEEK_CAMERA_FROM_BEAT);
   if (from === 'now' && to in GLYPH) return screen(from, to, [t(`glyph:${GLYPH[to]}`, 'swell', 0, 2), t('glyph-clouds', 'swell', 2, 4), t('instrument', 'form', 2, 4), t('showcase', 'unform', 0, 2)]);
   if (from === 'now' && to === 'map') return screen(from, to, [t('slab-rises', 'swell', 0, 4), t('showcase-to-map-cloud', 'swell', 0, 4)]);
   if (from === 'map' && to === 'storm') return screen(from, to, [t('storm-cell', 'swell', 0, 4), t('cell-glass-clears', 'swell', 2, 3), t('measuring-rod', 'form', 3, 4), t('slab', 'swell', 0, 4)]);

@@ -805,6 +805,27 @@ export const PLATE = {
    * builder's: when its module hands out a wave height, read that and drop these rows.
    */
   riseShareMost: 0.04, tipDegMost: 2, seaQuietMm: 2, seaMostMm: 100,
+  /**
+   * The stage's line (kit/FAULTS.md rows 580 and 594, Dec 13, 2026): a plate that sinks stops riding the swell. Its rise and tip are
+   * whole while its box's top stands `levelFromShare` of its thickness over the sea or more (at rest it stands 1), and nothing
+   * from `levelByShare` down. MEASURED before it, Now to This Week on iPad: each plate's face met the sea on a frame of its own and
+   * at a slant (the tip), so the sea's cut took the face from one side over three frames, SEEN as a dark block with a straight edge.
+   */
+  levelFromShare: 0.9, levelByShare: 0.55,
+  /**
+   * The stage's line (rows 580 and 594, the lead's D1324): how far under a floating plate's draught the sea's cut stands, a share of
+   * the plate's width: more than its most sink on the swell (`riseShareMost`) and the fall of its rim at its most tip (half its
+   * width by the sine of `tipDegMost`, 0.0175), so the cut never reaches a plate that floats. MEASURED before it: with the cut at
+   * level 0 a resting plate lost the third of its puck that stands under the sea (Now at rest against main, iPad: 14,270 px).
+   */
+  cutUnderShare: 0.06,
+  /**
+   * The stage's line (the lead's D1328): while a plate floats whole the cut stands this far under the sea, metres, so no px of it
+   * reads the cut. MEASURED with the cut `cutUnderShare` under the foot: 3 to 11 px on the plates' rims differed from main by 1 to
+   * 8 levels at rest. READ in src/world/glass/shaders.ts (`WATER_CUT_IN`): the cut's soft edge is as wide as the surface's height
+   * changes in a px, and that is great on a rim seen edge on.
+   */
+  cutFloatsM: 1000,
   seaRows: [[0, 3, 0, 2], [4, 12, 5, 10], [13, 24, 20, 35], [25, 38, 50, 70], [39, 60, 80, 100]],
   /** The tip leads the rise by a quarter cycle: a float tips to the slope of the swell, which is steepest as it rises. */
   tipLead: 0.25,

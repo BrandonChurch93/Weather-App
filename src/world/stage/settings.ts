@@ -77,6 +77,60 @@ export const ROD = {
    * Now to This Week under rain: no pillar at frame 60 of 240, seven whole at 61 with their tops 7 to 20 mm under).
    */
   inSea: { waterCut: { levelM: 0, softPx: 1 } },
+  /**
+   * THE CROWN'S LIT RIM AS IT COMES OUT OF THE SEA (kit/FAULTS.md row 565; MEASURED by a knock-out, Dec 13, 2026: with the
+   * rim at 0 the low cap of frames 90 to 105 of Now to This Week is clear glass, with it the cap is white from edge to
+   * edge on iPhone, since a cap seen nearly level is all outline). The pillar is dressed with `low` of its rim and the
+   * glass's own `rimTimes` gives the rest back by how far the crown's top stands over the water: whole at `fullM`,
+   * metres, and above. At rest every pillar stands higher, so the rest frame is as it was. `low` is a power of two so
+   * that the whole is the rim's own number to the bit.
+   * LAB CELL B (the lead's D1479 item 5, Dec 13, 2026; lands nowhere): the rim stays at `low` until the crown's top stands
+   * `fromM` over the water and is whole at `fullM`. Cell E had no `fromM` and `fullM` 0.06: the rim was 0.35 of its whole at
+   * frame 91 of Now to This Week (the top 20 mm up) and 0.78 at frame 100 (40 mm up), and the mound under the icon still
+   * wore a white rim. The first cell (`fullM` 0.13, no `fromM`) read 0.18 and 0.33 there: thinner, white again at the flanks
+   * by frame 97. With `fromM` 0.04 the rim is `low` to frame 99 and whole from frame 131. The least pillar a week can stand
+   * is 0.139 m at rest (0.34 of the tallest, src/data/weekHeights.ts), so every rest frame still has the whole rim.
+   * CELL C: `power`, the ramp's shape between `fromM` and `fullM` (the share of the way to the power). MEASURED on cell B
+   * (a smooth step, iPad, white pixels under the lone sun): the rim reads as white as main's from about 0.35 of its whole, so
+   * B's rim came on over frames 100 to 112 (124 white px, then 324, 457, 584 at frames 104, 108, 112; main about 590). With
+   * the power 3 the rim reaches 0.35 of its whole at about two thirds of the rise, so the white comes on over about twice the frames.
+   * CELL D (the lead's word of 9:10 PM MT, Dec 13, 2026): the rim keyed to the lift's own share, ONE number for all seven at a
+   * frame, in place of each crown's height in metres: SEEN on cell C (Desktop frame 124, iPhone back frames 116 and 124) the
+   * low pillar was still a rimless grey dome while its six neighbours wore white rims. `fromShare` and `fullShare`: the share
+   * of a pillar's own height that stands over the water (the top of its box over the sea over its box's height; the same for
+   * every pillar at a frame, src/motion/settings.ts UNDER_SEA_SHARE). 0.13 and 0.43 are cell C's 0.04 m and 0.13 m on a pillar
+   * 0.73 of the tallest (0.299 m); on the lowest a week can stand (0.139 m) they are 18 mm and 60 mm. At rest the share is 1.
+   * LAB CELL (the lead's D1546, Dec 13, 2026; lands nowhere): `fullShare` 0.995 for 0.43. The row stands nearer the camera in
+   * the rise than at rest, so a whole rim was wider on the screen there than at rest (MEASURED on rows through the pillars'
+   * upright sides, css px at 230 and over: iPad 1.37 at frame 140 against 0.93 at rest, Desktop 1.37 at frame 148 against 0.81),
+   * and on iPhone the two whole rims either side of a 2 to 4 px slot read as a double white line at frames 124 to 140. With
+   * 0.995 the rim is whole from frame 204, where the row is within 10 mm of its rest place; at frames 124 to 140 it is 0.14 to
+   * 0.21 of its whole. First try 0.94 (whole from frame 188): Desktop read 0.84 to 0.86 at frames 172 to 188 against 0.81.
+   */
+  // LAB CELL, the lead's D1818 (Dec 14, 2026, 11:44 AM MT, row 594), rung B2: the rim at 0.25 of its whole from the first frame a crown
+  // is seen (rung B's start, the lead's pick D1812, for first crowns less thin and dim than rung A's 0.125 from 0.13 of the height),
+  // and held low until the row opens: whole at 0.995 of the height with the power 4 (0.36 of its whole at 0.62 of the height, about
+  // frame 150 of Now to This Week). Rung B (whole at 0.6, power 1.5) is set down: MEASURED on iPhone, px over luma 235 in one crop,
+  // rung A then B: 866 and 3,950 at frame 140, 926 and 4,841 at frame 150; whole white rims on neighbours a slot apart, D1546's
+  // doubled line. Rung B2 there: 896 and 1,017. Not passed by eye.
+  seaRim: { low: 0.25, fromShare: 0.02, fullShare: 0.995, power: 4 },
+  /**
+   * LAB CELL (the lead's D1517 (a), Dec 13, 2026, row 629; lands nowhere): A PILLAR AMONG ITS NEIGHBOURS. The crowns rise
+   * while the row is still as close as Now's plates stand, closer than a pillar is wide (MEASURED on the lab base: iPhone's
+   * least pitch 62 mm at frame 80 and 81 mm at frame 119 under a 100 mm pillar; iPad's 94 mm at frame 96), so they stood rim in
+   * rim. `part`: the part whose pillars it holds. `ofPitch`: the widths of two neighbours' crowns WHERE THE SEA CUTS THEM
+   * take no more than this share of the way between the two, so the rest of it is water between their rims.
+   * FIRST FORM (lab a4729aecd, 0.85 of the way against the pillar's whole width): no touching on three sizes, but the lead's
+   * word of 10:48 PM MT (D1524): on iPhone at frames 100 to 140 the pillars read as tall thin arches (thimbles). A low crown
+   * was narrowed although the sea cut it small (54 mm of 100 at frame 84).
+   * THIS FORM (D1524 item 2): nothing is narrowed until two crowns would in fact meet at the water line, so the dome keeps
+   * its round form while it is low. 0.92 COMPUTED from the staged frames of the lab base before the build: narrowest 0.644 of
+   * the rest width (iPhone frame 97; the lead's floor is about 0.6), 0.696 while a dome is under half its height (the
+   * lead's about 0.7), least gap 5.1 mm (the term is 2 mm), iPhone narrowed frames 85 to 163 in place of 84 to 183; iPad
+   * narrowest 0.888, Desktop never. At rest whole on the three sizes (iPhone's 100 mm of 123 mm is 0.813).
+   * A starting number, ruled by nobody.
+   */
+  apart: { part: 'pillars', ofPitch: 0.92 },
 } as const;
 
 /**

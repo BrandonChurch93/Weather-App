@@ -315,12 +315,13 @@ export const rowBare = (frame: Pick<WorldFrame, 'objects'>): boolean => {
   return icons > 0;
 };
 /** Where a plate floats in a frame: its middle, its tip and the height of its dish's floor. Under the frame's reduced-motion word its rise and tip are at half size (MOTION 2.5). */
-export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): { x: number; y: number; z: number; tipDeg: number; widthM: number; thickM: number; topY: number; restTopY: number } {
+export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): { x: number; y: number; z: number; tipDeg: number; widthM: number; thickM: number; topY: number; restTopY: number; afloat?: number } {
   const widthM = plate.box[0] * plate.at.scale[0], thickM = plate.box[1] * plate.at.scale[1];
   const index = typeof plate.values.index === 'number' ? plate.values.index : 0;
   const move = plateMove(upwindSteps(index, count, frame.air.windFromDeg, frame.camera.headingDeg), loopAt(frame.motionBars), widthM, frame.reducedMotion, frame.air.windMph);
-  const y = plate.at.position[1] - PLATE.draughtShare * thickM + move.liftM;
-  return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg, widthM, thickM, topY: y + plateTop(widthM, thickM).dish, restTopY: y - move.liftM + plateTop(widthM, thickM).dish };
+  const afloat = unit(((plate.at.position[1] + thickM / 2) / thickM - PLATE.levelByShare) / (PLATE.levelFromShare - PLATE.levelByShare)); // the stage's line (rows 580 and 594; settings.ts, `PLATE.levelFromShare`): a sinking plate lies level
+  const y = plate.at.position[1] - PLATE.draughtShare * thickM + move.liftM * afloat;
+  return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg * afloat, widthM, thickM, topY: y + plateTop(widthM, thickM).dish, restTopY: y - move.liftM * afloat + plateTop(widthM, thickM).dish, afloat };
 }
 
 /** How many times a touched object's rim is brighter (kit/spec/MOTION.md 9.6: 1.15 under a pointer). 1 with no touch; never under 1: a hovered rim never goes darker. */
@@ -531,15 +532,19 @@ export function standOf(icon: WorldObject, code: string, plates: readonly WorldO
   // THE CARRY (faults 360 and 362; a first form, Dec 11, 2026): an icon the stage carries off its plate (Now to This Week and back: one object all the way, `CARRIED`) goes from the plate's size and height
   // to the stage's box and height by how far it stands from its plate, in plate widths (`carry`, 0 over the plate, 1 from one width away). Before, it rode its sinking plate under the sea and stood whole in
   // one frame where the move's words change hands. Over its plate every number is as it was, to the bit.
-  const box = icon.box[0] * icon.at.scale[0], own = floats ? floats.widthM * ICON.spanShare : box, carry = floats ? Math.min(1, Math.hypot(x - floats.x, z - floats.z) / floats.widthM) : 0, drawn = own + (box - own) * carry;
+  // LAB STAND-IN for FAMILY's own line (its mail of 6:42 PM MT, Dec 13, 2026; lands nowhere): the way off the plate is counted from the plate's REST place where the stage tells one.
+  const told = plate?.values.restAt, restAt = Array.isArray(told) ? (told as readonly number[]) : null;
+  const box = icon.box[0] * icon.at.scale[0], own = floats ? floats.widthM * ICON.spanShare : box, carry = floats ? Math.min(1, Math.hypot(x - (restAt ? restAt[0] : floats.x), z - (restAt ? restAt[1] : floats.z)) / floats.widthM) : 0, drawn = own + (box - own) * carry;
   // On its way (off its plate, or over a pillar still rising from the sea) its meshes are made at the nearest step of a ladder of sizes (`CARRY.ladder`) and drawn `grow` times as large about its middle, so a
   // move makes a mesh a step and not seven a frame. At a rest `grow` is 1 and the mesh is the size's own.
   const pillar = floats ? undefined : frame.objects.find((object) => object.part !== icon.part && object.id === icon.id.replace(/\.icon$/, ''));
   const moving = carry > 0 || (pillar !== undefined && pillar.at.position[1] < (pillar.box[1] * pillar.at.scale[1]) / 2 - CARRY.restM);
   const whole = moving ? CARRY.ladder ** Math.round(Math.log(drawn) / Math.log(CARRY.ladder)) : drawn, grow = drawn / whole, span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
+  // `liftedM` (the mover's word, src/motion/stageMove.ts `HELD_LIFT`): how far the stage has lifted it off its plate's ride (the crown that rises under it has it). It is added whole while the icon is
+  // near its plate, where its height is else the plate's own, and not at all a plate width away, where its height is the stage's: before, the crown stood through the icon while it went across.
   // Its word of size is read at its own screen's rest (`restPx`, `home`): Now's over a plate, the week's over a pillar, the frame's own with neither.
   const scale = scaleAt(frame, span * grow, x, z, floats ? NOW_REST : pillar ? WEEK_REST : undefined);
-  const onPlate = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + own / 2 : y0, rest = onPlate + (y0 - onPlate) * carry;
+  const onPlate = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + own / 2 : y0, lifted = floats && typeof icon.values.liftedM === 'number' ? icon.values.liftedM : 0, rest = onPlate + (y0 - onPlate) * carry + lifted * (1 - carry);
   // `step`: the span its meshes are made at in the first frame it leaves its plate (the ladder's step nearest the plate's size), which the drawer makes the week's sun at while the icon still rests (THE WEEK'S SUN AHEAD).
   const step = (floats ? CARRY.ladder ** Math.round(Math.log(own) / Math.log(CARRY.ladder)) : whole) * (code === 'I01' ? SUN.aloneTimes[frame.format.layout] : 1);
   return { floats, carry, moving, grow, span, step, scale, x, y0, y: rest + hoverLift(index, loop, drawn, scale === 'small', frame.reducedMotion), z };
@@ -631,7 +636,7 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
     const px = restPx(frame, at.widthM, at.x, at.z, NOW_REST), scale: Scale = px <= BUDGET.smallPx ? 'small' : 'medium';
     // The wall's warm points go by the size of the plate's ICON, not the plate's own (`plateSparkleAmount`): the iPhone's plate is over 48 CSS px wide and so medium, its icon small.
     const points = plateSparkleAmount(px);
-    return { at, one: clothes.get(`plate|${scale}|${points}|${size(at.widthM)}|${size(at.thickM)}|${turned.steps}`, () => plateMesh(at.widthM, at.thickM, { rimMostThickShare: whole.rimMostThickShare, ...turned }), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, arrival: { ...ARRIVAL_PLATE }, edgeCoverPx: PLATE.edgeCoverPx, glint: PLATE.glint, sheen: PLATE.sheen, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, slabNear: PLATE.topNear, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, absorbPerM: [PLATE.tintAcross[0] / at.thickM, PLATE.tintAcross[1] / at.thickM, PLATE.tintAcross[2] / at.thickM], slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare, times: PLATE.edgeTimes, fill: PLATE.edgeFill, band: PLATE.edgeBand }, slabSparkle: { amount: points, sky: PLATE.sparkle.sky, cellM: at.widthM * PLATE.sparkle.cellShare, share: PLATE.sparkle.share, size: PLATE.sparkle.size, depthM: at.thickM * PLATE.sparkle.depthShare, least: PLATE.sparkle.least, tall: PLATE.sparkle.tall, top: PLATE.sparkle.top }, slabRoll: { wet: PLATE.lipWet }, slabLine: PLATE.line, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare }, slabFill: PLATE.topFill, slabDrops: { ringM: at.widthM * PLATE.drops.ringShare, radiusM: at.widthM * PLATE.drops.radiusShare, slope: PLATE.drops.slope, clear: PLATE.drops.clear } }) };
+    return { at, one: clothes.get(`plate|${scale}|${points}|${size(at.widthM)}|${size(at.thickM)}|${turned.steps}`, () => plateMesh(at.widthM, at.thickM, { rimMostThickShare: whole.rimMostThickShare, ...turned }), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, waterCut: { levelM: 0, softPx: 1 } /* the stage's line (rows 580 and 594): the sea hides the part of a sinking plate that is under it */, arrival: { ...ARRIVAL_PLATE }, edgeCoverPx: PLATE.edgeCoverPx, glint: PLATE.glint, sheen: PLATE.sheen, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, slabNear: PLATE.topNear, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, absorbPerM: [PLATE.tintAcross[0] / at.thickM, PLATE.tintAcross[1] / at.thickM, PLATE.tintAcross[2] / at.thickM], slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare, times: PLATE.edgeTimes, fill: PLATE.edgeFill, band: PLATE.edgeBand }, slabSparkle: { amount: points, sky: PLATE.sparkle.sky, cellM: at.widthM * PLATE.sparkle.cellShare, share: PLATE.sparkle.share, size: PLATE.sparkle.size, depthM: at.thickM * PLATE.sparkle.depthShare, least: PLATE.sparkle.least, tall: PLATE.sparkle.tall, top: PLATE.sparkle.top }, slabRoll: { wet: PLATE.lipWet }, slabLine: PLATE.line, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare }, slabFill: PLATE.topFill, slabDrops: { ringM: at.widthM * PLATE.drops.ringShare, radiusM: at.widthM * PLATE.drops.radiusShare, slope: PLATE.drops.slope, clear: PLATE.drops.clear } }) };
   };
   return {
     passes: GLASS_PASSES,
@@ -657,9 +662,15 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
       for (const plate of plates) {
         const { at, one } = dressed(plate, pass.frame, pass.objects.length, turned);
         model.makeTranslation(at.x, at.y, at.z).multiply(shearOf(plate, lean)).multiply(turn.makeRotationZ(at.tipDeg * RAD));
+        // LAB STAND-IN for FAMILY's own line (D1618 term c, row 594; lands nowhere): the stage's word of how wide the plate is drawn (src/motion/stageMove.ts, `DRAWN_WIDE`), about its own middle.
+        if (typeof plate.values.drawnWide === 'number' && plate.values.drawnWide !== 1) model.multiply(turn.makeScale(plate.values.drawnWide, 1, plate.values.drawnWide));
         // Hover and pressed (kit/spec/MOTION.md 9.6): the runtime hands the touch on the object; its rise is in the pose already (the icon does not ride it: the kit gives the plate its swell, MOTION 2.5, and the icon its own hover, 4.4; the lead's ruling of Dec 8, 2026, 4:35 PM MT, item 4); the rim's brightening is drawn here.
         // The plate's forming, told anew for each plate (one dress may draw several): its own arrival, or whole.
         one.dress.arrival(...arrivalOf(plate));
+        // The stage's line (rows 580 and 594; settings.ts, `PLATE.cutUnderShare`), told anew for each plate as its arrival is: the level the sea cuts this plate at. Under its lowest foot while
+        // it floats, so nothing of a resting plate is cut (a third of it stands under level 0), and far under while it floats whole (`PLATE.cutFloatsM`); it comes up to the sea, eased at both ends, as the plate stops riding the swell (`plateAt`, `afloat`). Asked with `?.`: 35 test files hand this drawer a dress of their own making that has no such word, and they are other seats' lines.
+        const floats = at.afloat ?? 1;
+        one.dress.waterCutAt?.(floats < 1 ? -(PLATE.draughtShare * at.thickM + PLATE.cutUnderShare * at.widthM) * floats * floats * (3 - 2 * floats) : -PLATE.cutFloatsM);
         one.dress.rimTimes(rimOfTouch(plate));
         one.dress.draw(pass, model);
         one.dress.rimTimes(1);

@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
-import { ICON_SIDE_SHARES } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { codeOf, plateAt, sunLights } from '../src/world/family';
 import { ICON, PLACES, SUN } from '../src/world/family/settings';
@@ -47,7 +46,7 @@ describe('family-row-stand: the week row\'s icon is the box\'s size and stands a
   }
   it('the shares are the lab cell\'s (sheets 75a to 75c): Desktop 0.065, iPhone 0.05, and iPad 0.055: the cell\'s 0.075 at the stage\'s box of 0.64, less the half of the 0.04 the span grew by (way (i)), so the middle stands where the cell put it', () => {
     expect(ICON.gapShares).toEqual({ desktop: 0.065, ipad: 0.055, iphone: 0.05 });
-    expect(ICON.gapShares.ipad + ICON.spanShare / 2).toBeCloseTo(0.075 + ICON_SIDE_SHARES.ipad / 2, 9);
+    expect(ICON.gapShares.ipad + ICON.spanShare / 2).toBeCloseTo(0.075 + 0.64 / 2, 9); // 0.64 is the lab cell's box of sheets 75a to 75c, kept as a number: the icon's middle at rest stands where that cell put it, whatever the stage's own side is today.
   });
   /** A lone sun's ball across, in px of the layout's still (`wide` px wide), by the ball's own radius. */
   const ballPx = (layout: (typeof LAYOUTS)[number], wide: number) => {

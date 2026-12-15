@@ -7,9 +7,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress, ROUTES, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
-import type { WorldAir, WorldCamera, WorldObject } from '../src/core/frame';
+import type { WorldAir, WorldCamera, WorldFormat, WorldObject } from '../src/core/frame';
 import * as motion from '../src/motion';
+import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
 
 const config = loadConfig();
 const KINDS = Object.keys(config.kinds);
@@ -768,7 +770,14 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
     return Array.from({ length: count + 2 }, (_, f) => motion.moverStaged(motion.moverSettle(mover, START + f * FRAME_BARS), START + f * FRAME_BARS, stagedOf));
   };
   const arrivalOf = (one: WorldObject) => (one as motion.MovedObject).arrival;
-  const topOf = (one: WorldObject): number => one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2;
+  // A thing of the sea is never formed, unformed or clouded over: it has no arrival, or one that only takes its opacity down
+  // (a plate is drawn whole while its drawn top is over the sea and not at all once it is under; src/motion/settings.ts, `PLATE_TOP_UNDER_BOX`; the lead's D1722; rows 580 and 594).
+  const formsOrClouds = (one: WorldObject): boolean => { const arrival = arrivalOf(one); return !!arrival && !(arrival.vapour === 1 && arrival.glass === 1); };
+  // Such a thing is still staged while it is out of sight (opacity 0), to the move's end: here it is THERE while it is seen.
+  const seenOf = (objects: readonly WorldObject[], id: string): WorldObject | undefined => { const one = objects.find((each) => each.id === id); return one && opacityOf(one) > 0 ? one : undefined; };
+  const opacityOf = (one: WorldObject): number => arrivalOf(one)?.opacity ?? 1;
+  /** The top a thing of the sea is drawn with: a plate's is under its box by the draught the family draws it at (src/motion/settings.ts, `PLATE_TOP_UNDER_BOX`). */
+  const topOf = (one: WorldObject): number => one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2 - (/^now\.plate\.\d+$/.test(one.id) ? motion.motionSettings.PLATE_TOP_UNDER_BOX * one.box[1] * one.at.scale[1] + motion.motionSettings.PLATE_FACE_UNDER_WIDE * one.box[0] * one.at.scale[0] : 0);
   const ICON = /^(?:now\.plate|week\.pillar)\.(\d+)\.icon$/;
   const far = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -789,8 +798,15 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
       let names = 0;
       let roseTop = Number.NEGATIVE_INFINITY;
       let sankTop = Number.POSITIVE_INFINITY;
+      let roseSeen = 0;
+      let sankSeen = 1;
       let risen = false;
       let sunk = false;
+      // LAB ONLY (the lead's D1797 (4), Dec 14, 2026; row 594; the stage's lines in the keeper's file, for the keeper to read): a crown the sea would cut
+      // under `CROWN_SEEN_OF_PLATE` of its plate's width is staged and not drawn (a speck), so a pillar is first seen, and last seen, that far over the sea.
+      const plateWide = [first, last].flatMap((staged) => staged.objects).filter((one) => one.id === `now.plate.${i}`).map((one) => one.box[0] * one.at.scale[0])[0];
+      const speck = (one: WorldObject | undefined): boolean => one !== undefined && opacityOf(one) <= 0 && motion.cutWideOf(one) < motion.motionSettings.CROWN_SEEN_OF_PLATE * plateWide;
+      let heldBack = false;
       frames.forEach((staged, f) => {
         // The icon: one, whole, in every frame, and its place never steps (M11).
         const icons = staged.objects.filter((one) => ICON.exec(one.id)?.[1] === String(i));
@@ -805,25 +821,33 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
         }
         before = icon;
         // What rises out of the sea: not there before the move, never an arrival, under the sea when it is first there, and it only rises, beneath its icon.
-        const rising = staged.objects.find((one) => one.id === `${rises}.${i}`);
+        const rising = seenOf(staged.objects, `${rises}.${i}`);
         if (f === 0 && rising) wrong.push(`${from} to ${to}, frame 0: ${rises}.${i} is there before the move`);
+        // The frame before's word (the keeper's tightening, Dec 14, 2026, 10:27 AM MT): it falls back to false when the pillar is not staged or is no speck.
+        if (!rising) heldBack = speck(staged.objects.find((one) => one.id === `${rises}.${i}`));
         if (rising) {
-          if (arrivalOf(rising)) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} has an arrival`);
-          if (!risen && topOf(rising) > 0) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first there above the sea (${topOf(rising)})`);
+          if (formsOrClouds(rising)) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} has an arrival`);
+          if (opacityOf(rising) < roseSeen - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes out of sight again`);
+          roseSeen = opacityOf(rising);
+          // At the sea or under it, to the millimetre the sinking side's line below has: a plate's top stands AT the sea where the crown takes its icon (rows 580 and 594).
+          if (!risen && heldBack && motion.cutWideOf(rising) < motion.motionSettings.CROWN_SEEN_OF_PLATE * plateWide) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first drawn as a speck`);
+          if (!risen && !heldBack && topOf(rising) > 0.001) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first there above the sea (${topOf(rising)})`);
           if (topOf(rising) < roseTop - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes down`);
           if (topOf(rising) > icon.at.position[1] - (icon.box[1] * icon.at.scale[1]) / 2) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} stands through its icon`);
           risen = true;
           roseTop = topOf(rising);
         } else if (risen) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is gone again`);
         // What sinks: whole until it is under the sea, never an arrival, it only goes down, and it is not there again.
-        const sinking = staged.objects.find((one) => one.id === `${sinks}.${i}`);
+        const sinking = seenOf(staged.objects, `${sinks}.${i}`);
         if (sinking) {
           if (sunk) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is there again`);
-          if (arrivalOf(sinking)) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} has an arrival`);
+          if (formsOrClouds(sinking)) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} has an arrival`);
+          if (opacityOf(sinking) > sankSeen + 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} comes into sight again`);
+          sankSeen = opacityOf(sinking);
           if (topOf(sinking) > sankTop + 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} goes up`);
           sankTop = topOf(sinking);
         } else if (!sunk) {
-          if (sankTop > 0.001) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is gone from above the sea (${sankTop})`);
+          if (sankTop > 0.001 && !speck(staged.objects.find((one) => one.id === `${sinks}.${i}`))) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is gone from above the sea (${sankTop}) at ${sankSeen} of its opacity`);
           sunk = true;
         }
       });
@@ -853,3 +877,71 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
   });
 });
 
+
+// LAB ONLY (the lead's D1722, Dec 14, 2026; kit/FAULTS.md row 594; kit/spec/MOTION.md line 1143; KEEPER's term 2 of 2:35 AM MT):
+// the plates of Now as they sink under the water to This week and come back, with THE MADE WEEK (`values: null`, the week the
+// stage makes where no forecast is handed it; the week the capture draws under a kind is run by the stage's probe, not here)
+// through the real `stageFrame`, on the three layouts, both ways, every frame. Written by the stage, read by the keeper of this file.
+describe('row 594, the plates sink whole under the water before the crowns break it: Now to This week and back, the made week, three layouts', () => {
+  /** The most frames an icon may have neither plate nor crown under it (the lead's D1773 (2): none; D1722's cap was 6). */
+  const BARE_FRAMES_MOST = 0;
+  /** The aim: the crown breaks the sea on the first or second frame after the plate's top is under. */
+  const BARE_FRAMES_AIM = 2;
+  const DAYS = [0, 1, 2, 3, 4, 5, 6], START = 3, LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
+  const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null });
+  const stagedAt = (path: string, bars: number, layout: Layout): Staged => {
+    const at = address(path), frame = stageFrame({ address: at, format: formatOf(layout), motionBars: bars, worldMs: Date.parse(config.showcase.moment), place: { id: at.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+    return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+  };
+  const seenOf = (one: WorldObject | undefined): number => (one ? (one as motion.MovedObject).arrival?.opacity ?? 1 : 0);
+  const tallOf = (one: WorldObject): number => one.box[1] * one.at.scale[1];
+  const topOf = (one: WorldObject): number => one.at.position[1] + tallOf(one) / 2;
+  /** The plate's drawn top over the sea, metres, its dished face: under its box by the draught the family draws it at and by the dish's depth. */
+  const drawnTopOf = (plate: WorldObject): number => topOf(plate) - motion.motionSettings.PLATE_TOP_UNDER_BOX * tallOf(plate) - motion.motionSettings.PLATE_FACE_UNDER_WIDE * plate.box[0] * plate.at.scale[0];
+  type PlateFrame = { seen: number; drawnTop: number; crownTop: number; foot: number; scale: readonly number[] | null };
+  /** Every frame of one way on one layout: per day the plate's opacity, its drawn top and its crown's top over the sea, the icon's foot, and the plate's size. */
+  const run = (from: string, to: string, layout: Layout) => {
+    const move = motion.screenMove(address(from).route, address(to).route), end = motion.moveEndBars(move, START);
+    const frames: PlateFrame[][] = [];
+    for (let bars = START; bars < end + FRAME_BARS / 2; bars += FRAME_BARS) {
+      const objects = motion.stageMove(stagedAt(from, bars, layout), stagedAt(to, bars, layout), motion.moveState(move, START, Math.min(bars, end))).objects;
+      frames.push(DAYS.map((d) => {
+        const plate = objects.find((one) => one.id === `now.plate.${d}`), crown = objects.find((one) => one.id === `week.pillar.${d}`);
+        const icon = objects.find((one) => one.id === `now.plate.${d}.icon` || one.id === `week.pillar.${d}.icon`)!;
+        return { seen: seenOf(plate), drawnTop: plate ? drawnTopOf(plate) : -1, crownTop: crown ? topOf(crown) : -1, foot: icon.at.position[1] - tallOf(icon) / 2, scale: plate ? plate.at.scale : null };
+      }));
+    }
+    return frames;
+  };
+  for (const [from, to, name] of [['/', '/week', 'Now to This week'], ['/week', '/', 'This week to Now']] as const) it(`${name}: each plate is rigid and drawn whole or not at all, its top is under before its crown breaks the sea, at most 6 frames have neither, and the icon goes the move's way on each of them`, () => {
+    const wrong: string[] = [], said: string[] = [];
+    for (const layout of LAYOUTS) {
+      // The way back is read last frame first, so one law reads both: the plate goes under, then the crown breaks the sea.
+      const out = from === '/', ran = run(from, to, layout), frames = out ? ran : [...ran].reverse();
+      const least: string[] = [];
+      for (const d of DAYS) {
+        const size = frames[0][d].scale!;
+        let under = -1, crowned = -1, bare = 0;
+        frames.forEach((frame, f) => {
+          const one = frame[d], was = frames[Math.max(f - 1, 0)][d];
+          if (one.seen !== 0 && one.seen !== 1) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: drawn at ${one.seen} of its opacity (it thins or fades)`);
+          if (one.seen !== (one.drawnTop > 0 ? 1 : 0)) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: drawn at ${one.seen} with its top ${one.drawnTop} m over the sea`);
+          if (one.scale && one.scale.some((value, i) => Math.abs(value - size[i]) > 1e-12)) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: its size changes`);
+          if (one.drawnTop > was.drawnTop + 1e-12 && was.drawnTop > -1) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: it comes back up`);
+          if (one.drawnTop <= 0 && under < 0) under = f;
+          if (one.crownTop > 0 && crowned < 0) crowned = f;
+          if (one.drawnTop > 0 && one.crownTop > 0) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: its crown is through the sea (${one.crownTop} m) with the plate over it (${one.drawnTop} m)`);
+          if (one.foot < was.foot - 1e-12) wrong.push(`${name}, ${layout}, day ${d}, frame ${f}: the icon's foot turns back`);
+          if (one.drawnTop <= 0 && one.crownTop <= 0) { bare += 1; if (!(one.foot > was.foot + 1e-12)) wrong.push(`${name}, ${layout}, day ${d}, frame ${f}: the icon holds over open water`); }
+        });
+        if (under < 0 || crowned < under) wrong.push(`${name}, ${layout}, plate ${d}: its top is under at frame ${under}, its crown breaks the sea at frame ${crowned}`);
+        if (bare > BARE_FRAMES_MOST) wrong.push(`${name}, ${layout}, day ${d}: ${bare} frames with neither plate nor crown under the icon`);
+        // PRINTED, held by nothing but the cap: the aim is the lead's to judge.
+        least.push(`plate ${d} under F${under}, crown F${crowned}, neither ${bare}${bare > BARE_FRAMES_AIM ? ' (over the aim)' : ''}`);
+      }
+      said.push(`${name}, ${layout} (frames counted from the Now end): ${least.join('; ')}`);
+    }
+    console.info(said.join('\n'));
+    expect(wrong).toEqual([]);
+  });
+});

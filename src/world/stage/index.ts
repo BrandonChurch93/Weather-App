@@ -42,7 +42,51 @@ export function rodDress(radiusM: number): GlassDressOptions {
 
 /** The words a rod with a domed top, a pillar, wears over the rod's own: the pillar's dress and its cut at the water (`ROD.domed`, `ROD.inSea`). */
 export function domedDress(): Partial<GlassDressOptions> {
-  return { ...ROD.domed, ...ROD.inSea };
+  return { ...ROD.domed, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low };
+}
+
+/** The times a pillar's rim is given back by how far its crown's top stands over the water as a share of the pillar's own height (`ROD.seaRim`): 1 up to `fromShare`, the whole from `fullShare` up. */
+export function seaRimTimes(topOverShare: number): number {
+  const t = Math.min(1, Math.max(0, (topOverShare - ROD.seaRim.fromShare) / (ROD.seaRim.fullShare - ROD.seaRim.fromShare))), share = Math.pow(t, ROD.seaRim.power);
+  return 1 + (1 / ROD.seaRim.low - 1) * share;
+}
+
+/**
+ * How wide a pillar's crown is where the sea cuts it, in metres as staged (row 629): nothing while its top is under the
+ * water, its whole width once its rounding stands clear of it (`ROD.roundValue`: the rounding as a share of the radius).
+ */
+export function seaChordM(rod: Pick<WorldObject, 'box' | 'at' | 'values'>): number {
+  const radius = (rod.box[0] * rod.at.scale[0]) / 2, round = radius * Number(rod.values[ROD.roundValue] ?? 0);
+  const over = rod.at.position[1] + (rod.box[1] * rod.at.scale[1]) / 2 - ROD.inSea.waterCut.levelM;
+  if (over <= 0) return 0;
+  if (over >= round) return 2 * radius;
+  return 2 * (radius - round + Math.sqrt(round * round - (round - over) * (round - over)));
+}
+
+/**
+ * How wide a pillar stands among the frame's others, as times of its staged width (`ROD.apart`, row 629): 1 until its
+ * crown and a neighbour's would in fact meet at the water line, less from there, so that the two crowns' widths at the
+ * water take no more than `ofPitch` of the way between them. A low crown is cut small by the sea and keeps its round form.
+ */
+export function apartTimes(rod: Pick<WorldObject, 'box' | 'at' | 'values'>, all: readonly Pick<WorldObject, 'box' | 'at' | 'values'>[]): number {
+  const own = seaChordM(rod);
+  let times = 1;
+  if (own > 0) for (const other of all) if (other !== rod) times = Math.min(times, (ROD.apart.ofPitch * Math.hypot(other.at.position[0] - rod.at.position[0], other.at.position[2] - rod.at.position[2])) / ((own + seaChordM(other)) / 2));
+  return times;
+}
+
+/**
+ * The frame with each pillar of `ROD.apart.part` as wide as its neighbours leave it (`apartTimes`): the frame itself where
+ * none is narrowed (at rest on every size). The width is said by the pillar's own scale across and through, so every reader
+ * of the pillar reads one width: its glass (the rod drawer below), its bubbles, its wisp and its foot's rings in the sea
+ * (each reads the box times the scale, READ Dec 13, 2026: src/world/weather/parts.ts snowBox, src/world/vapour/sheet.ts,
+ * src/world/water/feet.ts). Its height and its place are as staged.
+ */
+export function apartFrame<F extends { objects: readonly WorldObject[] }>(frame: F): F {
+  const pillars = frame.objects.filter((object) => object.part === ROD.apart.part && typeof object.values[ROD.roundValue] === 'number');
+  const times = new Map(pillars.map((rod) => [rod, apartTimes(rod, pillars)] as const));
+  if (pillars.length < 2 || !pillars.some((rod) => times.get(rod)! < 1)) return frame;
+  return { ...frame, objects: frame.objects.map((object) => { const t = times.get(object) ?? 1; return t < 1 ? { ...object, at: { ...object.at, scale: [object.at.scale[0] * t, object.at.scale[1], object.at.scale[2] * t] as WorldObject['at']['scale'] } } : object; }) };
 }
 
 /**
@@ -164,6 +208,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         // before the step (MEASURED Dec 7, 2026, 9:54 PM MT, with the door met: the step to low still made the rod's four).
         if (!kept.has(keyOf(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout: pass.frame.format.layout, tier })).dress.warmBuffers();
         const one = made(rod, shape);
+        // LAB ONLY (the lead's D1797, row 594): a pillar the motion says is not seen (its crown still a speck at the sea, src/motion/settings.ts `CROWN_SEEN_OF_PLATE`) is not drawn at all.
+        if (!star && typeof rod.values[ROD.roundValue] === 'number' && rod.arrival && rod.arrival.opacity <= 0) continue;
         const [x, y, z] = rod.at.position, [rx, ry, rz] = rod.at.rotation;
         // THE MOON'S STARS RIDE THE BALL'S HOVER (a line of the small things' builder, Dec 12, 2026; ../small/moonstars.ts, settings MOON_TWINKLE; MOTION 6.5): the family's own
         // lift of the ball they stand in, at the ball's width, so star and ball rise and sink as one.
@@ -172,6 +218,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         // AND SHIFT AGAINST EACH OTHER AS THE BALL TURNS (the same builder, the same day; settings MOON_SHIFT): each slides across by its own depth in the ball.
         const slide = ball ? starShift(Number(rod.values.index ?? 0), Number(rod.values.of ?? 1), pass.frame.motionBars / MOTION.loopBars, ball.box[0] * ball.at.scale[0], pass.frame.reducedMotion) : 0;
         model.makeTranslation(x + slide, y + lift, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
+        // A pillar in a close row is narrower across and through, as tall as staged (`apartFrame`: its scale says it; 1 and nothing done where the row is open).
+        if (!star && typeof rod.values[ROD.roundValue] === 'number' && (rod.at.scale[0] !== 1 || rod.at.scale[2] !== 1)) model.multiply(turn.makeScale(rod.at.scale[0], 1, rod.at.scale[2]));
         laidOnGround(model.elements, rod); // on a carried slab the rod is laid as its slab is (./ride.ts)
         // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
         const arrival = rod.arrival;
@@ -185,6 +233,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         if (part === null) one.dress.inner(rodLights(rod.box, marksOf(rod), pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg));
         // THE NEEDLE'S TIP WITH REDUCED MOTION (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings NEEDLE_TIP; MOTION 6.3, Reduced motion): its tip glows once a loop.
         else if (part === NEEDLE_TIP.part) one.dress.inner(needleTipLights(rod.box, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, arrival ? arrival.opacity : 1)); // and goes with its needle in a fade (the same builder, the same day)
+        // A pillar's lit rim comes with its crown out of the sea (`ROD.seaRim`, row 565): by the share of its own height that stands over the water, which is one number for all seven at a frame (the motion's UNDER_SEA_SHARE: each starts that share of its height under and rises its height and that much more).
+        if (!star && typeof rod.values[ROD.roundValue] === 'number') one.dress.rimTimes(seaRimTimes((y + rod.box[1] / 2 - ROD.inSea.waterCut.levelM) / rod.box[1]));
         if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
