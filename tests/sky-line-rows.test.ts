@@ -9,9 +9,10 @@ import { DECK_RELIEF, DECK_SHEET, DECK_WALL } from '../src/world/sky/constants';
 import { setSky, skyUniforms } from '../src/world/sky';
 
 const RAD = Math.PI / 180;
-const sky = (kind: string, deg: number, layout?: 'desktop' | 'ipad' | 'iphone') => {
+// The sun stands before the camera unless behind is asked (SUN_GLOW.behind: the evening of Hot's own hour).
+const sky = (kind: string, deg: number, layout?: 'desktop' | 'ipad' | 'iphone', behind = false) => {
   const u = skyUniforms();
-  setSky(u, { sunDirection: [0, Math.sin(deg * RAD), -Math.cos(deg * RAD)], sunAltitudeDeg: deg, loop01: 0, kind, layout });
+  setSky(u, { sunDirection: [0, Math.sin(deg * RAD), (behind ? 1 : -1) * Math.cos(deg * RAD)], sunAltitudeDeg: deg, loop01: 0, kind, layout });
   return u;
 };
 const rows = { blizzard: DECK_RELIEF.byKind.blizzard!.bandLine!, hot: DECK_WALL.byKind.hot!.line! };
@@ -67,5 +68,31 @@ describe('a row\'s share at the sun\'s line', () => {
     const own = sky('hot', 11.91, 'desktop'), at = sky('hot', 0.22, 'desktop');
     expect(own.uWallMid.value).toEqual([...row.mid]);
     for (const name of ['uWallDark', 'uWallMid', 'uWallLight'] as const) (at[name].value as number[]).forEach((v, i) => expect(v).toBeCloseTo((own[name].value as number[])[i]! * row.line!.least, 12));
+  });
+
+  it('has a second set for Hot\'s morning, where the sun stands before the camera, and none for Blizzard', () => {
+    const row = DECK_WALL.byKind.hot!.line!, set = row.before!;
+    expect((DECK_RELIEF.byKind.blizzard!.bandLine as { before?: unknown }).before).toBeUndefined();
+    // Lower and to a higher sun than the evening's, and still under the kind's own hour.
+    expect(set.least).toBeGreaterThan(0); expect(set.least).toBeLessThan(row.least);
+    expect(set.deg[0]).toBe(row.deg[0]); expect(set.deg[1]).toBe(row.deg[1]);
+    expect(set.deg[2]).toBeGreaterThan(row.deg[2]); expect(set.deg[3]).toBeGreaterThan(row.deg[3]); expect(set.deg[3]).toBeLessThan(11.91);
+    const dir = (deg: number, z: number, x = 0): number[] => [x * Math.cos(deg * RAD), Math.sin(deg * RAD), z * Math.cos(deg * RAD)];
+    const alone = { deg: set.deg, least: set.least, layouts: row.layouts };
+    for (const deg of [-18, -1.8, -1, -0.31, 0, 0.25, 0.83, 1.75, 2.38, 3.7, 5.4, 6, 11.91]) {
+      // Behind the camera and with no bearing given, the row's own set to the bit; before it, the morning's.
+      expect(lineNotch(row, deg, 'desktop', dir(deg, 1)), `behind ${deg}`).toBe(lineNotch(row, deg, 'desktop'));
+      expect(lineNotch(row, deg, 'desktop', dir(deg, -1)), `before ${deg}`).toBeCloseTo(lineNotch(alone, deg, 'desktop'), 12);
+      // Abeam it stands between the two, and on iPad and iPhone there is neither.
+      const a = lineNotch(row, deg, 'desktop'), b = lineNotch(alone, deg, 'desktop'), mid = lineNotch(row, deg, 'desktop', dir(deg, 0, 1));
+      expect(mid).toBeGreaterThanOrEqual(Math.min(a, b) - 1e-12); expect(mid).toBeLessThanOrEqual(Math.max(a, b) + 1e-12);
+      for (const layout of ['ipad', 'iphone', undefined]) expect(lineNotch(row, deg, layout, dir(deg, -1))).toBe(1);
+    }
+    for (const deg of [-0.1, 0.25, 0.83, 1.75, 2.6]) expect(lineNotch(row, deg, 'desktop', dir(deg, -1))).toBeCloseTo(set.least, 12);
+    // The frame: every gain of the amber at the morning's least with the sun before the camera, whole at its own hour either way.
+    const wall = DECK_WALL.byKind.hot!, own = sky('hot', 11.91, 'desktop', true), morning = sky('hot', 0.83, 'desktop');
+    expect(sky('hot', 11.91, 'desktop').uWallMid.value).toEqual(own.uWallMid.value);
+    for (const name of ['uWallDark', 'uWallMid', 'uWallLight'] as const) (morning[name].value as number[]).forEach((v, i) => expect(v).toBeCloseTo((sky('hot', 0.83, 'desktop', true)[name].value as number[])[i]! * set.least / row.least, 12));
+    expect(wall.line).toBe(row);
   });
 });

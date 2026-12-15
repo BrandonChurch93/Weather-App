@@ -417,11 +417,17 @@ export function lineShare(kind: string | null | undefined, sunAltitudeDeg: numbe
   return lineNotch(kind ? DECK_SHEET.lineByKind[kind] : undefined, sunAltitudeDeg);
 }
 
-/** A row's share at the sun's line by its four sun heights and its least (DECK_SHEET.lineByKind's form, which a band's bandLine, a wall's line and a clear kind's line share): 1 where there is no row, and on a layout the row does not name where it names any (layouts). */
-export function lineNotch(row: { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[] } | undefined, sunAltitudeDeg: number, layout?: string | null): number {
-  if (!row || (row.layouts && !(layout && row.layouts.includes(layout))) || !(sunAltitudeDeg > row.deg[0]) || !(sunAltitudeDeg < row.deg[3])) return 1;
-  const step = (a: number, b: number) => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - a) / (b - a))); return t * t * (3 - 2 * t); };
-  return 1 - (1 - row.least) * step(row.deg[0], row.deg[1]) * (1 - step(row.deg[2], row.deg[3]));
+/** A row's share at the sun's line by its four sun heights and its least (DECK_SHEET.lineByKind's form, which a band's bandLine, a wall's line and a clear kind's line share): 1 where there is no row, and on a layout the row does not name where it names any (layouts).
+ * A row may name a second set for the morning (before): the model's sun then stands before the camera and lights the frame's own ground (SUN_GLOW.behind's reading and its two bearings), so the same least leaves more light under the type than in the evening. It is taken by the sun's bearing where one is given, the row's own set with the sun behind; with no bearing given the row's own set stands. */
+export type LineRow = { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } };
+export function lineNotch(row: LineRow | undefined, sunAltitudeDeg: number, layout?: string | null, sunDirection?: readonly number[]): number {
+  if (!row || (row.layouts && !(layout && row.layouts.includes(layout)))) return 1;
+  const step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const of = (r: { readonly deg: readonly [number, number, number, number]; readonly least: number }): number =>
+    !(sunAltitudeDeg > r.deg[0]) || !(sunAltitudeDeg < r.deg[3]) ? 1 : 1 - (1 - r.least) * step(r.deg[0], r.deg[1], sunAltitudeDeg) * (1 - step(r.deg[2], r.deg[3], sunAltitudeDeg));
+  if (!row.before || !sunDirection) return of(row);
+  const behind = step(SUN_GLOW.behind[0], SUN_GLOW.behind[1], (sunDirection[2] ?? 0) / Math.max(Math.hypot(sunDirection[0] ?? 0, sunDirection[2] ?? 0), 1e-9));
+  return behind >= 1 ? of(row) : of(row.before) + (of(row) - of(row.before)) * behind;
 }
 
 /** What a kind's sheet is multiplied by where it is seen, by channel (DECK_SHEET.seenByKind): 1, 1, 1 where none is named. */

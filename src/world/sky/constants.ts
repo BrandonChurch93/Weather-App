@@ -744,7 +744,12 @@ export const DECK_SHEET = {
  * its least to 5 degrees under and is whole again 12 under, where the dusk has taken the sheet's light: with 3 and
  * 12 the frame's left rose from 41.1 to 48.9 of 255 between 5:10 and 5:35 PM (MEASURED, Desktop Now with the page
  * off); with 5 and 12 it stands between 41.1 and 46.2 from 5:10 to 5:50 PM and the frame's mean between 45.1 and
- * 47.4, main's own falling from 60.7 to 49.0. layouts: the layouts a share stands on, every layout where a row
+ * 47.4, main's own falling from 60.7 to 49.0. At sunrise the same share left three words over: the kind's camera
+ * heads north (config kinds.blizzard.headingDeg 0), so the sun sets behind it on the left and rises behind it on the
+ * right, where Desktop's readings stand, and the band is the paler on the sun's side. MEASURED by the judge on
+ * b946f4b2: "Dew point", "in" and "PM" 0.113, 0.114 and 0.113 of 0.109 at 7:22 AM at 0.2 (main 0.264, 0.299, 0.286)
+ * and 0.075, 0.064, 0.064 at 0.05; at 0.14, the least it stands at, none over from 6:55 to 7:32 AM nor at 4:57 PM.
+ * layouts: the layouts a share stands on, every layout where a row
  * names none. The two rows of Dec 15 (this one and DECK_WALL's hot) name Desktop alone: on iPad and iPhone the
  * judge counts no run over its limit on main at 4:57 and 5:10 PM here and at Hot's 8:24 PM (MEASURED), so the
  * picture keeps its whole light there (kit/spec/SCREENS.md 8 gives up brightness only under the type), and a frame
@@ -767,8 +772,8 @@ export const DECK_RELIEF = {
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04, lean: 0.05, massLean: -0.5, bandByLayout: { ipad: 0.5 } },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
-    blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8, bandLine: { deg: [-12, -5, 0.6, 3.5], least: 0.2, layouts: ['desktop'] } },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; massLean?: number; bandLine?: { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[] }; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
+    blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8, bandLine: { deg: [-12, -5, 0.6, 3.5], least: 0.14, layouts: ['desktop'] } },
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; massLean?: number; bandLine?: { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**
@@ -793,6 +798,14 @@ export const DECK_RELIEF = {
  * minutes, and goes out under the line no faster than the dusk itself falls, so that no minute is brighter than
  * the one before it (with -1 and 0 for the first two the sky rose from 71.1 to 77.8 of 255 between 8:26 and 8:30
  * PM; with -1.5 from 67.9 to 69.5).
+ * before, a row's second set for the sun before the camera (air.ts lineNotch; SUN_GLOW.behind's reading and its two
+ * bearings): Hot's camera heads 108 degrees (config kinds.hot.headingDeg), so its sun sets behind it and rises
+ * before it, "a red morning where the sun stands before the camera", and the evening's set left the hero's third
+ * line over at sunrise. MEASURED by the judge on Desktop: 0.145, 0.166 and 0.157 of 0.141 at 5:48, 5:52 and 5:58 AM
+ * on b946f4b2 (main: 11, 10 and 1 runs over, and 7 at 5:44 AM). FITTED on the judge: with 0.4 to 2.6 degrees up and
+ * whole again 6 up, none over at 5:44, 5:48, 5:52, 5:58 and 6:02 AM. LACKS: from 6:20 AM on (5.4 degrees and
+ * higher) the same line stands a little over on main and here (0.145 at 6:20 AM, 0.155 at 6:40 AM on main); that is
+ * the morning's own amber and not the sun's line, and this row does not reach it.
  * byLayout: a row's own three gains on a layout, where the type's judge asks for a darker ground.
  * FITTED by four spots of 40 px beside the approved Showcase Dust and Showcase Smoke on Desktop with no type
  * (upper left, upper right, mid left, mid right). Dust's light gain is 0.35 of that fit (7.6, 5.3, 3.4): the largest
@@ -845,7 +858,7 @@ export const DECK_RELIEF = {
  */
 export const DECK_WALL = {
   fine: [3.1, 0.4, 1.2],
-  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [1.1, 1.7, 1.15], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], line: { deg: [-1.8, -0.1, 1.5, 4.5], least: 0.55, layouts: ['desktop'] }, byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } }, blizzard: { dark: [1, 1, 1], mid: [2.9, 2.6, 2.77], light: [1, 1, 1], lean: [1.81, 0, 0.45], grain: [1.2, 1.5, 0.5], sun: [0, 6, 90, 91], byLayout: { ipad: { dark: [1, 1, 1], mid: [1.7, 1.62, 1.68], light: [1, 1, 1] }, iphone: { dark: [1, 1, 1], mid: [1.6, 1.53, 1.58], light: [1, 1, 1] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; line?: { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[] }; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
+  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [1.1, 1.7, 1.15], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], line: { deg: [-1.8, -0.1, 1.5, 4.5], least: 0.55, layouts: ['desktop'], before: { deg: [-1.8, -0.1, 2.6, 6], least: 0.4 } }, byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } }, blizzard: { dark: [1, 1, 1], mid: [2.9, 2.6, 2.77], light: [1, 1, 1], lean: [1.81, 0, 0.45], grain: [1.2, 1.5, 0.5], sun: [0, 6, 90, 91], byLayout: { ipad: { dark: [1, 1, 1], mid: [1.7, 1.62, 1.68], light: [1, 1, 1] }, iphone: { dark: [1, 1, 1], mid: [1.6, 1.53, 1.58], light: [1, 1, 1] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; line?: { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
 } as const;
 
 export const DECK_SHUT = {
