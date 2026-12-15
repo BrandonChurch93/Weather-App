@@ -38,6 +38,9 @@ export const TUBE = {
   warm: [0.1, 0.4] as [number, number], // LAB, row 582: the tint leaves the sea's light alone as its red stands over its blue by this share of its strongest channel
   graze: [0.3, 1.0] as [number, number], // the share mirrored looking straight down, and along the water
   mirrorEdge: [1.2, 1.8] as readonly [number, number], // the mirror's own read of the tube: whole the tube's within this many radii of its middle, none of it past the second (its soft rim)
+  mirrorPower: 2, // the mirror's own read comes by the glass share to this power: at half its glass the tube is still white with vapour, and its
+  // image by the plain share stood pale white on the sea and grey in the tab pill (MEASURED, 320 wide, cloudy, frame 195: the pill
+  // 105,118,138 where the sea's blue is 95,121,150). 1: the plain share.
   endFade: 0.04, // the image fades over this share of the run at each end
 } as const;
 
@@ -94,7 +97,7 @@ export const TUBE_MIRROR_GLSL = /* glsl */ `
         float kM = sM * ${f(TUBE.knots - 1, 1)};
         int iM = int(min(kM, ${f(TUBE.knots - 2, 1)}));
         float offM = abs(uCamPos.y + dM.y * runM + mix(uTubeY[iM], uTubeY[iM + 1], kM - float(iM))) / uTubeLook.x;
-        m *= 1.0 - (1.0 - uTube.w) * (1.0 - smoothstep(${f(TUBE.mirrorEdge[0], 3)}, ${f(TUBE.mirrorEdge[1], 3)}, offM));
+        m *= 1.0 - (1.0 - pow(uTube.w, ${f(TUBE.mirrorPower, 1)})) * (1.0 - smoothstep(${f(TUBE.mirrorEdge[0], 3)}, ${f(TUBE.mirrorEdge[1], 3)}, offM));
       }
     }
 `;

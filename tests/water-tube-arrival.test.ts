@@ -75,8 +75,11 @@ describe('Tonight\'s tube on the water: its image arrives and leaves with the tu
     // about 50 px under the image on the 320 wide phone at frame 180 and the patches stayed.
     expect(TUBE_MIRROR_GLSL).toMatch(/uInvProj \* vec4\(muv \* 2\.0 - 1\.0, 0\.0, 1\.0\)/);
     expect(TUBE_MIRROR_GLSL).not.toMatch(/uInvProj[^;]*mo\)/);
-    // By the glass share, as a share: at share 0 the tube's own samples are put out whole, at 0.5 by half.
-    expect(TUBE_MIRROR_GLSL).toMatch(/m \*= 1\.0 - \(1\.0 - uTube\.w\) \* \(1\.0 - smoothstep\(/);
+    // By the glass share, as a share and never a switch: at share 0 the tube's own samples are put out whole, at 1 none of them.
+    // By its square (TUBE.mirrorPower): the tube at half its glass is still white with vapour, and the vapour has no image.
+    expect(TUBE_MIRROR_GLSL).toMatch(/m \*= 1\.0 - \(1\.0 - pow\(uTube\.w, 2\.0\)\) \* \(1\.0 - smoothstep\(/);
+    expect(TUBE.mirrorPower).toBeGreaterThanOrEqual(1);
+    expect(TUBE.mirrorPower).toBeLessThanOrEqual(3); // past 3 the last sixth of the arrival would bring over half the image
     expect(TUBE.mirrorEdge[0]).toBeGreaterThanOrEqual(1);
     expect(TUBE.mirrorEdge[1]).toBeGreaterThan(TUBE.mirrorEdge[0]);
   });
