@@ -18,7 +18,8 @@ describe('a band with sun heights and layout shares of its own', () => {
 
   it('is named by Tornado alone, with heights in order and shares from 0 to 1', () => {
     const named = Object.entries(DECK_RELIEF.byKind).filter(([, r]) => r.bandSun || r.bandSunBy || r.bandLate || r.bandByLayout).map(([kind]) => kind);
-    expect(named).toEqual(['tornado']);
+    // Restated Dec 15, 2026 (LAB cell 8): Hurricane takes Tornado's sun heights for its band too (it read: ['tornado']).
+    expect(named).toEqual(['hurricane', 'tornado']);
     expect(row.bandSun![0]).toBeLessThan(row.bandSun![1]);
     for (const share of Object.values(row.bandByLayout!)) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
     expect(row.bandByLayout!.desktop).toBeUndefined();
