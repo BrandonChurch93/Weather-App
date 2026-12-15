@@ -89,11 +89,11 @@ export function shadeKeep(camera: WorldCamera, format: WorldFormat, objects: rea
  * over 8 levels in that one frame, 15,627 with this line as a lab (the way back, frames 119 to 120: 252,305 and 15,475).
  * There the cross begins later (SHADE_LONE_FROM for the shared SHADE_CROSS_FROM): the share is laid out so that the field,
  * which begins its cross at SHADE_CROSS_FROM gone, begins it when the sculpture is SHADE_LONE_FROM gone.
- * LAB (the world seat's line, Dec 14, 2026, the lead's order d14-world-cloudy-sky-step): a lone sculpture that changes hands under
- * thinning vapour (src/motion/stageMove.ts, the carried pair: its vapour falls from 1 to 0 and it is off the list the frame it is 0)
- * left the list before the move's half, with the field's cross only begun, so its box went whole in one frame. Where its vapour is
- * under 1 the share is no more than the cross's own span times that vapour: the field crosses as the vapour thins and is whole by
- * the frame the body is gone. A vapour of 1 reads as it did.
+ * A lone sculpture that changes hands under thinning vapour (src/motion/stageMove.ts, a carried pair: its vapour falls from 1 to 0
+ * and it is off the list the frame it is 0) may leave the list before the move's half, with the cross only begun, and its box would
+ * go whole in one frame (the world seat's line and measures, the lead's ruling D1887 (a), Dec 14, 2026). Where its vapour is under
+ * 1 the share is no more than the cross's own span times that vapour: the field crosses as the vapour thins (`shadeGone` is then
+ * the smooth step of one less the vapour) and is whole by the frame the body is gone. A vapour of 1 reads as it did.
  */
 export function shadeKeepShare(objects: readonly WorldObject[], lone = false): number {
   const arrival = objects.find((object) => object.id === SCULPTURE_ID)?.arrival;

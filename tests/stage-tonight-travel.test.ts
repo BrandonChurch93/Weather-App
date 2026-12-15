@@ -180,8 +180,14 @@ describe('LAB: Now into Tonight, the showcase draws back and becomes the first h
         if (will && firstNew < 0) firstNew = f;
         if (was && will) {
           together += 1;
-          // Both stand as vapour alone, the one thinning as the other gathers, in one box as it is drawn.
-          expect(was.arrival?.glass, `frame ${f}`).toBe(0);
+          // The one thins as the other gathers, in one box as it is drawn. On the joined schedule (D1897, `glassUntil` past `-cross`) the old body thins as
+          // one thing: no frame shows its vapour without its glass, and its glass is never more whole than its vapour. The new one is vapour alone.
+          // At the kit's letter (`glassUntil` at `-cross`, MOTION 9.1) the old glass is clouded over before its vapour thins: no glass here.
+          if (law.glassUntil <= -law.cross) expect(was.arrival?.glass, `frame ${f}`).toBe(0);
+          else {
+            expect(was.arrival?.glass ?? 0, `frame ${f}`).toBeGreaterThan(0);
+            expect(was.arrival?.glass ?? 0, `frame ${f}`).toBeLessThanOrEqual((was.arrival?.vapour ?? 0) + 1e-9);
+          }
           expect(will.arrival?.glass, `frame ${f}`).toBe(0);
           expect((was.arrival?.vapour ?? 0) + (will.arrival?.vapour ?? 0), `frame ${f}`).toBeCloseTo(1, 9);
           expect(was.box[0], `frame ${f}`).toBeCloseTo(will.box[0] * TONIGHT_HOURS_SHARE, 9);
@@ -201,4 +207,19 @@ describe('LAB: Now into Tonight, the showcase draws back and becomes the first h
       expect(Math.abs(atChange.box[0] - end.box[0] * TONIGHT_HOURS_SHARE)).toBeLessThan(Math.abs(atChange.box[0] - start.box[0]));
     });
   }
+  it('the rise is the cloud alone (risesFor): a crescent ends on the first hour own seat', () => {
+    const of = (path: string, kind: string): motion.Shown => ({ address: parseAddress(`${path}?mode=capture&kind=${kind}`, config), layout: 'iphone' });
+    expect(law.risesFor).toEqual(['glass']);
+    for (const [kind, rises] of [['clear_night', false], ['cloudy', true]] as const) {
+      const { frames } = walk(of('/now', kind), of('/tonight', kind));
+      let together = 0, most = 0;
+      for (const objects of frames) {
+        const was = objects.find((object) => object.id === pair.one), will = objects.find((object) => object.id === pair.other);
+        if (was && will) { together += 1; most = Math.max(most, Math.abs(was.at.position[1] - will.at.position[1])); }
+      }
+      expect(together, kind).toBeGreaterThan(2);
+      if (rises) expect(most, kind).toBeGreaterThan(0);
+      else expect(most, kind).toBeCloseTo(0, 9);
+    }
+  });
 });
