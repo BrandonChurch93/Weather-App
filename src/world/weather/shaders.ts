@@ -524,7 +524,7 @@ void main(){
     float rimAt = mix(abs(across), dLen, inBall);
     float rimSide = mix(across * sgn, dot(dq, uDropDir.xy) / dLen, inBall);
     float dropRim = smoothstep(uDropRim.x, uDropRim.y, rimAt) * smoothstep(uDropRim.z, uDropRim.w, rimSide);
-    float dropGlint = smoothstep(uBeadGlint.z, 0.3 * uBeadGlint.z, length(dq - mix(uBeadGlint.xy, vec2(sgn * ${f(RAIN.nigh.glint[0])}, ${f(RAIN.nigh.glint[1])}), vNigh))) * inBall; // near, the glint stands on the sun's side (RAIN.nigh.glint)
+    float dropGlint = smoothstep(uBeadGlint.z, 0.3 * uBeadGlint.z, length(dq - mix(uBeadGlint.xy, vec2(sgn * ${f(RAIN.nigh.glint[0])}, ${f(RAIN.nigh.glint[1])}), vNigh))) * inBall; // near, the glint stands on the sun's side
     // The body is bright (the lead's order of Dec 6, 4:54 AM MT): the horizon's light and a share of the one sun's.
     // Its dark is a narrow soft wedge in its upper middle, wide at its foot and drawn thin upward, soft at its edge:
     // the sea's light, with the brown share of the sun.
