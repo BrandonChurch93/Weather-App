@@ -80,7 +80,13 @@ describe('the rain with the eye near', () => {
     expect(even[0]).toContain(`(1.0 - smoothstep(0.45, 1.0, partUp)), ${f(RAIN.nigh.even)} * vNigh)), vLead.x * (1.0 - night));`);
     // near, the thread is longer and the swelling at its foot is not: the swelling's share is divided by the same lengthening
     expect(code.filter((row) => row.includes(`swell = safePow(smoothstep(1.0 - uFleckB.z / mix(1.0, ${f(RAIN.nigh.len)}, vNigh), 1.0, down), uSwell.x) * footOn;`))).toHaveLength(1);
-    expect(code.filter((row) => row.includes('vNigh') && !row.includes('varying'))).toHaveLength(5);
+    // near, the bead's one small glint stands at a named point inside its ball, toward the sun and up, in the one glint row
+    expect(RAIN.nigh.glint[0]).toBeGreaterThan(0);
+    expect(RAIN.nigh.glint[1]).toBeGreaterThan(0);
+    expect(Math.hypot(RAIN.nigh.glint[0], RAIN.nigh.glint[1])).toBeLessThan(0.9);
+    expect(code.filter((row) => row.includes('float dropGlint ='))).toHaveLength(1);
+    expect(code.filter((row) => row.includes(`length(dq - mix(uBeadGlint.xy, vec2(sgn * ${f(RAIN.nigh.glint[0])}, ${f(RAIN.nigh.glint[1])}), vNigh))) * inBall;`))).toHaveLength(1);
+    expect(code.filter((row) => row.includes('vNigh') && !row.includes('varying'))).toHaveLength(6);
     for (const row of sun) expect(row).not.toMatch(/nighSun \* vec3|vec3\(\s*[0-9][^)]*\) \* nighSun/);
   });
 
