@@ -837,6 +837,11 @@ export const PLATE_THIN_RIM = 0;
  *   LESS OF THE ZENITH (Dec 15, 2026, 1:52 AM MT; D1948 base term d): by five scratch stills, the roll's mean at 7:42 PM and its brightest row under Fog at 1 PM beside the fog
  *   in the jar (166) and the sea beside (129): 2.3 and 1.15: 46, 55, 85 and 171; 0 and 2.2: 62, 68, 95 and 163; 1 and 1.7: 53, 61, 88 and 166; 0.5 and 1.4: 50, 57, 84 and
  *   153; 1.2 and 1.2: 46, 54, 81 and 159. The last keeps the dusk and is 12 levels less pale at 1 PM.
+ *   A MOST OF ITS OWN (Dec 15, 2026, 6:33 AM MT; D1948 base term d; the world seat's `slabEdge.most`, its lab head 5ce7b71a): the edge's light is held to `most` on its
+ *   greatest channel, in light()'s own units, the colour kept; it can only dim. MEASURED on iPad by seven scratch stills, the roll's row 679 at 7:42 PM and row 677 under
+ *   Fog at 1 PM (the pool's foot over it 90 to 92, the sea beside 129): none 49, 57, 85 and 156; 0.45 the same and 98; 0.4 the same (0 px of the frame changed) and 94;
+ *   0.3: 44, 52, 79 and 85; 0.2: 32, 39, 64 and 75; 0.1: 16, 23, 44 and 63. At 0.4 a clear sky's Places at 1 PM changes by 17 levels at most, at 10 AM by 11, iPhone's
+ *   Fog at 7:42 PM by 3.
  * - `PLATE_THIN_TOP`: the top's fill, none. It was about a quarter of the Week's plate's (0.2, 0.35, 0), after the Week's own stood under Fog at 1 PM as a white round inside
  *   the jar (green 195 beside the fog's 171). NONE (Dec 15, 2026, 5:12 AM MT; D1948 base terms a and d), MEASURED on iPad by two scratch stills, one column 41 px wide through
  *   the jar's middle: the top's far arc under Fog at 1 PM beside the pool over it at 135, 136, 139 and the groove's row over the roll at 7:42 PM: 0.2 and 0.35: 158, 161, 164
@@ -858,7 +863,7 @@ export const PLATE_THIN_RIM = 0;
  *   fill at 2.6 and 1.3: 36, 55, 79 and 176. But in the grey fog at 1 PM the tinted roll read mint green (163, 171, 170 at 0.25; 161, 176, 173 at 0.5), SEEN on iPad, Desktop
  *   and iPhone: the number toward, the eye away. The base keeps the Week's plate's tint.
  */
-export const PLATE_THIN_EDGE = { share: 0.45, fill: [1.2, 1.2, 0] as [number, number, number] };
+export const PLATE_THIN_EDGE = { share: 0.45, fill: [1.2, 1.2, 0] as [number, number, number], most: 0.4 };
 export const PLATE_THIN_TOP = [0, 0, 0] as [number, number, number];
 export const PLATE_THIN_BAND = { ...PLATE.edgeBand, share: 0 };
 export const PLATE_THIN_LINE = { ...PLATE.line, tilt: 0.45, footTilt: -2, width: 0.08, sunSide: { amount: 1, tight: 8, also: { share: 5, turnDeg: 295 } } };
