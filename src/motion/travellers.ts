@@ -62,11 +62,13 @@ export const CARRIED: readonly CarriedPair[] = [
  * stands low in its glass and the small icon's cloud stands high in its box, over its drops; with no rise the two vapours stood
  * as two things, one under the other (MEASURED on 4e94678a0, a phone 320 wide, frames 86 to 96: the old tan vapour's middle about
  * 12 px under the new cloud's; at 0.25, on aab572f16, about 5 px under still). The body goes whole and rigid to that place; it is not
- * seen at its way's end.
+ * seen at its way's end. HELD AT 0 (Dec 14, 2026, 6:36 PM MT): tried at 0.25 and 0.4 (aab572f16, f8ac9b176), the vapours stood in one place,
+ * but where the large body lies over the small cloud the small cloud is not drawn through it: a sky-coloured hollow in the cloud on
+ * frames 94 to 98, closing whole at 100. The world seat reads that after its own work; until then the two do not overlap.
  */
 export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number }
 export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
-  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4 },
+  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0 },
 ];
 /**
  * LAB: the way of a traveller of `CARRIED_UNDER_VAPOUR` at which its old body's glass is clouded over (`at - over * cross`): from
