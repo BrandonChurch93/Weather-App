@@ -176,8 +176,8 @@ void main(){
   // The floor's law for a streak (MOTION, Planner's ruling Dec 4; the lead's D107): the water of a streak is as wide
   // as its drop. Drawn wider than that, at the floor, it is dimmed by the same ratio, so its light is unchanged.
   float lineW = mix(uHair.x, uLead.z, lead) * minW;
-  // With the eye near a thread is never narrower than this share of its drop's own width (RAIN.nigh.wide).
-  lineW = max(lineW, mm * 0.001 * ${f(RAIN.nigh.wide)} * nigh * lead);
+  // With the eye near a thread's line is this many times as wide (RAIN.nigh.wide).
+  lineW *= mix(1.0, ${f(RAIN.nigh.wide)}, nigh * lead);
   float keep = min(mm * 0.001 / lineW, 1.0);
   // The card holds the long streak's line with its soft edge: it is never narrower than this many of its widths.
   float wdt = max(seen / uEdge, lead * uLead.w * lineW);
