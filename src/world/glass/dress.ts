@@ -654,7 +654,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (flow && flow.y > 0) flow.x = ((((pass.frame?.motionBars ?? 0) / ((pass.frame?.reducedMotion === true ? 2 : 1) * MOTION.loopBars)) % 1) + 1) % 1;
     object.material = materials(u)[as];
     if (arrives) {
-      if (own.uVapourNight) { const of = u.uVapourNight!.value as THREE.Vector2, share = forming.night; if (share === 1) (own.uVapourNight.value as THREE.Vector2).copy(of); else (own.uVapourNight.value as THREE.Vector2).set(1 + (of.x - 1) * share, of.y * share); }
+      if (own.uVapourNight && u.uVapourNight) { const of = u.uVapourNight.value as THREE.Vector2, share = forming.night; if (share === 1) (own.uVapourNight.value as THREE.Vector2).copy(of); else (own.uVapourNight.value as THREE.Vector2).set(1 + (of.x - 1) * share, of.y * share); }
       // A body with a ball behind it is thinned inside the ball, so it blends as a forming body does, whole or not.
       (own.uSmallDisc!.value as THREE.Vector4).w = as === 'glass' ? forming.disc : 0;
       const whole = forming.glass >= 1 && forming.opacity >= 1 && !(as === 'glass' && forming.disc > 0);
