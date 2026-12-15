@@ -189,6 +189,13 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
     expect(alone.get('city[waurika-ok].condition')).toMatchObject({ text: 'Tornado until 6:45 PM CST', short: 'Tornado' });
     expect(alone.ids('city')).toContain('waurika-ok');
     expect(alone.ids('city')).not.toContain('wichita-falls-tx');
+    // Cloud's storm sentence names the region in that view too (before: 'Storm cloud near Wichita Falls.', a town off the view).
+    const cloud = at(`/map?recorded=${id}&layer=cloud`);
+    const cloudLine = (west: number) => source.values(cloud, DAY_TWO, { layout: 'desktop', west, south: 24, east: -75, north: 42 }).get('map.line')?.text ?? '';
+    await vi.waitFor(() => expect(cloudLine(-110)).toContain('Storm cloud'));
+    expect(cloudLine(-110)).toContain('Storm cloud near Wichita Falls.');
+    expect(cloudLine(between)).toContain('Storm cloud over the Plains.');
+    expect(cloudLine(between)).not.toContain('Wichita Falls');
     // The town in view and the storm east of it: the words hold too.
     expect(headlineIn(-110, between)).toBe('Storms near Wichita Falls.');
     // Both in view.
