@@ -779,7 +779,7 @@ export const JARS = {
     // `zenith` (./dome-inside.ts): how far the air's light turns from the horizon's tint to the zenith's own, at the horizon's strength. By eye beside approved 16.
     zenith: 0.6,
     // `tint` (./valleys.ts, ValleySet.tint): how far the air takes that light's hue. By eye beside approved 16.
-    tint: 0.25,
+    tint: 0.18,
     // `under` (./dome-inside.ts, underMesh): what the dark under a floor leaves of the plate's light where it is whole. By eye.
     under: [0, 0, 0], underTo: 0.4, underBy: 2.5,
     // `above` (./dome-inside.ts): how much thinner a body with a dark under it stands to an eye straight over it. By eye.
@@ -792,7 +792,11 @@ export const JARS = {
     // the points round one, and their roll (`roll`: each set's ring, `slide` of the jar's width each way and `rise` of its height each way, once in `periodBars`). By eye.
     // `shade` (LAB, Dec 14, 2026, late evening; the lead's eye on b7786ddd: "a paler thinner even pool for the picture's dense heaped fog"): each heap's own shade, a dark
     // round `size` times the heap's, its middle `drop` of the heap's height lower, leaving `colour` of the frame at `deep` of its middle. By eye beside approved 16.
-    heaps: { sizeR: [0.28, 0.5], tall: 0.8, at: [0.45, 0.82], deep: 0.5, cover: 0.7, corners: 16, roll: { slide: 0.05, rise: 0.035, periodBars: 2 }, shade: { size: 1.25, drop: 0.55, deep: 0.9, colour: [0.4, 0.47, 0.66] } },
+    // Dec 15, 2026, 12:00 AM MT (the lead's D1948, pool terms 1, 4, 5): the fog's walls fall off faster and are lumped less (`fall` 1.2 to 2, `lump` 2 to 1: their tall lumped
+    // columns stood as upright streaks over the heaps while the jar rode in, SEEN on iPad at frames 196 to 208, gone with the pool not drawn), and the heaps carry the body
+    // (`cover` 0.7 to 0.88, the fog's `most` 1.1 to 1.005, `tint` 0.25 to 0.18). MEASURED on iPad: dusk mid 132, 137, 150 beside approved 16's 133, 134, 150; at 1 PM the
+    // hollows 15 and 17 under the air over the pool.
+    heaps: { sizeR: [0.28, 0.5], tall: 0.8, at: [0.45, 0.82], deep: 0.5, cover: 0.88, corners: 16, roll: { slide: 0.05, rise: 0.035, periodBars: 2 }, shade: { size: 1.25, drop: 0.55, deep: 0.9, colour: [0.4, 0.47, 0.66] } },
     // THE MIST AT A JAR'S FOOT (LAB, Dec 14, 2026, evening; approved 16: a violet mist at the storm jar's plate, a blue one under the moon, a pale one under the rain).
     // Drawn after the glass, the mist of main's numbers was all but unseen (SEEN at 7:42 PM and 10 PM beside main, which draws it before the glass and through it). So
     // the three colours 2.5 times over: thunderstorm 1.4, 1, 2.4 to 3.5, 2.5, 6; clear_night 0.1, 0.3, 0.7 to 0.25, 0.75, 1.75; `wet` 1.2, 1.2, 1.3 to 3, 3, 3.25; and
@@ -820,7 +824,7 @@ export const JARS = {
       // and a floor of its own tone on the plate (floor, floorAt). Drawn twice, drifting (JARS.air.drift). By eye.
       // THE JOINED CELL (LAB, Dec 14, 2026, late evening; the lead's D1948, pool terms 1, 5 and 6): denser and less white (most 1.75 to 1.1 with cover [0.42, 0.34, 0.26] to
       // [0.8, 0.7, 0.6]: at dusk the mid stands by approved iPad 16's 133, 134, 150, and at 1 PM the pool is no whiter than the air over it), and a soft foot (foot 0).
-      fog: { top: 0.56, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.1, bumps: 1.5, cover: [0.8, 0.7, 0.6], fall: 1.2, lift: 0.25, lump: 2, round: 0.1, rise: 0.3, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.06, floorAt: 0.02, under: 0.92, heaps: 10, foot: 0 },
+      fog: { top: 0.56, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.005, bumps: 1.5, cover: [0.9, 0.8, 0.7], fall: 2, lift: 0.25, lump: 1, round: 0.1, rise: 0.3, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.06, floorAt: 0.02, under: 0.92, heaps: 10, foot: 0 },
       thunderstorm: { top: 0.36, colour: [3.5, 2.5, 6] },
       clear_night: { top: 0.42, colour: [0.25, 0.75, 1.75] },
       sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },

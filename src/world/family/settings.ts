@@ -835,12 +835,14 @@ export const PLATE_THIN_RIM = 0;
  *   roll's brightest row at 7:42 PM and the rim's green under Fog at 1 PM: zenith 8 alone 39, 57, 97 and 200; horizon 4 alone 95, 102, 131 and 186; sea 8 alone 26, 22, 31
  *   and 90. The picture's roll is 38, 60, 78 (approved iPad 16, 16 own px): the horizon's light is the more of it, the zenith's keeps it blue.
  * - `PLATE_THIN_TOP`: the top's fill, about a quarter of the Week's plate's: under Fog at 1 PM the top stood as a white round inside the jar (green 195 beside the fog's 171).
- * - `PLATE_THIN_LINE`: the Week's plate's lines with the sun's place wider and fainter, a short warm line on the roll and not a point. The points themselves are not drawn
- *   on a thin plate (./index.ts). By eye beside approved iPad 16.
+ * - `PLATE_THIN_LINE`: the Week's plate's lines with one warm line along the roll's sun side and no second place across from it (the lead's D1948, base term c). The sun
+ *   stands behind the jar, so its own place on the roll is not seen: the line is the `also` place, turned 295 degrees to the near arc on the sun's side, at 6 with the sun's
+ *   own at 1. SEEN on iPad at 7:42 PM, Dec 15, 2026, 12:00 AM MT: at 168 it stood on the far side from the sun, at 75 it was not seen. The points themselves are not drawn
+ *   on a thin plate (./index.ts).
  */
 export const PLATE_THIN_EDGE = { share: 0.45, fill: [2.3, 1.15, 0] as [number, number, number] };
 export const PLATE_THIN_TOP = [0.2, 0.35, 0] as [number, number, number];
-export const PLATE_THIN_LINE = { ...PLATE.line, sunSide: { amount: 12, tight: 100, also: { share: 1.0, turnDeg: 168 } } };
+export const PLATE_THIN_LINE = { ...PLATE.line, sunSide: { amount: 1, tight: 30, also: { share: 6, turnDeg: 295 } } };
 /** The thin plate's arrival: the Week's plate's with no vapour over it, so the base comes in as glass with its jar. MEASURED Dec 14, 2026, 11:46 PM MT on iPad, Fog at 1 PM,
  *  Now to Places: with the vapour at the Week's cover the base stood as a white round on the grey sea before the jar had it (green 208, 200, 192, 185 on frames 196, 208,
  *  216, 220, beside the sea's 141 to 128, and 170 at rest); at 0 it reads 156, 158, 170, 170 (the lead's D1948, item 4). */
