@@ -782,7 +782,7 @@ function workshop(context: PartContext) {
     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
     /** Draws one small thing whose middle and facing are `base`. */
-    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number], half = false, gather?: number): Readout {
+    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number], half = false, gather?: number, lumpStands = false): Readout {
       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
@@ -796,6 +796,8 @@ function workshop(context: PartContext) {
       // ONE DRESS AT REST AND IN A MOVE (fault 440's programs; the lead's word of Dec 11, 2026, 4:41 PM MT: 105 programs behind the preloader against 94): a thing handed its fade (an icon box) wears the fading dress always, told a share of 1 at rest, so a box has one program a dress and not three (at rest, clouded, fading).
       const fading = boxForms !== undefined, shares = boxForms ? { glass: boxForms[0], here: boxForms[1] } : sharesOf(grade);
       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
+      // THE CRESCENT'S HOLD (LAB; D1894): a gathering hour that is a moon with no cloud is not drawn while a body of another part (the large one that leaves) still stands clouded with any vapour, so one crescent stands at a frame.
+      if (lumpStands && pieces.some((piece) => piece.key.startsWith('moon')) && !pieces.some((piece) => piece.key === 'cloud')) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
       // WAY B (LAB): `form` is the hour's glass, vapour and opacity as the stage hands them, unstepped; its dresses are the ones at rest with the glass's own forming named (`mistDress`), set before each draw.
       // `gather` (LAB; settings: TONIGHT_GATHER): a gathering hour of Tonight. Its forming vapour is lit as the large sculpture's inner vapour is (lumpLight; D1884), and its falling things take the cloud's own share of the stage's vapour (no `plain`: a plain share ran ahead of the cloud's smooth step)
@@ -817,6 +819,8 @@ function workshop(context: PartContext) {
       const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
       const sided = (lights: GlassInnerLight[]): GlassInnerLight[] => (mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights);
       const alone = pieces.filter((piece) => !piece.join), joint = pieces.find((piece) => piece.join)?.join;
+      // THE FALLS' TRAVEL (LAB; D1894; settings: TONIGHT_GATHER.falls): a gathering hour's falling things leave its cloud's middle (fallTravel); with no cloud, or at rest, they stand as they are.
+      const fallsFrom = lump ? pieces.find((piece) => piece.key === 'cloud' && !piece.lanes)?.pose(moment)?.y : undefined, travels = (piece: Piece, poses: (Pose | null)[]): (Pose | null)[] => (fallsFrom !== undefined && TONIGHT_GATHER.falls.keys.includes(piece.key) ? fallTravel(poses, fallsFrom, form ? form[1] : 1) : poses);
       // WAY B (LAB; the lead's order of Dec 9, 2026, 3:40 PM MT, 3, and cell 2 of 4:34 PM MT): the vapour an hour forms from is a body of its own, ONE soft ball over the hour's own standing bodies (the box of their meshes where they stand; the falling things left out; the hour's box where every piece is joined), drawn before them and mixed over what stands behind it (the tube, whole). It covers from its first frame and comes by growing from a point (`grow`: whole at 1 / grow of the vapour's share), so the tube's lines are under its cover wherever it is; it stays whole until the hour's glass is `stay` of the way and goes over the rest, drawing in to `ends` of its size as it thins, so the lines are not bared between a thinning ball and a thin body. The hour's bodies inside it come by their glass alone (BODY_FORMS).
       // The key's way for the mist's lit side, in steps of an eighth a part (a mesh a step, as the ring's core has one a step of the sun's way).
       const sunWay3 = pass.shared.light?.sunDirection, keyWay: readonly [number, number, number] | null = form && sunWay3 ? [Math.round(sunWay3[0] * 8), Math.round(sunWay3[1] * 8), Math.round(sunWay3[2] * 8)] : null;
@@ -848,7 +852,7 @@ function workshop(context: PartContext) {
         if (piece.lights) { const lights = isWhole(grade) || form || fading /* way B: the body comes by its glass alone, mixed over the ball, so its lights are not thinned a second time (it stood darker than the ball) */ ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
         if (piece.lanes) {
           // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
-          const poses = piece.lanes(moment);
+          const poses = travels(piece, piece.lanes(moment));
           let places = lanes.get(poses.length), out = 0;
           if (!places) { places = poses.map(() => new Matrix4()); lanes.set(poses.length, places); }
           poses.forEach((pose, n) => { if (pose && pose.size > 0) { stand(places![n], pose); out += 1; } else places![n].makeScale(0, 0, 0); });
@@ -857,7 +861,7 @@ function workshop(context: PartContext) {
           if (one.dress.draw(pass, base, places)) draws += 1;
           return;
         }
-        const pose = piece.pose(moment);
+        const pose = travels(piece, [piece.pose(moment)])[0];
         if (!pose) return;
         model.multiplyMatrices(base, stand(local, pose));
         // A part moon's pearl is turned to the eye about the upright (as the family's drawer turns its own, `towardEye`): unturned, the list's half read as a crescent from where its box stands.
@@ -870,7 +874,7 @@ function workshop(context: PartContext) {
         const one = dressed[alone.length]!;
         const anchor = pieces.find((piece) => piece.join?.anchor)?.pose(moment) ?? null, poses: (Pose | null)[] = [], looks: (readonly [number, number])[] = [], lights: GlassInnerLight[] = [];
         for (const piece of pieces) if (piece.join) {
-          const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
+          const own = travels(piece, piece.lanes ? piece.lanes(moment) : [piece.pose(moment)]);
           for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
           if (form) one.dress.arrival(form[0], !misted ? form[1] : Math.min(1, form[0] * RING_FORM.inside), form[2] * (piece.seeThrough ?? 1)); else if (boxForms) one.dress.arrival(boxForms[0], boxForms[1], boxForms[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
           if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
@@ -1295,6 +1299,19 @@ export function lumpLight(kind: string | undefined, sunWay?: readonly number[] |
   const steps = TONIGHT_GATHER.night.steps, phase = mu === null ? 1 : Math.round(Math.min(hg(mu, VAPOUR.hgBack) * (1 - VAPOUR.hgForwardShare) + hg(mu, VAPOUR.hgForward) * VAPOUR.hgForwardShare, VAPOUR.phaseTop) * steps) / steps;
   return { sun: (row.sunGain * phase + row.sunFloor) * row.bright, fill: [row.zenithShare * sky, row.horizonShare * sky, row.seaShare * sky] };
 }
+/**
+ * THE FALLING THINGS OF A GATHERING HOUR (LAB; the lead's ruling D1894, Dec 14, 2026; settings: TONIGHT_GATHER.falls): where each stands at a share of the hour's vapour. Each leaves `fromY` (its cloud's middle, behind the
+ * cloud's body) and travels straight to its own place, eased; the first leaves at `from` of the vapour, the others evenly after it, each over `over`, so the last is in place as the vapour comes whole. One that has not left
+ * is null (not drawn); one in place is the pose it was handed, to the bit. Pure.
+ */
+export function fallTravel(poses: readonly (Pose | null)[], fromY: number, vapour: number): (Pose | null)[] {
+  const F = TONIGHT_GATHER.falls, last = poses.length - 1, room = Math.max(0, 1 - F.from - F.over);
+  return poses.map((pose, n) => {
+    if (!pose) return pose;
+    const t = Math.min(1, Math.max(0, (vapour - F.from - (last > 0 ? (room * n) / last : 0)) / F.over));
+    return t >= 1 ? pose : t <= 0 ? null : { ...pose, y: fromY + (pose.y - fromY) * t * t * (3 - 2 * t) };
+  });
+}
 /** The gathering hour's light by night (settings: TONIGHT_GATHER.night): what its vapour's light of light() is times, in whole steps of the night (byNight: 1 from the horizon up, `times` from NIGHT_LINE.fullDeg down). */
 export const gatherTimes = (sunDeg: unknown): number => 1 + ((TONIGHT_GATHER.night.times - 1) * Math.round(byNight(sunDeg) * TONIGHT_GATHER.night.steps)) / TONIGHT_GATHER.night.steps;
 export function createDomeWeatherDrawer(context: PartContext, part: string, arrives = false, share = 1): PartDrawer {
@@ -1330,6 +1347,8 @@ export function createDomeWeatherDrawer(context: PartContext, part: string, arri
   const walk = (pass: PartPass): Readout[] => { let ringRead: ReturnType<typeof ringOfFrame> | undefined; return pass.objects.flatMap((body) => {
     // THE GATHERING HOUR (LAB; settings: TONIGHT_GATHER): an hour handed a clouding arrival is drawn by the glass's own forming, unstepped, as the ring's hours are in a move, and stands for as long as any of its vapour does.
     const gathering = arrives && body.arrival !== undefined && TONIGHT_GATHER.ways.includes(body.arrival.way) && (body.arrival.glass < 1 || body.arrival.vapour < 1 || body.arrival.opacity < 1) && LAB_ROAD() !== 'none' ? body.arrival : null;
+    // THE LUMP'S SHARE (LAB; the lead's D1894 and D1895, 5): the vapour left on a body of another part that stands clouding in the frame (the large one that leaves), read on the object the stage hands; 0: none stands.
+    const lumpLeft = gathering ? pass.frame.objects.reduce((most, one) => (one.part !== body.part && one.arrival !== undefined && TONIGHT_GATHER.ways.includes(one.arrival.way) ? Math.max(most, one.arrival.vapour) : most), 0) : 0;
     const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0] * share, grade = gathering ? (gathering.vapour * gathering.opacity > 0 ? WHOLE : null) : arrives ? gradeOf(body.arrival) : WHOLE;
     if (grade === null) return [];
     const ringShare = arrives && typeof body.values.ring === 'number' ? Math.min(1, Math.max(0, body.values.ring)) : 0, asRing = ringShare > 0 && pass.frame.format.layout !== 'desktop';
@@ -1342,7 +1361,7 @@ export function createDomeWeatherDrawer(context: PartContext, part: string, arri
     const now = Number(body.values.index) === TONIGHT_NOW.index, lift = arrives && typeof body.values.phase === 'number' ? tonightHover(pass.frame.motionBars, body.values.phase, spanM, now, TONIGHT_NOW.others, px <= SMALL_PX, pass.frame.reducedMotion) * rest : 0;
     const readout = hand
       ? shop.draw(pass, base.makeTranslation(x + ox, y + oy + lift, z + oz), body.id, String(body.values.code), spanM, px, 'ring', false, grade, hand.joined, hand.rays, hand.form && seen < 1 ? [hand.form[0], hand.form[1], hand.form[2] * seen] : hand.form, undefined, !hand.asRing && !now)
-      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, gathering ? [gathering.glass, gathering.vapour, gathering.opacity] : undefined, undefined, arrives && !now, gathering ? gatherTimes(pass.shared.light?.sunAltitudeDeg) : undefined);
+      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, gathering ? [gathering.glass, gathering.vapour, gathering.opacity] : undefined, undefined, arrives && !now, gathering ? gatherTimes(pass.shared.light?.sunAltitudeDeg) : undefined, lumpLeft > 0);
     // THE GLINT (settings: TONIGHT_GLINT; MOTION 7.3): a small star of light at the hour's foot as the tube's light passes under it, once a loop; only an hour that stands whole catches it.
     if (arrives && readout.drawn && isWhole(grade) && !gathering && typeof body.values.phase === 'number') {
       // Under the film's cue (settings: TONIGHT_CUE) the stars go by the cue, one hour each half beat from now, and the loop's own glint is off.
