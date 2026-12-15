@@ -10,9 +10,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { createSource } from '../src/data/source';
-import { screenValues, setValues } from '../src/data/load';
+import { screenValues, setValues, stormTownOf } from '../src/data/load';
 import { parseAlerts } from '../src/data/parse';
-import { parsePlaces, placeId, stormPlace } from '../src/data/places';
+import { parsePlaces, stormPlace } from '../src/data/places';
 import { sortStorms, stormPosition } from '../src/data/storm';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
@@ -189,7 +189,11 @@ describe.skipIf(!existsSync(join(__dirname, '..', 'data', 'recorded', DAY_TWO, '
   const firstStorm = sortStorms(parseAlerts(dayJson(`data/recorded/${DAY_TWO}/alerts.json`)), dayInstant, [])[0]!;
   const stormAt = stormPosition(firstStorm)!;
   const place = stormPlace(parsePlaces(dayJson('data/places/places.json')), firstStorm, stormAt)!;
-  const CITY = placeId(place.name, place.state);
+  // D1933, one town (before it: `placeId(place.name, place.state)`, Waurika, the storm place of 8.1): the storm's chip is
+  // the town the headline names (`stormTownOf`: the largest place within 30 miles where the storm's own has fewer than
+  // 10,000 people), worked out from the same files and never typed here.
+  const town = stormTownOf(firstStorm, parsePlaces(dayJson('data/places/places.json')), [])!;
+  const CITY = town.id;
   const given: Record<string, Values> = {};
   const drawn = (layer: string, frame: string, went: unknown[] = [], step = 0): ScreenPart[] =>
     map.parts({ ...props(given[layer]!, { layer, step, recorded: DAY_TWO }, went), frame: frameLayout(FRAMES[frame]![0], FRAMES[frame]![1]) });
@@ -208,8 +212,10 @@ describe.skipIf(!existsSync(join(__dirname, '..', 'data', 'recorded', DAY_TWO, '
     // Before D1876: 'Storms over Fort Worth.'
     // D1883 (before it, by D1876: 'Storms over Waurika.', the storm's own place, 1,842 people): the largest place within
     // 30 miles of the storm is named where the storm's own has fewer than 10,000 people. The storm's city stays Waurika.
+    // D1951 (before it: 'Storms over Wichita Falls.'): Wichita Falls stands outside the storm's polygon, so the storm is near it.
     expect(place.name).toBe('Waurika');
-    expect(rain.get('map.headline')?.text).toBe('Storms over Wichita Falls.');
+    expect(town.name).toBe('Wichita Falls');
+    expect(rain.get('map.headline')?.text).toBe('Storms near Wichita Falls.');
     expect(rain.get('storm.lat')?.raw).toBeCloseTo(33.98, 2);
     expect(rain.get('storm.lon')?.raw).toBeCloseTo(-98.1, 2);
     expect([rain.get('storm.lat')?.raw, rain.get('storm.lon')?.raw]).toEqual([stormAt.latitude, stormAt.longitude]);
@@ -228,7 +234,8 @@ describe.skipIf(!existsSync(join(__dirname, '..', 'data', 'recorded', DAY_TWO, '
       // The chip's number is the values' own for that city, not typed here.
       const temp = given.rain!.get(`city[${CITY}].temp` as never)?.text ?? '';
       expect(temp, frame).toMatch(/^-?\d+°$/);
-      expect(textOf(chip(parts, CITY)), frame).toBe(`${place.name} ${temp} Tornado`);
+      // D1951 (before it: `${place.name} ${temp} Tornado`, Waurika's chip with the bare warning word).
+      expect(textOf(chip(parts, CITY)), frame).toBe(`${town.name} ${temp} Tornado nearby`);
       expect(textOf(chip(parts, 'atlanta-ga')), frame).toBe('Atlanta 72°');
       chip(parts, CITY)!.press!();
       chip(parts, 'atlanta-ga')!.press!();

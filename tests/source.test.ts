@@ -13,7 +13,7 @@ import { parseAlerts } from '../src/data/parse';
 import { sortStorms, stormPosition } from '../src/data/storm';
 import { holdsPlace } from '../src/data/values';
 import { headlineCities } from '../src/data/mapWords';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const config = loadConfig();
@@ -96,13 +96,15 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
     expect(v.ids('storm')).toEqual(['koun-to-0101', 'koun-to-0099', 'koun-to-0100', 'ktsa-to-0065', 'koun-to-0098', 'koun-to-0097', 'kshv-to-0074', 'koun-sv-1054']);
     expect(warnings.length).toBe(8);
     const said = v.ids('storm').map((storm, n) => `${tierOf(warnings[n]!)} ${v.get(`storm[${storm}].city`)?.raw ?? 'no city'}`);
-    expect(said).toEqual(['1 waurika-ok', '1 seminole-ok', '1 seymour-tx', '1 henryetta-ok', '2 ardmore-ok', '2 wichita-falls-tx', '1 cotton-valley-la', '1 anadarko-ok']);
+    // D1933, one town (before it the first was '1 waurika-ok'): the first storm's chip city is the town its headline
+    // names, Wichita Falls; its place of 8.1 stays Waurika (`storm.place`, below).
+    expect(said).toEqual(['1 wichita-falls-tx', '1 seminole-ok', '1 seymour-tx', '1 henryetta-ok', '2 ardmore-ok', '2 wichita-falls-tx', '1 cotton-valley-la', '1 anadarko-ok']);
     v.ids('storm').forEach((storm, n) => {
       const w = warnings[n]!;
       const place = stormPlace(gazetteer, w, stormPosition(w))!;
       // The storm's place and its city are one name: the largest place the polygon holds, or with none inside it
       // the largest within 30 miles of the storm's position.
-      expect(v.get(`storm[${storm}].city`)?.text, storm).toBe(place.name);
+      expect(v.get(`storm[${storm}].city`)?.text, storm).toBe(n === 0 ? 'Wichita Falls' : place.name);
       expect(v.get(`storm[${storm}].place`)?.text, storm).toBe(place.name);
       const position = stormPosition(w)!;
       if (tierOf(w) === 1) expect(holdsPlace(w, place), storm).toBe(true);
@@ -115,13 +117,14 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
     for (const layer of ['wind', 'rain', 'temperature', 'cloud']) {
       const v = await read(layer);
       const city = v.get('storm.city');
-      expect(city?.raw, layer).toBe('waurika-ok');
+      // D1933 (before it: 'waurika-ok', the storm place of 8.1): the storm's chip is the headline's town.
+      expect(city?.raw, layer).toBe('wichita-falls-tx');
       const ids = v.ids('city');
       expect(ids[1], layer).toBe(city?.raw);
       expect(v.get(`city[${ids[1]}].name`)?.text, layer).toBe(city?.text);
-      // The chip stands on the city's own point, inside the first storm's polygon.
+      // D1951 (before it: Waurika's own point, inside the polygon, true): the town named stands outside the first storm's polygon.
       const point = { latitude: v.get(`city[${ids[1]}].lat`)?.raw as number, longitude: v.get(`city[${ids[1]}].lon`)?.raw as number };
-      expect(holdsPlace(warnings[0]!, point), layer).toBe(true);
+      expect(holdsPlace(warnings[0]!, point), layer).toBe(false);
     }
     const rain = await read('rain');
     // The headline's city (D1876; before it: { text: 'Storms over Fort Worth.', raw: 'Fort Worth' }, the headline city
@@ -129,12 +132,14 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
     // miles of 8.1, so it is not named. D1883 (before it, by D1876: { text: 'Storms over Waurika.', raw: 'Waurika' },
     // the storm's own place, 1,842 people): a place of fewer than 10,000 people gives way in the headline to the
     // largest place within 30 miles of the storm, Wichita Falls, 25 miles off. The storm's city (8.1) stays Waurika.
-    expect(rain.get('map.headline')).toMatchObject({ text: 'Storms over Wichita Falls.', raw: 'Wichita Falls' });
-    expect(rain.get('storm.city')?.text).toBe('Waurika');
+    // D1951 (before it: 'Storms over Wichita Falls.', and `storm.city` 'Waurika'): near, the town being outside the polygon; one town.
+    expect(rain.get('map.headline')).toMatchObject({ text: 'Storms near Wichita Falls.', raw: 'Wichita Falls' });
+    expect(rain.get('storm.city')?.text).toBe('Wichita Falls');
     expect(rain.get('map.line')?.text).toBe('Tornado until 6:45 PM CST.');
-    // The storm's words stand on the storm place's chip: "Waurika", its temperature, "Tornado".
-    expect([rain.get('city[waurika-ok].name')?.text, rain.get('city[waurika-ok].condition')?.text, rain.get('city[waurika-ok].condition')?.short]).toEqual(['Waurika', 'Tornado until 6:45 PM CST', 'Tornado']);
-    expect(rain.get('city[waurika-ok].temp')?.text).toMatch(/^-?\d+°$/);
+    // The storm's words stand on the chip of the headline's town: "Wichita Falls", its own temperature, "Tornado nearby"
+    // (before D1951: ['Waurika', 'Tornado until 6:45 PM CST', 'Tornado'] on `city[waurika-ok]`).
+    expect([rain.get('city[wichita-falls-tx].name')?.text, rain.get('city[wichita-falls-tx].condition')?.text, rain.get('city[wichita-falls-tx].condition')?.short]).toEqual(['Wichita Falls', 'Tornado nearby', undefined]);
+    expect(rain.get('city[wichita-falls-tx].temp')?.text).toMatch(/^-?\d+°$/);
     // Fort Worth is not named, so the words give it no chip: after the place in view come the cities under a
     // warning (before D1876 Fort Worth came next, as the named city). It lies in no warning's polygon, and where a
     // layer shows it as a city of the field it carries no storm's note.
@@ -173,27 +178,105 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
     expect(town.longitude).toBeLessThan(storm.longitude - 0.2);
     const between = (town.longitude + storm.longitude) / 2;
     const headlineIn = (west: number, east: number) => source.values(address, DAY_TWO, { layout: 'iphone', west, south: 24, east, north: 42 }).get('map.headline')?.text;
-    expect(headlineIn(between, -75)).toBe('Storms over Wichita Falls.');
+    // D1951 (before it: 'Storms over Wichita Falls.' in the four lines below).
+    expect(headlineIn(between, -75)).toBe('Storms near Wichita Falls.');
     // The town in view and the storm east of it: the words hold too.
-    expect(headlineIn(-110, between)).toBe('Storms over Wichita Falls.');
+    expect(headlineIn(-110, between)).toBe('Storms near Wichita Falls.');
     // Both in view.
-    expect(headlineIn(-110, -75)).toBe('Storms over Wichita Falls.');
+    expect(headlineIn(-110, -75)).toBe('Storms near Wichita Falls.');
     // Neither in view: the words are not the storm's.
-    expect(headlineIn(-90, -75)).not.toBe('Storms over Wichita Falls.');
+    expect(headlineIn(-90, -75)).not.toMatch(/Wichita Falls/);
   });
   it('one city per storm in the storms\' order; a tornado warning gives no gust, so the chip keeps the field\'s (3.8)', async () => {
     const v = await read('wind');
     expect(v.ids('storm').length).toBe(8);
-    expect(v.ids('city').slice(0, 9)).toEqual(['denver-co', ...v.ids('storm').map((storm) => v.get(`storm[${storm}].city`)?.raw)]);
+    // D1933 (before it: 9, a city per storm): the first storm's chip city is Wichita Falls, a later storm's city too, so 7 cities stand for 8 storms.
+    expect(v.ids('city').slice(0, 8)).toEqual(['denver-co', ...new Set(v.ids('storm').map((storm) => v.get(`storm[${storm}].city`)?.raw))]);
     expect(v.get('storm.event')?.text).toBe('TORNADO WARNING');
     expect(v.get('storm.gust')).toBeUndefined();
     expect(v.get('city[waurika-ok].wind')?.text).toMatch(/^\d+ mph$/);
     expect(v.get('city[waurika-ok].condition')?.text).toBe(`Gusts ${(v.get('city[waurika-ok].gust')?.text ?? '').replace(' mph', '')}`);
+    expect(v.get('city[wichita-falls-tx].wind')?.text).toMatch(/^\d+ mph$/);
   });
   it('the note of the storm\'s city on Rain is its own storm\'s kind word and end (3.8, line 244); each city under a warning says its own', async () => {
     const v = await read('rain');
-    expect(v.get('city[waurika-ok].condition')).toMatchObject({ text: 'Tornado until 6:45 PM CST', short: 'Tornado' });
-    for (const storm of v.ids('storm')) expect(v.get(`city[${v.get(`storm[${storm}].city`)?.raw}].condition`)?.text, storm).toBe(`${storm.includes('-to-') ? 'Tornado' : 'Thunderstorms'} until ${(v.get(`storm[${storm}].untilTime`)?.text ?? '')}`);
+    // D1951 (before it: `city[waurika-ok].condition` { text: 'Tornado until 6:45 PM CST', short: 'Tornado' }, and every
+    // storm's city with its kind word and end): a city outside its storm's polygon says the storm is nearby and gives no end.
+    expect(v.get('city[wichita-falls-tx].condition')?.text).toBe('Tornado nearby');
+    v.ids('storm').forEach((storm, n) => {
+      const kind = storm.includes('-to-') ? 'Tornado' : 'Thunderstorms';
+      const beside = n === 0 || tierOf(warnings[n]!) === 2;
+      expect(v.get(`city[${v.get(`storm[${storm}].city`)?.raw}].condition`)?.text, storm).toBe(beside ? `${kind} nearby` : `${kind} until ${v.get(`storm[${storm}].untilTime`)?.text ?? ''}`);
+    });
+  });
+});
+
+describe('the source: one town for the storm in view, and no town outside a polygon reads as warned (D1933, D1951)', () => {
+  const bytes = async (file: string) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null);
+  const days = readdirSync(join(ROOT, 'data/recorded')).filter((id) => existsSync(join(ROOT, 'data/recorded', id, 'manifest.json')));
+  /** The values of a set on a layer and its storms in the order of 8.2: the made day (null) or a recorded day by its id. */
+  const read = async (day: string | null, layer: string) => {
+    const folder = day === null ? 'data/showcase/day' : `data/recorded/${day}`;
+    const instant = day === null ? INSTANT : Date.parse((JSON.parse(readFileSync(join(ROOT, folder, 'manifest.json'), 'utf8')) as { instant: string }).instant);
+    const warnings = sortStorms(parseAlerts(JSON.parse(readFileSync(join(ROOT, folder, 'alerts.json'), 'utf8'))), instant, []);
+    const address = at(day === null ? `/map?mode=capture&layer=${layer}` : `/map?recorded=${day}&layer=${layer}`);
+    const source = createSource(config, address, day === null ? { shipped: repo, shippedBytes: bytes } : { sameOrigin: repo, sameOriginBytes: bytes });
+    await source.load(address);
+    if (warnings.length > 0) await vi.waitFor(() => expect(source.values(address, instant).ids('city').length).toBeGreaterThan(1));
+    return { v: source.values(address, instant), warnings };
+  };
+  // A town's own point, from the place list (a chip's `city[<id>].lat` is the storm's point for the storm's chip).
+  const list = parsePlaces(JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')));
+  const points = new Map(list.name.map((name, n) => [placeId(name, list.state[n]!), { latitude: list.latitude[n]!, longitude: list.longitude[n]! }]));
+  const pointOf = (id: unknown) => points.get(String(id))!;
+
+  it('inside the polygon (the made day, Atlanta): the headline says over, the chip wears the warning\'s word and its end, and no `storm.near` is told', async () => {
+    const { v, warnings } = await read(null, 'rain');
+    expect(v.get('map.headline')?.text).toBe('Storms over Atlanta.');
+    expect(v.get('storm.city')?.raw).toBe('atlanta-ga');
+    expect(holdsPlace(warnings[0]!, pointOf('atlanta-ga'))).toBe(true);
+    expect(v.get('storm.near' as never)).toBeUndefined();
+    expect(v.get('city[atlanta-ga].condition')).toMatchObject({ text: 'Thunderstorms until 11 PM EDT', short: 'Thunderstorms' });
+  });
+  it('outside the polygon (recorded day two, Wichita Falls, 25 miles from the storm): the headline says near, its chip is the storm\'s and says the storm is nearby, with no end and the town\'s own temperature and gust', async () => {
+    const { v, warnings } = await read('20261206T0001Z', 'rain');
+    // Before: 'Storms over Wichita Falls.' with the storm's chip at Waurika, 'Tornado until 6:45 PM CST': two towns.
+    expect(v.get('map.headline')).toMatchObject({ text: 'Storms near Wichita Falls.', raw: 'Wichita Falls' });
+    expect(v.get('map.line')?.text).toBe('Tornado until 6:45 PM CST.');
+    expect(v.get('storm.city')).toMatchObject({ text: 'Wichita Falls', raw: 'wichita-falls-tx' });
+    expect(holdsPlace(warnings[0]!, pointOf('wichita-falls-tx'))).toBe(false);
+    const near = v.get('storm.near' as never) as { text: string; short?: string; raw: unknown } | undefined;
+    expect([near?.text, near?.short, near?.raw]).toEqual(['Tornado nearby', undefined, true]);
+    expect([v.get('city[wichita-falls-tx].condition')?.text, v.get('city[wichita-falls-tx].condition')?.short]).toEqual(['Tornado nearby', undefined]);
+    expect(v.get('city[wichita-falls-tx].temp')?.text).toMatch(/^-?\d+°$/);
+    // The storm's own place keeps no storm's word: one chip speaks for the storm.
+    expect(v.get('city[waurika-ok].condition')?.text ?? '').not.toMatch(/Tornado|until/);
+    // On Cloud the storm's sentence says near too.
+    expect((await read('20261206T0001Z', 'cloud')).v.get('map.line')?.text).toContain('Storm cloud near Wichita Falls.');
+  });
+  it('on the made day and on every recorded day: a storm\'s city outside its polygon is told as near and its chip says nearby, never the bare warning word or an end', async () => {
+    let outside = 0, inside = 0;
+    for (const day of [null, ...days]) {
+      const { v, warnings } = await read(day, 'rain');
+      expect(v.ids('storm').length, String(day)).toBe(warnings.length);
+      v.ids('storm').forEach((storm, n) => {
+        const city = v.get(`storm[${storm}].city`)?.raw;
+        if (typeof city !== 'string') return;
+        const note = v.get(`city[${city}].condition`)?.text ?? '';
+        if (holdsPlace(warnings[n]!, pointOf(city))) {
+          inside += 1;
+          expect(v.get(`storm[${storm}].near` as never), `${day} ${storm}`).toBeUndefined();
+        } else {
+          outside += 1;
+          expect(v.get(`storm[${storm}].near` as never)?.text, `${day} ${storm}`).toMatch(/^(Tornado|Thunderstorms|Hurricane) nearby$/);
+          expect(note, `${day} ${storm} ${city}`).toMatch(/ nearby$/);
+          expect(note, `${day} ${storm} ${city}`).not.toMatch(/until/);
+        }
+      });
+    }
+    // Both cases stand in the days as shipped: the test is not empty.
+    expect(inside).toBeGreaterThan(0);
+    expect(outside).toBeGreaterThan(0);
   });
 });
 

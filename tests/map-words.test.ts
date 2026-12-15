@@ -11,7 +11,7 @@ import { parseAlerts } from '../src/data/parse';
 import { STORM_PLACE_MILES, milesBetween, parsePlaces } from '../src/data/places';
 import { REGION_STATES, parseStateLines, regionAt, regionOfCity, regionOfState, regionWords, stateAt } from '../src/data/regions';
 import { createSource } from '../src/data/source';
-import type { Written } from '../src/data/values';
+import { holdsPlace, type Written } from '../src/data/values';
 import { balancedLines } from '../src/ui/screens/group3/chipRoom';
 import { typeWidth } from '../src/ui/type/width';
 import { fromDisk } from './dataSet';
@@ -146,18 +146,22 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
       // Oklahoma City stands about 90 miles from the moved storm, further than the 30 miles of 8.1, so it is not
       // named. D1883 (before it, by D1876: 'Storms over Waurika.', 'Waurika', the storm's own place, 1,842 people): a
       // place of fewer than 10,000 people gives way to the largest place within 30 miles of the storm, Duncan, 23,174.
-      expect([v.get('map.headline')?.text, v.get('map.headline')?.raw, v.get('map.line')?.text]).toEqual(['Storms over Duncan.', 'Duncan', 'Thunderstorms until 11 PM EDT.']);
-      // The storm place of 8.1: Waurika, the largest place within 30 miles of the moved point.
-      expect([v.get('storm.city' as never)?.raw, v.get('storm.lat' as never)?.raw, v.get('storm.lon' as never)?.raw]).toEqual(['waurika-ok', 34.17, -98]);
+      // D1951 (before it: 'Storms over Duncan.'): Duncan's point lies outside the moved polygon, so the storm is near it, not over it.
+      expect([v.get('map.headline')?.text, v.get('map.headline')?.raw, v.get('map.line')?.text]).toEqual(['Storms near Duncan.', 'Duncan', 'Thunderstorms until 11 PM EDT.']);
+      // D1933, one town (before it: 'waurika-ok', the storm place of 8.1): the storm's chip is the headline's town, on the storm's own point.
+      expect([v.get('storm.city' as never)?.raw, v.get('storm.lat' as never)?.raw, v.get('storm.lon' as never)?.raw]).toEqual(['duncan-ok', 34.17, -98]);
+      expect(v.get('storm.near' as never)).toMatchObject({ text: 'Thunderstorms nearby', short: 'Storms nearby', raw: true });
     }
     // With the fields: the place in view, then the city under the warning (the storm place, with its note), which
     // the headline names. Oklahoma City is no city the headline names (before D1876 it was third, as the named city).
     const source = createSource(config, address, { shipped: moved, shippedBytes: bytes, places });
     await source.load(address);
     const v = source.values(address, INSTANT);
-    expect(v.ids('city').slice(0, 2)).toEqual(['denver-co', 'waurika-ok']);
+    // Before D1933: ['denver-co', 'waurika-ok'].
+    expect(v.ids('city').slice(0, 2)).toEqual(['denver-co', 'duncan-ok']);
     expect(v.ids('city')[2]).not.toBe('oklahoma-city-ok');
-    expect(v.get('city[waurika-ok].condition' as never)?.text).toBe('Thunderstorms until 11 PM EDT');
+    // Before D1951: `city[waurika-ok].condition` 'Thunderstorms until 11 PM EDT'. A town outside the polygon is not warned: no end, and the storm is nearby.
+    expect([v.get('city[duncan-ok].condition' as never)?.text, v.get('city[duncan-ok].condition' as never)?.short]).toEqual(['Thunderstorms nearby', 'Storms nearby']);
     expect(v.get('city[oklahoma-city-ok].condition' as never)?.text ?? '').not.toMatch(/until/);
   });
   it('8.1, the third tier, on made data: a storm with no place inside its polygon and none within 30 miles has no city; no chip is the storm\'s, and the headline names the region (D1876), never a far headline city', async () => {
@@ -324,7 +328,9 @@ describe('the Map\'s storm headline and the 30 miles (D1876)', () => {
     expect(milesBetween(35.0, -85.6, CHATTANOOGA.latitude, CHATTANOOGA.longitude)).toBeLessThan(30);
     expect(headlineCityOf(near, [NASHVILLE, CHATTANOOGA], [])?.id).toBe('chattanooga-tn');
     const words = mapRainWords(near, { 'storm.city': word('Jasper', 'jasper-tn'), 'storm.state': word('Tennessee', 'TN'), 'storm.untilTime': until }, [NASHVILLE, CHATTANOOGA], [])!;
-    expect(words['map.headline']?.text).toBe('Storms over Chattanooga.');
+    // D1951 (before it: 'Storms over Chattanooga.'): Chattanooga's point lies outside the warning's polygon.
+    expect(holdsPlace(near, CHATTANOOGA)).toBe(false);
+    expect(words['map.headline']?.text).toBe('Storms near Chattanooga.');
   });
 
   it('with no place within 30 miles the region is named, in the words of the Rain headline; Texas splits at its line', () => {
@@ -359,7 +365,8 @@ describe('the floor of the storm headline (D1883)', () => {
     expect([town.id, town.population >= STORM_KNOWN_PEOPLE]).toEqual(['chattanooga-tn', true]);
     expect(milesBetween(35.0, -85.6, town.latitude, town.longitude)).toBeLessThanOrEqual(STORM_PLACE_MILES);
     const words = mapRainWords(marion, { 'storm.city': word(own.name!, own.id), 'storm.state': word('Tennessee', 'TN'), 'storm.untilTime': until }, [NASHVILLE], [], town)!;
-    expect([words['map.headline']?.text, words['map.headline']?.raw]).toEqual(['Storms over Chattanooga.', 'Chattanooga']);
+    // D1951 (before it: 'Storms over Chattanooga.'): the town stands beside the storm, outside its polygon.
+    expect([words['map.headline']?.text, words['map.headline']?.raw]).toEqual(['Storms near Chattanooga.', 'Chattanooga']);
   });
 
   it('a storm place of 10,000 people or more is named itself: Scottsboro, Alabama', () => {
