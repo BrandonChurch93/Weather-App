@@ -513,7 +513,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (far && far.clouds && old.part !== far.next.part) {
       // LAB: a pair carried whose two parts are not alike (`CARRIED_UNDER_VAPOUR`): the old part whole on most of its way, drawing back to
       // the new one's drawn size; late and small it changes hands under vapour, both bodies in the one travelling box.
-      const { at, over, cross, spanOther, riseOne, glassUntil } = far.clouds, way = far.way, to = far.next;
+      const { at, over, cross, spanOther, glassUntil } = far.clouds, way = far.way, to = far.next, riseOne = far.clouds.risesFor.includes(old.part) ? far.clouds.riseOne : 0;
       if (way <= 0 || way >= 1) { objects.push(way <= 0 ? old : to); continue; }
       const small = (box: Vec3): Vec3 => [box[0] * spanOther, box[1] * spanOther, box[2] * spanOther], large = (box: Vec3): Vec3 => [box[0] / spanOther, box[1] / spanOther, box[2] / spanOther];
       const off = (way - at) / over, both = cross;

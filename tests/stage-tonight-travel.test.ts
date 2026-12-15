@@ -203,4 +203,19 @@ describe('LAB: Now into Tonight, the showcase draws back and becomes the first h
       expect(Math.abs(atChange.box[0] - end.box[0] * TONIGHT_HOURS_SHARE)).toBeLessThan(Math.abs(atChange.box[0] - start.box[0]));
     });
   }
+  it('the rise is the cloud alone (risesFor): a crescent ends on the first hour own seat', () => {
+    const of = (path: string, kind: string): motion.Shown => ({ address: parseAddress(`${path}?mode=capture&kind=${kind}`, config), layout: 'iphone' });
+    expect(law.risesFor).toEqual(['glass']);
+    for (const [kind, rises] of [['clear_night', false], ['cloudy', true]] as const) {
+      const { frames } = walk(of('/now', kind), of('/tonight', kind));
+      let together = 0, most = 0;
+      for (const objects of frames) {
+        const was = objects.find((object) => object.id === pair.one), will = objects.find((object) => object.id === pair.other);
+        if (was && will) { together += 1; most = Math.max(most, Math.abs(was.at.position[1] - will.at.position[1])); }
+      }
+      expect(together, kind).toBeGreaterThan(2);
+      if (rises) expect(most, kind).toBeGreaterThan(0);
+      else expect(most, kind).toBeCloseTo(0, 9);
+    }
+  });
 });
