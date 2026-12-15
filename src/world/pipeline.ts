@@ -8,10 +8,9 @@ import * as THREE from 'three';
 import { parseInstant } from '../core/time';
 import { FULLSCREEN_VERT, COPY_FRAG } from './shared/glsl';
 import { MOTION } from './shared/motion';
-import { byNight } from './small/ownlight';
 import { buildNoise } from './shared/noise';
 import { STAND_INS, NOT_BUILT } from './shared/standins';
-import { GLASS, CLOUD_LOBES } from './glass/settings';
+import { GLASS, CLOUD_LOBES, vapourNightBy } from './glass/settings';
 import { VAPOUR, vapourUniforms, updateVapourUniforms, setVapourProgram } from './vapour';
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
@@ -1390,7 +1389,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const night = GLASS.nearLine.night, dayShare = byAlt((deg) => THREE.MathUtils.smoothstep(deg, night.sunDeg[0], night.sunDeg[1]));
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
     cloudWallU.uClearBlue.value = GLASS.clearBlue.gain * byAlt((deg) => 1 - (1 - GLASS.clearBlue.day) * THREE.MathUtils.smoothstep(deg, GLASS.clearBlue.sunDeg[0], GLASS.clearBlue.sunDeg[1])); // whole at dusk and after, its day share with the sun high
-    { const nightHere = byAlt(byNight); (glassU.uVapourNight.value as THREE.Vector2).set(1 + (GLASS.smallArrival.night[0] - 1) * nightHere, GLASS.smallArrival.night[1] * nightHere); } // LAB (D1351 item 3, joined by D1911): by day 1 and 0
+    { const nightHere = byAlt(vapourNightBy); (glassU.uVapourNight.value as THREE.Vector2).set(1 + (GLASS.smallArrival.night[0] - 1) * nightHere, GLASS.smallArrival.night[1] * nightHere); } // LAB (D1351 item 3, joined by D1911): by day 1 and 0
     // Fog's pale patch at dusk (the world's builder, Dec 13, 2026, on the lead's ruling of 2:36 PM MT): in fog the sky above is the air's own pale, not a
     // blue, at every hour, and the whole gain stood as a pale patch in the dome where no vapour stands behind. The blue keeps the share GLASS.clearBlue.fog of itself
     // by the air's own share of fog's drops (the sky's measure, ./sky/air.ts dropShare of the far visibility: 1 in fog, exactly 0 in clear air, so no other kind at rest moves),
