@@ -9,6 +9,8 @@ import { SHADE_GLSL, shadeSceneLine } from '../shared/shade';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
+// AIR_HELD.lowHue as shares of the three's sum: what the held air's grey low over the line is made of.
+const LOW_HUE = AIR_HELD.lowHue.map((v) => v / (AIR_HELD.lowHue[0] + AIR_HELD.lowHue[1] + AIR_HELD.lowHue[2]));
 // The air's depths are those of the Showcase place's height. A later piece hands the place's height as a uniform.
 const D = depths(SHOWCASE_PLACE.heightM);
 // The stars' cells a radian (and a unit of the sine of the height): STARS.perSqDeg stars a square degree, one a cell.
@@ -667,7 +669,10 @@ vec3 skyGlow(vec3 d){
   // round the same foot the wide part of the same light, a smooth bell (LOW_GLOW.wideDeg).
   // Toward its end it thins as it dims (LOW_GLOW.ownThin), so the end is a point that goes out and not the square end of a bar.
   float ownLeft = 1.0 - smoothstep(${f(LOW_GLOW.ownEnd[0])}, ${f(LOW_GLOW.ownEnd[1])}, abs(az) / max(uLowGlow.y, 1e-2));
-  float ownStreak = exp(-0.5 * safePow(abs(el - ${f(LOW_GLOW.ownLiftDeg)}) / max(uLowGlow.z * mix(${f(LOW_GLOW.ownThin)}, 1.0, ownLeft), 1e-2), ${f(LOW_GLOW.ownFall)})) * ownLeft;
+  float ownAt = abs(el - ${f(LOW_GLOW.ownLiftDeg)}) / max(uLowGlow.z * mix(${f(LOW_GLOW.ownThin)}, 1.0, ownLeft), 1e-2);
+  // Over the streak its soft part (LOW_GLOW.ownHalo): the same light, a share of it, so many times as tall and as long.
+  float ownSoft = ${f(LOW_GLOW.ownHalo[0])} * smoothstep(-1.0, 1.0, (el - ${f(LOW_GLOW.ownLiftDeg)}) / max(uLowGlow.z, 1e-2)) * exp(-0.5 * safePow(abs(el - ${f(LOW_GLOW.ownLiftDeg)}) / max(uLowGlow.z * ${f(LOW_GLOW.ownHalo[1])}, 1e-2), ${f(LOW_GLOW.ownFall)})) * (1.0 - smoothstep(${f(LOW_GLOW.ownEnd[0])}, ${f(LOW_GLOW.ownEnd[1])}, abs(az) / max(uLowGlow.y * ${f(LOW_GLOW.ownHalo[2])}, 1e-2)));
+  float ownStreak = exp(-0.5 * safePow(ownAt, ${f(LOW_GLOW.ownFall)})) * ownLeft + ownSoft;
   vec3 bell = exp(-0.5 * (az * az / ${f(LOW_GLOW.wideDeg[0] * LOW_GLOW.wideDeg[0])} + el * el / vec3(${f(LOW_GLOW.wideDeg[1] * LOW_GLOW.wideDeg[1])}, ${f(LOW_GLOW.wideDeg[2] * LOW_GLOW.wideDeg[2])}, ${f(LOW_GLOW.wideDeg[3] * LOW_GLOW.wideDeg[3])})));
   return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z) + uLowGlowOwn * ownStreak + uLowGlowWide * bell;
 }
@@ -830,8 +835,8 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // LAB (AIR_HELD.low): low over the line the held air and its veil go toward their own grey (the mean of the three, so the light's sum stands).
   if(uAirLow > 0.0){
     float grey = uAirLow * exp(-max(up.y, 0.0) / ${f(AIR_HELD.greyUp)});
-    sky = mix(sky, vec3((sky.r + sky.g + sky.b) / 3.0), grey);
-    low.rgb = mix(low.rgb, vec3((low.r + low.g + low.b) / 3.0), grey);
+    sky = mix(sky, (sky.r + sky.g + sky.b) * ${v3(LOW_HUE)}, grey);
+    low.rgb = mix(low.rgb, (low.r + low.g + low.b) * ${v3(LOW_HUE)}, grey);
   }
   // Where the low sun's colour lies the air's own light is the less by LOW_SUN.takes of the colour's brightness.
   if(uLowSun.y > 0.0) sky *= 1.0 - ${f(LOW_SUN.takes)} * min(dot(skyLowSunColour(up), vec3(${LOW_SUN.luma.map(f).join(', ')})) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) / max(dot(sky, vec3(${LOW_SUN.luma.map(f).join(', ')})), 1e-5), 1.0);

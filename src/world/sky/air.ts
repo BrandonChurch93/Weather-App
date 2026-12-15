@@ -618,8 +618,8 @@ function fillsByRow(sunAltitudeDeg: number, heightM: number, cover: number, visi
   const lit = airLit(nightKind, sunAltitudeDeg);
   // LAB (AIR_HELD.litGrey): that light drawn toward its own grey by the kind's row; the same arrays with no row.
   const litGrey = airLitGrey(nightKind, sunAltitudeDeg);
-  const zenith = greyed(zenithDay, litGrey).map((v, i) => Math.max(v * lit, nightOverhead[i]! * lift * hue[i]!)) as Rgb;
-  const horizon = greyed(horizonDay, litGrey).map((v, i) => Math.max(v * lit, nightRing[i]! * lift * hue[i]!)) as Rgb;
+  const zenith = greyed(zenithDay, litGrey, AIR_HELD.litHue).map((v, i) => Math.max(v * lit, nightOverhead[i]! * lift * hue[i]!)) as Rgb;
+  const horizon = greyed(horizonDay, litGrey, AIR_HELD.litHue).map((v, i) => Math.max(v * lit, nightRing[i]! * lift * hue[i]!)) as Rgb;
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
   // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
@@ -679,10 +679,10 @@ export function deckGrey(kind: string | null | undefined, sunAltitudeDeg: number
 }
 
 /** A light drawn toward its own luminance (Rec. 709) by `share`; the same array at 0. */
-export function greyed(rgb: Rgb, share: number): Rgb {
+export function greyed(rgb: Rgb, share: number, hue?: readonly number[]): Rgb {
   if (!(share > 0)) return rgb;
-  const y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-  return rgb.map((v) => v + (y - v) * share) as Rgb;
+  const y = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / (hue ? 0.2126 * hue[0]! + 0.7152 * hue[1]! + 0.0722 * hue[2]! : 1);
+  return rgb.map((v, i) => v + (y * (hue ? hue[i]! : 1) - v) * share) as Rgb;
 }
 
 /**
@@ -716,9 +716,12 @@ export function exposureOf(sunAltitudeDeg: number): number {
  * degrees up, all round, the heights the horizon's fill reads). No place and no light in a kind with none.
  */
 /** The own streak's height summed over the ring's 15 degrees for a height measure, degrees (LOW_GLOW.ownLiftDeg, ownFall). */
-const streakTall = (heightDeg: number): number => {
+const streakTall = (heightDeg: number, overDeg = 0): number => {
   let sum = 0;
-  for (let i = 0; i < 1500; i += 1) sum += Math.exp(-0.5 * Math.pow(Math.abs((i + 0.5) / 100 - LOW_GLOW.ownLiftDeg) / heightDeg, LOW_GLOW.ownFall)) / 100;
+  for (let i = 0; i < 1500; i += 1) {
+    const up = (i + 0.5) / 100 - LOW_GLOW.ownLiftDeg, t = overDeg > 0 ? Math.min(Math.max((up / overDeg + 1) / 2, 0), 1) : 1;
+    sum += (t * t * (3 - 2 * t) * Math.exp(-0.5 * Math.pow(Math.abs(up) / heightDeg, LOW_GLOW.ownFall))) / 100;
+  }
   return sum;
 };
 /** The own glow's two means over the horizon's ring by kind: the streak's, and the wide bell's by channel. Worked once. */
@@ -728,7 +731,8 @@ const OWN_OF_RING = Object.fromEntries(Object.entries(LOW_GLOW.ownByKind).map(([
     for (let i = 0; i < 1500; i += 1) sum += Math.exp(-0.5 * Math.pow((i + 0.5) / 100 / LOW_GLOW.wideDeg[c]!, 2)) / 100;
     return (LOW_GLOW.wideDeg[0] * Math.sqrt(2 * Math.PI) * sum) / (360 * 15);
   });
-  return [kind, { streak: (g.reachDeg * (LOW_GLOW.ownEnd[0] + LOW_GLOW.ownEnd[1]) * streakTall(g.heightDeg)) / (360 * 15), wide }];
+  const [soft, tall, long] = LOW_GLOW.ownHalo;
+  return [kind, { streak: (g.reachDeg * (LOW_GLOW.ownEnd[0] + LOW_GLOW.ownEnd[1]) * (streakTall(g.heightDeg) + soft * long * streakTall(g.heightDeg * tall, g.heightDeg))) / (360 * 15), wide }];
 })) as Readonly<Record<string, { streak: number; wide: number[] }>>;
 export function ownGlow(kind: string | null | undefined, sunDirection: readonly number[], sunAltitudeDeg: number): { light: Rgb; place: Rgb | null; ring: Rgb; wide: Rgb } {
   const g = kind ? LOW_GLOW.ownByKind[kind] : undefined;
