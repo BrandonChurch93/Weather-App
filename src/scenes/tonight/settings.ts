@@ -70,3 +70,31 @@ export const RUN_PAST_LEAST_PX = 1;
  * level with no corner in the frame (./index.ts, EASES LEVEL PAST A SEEN SIDE).
  */
 export const PAST_LEVEL_SHARE = 1 / 6;
+
+/**
+ * The warm glow that stands on the ribbon at the time of sunrise (SCREENS section 4), a named stand-in: its width as a share of an hour
+ * sculpture's, and the point of the ribbon it stands at when no value gives the sunrise (the last point shown, as a share of the points). Starting numbers, none measured.
+ */
+export const SUNRISE_GLOW_SHARE = 0.45;
+export const SUNRISE_NO_VALUE_HOUR_SHARE = 1;
+
+/**
+ * THE TUBE ON THE NIGHT'S TEMPERATURE LINE (./line.ts; kit/spec/MOTION.md 7.3, Numbers and data: "The tube's height above the water at
+ * each hour follows that hour's temperature"; Tests: "The tube is lowest at the hour with the lowest temperature and its heights keep
+ * the order of the temperatures"). A first form, Dec 12, 2026, by the small things' builder (the lead on hold, the stage's builder idle:
+ * DECIDED BY SMALL). Until then every night stood on the showcase night's line, whatever its own temperatures were.
+ *
+ * `TUBE_TEMPS`: the degrees Fahrenheit the approved pictures 02 write over their labelled points (READ on the pictures and in the
+ * showcase day's values: NOW and the hours of `HOURS_AHEAD`). A night that writes these same degrees stands on the pictures' own
+ * measured line (`TUBE_ROWS`), as before; the pictures' hand is not a straight rule (61 degrees stands at rows 518 and 537 on Desktop).
+ * Any other night: its coolest hour stands at the pictures' lowest row and each degree over it lifts the tube by the pictures' own
+ * rise a degree (their rows from lowest to highest over their degrees from coolest to warmest), or by less where an hour's label
+ * would climb past its ceiling. An hour's label rides with its tube (the room between them stays the pictures'), and its ceiling is
+ * the pictures' highest label top; the first `TITLE_HOURS` labels stand under the title block and never climb over the pictures' own.
+ */
+export const TUBE_TEMPS: Readonly<Record<Layout, readonly number[]>> = {
+  desktop: [64, 61, 59, 58, 57, 57, 61, 68, 74],
+  ipad: [64, 61, 59, 58, 57, 57, 61, 68, 74],
+  iphone: [64, 59, 57, 58, 68],
+};
+export const TITLE_HOURS: Readonly<Record<Layout, number>> = { desktop: 2, ipad: 2, iphone: 0 };
