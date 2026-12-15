@@ -15,6 +15,7 @@ import type { ScreenPart, Value, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { BEATS_PER_BAR, type Layer } from './mapPlaces';
 import type { Group3Layout } from './places';
+import { textSizeNow } from '../shared/textSize';
 
 // ------------------------------------------------------------------- the look
 
@@ -273,14 +274,19 @@ export function citiesNamed(values: Values, words: readonly (string | undefined)
   return names.filter((city) => said.some((text) => whole(without(text, city.name), city.name))).map((city) => city.id);
 }
 
-/** The width of a label with these words, CSS px at scale 1. */
-export function labelWidth(layout: Group3Layout, words: ChipWords, note: string | undefined): number {
+/**
+ * The width of a label with these words, CSS px at scale 1. The type grows by the text size factor `f` of R44 on the
+ * page; the label's ends and the gaps between its pieces do not. FOUND Dec 15, 2026 on the Map at 393 x 852 at 1.3:
+ * "Wichita Falls 70°" lay on Phoenix's "61°", for the chips were placed by their widths at the factor 1 and drawn
+ * wider. Placed by the width they are drawn at, a chip drops a note, turns or is left out before it lies on another.
+ */
+export function labelWidth(layout: Group3Layout, words: ChipWords, note: string | undefined, f: number = textSizeNow()): number {
   const look = CHIP_LABEL[layout];
   const size = TYPE_ROLES.secondLine.size[layout];
-  let width = 2 * look.pad + typeWidth(words.name, size, 500);
-  if (words.value !== undefined) width += look.gap + typeWidth(words.value, size, VALUE_WEIGHT);
-  if (words.unit !== undefined) width += look.unitGap + typeWidth(words.unit, size, 500);
-  if (note !== undefined) width += look.gap + typeWidth(note, size, 500);
+  let width = 2 * look.pad + f * typeWidth(words.name, size, 500);
+  if (words.value !== undefined) width += look.gap + f * typeWidth(words.value, size, VALUE_WEIGHT);
+  if (words.unit !== undefined) width += look.unitGap + f * typeWidth(words.unit, size, 500);
+  if (note !== undefined) width += look.gap + f * typeWidth(note, size, 500);
   return width;
 }
 
