@@ -8,7 +8,9 @@ import { limitUnder } from '../../frame/ink';
 import { labelWide, roleSize, roleWide } from '../../frame/typeBox';
 import { capitalsHigh, lettersHigh } from '../../type/font';
 import { TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE, UNIT_GAP_PERCENT_PX, UNIT_GAP_PX } from '../../type/settings';
+import { typeScale } from '../../type/ease';
 import { flowOf, sizedIn } from '../shared/reflow';
+import { textSizeIn } from '../shared/textSize';
 import { splitUnit } from '../shared/words';
 import { Box, inksWithUnit } from '../shared/Type';
 import { DAY_ON_NOW, NUMERAL_ROOM, desktopParts, heroRowsOn, heroPart, placePart, readings, textSizeNow, warningPart, weekRow, type ReadingLines } from './desktop';
@@ -140,6 +142,24 @@ export function readingsStep(frame: ScreenProps['frame'], f: number, grow: numbe
   return under > 0 ? Math.max(c.least, ROW - under / (count - 1)) : ROW;
 }
 
+/** The week row at a raised text size: the px two neighbours' names, highs and lows keep between them. */
+export const DAY_CLEAR = 6;
+/**
+ * The text size factor the week row takes at `step` px between two days: f where every two neighbours keep DAY_CLEAR
+ * between them at f, else the largest under it at which they do, never under 1. `scale` is what the phone's type is
+ * multiplied by (`typeScale`). FOUND Dec 14, 2026 at 320 x 640 at 1.3: the first name stood over the second by 1.3 px.
+ */
+export function weekGrow(values: ScreenProps['values'], step: number, scale: number, f: number = textSizeNow()): number {
+  let grow = f;
+  for (let d = 0; f > 1 && d + 1 < Math.min(7, values.count('day')); d += 1) {
+    const wide = (n: number): number[] => [labelWide(values.get(`day[${n}].name`)?.text, 'iphone'), roleWide(values.get(`day[${n}].high`)?.text, 'value', 'iphone'), roleWide(values.get(`day[${n}].low`)?.text, 'secondLine', 'iphone')];
+    const here = wide(d);
+    const next = wide(d + 1);
+    for (let i = 0; i < 3; i += 1) grow = Math.min(grow, textSizeIn(((here[i]! + next[i]!) / 2) * scale, step - DAY_CLEAR, f));
+  }
+  return grow;
+}
+
 /** The four readings in one column: label left, value right. One control for the four (R14). */
 function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
   const { frame, nav } = props;
@@ -196,6 +216,6 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
     ...ringParts,
     // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.
-    ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, ...DAY_ON_NOW.iphone, inFrame: true }),
+    ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, ...DAY_ON_NOW.iphone, inFrame: true, grow: weekGrow(props.values, weekStep, typeScale('iphone', s)) }),
   ];
 }
