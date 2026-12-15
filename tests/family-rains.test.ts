@@ -2,7 +2,7 @@
 // I12's cloud with the row's own lanes under it (`RAINS`). METHOD line 244: a medium object is 6,000 triangles and 2 draws at the most. kit/spec/MOTION.md 4.4: `beads`, `drops`.
 import { describe, expect, it } from 'vitest';
 import { GLASS } from '../src/world/glass/settings';
-import { iconPieces, makeOf } from '../src/world/family';
+import { dropJoins, iconPieces, makeOf } from '../src/world/family';
 import { triangleCount } from '../src/world/family/geometry';
 import { dropAt, loopAt } from '../src/world/family/motion';
 import { BUDGET, BUILT_CODES, DROPS, PLACES, PLATE_CODES, RAINS, type PlateCode } from '../src/world/family/settings';
@@ -44,7 +44,8 @@ describe('family-rains: group 2, I12\'s cloud with other drops under it', () => 
   it('I12 is not moved by the rows: its pieces are what they were, and the cloud of a row with no `bright` is I12\'s own', () => {
     for (const scale of ['medium', 'small'] as const) {
       const own = iconPieces('I12', SPAN, scale, 'one'), drizzle = iconPieces('I11' as PlateCode, SPAN, scale, 'one'), heavy = iconPieces('I13' as PlateCode, SPAN, scale, 'one');
-      expect(new Set(own[1].mesh.piece!).size).toBe(DROPS.lanes.length);
+      // Restated Dec 14, 2026 (LAB, D1471; until then the lanes' count alone): at the medium scale each lane has its join with the cloud's foot as a piece more (`dropJoins`).
+      expect(new Set(own[1].mesh.piece!).size).toBe(DROPS.lanes.length * (dropJoins('I12', scale) ? 2 : 1));
       expect(drizzle[0].milk).toEqual(own[0].milk);
       expect(Array.from(drizzle[0].mesh.positions)).toEqual(Array.from(own[0].mesh.positions));
       // Heavy rain's vapour returns the row's share of the white cloud's light, and nothing else of the cloud differs.

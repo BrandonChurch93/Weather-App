@@ -320,15 +320,20 @@ describe('family-count: the table of METHOD part 11', () => {
       const drops = pieces[1].mesh;
       // A piece a lane, in the lanes' order, each drop whole and about its own middle: the same triangles and the same vertices as the drops drawn one by one.
       expect(drops.piece!.length).toBe(drops.radius.length);
-      expect(new Set(drops.piece!).size).toBe(DROPS.lanes.length);
-      expect(Math.max(...drops.piece!)).toBe(DROPS.lanes.length - 1);
-      expect(triangleCount(drops)).toBe(each.slice(1).reduce((sum, piece) => sum + triangleCount(piece.mesh), 0));
+      // Restated Dec 14, 2026 (LAB, D1471; until then: the lanes' count, its last number, and the triangles of the drops drawn one by one): where the icon has its joins with the cloud's foot
+      // (`dropJoins`: the medium scale) each lane has one more piece after the lanes' own, the join's closed body, and the mesh holds their triangles too.
+      const joins = !dropJoins('I12', scale) ? [] : DROPS.lanes.map((lane) => dropCollarMesh(0.05 * DROPS.heightShare * lane.reach, 0.05 * DROPS.headShare * lane.head, 0.05 * DROPS.neckShare, scale));
+      expect(new Set(drops.piece!).size).toBe(DROPS.lanes.length + joins.length);
+      expect(Math.max(...drops.piece!)).toBe(DROPS.lanes.length + joins.length - 1);
+      expect(triangleCount(drops)).toBe(each.slice(1).reduce((sum, piece) => sum + triangleCount(piece.mesh), 0) + joins.reduce((sum, join) => sum + triangleCount(join), 0));
       let v = 0;
       each.slice(1).forEach((piece, lane) => {
         for (let k = 0; k < piece.mesh.radius.length; k++) expect(drops.piece![v + k]).toBe(lane);
         expect(Array.from(drops.positions.subarray(v * 3, (v + piece.mesh.radius.length) * 3))).toEqual(Array.from(piece.mesh.positions));
         v += piece.mesh.radius.length;
       });
+      joins.forEach((join, lane) => { for (let k = 0; k < join.radius.length; k++) expect(drops.piece![v + k]).toBe(DROPS.lanes.length + lane); v += join.radius.length; });
+      expect(v).toBe(drops.radius.length);
       // One dress for them all: the lanes wear the same glass.
       for (const piece of each.slice(1)) expect(dressOf(piece, scale)).toEqual(dressOf(pieces[1], scale));
     }
