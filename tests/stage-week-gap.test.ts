@@ -36,10 +36,14 @@ describe('the hour ring stays over the week band (lab, D1946 road (a))', () => {
     expect(ring.y).toBeGreaterThan(frame.bands!.ringTop + frame.bands!.ringHeight / 2 - PHONE_RING.aboveBandMiddle * frame.s);
   });
 
-  it.each(SHORT)('in a %i x %i window (no slack) the ring is where it was: its band\'s middle less 6 px', (W, H) => {
+  // LAB 2 (the lead's D1964 (4), lab only): the law of the lab before this one was that a short window's ring stays at its band's middle less 6 px. This lab changes that law, so the line is restated and not left red: the platforms' foot keeps its place under the week band's top.
+  it.each(SHORT)('in a %i x %i window (the ring under its largest) the platforms\' foot keeps the reference distance under the week band\'s top', (W, H) => {
     const frame = frameLayout(W, H, NONE);
     const ring = ringSeen(frame)!;
     expect(ring.radiusPx).toBeLessThan(120);
-    expect(ring.y).toBeCloseTo(frame.bands!.ringTop + frame.bands!.ringHeight / 2 - PHONE_RING.aboveBandMiddle * frame.s, 9);
+    const foot = ring.y + (ring.radiusPx * PHONE_RING.platformFoot) / PHONE_RING.atRadius;
+    expect(foot - frame.bands!.weekTop).toBeCloseTo(PHONE_RING.platformFootUnderWeek * frame.s, 9);
+    // The ring stands lower than its band's middle less 6 px, where it was.
+    expect(ring.y).toBeGreaterThan(frame.bands!.ringTop + frame.bands!.ringHeight / 2 - PHONE_RING.aboveBandMiddle * frame.s);
   });
 });
