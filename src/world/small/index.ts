@@ -782,7 +782,7 @@ function workshop(context: PartContext) {
     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
     /** Draws one small thing whose middle and facing are `base`. */
-    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number], half = false, gather?: number): Readout {
+    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number, number?], boxForms?: readonly [number, number, number], half = false, gather?: number): Readout {
       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
@@ -820,6 +820,7 @@ function workshop(context: PartContext) {
       const sunWay3 = pass.shared.light?.sunDirection, keyWay: readonly [number, number, number] | null = form && sunWay3 ? [Math.round(sunWay3[0] * 8), Math.round(sunWay3[1] * 8), Math.round(sunWay3[2] * 8)] : null;
       // THE RING IN A MOVE, UNSTEPPED (settings: RING_SMOOTH): an hour forms inside its own outline, by its own dresses with the forming named (their programs are the door's: no program in a move), handed the stage's glass and vapour as they are. The mist of its own (a mesh more and a program more) stands for the lab alone (`__labRoad` 'B').
       const misted = LAB_ROAD() === 'B';
+      const ringNight = form?.[3]; // LAB (the lead's D1930, a line of the world's head): the share of the night's paler vapour this body takes, a fourth number of `form` (the glass's `arrival`, fourth number; none: the dress's own): the hour ring's hours name 0 and stay dark by night
       let mistOf: { mx: number; my: number; size: number; left: number; over: number; least: number; shadeTo: number; litFrom: number } | null = null;
       if (form) {
         const look = { ...RING_FORM, ...LAB_PUFF() }, to = [Infinity, -Infinity, Infinity, -Infinity];
@@ -832,7 +833,7 @@ function workshop(context: PartContext) {
           const pose = piece.lanes ? null : piece.pose(moment), mist = pose && wear(`mist|${sized}|${worn[n]!.key}|${keyWay}|${JSON.stringify(LAB_PUFF() ?? 0)}`, () => mistMesh(worn[n]!.mesh(), look.over * spanM, keyWay, look.least, look.shadeTo, look.litFrom), () => ({ ...worn[n]!.dress(), ...mistDress(spanM / 2) }));
           if (!pose || !mist) return;
           stand(local, pose);
-          mist.dress.arrival(0, 1, form[2] * left);
+          mist.dress.arrival(0, 1, form[2] * left, ringNight);
           model.multiplyMatrices(base, turn.makeTranslation(mx * (1 - size), my * (1 - size), 0)).multiply(turn.makeScale(size, size, size)).multiply(local);
           if (piece.faced) model.multiply(turn.makeRotationY(Math.atan(lean[0] / spanM)));
           if (mist.dress.draw(pass, model)) draws += 1;
@@ -842,7 +843,7 @@ function workshop(context: PartContext) {
         const one = dressed[n]!;
         // The body's own lights for this draw, in its own space (a mirrored body's change sides with it).
         // In a move they go with the glass alone: a body that only thins keeps them, for without them the glass stands darker than the sky behind it.
-        if (form) one.dress.arrival(form[0], !misted ? form[1] : Math.min(1, form[0] * RING_FORM.inside) /* way B: inside its own outline the body's own cover takes the mist's place as the glass comes, so the tube's lines stay under a whole cover there */, form[2] * (piece.seeThrough ?? 1)); else if (boxForms) one.dress.arrival(boxForms[0], boxForms[1], boxForms[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
+        if (form) one.dress.arrival(form[0], !misted ? form[1] : Math.min(1, form[0] * RING_FORM.inside) /* way B: inside its own outline the body's own cover takes the mist's place as the glass comes, so the tube's lines stay under a whole cover there */, form[2] * (piece.seeThrough ?? 1), ringNight); else if (boxForms) one.dress.arrival(boxForms[0], boxForms[1], boxForms[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
         if (piece.lights) { const lights = isWhole(grade) || form || fading /* way B: the body comes by its glass alone, mixed over the ball, so its lights are not thinned a second time (it stood darker than the ball) */ ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
         if (piece.lanes) {
           // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
@@ -870,7 +871,7 @@ function workshop(context: PartContext) {
         for (const piece of pieces) if (piece.join) {
           const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
           for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
-          if (form) one.dress.arrival(form[0], !misted ? form[1] : Math.min(1, form[0] * RING_FORM.inside), form[2] * (piece.seeThrough ?? 1)); else if (boxForms) one.dress.arrival(boxForms[0], boxForms[1], boxForms[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
+          if (form) one.dress.arrival(form[0], !misted ? form[1] : Math.min(1, form[0] * RING_FORM.inside), form[2] * (piece.seeThrough ?? 1), ringNight); else if (boxForms) one.dress.arrival(boxForms[0], boxForms[1], boxForms[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
           if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
         }
         if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) || form || fading ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
@@ -883,7 +884,7 @@ function workshop(context: PartContext) {
           if (mist) {
             let at = 0; const still = places.map((place) => place.clone());
             for (const piece of pieces) if (piece.join) { const count = piece.lanes ? piece.lanes(moment).length : 1; if (piece.lanes) for (let k = 0; k < count; k++) still[at + k]!.makeScale(0, 0, 0); at += count; }
-            mist.dress.arrival(0, 1, form[2] * mistOf.left);
+            mist.dress.arrival(0, 1, form[2] * mistOf.left, ringNight);
             model.multiplyMatrices(base, turn.makeTranslation(mistOf.mx * (1 - mistOf.size), mistOf.my * (1 - mistOf.size), 0)).multiply(turn.makeScale(mistOf.size, mistOf.size, mistOf.size));
             if (anchor) model.multiply(stand(local, { ...anchor, turn: 0, size: 1 }));
             if (mist.dress.draw(pass, model, still, looks)) draws += 1;
@@ -1042,14 +1043,14 @@ const shareOf = (frame: WorldFrame) => RING_SHARE[frame.format.layout === 'iphon
 /** The dress of the ring's tube and ticks (settings: RING.tube, RING.tubeBody): the wall's body is the mass toward the sun and one wide mass about the ring's middle, so the tube is a pale glass all the way round (RING.tubeBody.evenTimes). The drawer's and the door's (./door.ts) are this one. */
 export function tubeDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Grade, tubePx: number): GlassDressOptions {
   const wall = milky(radius * RING.tubeBody.massTimes, RING.tubeBody, [[sunny.x * radius * RING.tubeBody.at, sunny.y * radius * RING.tubeBody.at]]);
-  return arrivalDress({ ...clearDress('medium'), ...RING.tube, arrival: RING_SMOOTH.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...wall, lobes: [...wall.lobes, [0, 0, 0, radius * RING.tubeBody.evenTimes] as const], sunEven: RING.tubeBody.sunEven, shade: RING.tubeBody.shade } }, at, 2 * radius * RING.tubeShare, tubePx);
+  return arrivalDress({ ...clearDress('medium'), ...RING.tube, arrival: { ...RING_SMOOTH.tube, night: 0 }, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...wall, lobes: [...wall.lobes, [0, 0, 0, radius * RING.tubeBody.evenTimes] as const], sunEven: RING.tubeBody.sunEven, shade: RING.tubeBody.shade } }, at, 2 * radius * RING.tubeShare, tubePx);
 }
 /** The dress of the tube's lit core (settings: RING.core): two soft masses, toward the sun and away from it, and the two that stand off the arcs they light (RING.core.body.along). The drawer's and the door's are this one. */
 export function coreDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Grade, tubePx: number): GlassDressOptions {
   const front = radius * RING.core.body.at, back = radius * RING.core.body.back;
   const thread = milky(radius * RING.core.body.massTimes, RING.core.body, [[sunny.x * front, sunny.y * front], [-sunny.x * back, -sunny.y * back]]);
   const along = RING.core.body.along, alongLobes = [1, -1].map((up) => [sunny.x * radius * along.at - sunny.y * radius * along.up * up, sunny.y * radius * along.at + sunny.x * radius * along.up * up, 0, radius * along.times] as const); // and the body's own shade (the glass's `shade`) takes the sun from the side of a mass away from it
-  return arrivalDress({ ...clearDress('medium'), arrival: RING_SMOOTH.tube, blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, at, 2 * radius * RING.tubeShare, tubePx);
+  return arrivalDress({ ...clearDress('medium'), arrival: { ...RING_SMOOTH.tube, night: 0 }, blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, at, 2 * radius * RING.tubeShare, tubePx);
 }
 /** The dress of the NOW mark at a level of its swell (settings: RING.mark). It names the glass's `arrival`, so the grades of a move reach it as smooth numbers and no dress is made for a move (LAB cell of Dec 9, 2026, on the lead's order of 6:26 PM MT: in 8 levels with its outline thinned it was seen at levels 5 to 8 alone, and popped in and out). */
 /** LAB (the bead of the picture, the lead's ruling of Dec 9, 2026, 7:16 PM MT): the paler ring round the white core, the ball once more at its whole radius with a faint warm light of its own, soft at its outline. */
@@ -1224,7 +1225,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         const code = typeof hour.values.code === 'string' ? hour.values.code : '', away = middle && (RING.nightOut.codes as readonly string[]).includes(code) ? (tubeM * nightOut(x - middle[0], y - middle[1], frame.format.layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(x - middle[0], y - middle[1]) || 1) : 0;
         base.makeTranslation(x + dx * front + (middle ? (x - middle[0]) * away : 0), y + dy * front + (middle ? (y - middle[1]) * away : 0), z + dz * front);
         const px = hold(`hour|${hour.id}|${code}`, (spanM * frame.camera.focalPx) / far);
-        readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1, LAB_ROAD() !== 'none' && !STEPPED_HOUR(code) ? (smooth && arrives && partly(arrives) ? [arrives.glass, arrives.vapour, arrives.opacity] : STANDS /* ONE DRESS AT REST AND IN A MOVE: the hour wears its forming dress always, whole at rest, so the door makes it and the ring's first frame in the opening or in a move makes no dress */) : undefined));
+        readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1, LAB_ROAD() !== 'none' && !STEPPED_HOUR(code) ? (smooth && arrives && partly(arrives) ? [arrives.glass, arrives.vapour, arrives.opacity, 0] : STANDS /* ONE DRESS AT REST AND IN A MOVE: the hour wears its forming dress always, whole at rest, so the door makes it and the ring's first frame in the opening or in a move makes no dress */) : undefined));
       }
       for (const { object: mark, glass, vapour, opacity, radius } of ownHere ? marks : []) {
         const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;

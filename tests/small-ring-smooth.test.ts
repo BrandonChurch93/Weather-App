@@ -18,7 +18,7 @@ describe('the small things: the ring goes and comes unstepped in a route move', 
     for (const grade of ['full', 'light'] as const) for (const at of [WHOLE, CLOUDED]) for (const dress of [tubeDress, coreDress]) {
       const worn = dress(DOOR.ringM, grade, sunny, at, DOOR.mediumPx);
       expect(smallBody(worn), `${dress.name} ${grade}`).toBe(true);
-      expect(worn.arrival, `${dress.name} ${grade}`).toBe(RING_SMOOTH.tube);
+      expect(worn.arrival, `${dress.name} ${grade}`).toEqual({ ...RING_SMOOTH.tube, night: 0 }); // LAB (the lead's D1930, restated in the world's head): the ring keeps its night dress through a move; the table's numbers are whole
     }
   });
   it('the tube\'s vapour is the hours\' own at a cover under theirs, with no spread: it thins with them and they read on it', () => {
