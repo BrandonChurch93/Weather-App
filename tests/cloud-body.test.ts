@@ -1081,6 +1081,21 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     expect(readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8')).not.toContain('uVNight');
   });
 
+  it("the Fog jar's puff takes no long shade, and the kept Fog body loses its folds' shade and creases as its glass goes; neither a line in the pipeline (lab, the lead's word of 6:46 PM, Dec 14, 2026)", () => {
+    expect(VAPOUR.bodies['jar-puff']!.noFar).toBe(1);
+    for (const [name, row] of Object.entries(VAPOUR.bodies)) if (name !== 'jar-puff') expect(row.noFar, name).toBeUndefined();
+    expect(VAPOUR.kept.smooth).toBeGreaterThan(0); expect(VAPOUR.kept.smooth).toBeLessThanOrEqual(1);
+    const text = readFileSync(new URL('../src/world/glass/vapour.ts', import.meta.url), 'utf8');
+    expect(text).toContain('far *= 1.0 - uVNoFar;');
+    expect(text).toContain('fold *= 1.0 - uVSmooth; crease *= 1.0 - uVSmooth;');
+    const hand = readFileSync(new URL('../src/world/vapour/index.ts', import.meta.url), 'utf8');
+    expect(hand).toContain('uVNoFar: { value: 0 }'); expect(hand).toContain('uVSmooth: { value: 0 }');
+    expect(hand).toContain('VAPOUR.kept.smooth * (1 - clamp01(a.glass)) ** VAPOUR.kept.looseBy : 0');
+    expect(readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8')).toContain('made.own.uVNoFar.value = row.noFar ?? 0;');
+    const pipe = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(pipe).not.toContain('uVNoFar'); expect(pipe).not.toContain('uVSmooth');
+  });
+
   it("the Fog jar's puff takes more of its own light by night, by the glass's night share, and none by day (lab, the lead's order of 12:36 PM item 2, Dec 14, 2026)", () => {
     expect(VAPOUR.bodies['jar-puff']!.nightLit).toBeGreaterThan(0);
     expect(VAPOUR.bodies['jar-thunder']!.nightLit).toBeUndefined();
