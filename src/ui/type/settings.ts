@@ -151,13 +151,21 @@ export const NEAR_SHORT_ROW_LIGHT_KINDS: readonly string[] = ['dust'];
  * Hurricane 2; at 667 x 375 Tornado 9 (the lowest "in" 1.42), Snow 4, Ice 4, Hurricane 3, Rainbow 1, Heavy rain 1;
  * at 560 x 320 Tornado 10, Ice 6, Hurricane 1. On iPhone, iPad and Desktop no reading of those kinds stood under 3 to 1.
  * The shares of white keep their order, as in the week row.
+ * Windy and Blizzard joined Dec 14, 2026 (the words a visitor reads): there the sea's moving light passes behind the
+ * readings' small units. MEASURED on live pages of main 304ddf4d at 560 x 320, text size 1, one page read 12 times
+ * 1.5 s apart: Windy at 3 PM "PM" and "in" under 4.5 to 1 in 2 of 12 each (the least 3.56), and single takes at "in"
+ * 2.14 and "PM" 2.92; Blizzard "in" 2.78 in 1 of 12 and "PM" 3.90. With this ground on the readings and the unit's
+ * wide shadow (`NEAR_ROW_UNIT_WIDE_EM`) no reading stood under 4.5 in 12 of 12, Windy at 560 x 320, 640 x 360 and
+ * 852 x 393 (the least 5.08), Blizzard at 560 x 320. Both kinds' days rows wear the full rim, so their readings do:
+ * every kind of `NEAR_ROW_KINDS` now has its readings on this layout on the row's ground.
  */
-export const NEAR_SHORT_KINDS: readonly string[] = ['tornado', 'snow', 'ice', 'hurricane', 'rainbow', 'heavy_rain'];
+export const NEAR_SHORT_KINDS: readonly string[] = ['tornado', 'snow', 'ice', 'hurricane', 'rainbow', 'heavy_rain', 'windy', 'blizzard'];
 /**
  * Of those kinds, the ones whose days row and small line beside the readings are bare (not in `NEAR_ROW_KINDS`): there
  * the full rim read heavier than the type above and below it (the lead's word, D684, Dec 12, 2026), so the four
  * readings wear a lighter rim, half the week row's (`NEAR_SHORT_LIGHT_SHADOW`), all four alike. Tornado and Hurricane,
- * whose days row wears the full rim, keep it. MEASURED by the judge in a trial on the readings' head, frame 600, the
+ * whose days row wears the full rim, keep it (Windy and Blizzard, of the same days row, joined them later).
+ * MEASURED by the judge in a trial on the readings' head, frame 600, the
  * lowest reading word: at 667 x 375 Snow 3.62, Ice 3.78, Rainbow 5.34, Heavy rain 5.64; under Tornado the same half
  * rim read 3.02 there and 2.93 at 560 x 320, which is why Tornado keeps the full one. A rim by need (each reading by
  * its own ground) was tried and left: two rimmed and two bare readings read as two weights of type in one block.

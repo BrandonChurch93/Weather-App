@@ -17,7 +17,8 @@ describe('the near ground of the readings on a phone on its side', () => {
     expect(LAYOUTS).toContain(NEAR_SHORT_LAYOUT);
     for (const part of readings) expect(NEAR_SHORT_PARTS.test(part), part).toBe(true);
     for (const part of ['hero', 'place', 'hour:2', 'day:3', 'own:readings', 'tab-pill']) expect(NEAR_SHORT_PARTS.test(part), part).toBe(false);
-    expect(NEAR_SHORT_KINDS).toEqual(['tornado', 'snow', 'ice', 'hurricane', 'rainbow', 'heavy_rain']);
+    // Restated Dec 14, 2026: Windy and Blizzard joined the six (settings.ts, NEAR_SHORT_KINDS; tests/type-short-rough-sea-readings.test.ts).
+    expect(NEAR_SHORT_KINDS).toEqual(['tornado', 'snow', 'ice', 'hurricane', 'rainbow', 'heavy_rain', 'windy', 'blizzard']);
     // A kind that wears another near ground on its readings already is not named twice.
     for (const kind of NEAR_SHORT_KINDS) expect([...NEAR_KINDS, ...NEAR_PATCH_KINDS], kind).not.toContain(kind);
   });
@@ -34,7 +35,8 @@ describe('the near ground of the readings on a phone on its side', () => {
       expect(NEAR_SHORT_KINDS, kind).toContain(kind);
       expect(NEAR_ROW_KINDS, kind).not.toContain(kind);
     }
-    expect(NEAR_SHORT_KINDS.filter((kind) => !NEAR_SHORT_LIGHT_KINDS.includes(kind))).toEqual(['tornado', 'hurricane']);
+    // Restated Dec 14, 2026: the kinds that keep the whole rim were Tornado and Hurricane; Windy and Blizzard joined them.
+    expect(NEAR_SHORT_KINDS.filter((kind) => !NEAR_SHORT_LIGHT_KINDS.includes(kind))).toEqual(['tornado', 'hurricane', 'windy', 'blizzard']);
     for (const kind of NEAR_SHORT_KINDS) for (const part of readings) expect(nearClass('now', kind, part, 'short'), `${kind} ${part}`).toBe(NEAR_SHORT_LIGHT_KINDS.includes(kind) ? light : row);
   });
 
@@ -65,7 +67,8 @@ describe('the near ground of the readings on a phone on its side', () => {
       expect(nearClass('now', kind, 'day:3', 'short'), kind).toBe(NEAR_ROW_KINDS.includes(kind) ? row : undefined);
       for (const route of ['week', 'tonight', 'wind', 'map', 'places']) expect(nearClass(route, kind, 'reading:wind', 'short'), `${route} ${kind}`).toBeUndefined();
     }
-    for (const kind of ['sunny', 'cloudy', 'rain', 'windy', 'blizzard', 'dust', 'clear_night']) for (const part of readings) expect(nearClass('now', kind, part, 'short'), `${kind} ${part}`).toBeUndefined();
+    // Restated Dec 14, 2026: Windy and Blizzard stood in this list of bare kinds; they joined NEAR_SHORT_KINDS and are held by the loop above.
+    for (const kind of ['sunny', 'cloudy', 'rain', 'dust', 'clear_night']) for (const part of readings) expect(nearClass('now', kind, part, 'short'), `${kind} ${part}`).toBeUndefined();
     expect(nearClass('now', null, 'reading:wind', 'short')).toBeUndefined();
     // Fog and northern lights keep their own on Short.
     expect(nearClass('now', 'fog', 'reading:wind', 'short')).toBe(nearClass('now', 'fog', 'reading:wind'));
