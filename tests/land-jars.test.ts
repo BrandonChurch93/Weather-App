@@ -355,7 +355,7 @@ describe('what stands inside the jars of Places', () => {
           for (const part of S.colour) { expect(part, kind).toBeGreaterThan(0); expect(part, kind).toBeLessThan(1); }
           // The pool's lit sides (LAB, Dec 15, 2026): thin lit walls by the glass on each side of the eye's line, the rim's and the sun's. Every point on or over the
           // plate, on its own side, on the near half of the air's outer ring and no higher than the jar's shoulder; the cover whole by the glass at its peak, nothing
-          // at the middle of the near face and nothing at the top; the rim the narrower; lights that cover, each tinted toward the sun's hue, the sun's the more.
+          // at the middle of the near face and nothing at the top; the sun's the narrower; lights that cover, each tinted toward the sun's hue, the sun's the more; the side away from the sun takes a share of the sun's.
           const L = H.sides;
           for (const which of ['rim', 'sun'] as const) for (const side of [1, -1] as const) {
             const lit = sidesMesh(widthM, heightM, of, side, L[which]), name = `${kind} ${which} ${side}`;
@@ -378,8 +378,11 @@ describe('what stands inside the jars of Places', () => {
             expect(L[which].tint, name).toBeLessThanOrEqual(1);
             expect(L[which].foot, name).toBeGreaterThanOrEqual(0);
             expect(L[which].foot, name).toBeLessThan(1);
+            expect(L[which].rise, name).toBeGreaterThan(0);
           }
-          expect(L.rim.power, kind).toBeGreaterThan(L.sun.power);
+          expect(L.sun.power, kind).toBeGreaterThan(L.rim.power);
+          expect(L.sun.least, kind).toBeGreaterThan(0);
+          expect(L.sun.least, kind).toBeLessThan(1);
           expect(L.sun.tint, kind).toBeGreaterThan(L.rim.tint);
           expect(L.most, kind).toBeGreaterThan(1);
           expect(L.per, kind).toBeGreaterThan(0);
