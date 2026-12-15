@@ -754,6 +754,9 @@ export const JARS = {
   inside: { rainbow: 'I12' },
   lights: { thunderstorm: { colour: [65, 35, 150], at: 0.6 }, sunny: { colour: [30, 15, 4.5], at: 1.35 } },
   lightRadiusM: 0.06,
+  // THE KIND AS SHOWN (LAB, Dec 14, 2026, evening; ./dome-inside.ts, shownKind): the clear sky's two kinds, and the kind each of their icons' codes shows (src/data/codes.ts: I01 and I02
+  // the sun's, I06, I08, I37 and I38 the moon's). At a typed night hour a `sunny` place shows a moon, and its jar then holds the moon's air and no sun's light.
+  shown: { kinds: ['sunny', 'clear_night'], codes: { I01: 'sunny', I02: 'sunny', I06: 'clear_night', I08: 'clear_night', I37: 'clear_night', I38: 'clear_night' } },
   // `under`: the shares of the jar's own cloud's vapour between which the bolt comes in under it (./dome-inside.ts, `boltUnder`; D1525: nothing falls under no cloud; working).
   bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2, under: [0.8, 1] },
   air: {
@@ -768,6 +771,8 @@ export const JARS = {
     // `night` (LAB, Dec 14, 2026): the power of the frame's night share (the glass's uNight: 1 by day and at the showcase's dusk) the air's and the beads' light takes. SEEN on iPhone and iPad at
     // 10 PM: with none the fog's air stood blown white in a night jar; at 1 it was all but gone. Starting number, by eye.
     night: 0.5,
+    // `seat` (LAB, Dec 14, 2026, evening; ./dome-inside.ts, jarSeat): the air is whole with its jar's foot on the plate and none with the foot this share of the jar's height over it.
+    seat: 0.5,
     // THE MIST AT A JAR'S FOOT (LAB, Dec 14, 2026, evening; approved 16: a violet mist at the storm jar's plate, a blue one under the moon, a pale one under the rain).
     // Drawn after the glass, the mist of main's numbers was all but unseen (SEEN at 7:42 PM and 10 PM beside main, which draws it before the glass and through it). So
     // the three colours 2.5 times over: thunderstorm 1.4, 1, 2.4 to 3.5, 2.5, 6; clear_night 0.1, 0.3, 0.7 to 0.25, 0.75, 1.75; `wet` 1.2, 1.2, 1.3 to 3, 3, 3.25; and
@@ -788,7 +793,10 @@ export const JARS = {
       // to the eye); `lift` 0.08 to 0.1. With the outer cover at 0.8 the jar's pale floor showed through at the plate by day (SEEN), so it stays 0.95. `back` 0.6: the
       // outer wall goes on round the far side at this share of the near side's cover (./dome-inside.ts, airMesh): on iPhone, seen from above, the half wall stood over
       // the jar's floor and no higher, and the jar was empty over it (SEEN, Fog at 1 PM); with it the fog stands to under the cloud. Starting numbers, by eye.
-      fog: { top: 0.62, tops: [1, 0.95, 0.85], colour: [32, 32.5, 34], most: 1.45, bumps: 2, cover: [0.95, 0.3, 0.25], fall: 1.5, lift: 0.1, lump: 1, round: 0.1, rise: 0, edge: 0.15, back: 0.6 },
+      // THE FOG'S POOL (LAB, Dec 14, 2026, evening; the lead's eye: "a grey block with straight sides", approved iPad 16: the fog pooled low and soft at the floor, seen through).
+      // Old: top 0.62, tops [1, 0.95, 0.85], most 1.45, cover [0.95, 0.3, 0.25], fall 1.5, lift 0.1, round 0.1, edge 0.15, back 0.6, no pool. New: lower (top 0.52), thinner
+      // (cover 0.55, 0.45, 0.35; back 0.5), soft to the glass at its two sides (edge 1.6) and softer the higher it stands (`pool` 0.4, ./dome-inside.ts, airMesh). By eye.
+      fog: { top: 0.52, tops: [1, 0.9, 0.8], colour: [32, 32.5, 34], most: 1.9, bumps: 2, cover: [0.55, 0.45, 0.35], fall: 1.4, lift: 0.08, lump: 1, round: 0.3, rise: 0, edge: 1.6, back: 0.5, pool: 0.4 },
       thunderstorm: { top: 0.36, colour: [3.5, 2.5, 6] },
       clear_night: { top: 0.42, colour: [0.25, 0.75, 1.75] },
       sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },

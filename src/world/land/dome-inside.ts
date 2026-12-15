@@ -20,6 +20,7 @@ import type { WorldObject } from '../../core/frame';
 import { GLASS_OVER_PASS, glassOfFrame } from '../glass/dress';
 import { KEPT_SHARE } from '../../motion/kept';
 import { drawnSize, warmScene } from './door';
+import { DOME_PLATES } from './dome-plates';
 import { JARS } from './settings';
 import { drawValleys, type ValleyRibbons, type ValleysDrawn } from './valleys';
 
@@ -83,6 +84,19 @@ export function keptShare(one: WorldObject): number {
 export function keptIn(jar: WorldObject, objects: readonly WorldObject[]): number {
   return objects.reduce((most, each) => (each.id.startsWith(jar.id + '.') ? Math.max(most, keptShare(each)) : most), 0);
 }
+/**
+ * THE AIR COMES IN AS ITS JAR SEATS (LAB, Dec 14, 2026, evening; the lead's eye on head 06c7f8b3: the mist "comes late in the fog jar (only from about frame 224)", and
+ * his order: "in from the same frames as the jar's body"). The air went by the glass's share times 1 less the kept share, so it waited for the kept body to hand over. It
+ * is the jar's, not the weather's: it stands on the jar's plate and goes by the glass's share times how far the jar is seated: whole with the jar's foot on its plate, none
+ * with the foot `JARS.air.seat` of the jar's height over it, eased. Returns the share and the height the air stands on (the plate's top; the jar's foot where the frame
+ * holds no plate of its number).
+ */
+export function jarSeat(jar: WorldObject, objects: readonly WorldObject[]): readonly [number, number] {
+  const foot = jar.at.position[1] - jar.box[1] / 2, plate = objects.find((one) => one.part === DOME_PLATES && one.values.index === jar.values.index);
+  if (!plate) return [1, foot];
+  const floor = plate.at.position[1] + plate.box[1] / 2, t = Math.min(1, Math.max(0, foot - floor) / (JARS.air.seat * jar.box[1]));
+  return [(1 - t) ** 2, Math.min(foot, floor)];
+}
 /** A jar's own thing forms out of the body kept in its jar: it is seen at 1 less the kept share, so the seat holds one body and not two. The same object where nothing is kept. */
 export function formedOutOfKept(one: WorldObject): WorldObject {
   const share = keptShare(one);
@@ -111,10 +125,23 @@ export function boltUnder(fall: WorldObject, objects: readonly WorldObject[]): n
   return t * t * (3 - 2 * t) * own;
 }
 
-/** The jars' lights of a frame: one for each jar whose kind has one, `at` of the fall's box up from the plate. */
+/**
+ * THE KIND A JAR'S AIR AND LIGHT GO BY (LAB, Dec 14, 2026, evening). A place's kind is its set's own, at the set's instant, and its icon is read at the clock (src/data/values.ts,
+ * `now.kind` and `now.icon`; kit/spec/DATA.md 1.3, 10.10), so at a typed night hour a `sunny` place shows a moon. MEASURED on iPad Places at 10 PM: the moon jar's foot at 44, 37, 38
+ * of 255 with the sea beside it at 7, 12, 27: the sun's warm air and light under a moon. Where the kind is one of the clear sky's (`JARS.shown.kinds`) the air and the light go by
+ * the code the jar's icon shows (`JARS.shown.codes`): a moon's code has the moon's air, a sun's the sun's. Any other kind, and a jar with no icon or a code not named: the kind's own.
+ */
+export function shownKind(kind: unknown, index: unknown, objects: readonly WorldObject[]): unknown {
+  const S = JARS.shown;
+  if (typeof kind !== 'string' || !(S.kinds as readonly string[]).includes(kind)) return kind;
+  const code = objects.find((one) => (one.part === JARS.icons || one.part === JARS.iconsSmall) && one.values.index === index)?.values.code;
+  return (typeof code === 'string' ? (S.codes as Readonly<Record<string, string>>)[code] : undefined) ?? kind;
+}
+
+/** The jars' lights of a frame: one for each jar whose kind (as shown: `shownKind`) has one, `at` of the fall's box up from the plate. */
 function jarLights(objects: readonly WorldObject[]): NearLight[] {
   return falls(objects).flatMap((one) => {
-    const L = (JARS.lights as Record<string, { colour: readonly [number, number, number]; at: number }>)[String(one.values.kind)], [x, y, z] = one.at.position;
+    const L = (JARS.lights as Record<string, { colour: readonly [number, number, number]; at: number }>)[String(shownKind(one.values.kind, one.values.index, objects))], [x, y, z] = one.at.position;
     // The light a jar's own weather throws is that weather's: at 1 less the kept share (D1662 a).
     const here = glassHere(one) * (1 - keptShare(one));
     return L ? [{ centreM: [x, y + (L.at - 0.5) * one.box[1], z], radiusM: JARS.lightRadiusM, colour: [L.colour[0] * here, L.colour[1] * here, L.colour[2] * here] }] : [];
@@ -124,7 +151,7 @@ function jarLights(objects: readonly WorldObject[]): NearLight[] {
 export const jarLightsAsked = (objects: readonly WorldObject[]): number => jarLights(objects).length;
 
 /** A kind's air: its top as a share of the jar's height, its colour in the frame's horizon light, and its form (JARS.air.mist's words). */
-export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number };
+export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; pool?: number };
 
 /** The air a jar of this kind holds: the kind's own, or the wet one of a kind that rains; none for any other kind, and none where its top is 0. */
 export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undefined {
@@ -149,14 +176,16 @@ export function airMesh(widthM: number, heightM: number, of: Air): ValleyRibbons
     // near face: seen from above (iPhone) it stood over the jar's floor and no higher, and the far part of the jar was empty over the pale floor (SEEN, Fog at 1 PM).
     const last = wall === 0 && of.back ? 2 * n : n;
     for (let i = 0; i <= last; i++) {
-      const t = (Math.PI * i) / n, side = Math.abs(Math.sin(t)) ** (wall ? 1 + of.edge : of.edge) * (i > n ? of.back! : 1);
+      // LAB (Dec 14, 2026, evening; the lead's eye: "a grey block with straight sides"): a body with `pool` thins to its two sides faster the higher it stands (the power
+      // times 1 + `pool` times the way up), so it is wide at the plate and narrows softly over it: a pool, with no upright side. None: one power from plate to top, as it was.
+      const t = (Math.PI * i) / n, sideAt = (up: number): number => Math.abs(Math.sin(t)) ** ((wall ? 1 + of.edge : of.edge) * (1 + (of.pool ?? 0) * up)) * (i > n ? of.back! : 1);
       const wave = (turns: number, k: number): number => Math.sin(turns * 2 * t + wall * A.phase[0] + k * A.phase[1]);
       // The top's lift: a mist's goes by the way along its wall, each wall's begun apart; a body with `bumps` has that many round
       // heads from glass to glass, the three walls' nearly one over another, so they are seen as heads and do not cancel.
       const heads = of.bumps ? Math.sin(Math.PI * of.bumps * (ring * Math.cos(t) + 1) + wall * A.lean) : wave(A.waves[0], 0);
       const top = Math.min(heightM - R, of.top * heightM * (of.tops ?? A.tops)[wall]! * (1 + of.lift * heads) * Math.abs(Math.sin(t)) ** of.round);
       for (let j = 0; j <= A.rows; j++) {
-        const up = j / A.rows, cover = of.cover[wall]! * side * (1 - up) ** of.fall * (1 + up * (of.rise + of.lump * wave(A.waves[1], j))), first = position.length / 3, next = first + A.rows + 1;
+        const up = j / A.rows, cover = of.cover[wall]! * sideAt(up) * (1 - up) ** of.fall * (1 + up * (of.rise + of.lump * wave(A.waves[1], j))), first = position.length / 3, next = first + A.rows + 1;
         position.push(ring * R * Math.cos(t), top * up, ring * R * Math.sin(t));
         // A cover (0 nothing, 1 whole) as the program takes it: how far across a line the place lies.
         across.push(Math.sqrt(1 - Math.sqrt(Math.min(1, Math.max(0, cover)))));
@@ -212,8 +241,8 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const bolts = new Map<string, ReturnType<typeof createBolt>>(), size = new Vector2();
   const airs = new Map<string, ValleysDrawn>(), model = new Matrix4();
   /** The air of a jar's kind and height: one body a kind and a height, made where there is none; a jar whose kind holds no air has none. */
-  const airOf = (jar: WorldObject): ValleysDrawn | undefined => {
-    const of = airOfKind(jar.values.kind, context.config.kinds), key = jar.values.kind + ' ' + jar.box[1];
+  const airOf = (jar: WorldObject, objects: readonly WorldObject[]): ValleysDrawn | undefined => {
+    const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = String(kind) + ' ' + jar.box[1];
     let air = airs.get(key);
     if (of && !air) airs.set(key, (air = drawValleys(context.renderer, airMesh(jar.box[0], jar.box[1], of), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true })));
     return air;
@@ -246,7 +275,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     passes: ['stamp', 'glass', OVER],
     draw(pass) {
       if (pass.name === 'stamp') {
-        const near = jarLights(pass.objects);
+        const near = jarLights(pass.frame.objects);
         lights = near.length;
         if (pass.shared.near) setNear(pass.shared.near, near);
         return;
@@ -260,13 +289,14 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         const frameLight = glassOfFrame(context.renderer), horizon = frameLight?.uHorizonLight?.value as ArrayLike<number> | undefined, share: unknown = frameLight?.uNight?.value, night = typeof share === 'number' ? Math.max(0, share) ** JARS.air.night : 1;
         const light = horizon ? [horizon[0]! * night, horizon[1]! * night, horizon[2]! * night] : undefined, eye = pass.camera.position;
         if (light) for (const jar of jars(pass.frame.objects)) {
-          const [x, y, z] = jar.at.position, air = airOf(jar);
-          if (air) { air.draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar) * (1 - keptIn(jar, pass.frame.objects)), undefined, light); draws += 1; }
+          const [x, , z] = jar.at.position, air = airOf(jar, pass.frame.objects), [seat, floor] = jarSeat(jar, pass.frame.objects);
+          if (air) { air.draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, floor, z), glassHere(jar) * seat, undefined, light); draws += 1; }
         }
         // Then the drops on each jar's glass, over its air and what stands inside.
         if (light) for (const jar of jars(pass.frame.objects)) {
           const [x, y, z] = jar.at.position;
-          const there = glassHere(jar) * (1 - keptIn(jar, pass.frame.objects));
+          // The beads are the glass's own (LAB, Dec 14, 2026, evening; the lead's eye: "the jars are dry"): they go by the glass's share alone, not by the kept share.
+          const there = glassHere(jar);
           model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z);
           // A bead's dark first, then its bright point over it (LAB, D1776 item 2).
           dropsOf(jar, true).draw(pass.camera, model, there); draws += 1;
@@ -288,7 +318,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     // channel is laid and drawn once where nothing is seen (./door.ts), one jar a call, so its buffers and its two
     // programs are made behind the cover and a frame only fills them.
     warmBuffers(_renderer, _layout, frame) {
-      for (const jar of jars(frame?.objects ?? [])) if (airOf(jar)?.warm()) return true;
+      for (const jar of jars(frame?.objects ?? [])) if (airOf(jar, frame?.objects ?? [])?.warm()) return true;
       for (const jar of jars(frame?.objects ?? [])) if (dropsOf(jar).warm() || dropsOf(jar, true).warm()) return true;
       const next = struck(frame?.objects ?? []).find((one) => !bolts.has(one.id));
       if (!next) return false;
