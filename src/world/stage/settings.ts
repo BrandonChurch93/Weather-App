@@ -336,8 +336,14 @@ export const RIBBON = {
    * in times of the tube's. `amount`: the last band's; the first is `least` of it and the ones between rise evenly, so the gold
    * grows toward the morning. `swell`: the rise and fall, once a loop. `rgb`: its own colour (it glows: kit/03-METHOD.md line 73).
    * Starting numbers, read by eye on approved Desktop 02.
+   * LAB (Dec 15, 2026, the stage's builder, DECIDED BY THE STAGE under order 278; lab only, not passed): THE GOLD IS A CORE. With
+   * `radius` 0.9 and `amount` 0.9 the lights filled the tube's whole section evenly and it read as a flat matte tan band from the
+   * sunrise on, no glass seen (SEEN on main b29e9fffa beside approved Desktop 02 and iPhone 02 at 1 to 1, where the tube is clear
+   * with a bright line running in it). `radius` 0.2 keeps the light to a line on the tube's axis, so the tube's clear walls stand
+   * either side of it, and `amount` 3 keeps that line as bright as the fill was at its middle. Two trial pairs drawn (0.35 with
+   * 1.6: a broad soft core with lumps; 0.2 with 3). By eye only; no figure of the picture's line was taken.
    */
-  glow: { part: 'sunrise-glow', bands: 7, radius: 0.9, amount: 0.9, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
+  glow: { part: 'sunrise-glow', bands: 7, radius: 0.2, amount: 3, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
   /**
    * THE TRAVELLING BEAD (kit/spec/MOTION.md 7.3, Leading: "A soft bead of light travels inside the tube from the left end to the right
    * end, the way the night runs, once per loop. Each hour sculpture catches a `glint` as the bead passes under it"; Tests: "The bead
