@@ -244,8 +244,9 @@ export function hangingDropMesh(heightM: number, headM: number, neckM: number, s
   for (let k = 1; k <= DROPS.drawSteps; k++) { const u = k / DROPS.drawSteps, r = neckM + (r1 - neckM) * Math.pow(1 - u, DROPS.drawPower); profile.push([r, y1 + (y2 - y1) * u, Math.max(r, neckM)]); }
   // The top: the neck draws to a point (LAB, the lead's D1471, Dec 14, 2026: the neck widened into the cloud's foot (`joinTimes` 2.6), and a drop let go fell with that mouth open on its top, as a flask).
   // The widening is the cloud's own now (`dropCollarMesh`): it stays at the foot and draws back as the drop goes; the point stands inside it while the drop hangs and is a teardrop's own as it falls.
-  const top = heightM / 2;
-  profile.push([neckM * DROPS.tipShare, y2 + (top - y2) * 0.5, neckM], [0, top, neckM]);
+  // The point is short (`tipLong` of the way from the neck's narrowest to the top): the thread above it is the join's, which draws back, so the drop that falls is no bulb under a needle.
+  const tip = y2 + (heightM / 2 - y2) * DROPS.tipLong;
+  profile.push([neckM * DROPS.tipShare, y2 + (tip - y2) * 0.5, neckM], [0, tip, neckM]);
   return lathe(profile, DROPS.steps[scale]);
 }
 

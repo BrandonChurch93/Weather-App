@@ -57,7 +57,8 @@ describe('family shapes: closed bodies for the one glass', () => {
         if (P[v + 1] > top + 1e-7) { top = P[v + 1]; topR = r; } else if (Math.abs(P[v + 1] - top) <= 1e-7) topR = Math.max(topR, r);
       }
       expect(widest).toBeLessThanOrEqual(neck * (1 + 1e-5));
-      expect(top).toBeCloseTo(height / 2, 7);
+      expect(top).toBeLessThan(height / 2); // the point stops short of the cloud's foot: the thread above it is the join's
+      expect(top).toBeGreaterThan(neckY);
       expect(topR).toBeLessThan(1e-7);
       // The widening is a body of its own at the cloud's foot: its top is its origin, it is the neck's width where the neck is narrowest and `joinTimes` that at its widest.
       const J = dropCollarMesh(height, span * DROPS.headShare, neck, 'medium').positions;
