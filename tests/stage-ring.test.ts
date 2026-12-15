@@ -175,10 +175,9 @@ describe('the instrument ring: its drawer', () => {
   // and the pillars' stay as they stood; the hub and the wind's figure keep the pillars' dress.
   it('LAB: wears a short reach, a tube\'s inner line and a sunward rim of its own, and moves no word of the pillars\'', () => {
     expect(RING.dress).toEqual({
-      reachM: 0.05, rim: 5, rimThin: 1.9, blur: 0.08, rimTint: [1.35, 1.2, 1.25], rimFar: { rgb: [1.35, 1.2, 1.25], share: 1 },
-      tube: { inShare: 0.35, amount: 1.6, wideShare: 0.1 }, rimFacing: { share: 0.5, floor: 0.5 }, rimLit: 0.6,
+      reachM: 0.05, rim: 5, rimThin: 1.9, blur: 0.08, rimTint: [1.6, 1.15, 1.05], rimFar: { rgb: [1.3, 1.25, 1.35], share: 1 },
+      tube: { inShare: 0.35, amount: 1.6, wideShare: 0.1, bandShare: 0.12 }, rimFacing: { share: 0.5, floor: 0.5 }, rimLit: 0.6,
     });
-    expect(RING.dress.rimFar.rgb).toEqual(RING.dress.rimTint);
     expect(RING.dress.reachM).toBeLessThan(ROD.domed.reachM);
     expect(ROD.domed).toEqual({ reachM: 0.3, rim: 3, rimThin: 3, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 } });
     const source = readFileSync(join(__dirname, '..', 'src', 'world', 'stage', 'index.ts'), 'utf8');

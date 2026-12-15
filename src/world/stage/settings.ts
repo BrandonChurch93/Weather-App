@@ -271,19 +271,21 @@ export const TOWER = {
  * Desktop Pressure at frame 240, beside approved Desktop 06): `dress`, words of the glass's own dress
  * (src/world/glass/dress.ts), no shader text of the stage's, read by eye over trials K36 to K53. `reachM`: the leaving ray
  * lands this near behind the tube; at the pillars' 0.3 m a tube 0.04 m across bent the dark high sky into a wide band low
- * at both sides. `rim`, `rimThin`, `rimTint`, `rimFar`: a brighter, wider line than a pillar's, one cool white on both
- * sides where the pillars' is warm (approved 06's hoop is silver, its pillars' cousin cream). `tube`: the inner line of a
- * thick clear rim, so the hoop reads as a round tube with a line at its outline and one inside it, not as a flat band.
+ * at both sides. `rim`, `rimThin`: a brighter, wider line than a pillar's. `rimTint`, `rimFar`: the line is a warm
+ * pink white on the side toward the sun and a cool white on the side turned from it (approved 06's hoop: pink on its lit
+ * left, silver on its right). `tube`: the inner line of a thick clear rim, so the hoop reads as a round tube with a line
+ * at its outline and one inside it, not as a flat band; `bandShare`: the wall between the two keeps this share of the
+ * line, a body a little lighter than the sky behind it.
  * `rimFacing` and `rimLit`: the lines are brighter and broader on the side turned to the sun (approved 06 is lit on its
- * left). `blur`: the body softens what stands behind it a little. Not yet: the seed bubbles of approved 06, the pink of its
- * lit side, the hub's rings.
+ * left). `blur`: the body softens what stands behind it a little. Not yet: the seed bubbles of approved 06, the many fine
+ * streaks along its tube, its width across (about 110 px on Desktop 06 where this one is about 70, by eye), the hub's rings.
  */
 export const RING = {
   tubeShare: 0.055, sides: 96, tubeSides: 16,
   point: { lengthShare: 0.065, radiusShare: [0.025, 0.013], sides: 12, seatShare: 0.5 },
   dress: {
-    reachM: 0.05, rim: 5, rimThin: 1.9, blur: 0.08, rimTint: [1.35, 1.2, 1.25], rimFar: { rgb: [1.35, 1.2, 1.25], share: 1 },
-    tube: { inShare: 0.35, amount: 1.6, wideShare: 0.1 }, rimFacing: { share: 0.5, floor: 0.5 }, rimLit: 0.6,
+    reachM: 0.05, rim: 5, rimThin: 1.9, blur: 0.08, rimTint: [1.6, 1.15, 1.05], rimFar: { rgb: [1.3, 1.25, 1.35], share: 1 },
+    tube: { inShare: 0.35, amount: 1.6, wideShare: 0.1, bandShare: 0.12 }, rimFacing: { share: 0.5, floor: 0.5 }, rimLit: 0.6,
   },
 } as const;
 
