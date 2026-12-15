@@ -59,6 +59,19 @@ export function standDepths(objects: readonly StoodObject[], eye: readonly [numb
   return { nearM: Math.min(nearM, farM), farM: Math.max(nearM, farM) };
 }
 
+/**
+ * Tonight's hours as they come into or leave the mirror read's depths in a move (the lead's ruling D1899, Dec 14, 2026), as the large
+ * sculpture does by the world's line of Dec 13, 2026 (D1042; src/world/pipeline.ts, leavingDepths). MEASURED on main a9d053c3, 320 wide, cloudy, Now into Tonight,
+ * the hours stood in the list whole in the frame after the half and both depths went from the eye to the hours in that frame; 8,207 px
+ * moved by 24 levels or more from frame 120 to 121, 3,550 with the hours held out of the read. `left` is how much of them is here by
+ * the stage's own share (1 whole, 0 gone; the most of them); with none `going` is empty and `left` is 1.
+ */
+export function standGoing<T extends StoodObject & { arrival?: { way?: string; share?: number } }>(objects: readonly T[]): { going: T[]; left: number } {
+  const going = objects.filter((o) => o.part === STAND.hourPart && (o.arrival?.way === 'unform' || o.arrival?.way === 'form'));
+  const left = going.length > 0 ? Math.max(...going.map((o) => Math.min(1, Math.max(0, o.arrival!.way === 'unform' ? 1 - (o.arrival!.share ?? 0) : (o.arrival!.share ?? 1))))) : 1;
+  return { going, left };
+}
+
 /** How much of a thing stands over the water, 0 to 1: whole, but a part that sinks (`sinkParts`), which goes by its box: its top at the water is none of it. */
 export function standsOver(o: StoodObject): number {
   const tall = o.box?.[1] ?? 0;
