@@ -270,7 +270,10 @@ describe('the settled night met from above (NIGHT_HELD, lab)', () => {
     expect(meetWhole).toBeLessThan(meetFrom);
     expect(row.even).toBe(true);
     expect(rowFrom).toBe(meetFrom);
-    expect(rowTo).toBe(last); // the rows end where the settled night begins
+    // The rows end where the frame is shown at the settled night's level: 14.65 under, no lower than the exposure's first row.
+    expect(rowTo).toBe(-14.65);
+    expect(rowTo).toBeGreaterThanOrEqual(last);
+    expect(rowTo).toBeLessThan(meetWhole);
     for (const r of [row.course, row.sea, row.hue!]) expect(r.length).toBe(9);
     for (const v of [...row.course, ...row.sea]) { expect(v).toBeGreaterThan(0); expect(v).toBeLessThanOrEqual(1); }
     for (const v of row.hue!) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
