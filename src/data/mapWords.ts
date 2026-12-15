@@ -261,7 +261,7 @@ export interface MapContext {
   /** The current place: its name, and whether it sits behind the rain (a rain kind, 10 degrees or more under its high today). */
   current: { name: string; coolerBehindRain: boolean; id?: string; latitude?: number; longitude?: number; rainEnds?: { text: string; spoken: string } | null } | null;
   /** The first storm of 8.2 when a warning is active: its city on the map and its highest gust. */
-  storm: { city: string | null; gustMph: number | null; cityId?: string | null; latitude?: number; longitude?: number; own?: { latitude: number; longitude: number }; inView?: boolean; /** The town stands beside the storm, outside its polygon (D1951). */ near?: boolean } | null;
+  storm: { city: string | null; gustMph: number | null; cityId?: string | null; latitude?: number; longitude?: number; own?: { latitude: number; longitude: number }; inView?: boolean; /** The town stands beside the storm, outside its polygon (D1951). */ near?: boolean; /** `city` is a region's words, not a town (a view with the storm and not its town). */ wide?: boolean } | null;
   /** The ids of the headline cities under a warning. */
   underWarning: ReadonlySet<string>;
   /** The place the Map is opened for, whose chip stands first (R24); given with a view. Without it the current place stands for it. */
@@ -419,8 +419,8 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
       'wind',
       `Wind across ${regionWords(across)}.`,
       across,
-      sentences([reached ? `${from} at ${u.writeSpeed(reached.wind!.mph)} in ${reached.name}.` : null, reached && gusts ? `Gusts to ${u.writeSpeed(gusts.gustMph!)} near ${gusts.city}.` : null]),
-      sentences([reached ? `${from} at ${u.speakSpeed(reached.wind!.mph)} in ${reached.name}.` : null, reached && gusts ? `Gusts to ${u.speakSpeed(gusts.gustMph!)} near ${gusts.city}.` : null]),
+      sentences([reached ? `${from} at ${u.writeSpeed(reached.wind!.mph)} in ${reached.name}.` : null, reached && gusts ? `Gusts to ${u.writeSpeed(gusts.gustMph!)} ${gusts.wide ? 'over' : 'near'} ${gusts.city}.` : null]),
+      sentences([reached ? `${from} at ${u.speakSpeed(reached.wind!.mph)} in ${reached.name}.` : null, reached && gusts ? `Gusts to ${u.speakSpeed(gusts.gustMph!)} ${gusts.wide ? 'over' : 'near'} ${gusts.city}.` : null]),
       [reached?.id, reached && gusts ? gusts.cityId : null],
     );
   } else if (cells?.windy && told(cells.windy) !== null && windiest && windiest.wind!.mph < WINDY_FROM_MPH) {

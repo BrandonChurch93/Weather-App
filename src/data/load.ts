@@ -361,7 +361,7 @@ export function headlineFits(text: string): boolean {
  * D1933 in a view that holds the storm and not the town its words name: the region's words, and the chip stays at the
  * storm's own place (`id`, with its own `city`, `near` and `note`), so headline and chip never name two towns.
  */
-interface StormFar { words: Record<string, Written>; id: string | null; city: Written | undefined; near: Written | undefined; note: Written }
+interface StormFar { words: Record<string, Written>; /** The region as the headline says it: "the Plains". */ region: string; id: string | null; city: Written | undefined; near: Written | undefined; note: Written }
 interface ViewWords { words: Record<string, Record<string, Written>>; named: Record<string, string[]>; far: StormFar | null }
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
 /** The words whose town stands beside the storm, outside its polygon (D1951). */
@@ -692,7 +692,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     stormNotes[id] = noteOf(w, index, storms[index]!.values['storm.near']);
   });
   const farWords = own === null || first === null ? null : mapRainWords(first, storms[0]!.values, [], places, null);
-  const far: StormFar | null = farWords === null ? null : { words: farWords, id: typeof own!.city?.raw === 'string' ? own!.city.raw : null, city: own!.city, near: own!.near, note: noteOf(first!, 0, own!.near) };
+  const far: StormFar | null = farWords === null ? null : { words: farWords, region: farWords['map.headline']!.text.replace(/^.*? over |\.$/g, ''), id: typeof own!.city?.raw === 'string' ? own!.city.raw : null, city: own!.city, near: own!.near, note: noteOf(first!, 0, own!.near) };
   const cityPoints: NonNullable<SetValues['cityPoints']> = {};
   for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
   return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), ...(placeWords ? { placeWords } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId, at: first === null ? null : stormPosition(first), ...(far ? { far } : {}) } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
@@ -1430,18 +1430,22 @@ function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null
   // The rain layer's words are the first storm's (3.11): they hold while its city is in view.
   const stormCity = set.stormRain?.cityId ?? null;
   const stormAt = stormCity === null ? undefined : set.cityPoints?.[stormCity];
-  if (set.mapParts) {
-    // With no warning in view the rain layer's words are the field's own ("Rain over {region}.").
-    const under = mapFieldUnder(set.mapParts.read, shown ? { ...set.mapParts.context, shown } : set.mapParts.context, view);
-    Object.assign(words, under.words);
-    Object.assign(named, under.named);
-  }
   // They hold while the storm's own position or the town they name is in view (the same test as the field's own words,
   // `mapFieldParts`, so a view never stands with neither).
   const stormOwn = set.stormRain?.at ?? null;
-  if (set.stormRain && (box === null || (!stormAt && !stormOwn) || (stormAt !== undefined && inBox(box, stormAt.latitude, stormAt.longitude)) || (stormOwn !== null && inBox(box, stormOwn.latitude, stormOwn.longitude)))) {
-    // The town lies off the view and the storm does not: the region's words, and the storm's own place keeps the chip.
-    far = box !== null && stormAt !== undefined && !inBox(box, stormAt.latitude, stormAt.longitude) ? (set.stormRain.far ?? null) : null;
+  const held = set.stormRain !== undefined && (box === null || (!stormAt && !stormOwn) || (stormAt !== undefined && inBox(box, stormAt.latitude, stormAt.longitude)) || (stormOwn !== null && inBox(box, stormOwn.latitude, stormOwn.longitude)));
+  // The town lies off the view and the storm does not: the region's words, and the storm's own place keeps the chip.
+  if (held && box !== null && stormAt !== undefined && !inBox(box, stormAt.latitude, stormAt.longitude)) far = set.stormRain!.far ?? null;
+  if (set.mapParts) {
+    // With no warning in view the rain layer's words are the field's own ("Rain over {region}.").
+    const given = set.mapParts.context;
+    // In such a view the storm's sentences of Cloud and Wind name the region too, never a town off the view.
+    const context: MapContext = far !== null && given.storm ? { ...given, storm: { ...given.storm, city: far.region, cityId: far.id, near: false, wide: true } } : given;
+    const under = mapFieldUnder(set.mapParts.read, shown ? { ...context, shown } : context, view);
+    Object.assign(words, under.words);
+    Object.assign(named, under.named);
+  }
+  if (set.stormRain && held) {
     words.rain = far ? far.words : set.stormRain.words;
     const id = far ? far.id : set.stormRain.cityId;
     if (id !== null) named.rain = [id];
