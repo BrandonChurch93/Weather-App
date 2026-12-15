@@ -7,8 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { copy } from '../src/ui/copy';
-import { roleSize } from '../src/ui/frame/typeBox';
-import { EDIT_CLEAR, headlineGrow } from '../src/ui/screens/places';
+import { roleSize, roleWide } from '../src/ui/frame/typeBox';
+import { EDIT_CLEAR, headGrow, headlineGrow } from '../src/ui/screens/places';
 import { PICTURE_TRACKING_EM } from '../src/ui/type/settings';
 import { titleWidth } from '../src/ui/type/width';
 
@@ -75,9 +75,47 @@ describe('Places on a phone: the headline keeps before the word Edit at every te
     expect(headlineGrow(QUIET, edit, 10, 'iphone', 1.3)).toBe(1);
   });
 
+  // FOUND Dec 15, 2026 at 320 x 640 at the text size 1.3: "Rain ends in Denver by 10 PM." ran under the search button
+  // (its left edge 256 px from the window's, the block at 20), and the headline, held alone, stood no larger than the
+  // line under it. The block takes one size: the headline's, or lower where a line would not end before the button.
+  describe('the lines under the headline take the headline\'s size, and end before the search button', () => {
+    const LINES = ['Rain ends in Denver by 10 PM.', 'Quiet elsewhere.'];
+    const lineWide = roleWide(LINES[0]!, 'body', 'iphone');
+    /** The room from the block's left edge to the clear room before the button: 320 wide, and the reference phone (the button at 329). */
+    const ROOM = { 320: 256 - 20 - EDIT_CLEAR, 393: 329 - 20 - EDIT_CLEAR };
+
+    it('never over the headline\'s size, never over f, never under 1', () => {
+      for (const f of FACTORS) for (const title of [1, 1.02, 1.1, f]) {
+        const g = headGrow(Math.min(title, f), LINES, ROOM[320], 'iphone', f);
+        expect(g).toBeLessThanOrEqual(Math.min(title, f));
+        expect(g).toBeGreaterThanOrEqual(1);
+      }
+    });
+
+    it('on the reference phone the line has its room at 1.3: the block is the headline\'s size', () => {
+      expect(lineWide * 1.3).toBeLessThan(ROOM[393]);
+      for (const f of FACTORS) expect(headGrow(f, LINES, ROOM[393], 'iphone', f)).toBe(f);
+    });
+
+    it('on a phone 320 wide at 1.3 the line alone would pass the room: a headline with its own room is held with it', () => {
+      expect(lineWide * 1.3).toBeGreaterThan(ROOM[320]);
+      const g = headGrow(1.3, LINES, ROOM[320], 'iphone', 1.3);
+      expect(g).toBeLessThan(1.3);
+      expect(g).toBeGreaterThan(1);
+      expect(lineWide * g).toBeCloseTo(ROOM[320], 9);
+    });
+
+    it('no line under the headline: the headline\'s size stands', () => {
+      expect(headGrow(1.2, [], ROOM[320], 'iphone', 1.3)).toBe(1.2);
+    });
+  });
+
   it('the page holds the two only on a phone with a saved place, and draws them bare where nothing is held', () => {
     const page = readFileSync('src/ui/screens/places.tsx', 'utf8');
-    expect(page).toMatch(/const titleGrow = button && ids\.length > 0 \? headlineGrow\(headline\?\.text \?\? stated\[0\], address\.editing \? copy\.action\.done : copy\.action\.edit, editX, layout, f\) : f;/);
+    expect(page).toMatch(/const titleAlone = button && ids\.length > 0 \? headlineGrow\(headline\?\.text \?\? stated\[0\], address\.editing \? copy\.action\.done : copy\.action\.edit, editX, layout, f\) : f;/);
+    expect(page).toMatch(/const titleGrow = button \? headGrow\(titleAlone, \[\.\.\.under, \.\.\.lines\], \(button\.x - frame\.area\.x\) \/ s - head\.x - EDIT_CLEAR, layout, f\) : f;/);
+    expect(page).toMatch(/<Held grow=\{titleGrow\} f=\{f\}><T role="body">\{line\}<\/T><\/Held>/);
+    expect(page).toMatch(/<Held grow=\{titleGrow\} f=\{f\}><StateWords slot=\{state\.slot!\} role="body">\{line\}<\/StateWords><\/Held>/);
     expect(page).toMatch(/<Held grow=\{titleGrow\} f=\{f\}><T role="title" heading>\{headline\.text\}<\/T><\/Held>/);
     expect(page).toMatch(/<Held grow=\{grow\} f=\{f\}><T role="rowWord" lit>/);
     expect(page).toMatch(/<EditWord view=\{\{ props, ids, held, first: \(page - 1\) \* per \}\} grow=\{titleGrow\} f=\{f\} \/>/);

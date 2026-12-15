@@ -98,6 +98,15 @@ export function headlineGrow(headline: string | undefined, word: string, editX: 
   if (!headline) return f;
   return textSizeIn(titleWidth(headline, roleSize('title', layout), PICTURE_TRACKING_EM.title) + titleWidth(word, roleSize('rowWord', layout)), editX - EDIT_CLEAR, f);
 }
+/**
+ * The one text size of the headline block on a phone: the headline's own (`headlineGrow`), or lower where a line
+ * under it would not end `EDIT_CLEAR` before the search button (`room`, reference px from the block's left edge).
+ * FOUND Dec 15, 2026 at 320 x 640 at the text size 1.3: "Rain ends in Denver by 10 PM." ran under the search button,
+ * and with the headline alone held it stood no larger than the line under it. The block grows as one.
+ */
+export function headGrow(titleGrow: number, lines: readonly string[], room: number, layout: ScreenProps['frame']['layout'], f: number): number {
+  return Math.min(titleGrow, textSizeIn(Math.max(0, ...lines.map((line) => roleWide(line, 'body', layout))), room, f));
+}
 /** iPhone: the clear room between the word's right edge and the search button, reference px (the button's left edge at 329, the word's right edge at 313). */
 const EDIT_BEFORE_BUTTON = 16;
 /** The remove button of R35: 44 px wide and round, its middle this far inside the cell's right edge and over its top, reference px. START for the place over the top. */
@@ -517,7 +526,8 @@ function parts(props: ScreenProps): ScreenPart[] {
   const ids = state.bare ? [] : values.ids('place');
   // R44: on a phone the headline keeps before the word "Edit", which stands wherever a place is saved (`headlineGrow`).
   const f = textSizeNow();
-  const titleGrow = button && ids.length > 0 ? headlineGrow(headline?.text ?? stated[0], address.editing ? copy.action.done : copy.action.edit, editX, layout, f) : f;
+  const titleAlone = button && ids.length > 0 ? headlineGrow(headline?.text ?? stated[0], address.editing ? copy.action.done : copy.action.edit, editX, layout, f) : f;
+  const titleGrow = button ? headGrow(titleAlone, [...under, ...lines], (button.x - frame.area.x) / s - head.x - EDIT_CLEAR, layout, f) : f;
   const headUnder = Math.max(under.length, lines.length);
   const headWide = Math.max(roleWide(headline?.text ?? stated[0], 'title', layout), ...under.map((line) => roleWide(line, 'body', layout)), ...lines.map((line) => roleWide(line, 'body', layout)));
   const out: ScreenPart[] = [
@@ -534,10 +544,10 @@ function parts(props: ScreenProps): ScreenPart[] {
             <Put key={line} frame={frame} y={0}><span data-state-words="headline" style={{ display: 'block' }}><Held grow={titleGrow} f={f}><T role="title" heading>{line}</T></Held></span></Put>
           ))}
           {under.map((line, i) => (
-            <Put key={line} frame={frame} y={head.line + i * head.step}><StateWords slot={state.slot!} role="body">{line}</StateWords></Put>
+            <Put key={line} frame={frame} y={head.line + i * head.step}><Held grow={titleGrow} f={f}><StateWords slot={state.slot!} role="body">{line}</StateWords></Held></Put>
           ))}
           {lines.map((line, i) => (
-            <Put key={line} frame={frame} y={head.line + i * head.step}><T role="body">{line}</T></Put>
+            <Put key={line} frame={frame} y={head.line + i * head.step}><Held grow={titleGrow} f={f}><T role="body">{line}</T></Held></Put>
           ))}
         </Box>
       ),
