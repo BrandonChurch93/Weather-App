@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { gridLatLon, gridPosition, parseFieldsMeta } from '../src/data/fields';
-import { HEADLINE_STORM_MILES, headlineCityOf, mapRainWords } from '../src/data/load';
+import { HEADLINE_LETTERS, HEADLINE_STORM_MILES, STORM_KNOWN_PEOPLE, headlineCityOf, mapRainWords, stormCityOf, stormTownOf } from '../src/data/load';
 import { ANCHOR_CITIES, headlineCities, mapFieldWords, type CityRead, type MapContext } from '../src/data/mapWords';
 import { parseAlerts } from '../src/data/parse';
 import { STORM_PLACE_MILES, milesBetween, parsePlaces } from '../src/data/places';
@@ -142,8 +142,9 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
       const v = source.values(address, INSTANT);
       // One value (D1876; before it: 'Storms over Oklahoma City.', the nearest headline city at any distance).
       // Oklahoma City stands about 90 miles from the moved storm, further than the 30 miles of 8.1, so it is not
-      // named: the storm's own place is, Waurika, 2,000 people.
-      expect([v.get('map.headline')?.text, v.get('map.headline')?.raw, v.get('map.line')?.text]).toEqual(['Storms over Waurika.', 'Waurika', 'Thunderstorms until 11 PM EDT.']);
+      // named. D1883 (before it, by D1876: 'Storms over Waurika.', 'Waurika', the storm's own place, 1,842 people): a
+      // place of fewer than 10,000 people gives way to the largest place within 30 miles of the storm, Duncan, 23,174.
+      expect([v.get('map.headline')?.text, v.get('map.headline')?.raw, v.get('map.line')?.text]).toEqual(['Storms over Duncan.', 'Duncan', 'Thunderstorms until 11 PM EDT.']);
       // The storm place of 8.1: Waurika, the largest place within 30 miles of the moved point.
       expect([v.get('storm.city' as never)?.raw, v.get('storm.lat' as never)?.raw, v.get('storm.lon' as never)?.raw]).toEqual(['waurika-ok', 34.17, -98]);
     }
@@ -334,5 +335,63 @@ describe('the Map\'s storm headline and the 30 miles (D1876)', () => {
   it('a state no region lists is named itself, so the headline stands; a warning that names no state has none', () => {
     expect(mapRainWords(warningAt(64.8, -147.7, 'Fairbanks North Star, AK'), { 'storm.state': word('Alaska', 'AK') }, [NASHVILLE], [])!['map.headline']).toMatchObject({ text: 'Storms over Alaska.', raw: 'Alaska' });
     expect(mapRainWords(JACKSON, {}, [NASHVILLE], [])).toBeNull();
+  });
+});
+
+// The floor of the storm headline (D1883, the lead's ruling of Dec 14, 2026, 7:20 PM MT). SEEN on a Live Map that day,
+// 6:37 PM MT: "Storms over Powells Crossroads.", a town of 1,300 people in Tennessee few know. The storm's own place
+// (8.1) is named with 10,000 people or more; else the largest place within 30 miles of the storm with 10,000 people or
+// more; else the region. The storm's city, its chip and the warning's word on it stay those of 8.1.
+describe('the floor of the storm headline (D1883)', () => {
+  const gazetteer = parsePlaces(JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')));
+  it('the floor is 10,000 people', () => {
+    expect(STORM_KNOWN_PEOPLE).toBe(10_000);
+  });
+
+  it('a storm place few know gives way to the largest place within 30 miles: Marion County, Tennessee, to Chattanooga; the storm\'s city stays its own', () => {
+    const marion = warningAt(35.0, -85.6, 'Marion, TN');
+    const own = stormCityOf(marion, gazetteer, [])!;
+    expect(own.state).toBe('TN');
+    expect(own.population).toBeLessThan(STORM_KNOWN_PEOPLE);
+    const town = stormTownOf(marion, gazetteer, [])!;
+    expect([town.id, town.population >= STORM_KNOWN_PEOPLE]).toEqual(['chattanooga-tn', true]);
+    expect(milesBetween(35.0, -85.6, town.latitude, town.longitude)).toBeLessThanOrEqual(STORM_PLACE_MILES);
+    const words = mapRainWords(marion, { 'storm.city': word(own.name!, own.id), 'storm.state': word('Tennessee', 'TN'), 'storm.untilTime': until }, [NASHVILLE], [], town)!;
+    expect([words['map.headline']?.text, words['map.headline']?.raw]).toEqual(['Storms over Chattanooga.', 'Chattanooga']);
+  });
+
+  it('a storm place of 10,000 people or more is named itself: Scottsboro, Alabama', () => {
+    const scottsboro = warningAt(34.67, -86.03, 'Jackson, AL');
+    const own = stormCityOf(scottsboro, gazetteer, [])!;
+    expect([own.id, own.population >= STORM_KNOWN_PEOPLE]).toEqual(['scottsboro-al', true]);
+    expect(stormTownOf(scottsboro, gazetteer, [])?.id).toBe('scottsboro-al');
+  });
+
+  it('with no place of 10,000 people within 30 miles the region is named and the storm keeps its city: Seymour, Texas', () => {
+    const seymour = warningAt(33.59, -99.26, 'Baylor, TX');
+    const own = stormCityOf(seymour, gazetteer, [])!;
+    expect(own.id).toBe('seymour-tx');
+    expect(stormTownOf(seymour, gazetteer, [])).toBeNull();
+    const words = mapRainWords(seymour, { 'storm.city': word('Seymour', 'seymour-tx'), 'storm.state': word('Texas', 'TX'), 'storm.untilTime': until }, [NASHVILLE], [], null)!;
+    expect([words['map.headline']?.text, words['map.headline']?.raw]).toEqual(['Storms over Texas.', 'Texas']);
+  });
+
+  it('a headline of more than 34 characters would lie on the Desktop time bar: the region is named in place of a name that long', () => {
+    expect(HEADLINE_LETTERS).toBe(34);
+    const sierra = warningAt(33.24, -107.28, 'Sierra, NM');
+    const state = { 'storm.state': word('New Mexico', 'NM'), 'storm.untilTime': until };
+    // "Storms over Truth or Consequences." has 34 characters and stands; one letter more and the region is named.
+    expect(mapRainWords(sierra, state, [], [], { id: 'truth-or-consequences-nm', name: 'Truth or Consequences' })!['map.headline']?.text).toBe('Storms over Truth or Consequences.');
+    expect(mapRainWords(sierra, state, [], [], { id: 'made', name: 'Truth or Consequences2' })!['map.headline']).toMatchObject({ text: 'Storms over the Southwest.', raw: 'Southwest' });
+    // A saved place inside the polygon with a name that long is not named either.
+    const saved = { id: 'made', name: 'Rancho Santa Margarita', state: 'NM', latitude: 33.24, longitude: -107.28 };
+    const held = [{ id: 'made', warnings: ['made'] }] as unknown as Parameters<typeof mapRainWords>[3];
+    expect(headlineCityOf(sierra, [saved], held)?.id).toBe('made');
+    expect(mapRainWords(sierra, state, [saved], held)!['map.headline']?.text).toBe('Storms over the Southwest.');
+  });
+
+  it('with no place list the saved place the polygon holds stands, whatever its size', () => {
+    const saved = [{ id: 'jasper-tn', name: 'Jasper', state: 'TN', latitude: 35.05, longitude: -85.62 }];
+    expect(stormTownOf(warningAt(35.0, -85.6, 'Marion, TN'), null, saved)?.id).toBe('jasper-tn');
   });
 });

@@ -206,8 +206,10 @@ describe.skipIf(!existsSync(join(__dirname, '..', 'data', 'recorded', DAY_TWO, '
   it('the values tell the storm\'s place and name its city by 8.1; their headline names that city, no headline city standing within 30 miles (DATA 3.11 with 7.6 as D1876 amends them)', () => {
     const rain = given.rain!;
     // Before D1876: 'Storms over Fort Worth.'
-    expect(rain.get('map.headline')?.text).toBe(`Storms over ${place.name}.`);
-    expect(rain.get('map.headline')?.text).toBe('Storms over Waurika.');
+    // D1883 (before it, by D1876: 'Storms over Waurika.', the storm's own place, 1,842 people): the largest place within
+    // 30 miles of the storm is named where the storm's own has fewer than 10,000 people. The storm's city stays Waurika.
+    expect(place.name).toBe('Waurika');
+    expect(rain.get('map.headline')?.text).toBe('Storms over Wichita Falls.');
     expect(rain.get('storm.lat')?.raw).toBeCloseTo(33.98, 2);
     expect(rain.get('storm.lon')?.raw).toBeCloseTo(-98.1, 2);
     expect([rain.get('storm.lat')?.raw, rain.get('storm.lon')?.raw]).toEqual([stormAt.latitude, stormAt.longitude]);

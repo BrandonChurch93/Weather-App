@@ -126,9 +126,11 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
     const rain = await read('rain');
     // The headline's city (D1876; before it: { text: 'Storms over Fort Worth.', raw: 'Fort Worth' }, the headline city
     // nearest the first storm at any distance). Fort Worth stands about 96 miles from the storm, further than the 30
-    // miles of 8.1, so the storm's own place is named.
-    expect(rain.get('map.headline')).toMatchObject({ text: 'Storms over Waurika.', raw: 'Waurika' });
-    expect(rain.get('map.headline')?.raw).toBe(rain.get('storm.city')?.text);
+    // miles of 8.1, so it is not named. D1883 (before it, by D1876: { text: 'Storms over Waurika.', raw: 'Waurika' },
+    // the storm's own place, 1,842 people): a place of fewer than 10,000 people gives way in the headline to the
+    // largest place within 30 miles of the storm, Wichita Falls, 25 miles off. The storm's city (8.1) stays Waurika.
+    expect(rain.get('map.headline')).toMatchObject({ text: 'Storms over Wichita Falls.', raw: 'Wichita Falls' });
+    expect(rain.get('storm.city')?.text).toBe('Waurika');
     expect(rain.get('map.line')?.text).toBe('Tornado until 6:45 PM CST.');
     // The storm's words stand on the storm place's chip: "Waurika", its temperature, "Tornado".
     expect([rain.get('city[waurika-ok].name')?.text, rain.get('city[waurika-ok].condition')?.text, rain.get('city[waurika-ok].condition')?.short]).toEqual(['Waurika', 'Tornado until 6:45 PM CST', 'Tornado']);
@@ -152,7 +154,9 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
       for (const storm of v.ids('storm').slice(1)) {
         const id = v.get(`storm[${storm}].city`)?.raw as string | undefined;
         const name = v.get(`storm[${storm}].city`)?.text;
-        if (id !== undefined && name !== undefined && !headline.has(id)) expect(words, `${layer} ${name}`).not.toContain(name);
+        // D1883: the town the first storm's sentences name (Wichita Falls, the largest place within 30 miles of it) is
+        // on this day a later storm's own city too (8.1, the Clay County warning); it is named for the first storm.
+        if (id !== undefined && name !== undefined && !headline.has(id) && name !== 'Wichita Falls') expect(words, `${layer} ${name}`).not.toContain(name);
       }
     }
   });

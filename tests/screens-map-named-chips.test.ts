@@ -124,16 +124,20 @@ describe.skipIf(!existsSync(join(ROOT, 'data', 'recorded', DAY_TWO, 'manifest.js
 
   // D1876 (before it: 'desktop rain: fort-worth-tx', 'ipad rain: fort-worth-tx', 'iphone rain: fort-worth-tx', Fort
   // Worth named 96 miles from the storm with no chip): the headline names the storm's own place, which has its chip.
-  it('three sizes, four layers: none is without; on Rain the headline names Waurika, the storm\'s city by DATA 8.1, whose chip is the storm\'s own', () => {
+  // D1883 (before it, by D1876: no city without, the headline 'Storms over Waurika.'): Waurika has 1,842 people, so the
+  // headline names the largest place within 30 miles of the storm, Wichita Falls, 25 miles off. On Rain the storm's own
+  // chip (Waurika, with the warning's word) stands where Wichita Falls' would, so Wichita Falls is the one without.
+  it('three sizes, four layers: on Rain the headline names Wichita Falls, the known town by the storm, and the chip there is the storm\'s own, Waurika\'s; no other named city is without', () => {
     const without: string[] = [];
     for (const size of SIZES) for (const layer of LAYERS) for (const id of read(given[layer]!, size, layer, 0, DAY_TWO).without) without.push(`${size} ${layer}: ${id}`);
-    expect(without).toEqual([]);
-    expect(given.rain!.get('map.headline')?.text).toBe('Storms over Waurika.');
+    expect(without).toEqual(['desktop rain: wichita-falls-tx', 'ipad rain: wichita-falls-tx', 'iphone rain: wichita-falls-tx']);
+    for (const size of SIZES) expect(read(given.rain!, size, 'rain', 0, DAY_TWO).chips, size).toContain('waurika-ok');
+    expect(given.rain!.get('map.headline')?.text).toBe('Storms over Wichita Falls.');
   });
 
-  // D1876 (before it: "Storm cloud over Fort Worth" with Fort Worth's chip).
-  it('Cloud on Desktop and iPad: "Storm cloud over Waurika" has Waurika\'s chip', () => {
-    expect(given.cloud!.get('map.line')?.text).toContain('Storm cloud over Waurika.');
-    for (const size of ['desktop', 'ipad'] as const) expect(read(given.cloud!, size, 'cloud', 0, DAY_TWO).chips, size).toContain('waurika-ok');
+  // D1883 (before it, by D1876: "Storm cloud over Waurika." with Waurika's chip; before that Fort Worth's).
+  it('Cloud on Desktop and iPad: "Storm cloud over Wichita Falls" has Wichita Falls\' chip', () => {
+    expect(given.cloud!.get('map.line')?.text).toContain('Storm cloud over Wichita Falls.');
+    for (const size of ['desktop', 'ipad'] as const) expect(read(given.cloud!, size, 'cloud', 0, DAY_TWO).chips, size).toContain('wichita-falls-tx');
   });
 });
