@@ -133,12 +133,16 @@ export interface GlassDressOptions {
    * `thin`: the power of the body's opacity its gathered vapour is cut by, over the opacity itself (0 or left out:
    * as it was). A body all vapour at a small opacity still read whole and pale (MEASURED on main 91acc4e9, Now,
    * Hurricane to Blizzard, share 0.371), because light() makes the vapour far brighter than what is behind it.
+   * `sunFloor` (LAB, the lead's ruling D1887 (b), Dec 14, 2026): the share of the sun a face turned from it still takes; GLASS.smallArrival.sunFloor
+   * where none is given. A body of vapour has no face turn: at 1 its sun is the same on every face, as the large vapour's is.
+   * `shade` (LAB, the same ruling): the share of the whole of this light left on a face turned straight from light()'s sun, 1 on a face turned
+   * straight to it, even between (it stands for the vapour's own shade through the body, which a face has none of). 1 or left out: as it was.
    * `plain`: a body whose faces have one turn to the eye all over (a plate's top; the lead's order of Dec 6, 2026,
    * 10:05 AM MT): no front. A front by the facing crosses such a face all at once, inside 1 / (1 + spread) of the
    * stage's ramp. With `plain` the glass's and the vapour's shares are the stage's own numbers, the same on every
    * pixel, so the body clears evenly over the whole of the ramp; `spread` and `radiusM` are not read.
    */
-  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number]; plain?: boolean; grain?: readonly [number, number, number, number]; edgeFloor?: number; disc?: readonly [number, number]; thin?: number };
+  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number]; plain?: boolean; grain?: readonly [number, number, number, number]; edgeFloor?: number; disc?: readonly [number, number]; thin?: number; sunFloor?: number; shade?: number };
   /** The least radius, metres, a face is bent by; GLASS.floorM where none is given. A body smaller than the floor names its own, so it bends by its true radius. */
   floorM?: number;
   /** A solid only: the body's thickness between its two flat faces, metres. Where the ball that fits a face is thicker than this the face is a slab's: in, across, out by the parallel face, the entering direction kept. A flat face is given a very large radius. */
@@ -564,11 +568,12 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const FORMING_BLEND = { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
   if (arrives) {
     own.uSmallArrival = { value: new THREE.Vector4(1, 0, 1, opts.arrival?.plain ? 0 : opts.arrival?.spread ?? GLASS.smallArrival.spread) };
-    own.uSmallArrivalLook = { value: new THREE.Vector4(opts.arrival?.cover ?? GLASS.smallArrival.cover, opts.arrival?.sun ?? GLASS.smallArrival.sun, GLASS.smallArrival.sunFloor, opts.arrival?.plain ? 0 : opts.arrival?.radiusM ?? 0) };
+    own.uSmallArrivalLook = { value: new THREE.Vector4(opts.arrival?.cover ?? GLASS.smallArrival.cover, opts.arrival?.sun ?? GLASS.smallArrival.sun, opts.arrival?.sunFloor ?? GLASS.smallArrival.sunFloor, opts.arrival?.plain ? 0 : opts.arrival?.radiusM ?? 0) };
     own.uSmallGrain = { value: new THREE.Vector4(...(opts.arrival?.grain ?? GLASS.smallArrival.grain)) };
     own.uSmallDisc = { value: new THREE.Vector4() };
     own.uSmallCover = { value: new THREE.Vector3(...(opts.arrival?.disc ?? GLASS.smallArrival.disc), opts.arrival?.edgeFloor ?? GLASS.smallArrival.edgeFloor) };
     own.uSmallThin = { value: opts.arrival?.thin ?? 0 };
+    own.uSmallShade = { value: opts.arrival?.shade ?? 1 };
     const fillShare = GLASS.milkFill.gain * GLASS.smallArrival.fill;
     own.uSmallArrivalFill = { value: new THREE.Vector3(...(opts.arrival?.fill ?? [GLASS.milkFill.zenith * fillShare, GLASS.milkFill.horizon * fillShare, GLASS.milkFill.sea * fillShare])) };
   }
