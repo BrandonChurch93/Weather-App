@@ -14,7 +14,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import { onFace } from '../src/ui/screens/now/hourWords';
-import { LOW_HOUR_OVER, PICTURE_RING_BAND } from '../src/ui/screens/now/phone';
+import { LOW_HOUR_OVER, RING_BAND_ROOM } from '../src/ui/screens/now/phone';
 import { LOW_HOUR, lowHourGrow } from '../src/ui/screens/now/ring';
 import { SCREENS } from '../src/ui/screens/registry';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -60,16 +60,18 @@ describe('the lowest hour of a phone\'s ring over the week row', () => {
     rain = await of('tornado');
     dry = await of('hot');
   });
-  // 375 x 812 and 390 x 844: the ring is at its most and its band is still shorter than the picture's.
+  // 375 x 812 and 390 x 844: the ring is at its most and its band is still without the room.
   const SMALL: [number, number][] = [[320, 640], [360, 740], [360, 780], [375, 667], [375, 812], [390, 844]];
 
   it('the rule names what it keeps: 16 px over the week band where the row has icons, 4 px over the day words where it has none', () => {
     expect(LOW_HOUR_OVER).toEqual({ icons: 16, words: 4 });
   });
 
-  it('on the reference phone the ring\'s band is the picture\'s and the hour is the stack of three it was', () => {
+  it('on the reference phone the ring\'s band has the room and the hour is the stack of three it was', () => {
     const { frame, part, html } = lowest(393, 852, rain);
-    expect(frame.bands!.ringHeight).toBe(PICTURE_RING_BAND);
+    // Under this frame's 20 px status bar the band is 390 px; the picture's own, with none, is 396.
+    expect(frame.bands!.ringHeight).toBe(RING_BAND_ROOM);
+    expect(frameLayout(393, 852).bands!.ringHeight).toBe(396);
     expect(html).not.toContain('data-beside');
     expect(html).not.toContain('data-held-f');
     expect(high(part)).toBe(60);
@@ -78,7 +80,7 @@ describe('the lowest hour of a phone\'s ring over the week row', () => {
   it('on a phone whose ring\'s band is shorter the chance of rain stands beside the temperature: two lines', () => {
     for (const [W, H] of SMALL) {
       const { frame, part, html } = lowest(W, H, rain);
-      expect(frame.bands!.ringHeight, `${W} x ${H}`).toBeLessThan(PICTURE_RING_BAND * frame.s);
+      expect(frame.bands!.ringHeight, `${W} x ${H}`).toBeLessThan(RING_BAND_ROOM * frame.s);
       expect(html, `${W} x ${H}`).toContain('data-beside="1"');
       expect(high(part), `${W} x ${H}`).toBe(41 * frame.s);
     }

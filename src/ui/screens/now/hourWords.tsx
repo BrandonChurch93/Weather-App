@@ -285,7 +285,7 @@ export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame
  * dots (where across each row) and which row this hour was; its dot, its rule and its piece of the line: they are the list's, so they stand where the row had
  * them while the row is open and go out with its label, and the list drops nothing at the flip.
  */
-export function HourStackWords({ flow, label, value, chance, restGap, listed, lit, marks, seen: shown = 1 }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean; /** How much of the hour is seen where it gives way inside the move (`Reflow.seen`, src/ui/frame/clocks.ts `HOUR_YIELDS`); left out, whole. */ seen?: number; marks?: { dots: readonly (number | null)[]; row: number; under?: number } | null }) {
+export function HourStackWords({ flow, label, value, chance, restGap, listed, lit, marks, seen: shown = 1, besideHere: besideGiven }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean; /** The ring drawn sets this hour's chance of rain beside its temperature by a rule of its own (ring.tsx, `lowHourGrow`); left out, the layout's list says (`CHANCE_BESIDE`). */ besideHere?: boolean; /** How much of the hour is seen where it gives way inside the move (`Reflow.seen`, src/ui/frame/clocks.ts `HOUR_YIELDS`); left out, whole. */ seen?: number; marks?: { dots: readonly (number | null)[]; row: number; under?: number } | null }) {
   const gap = stackGap(flow, restGap);
   const left = 1 - flow.arrange;
   const fromRow = flow.from === 'desktop' && listed;
@@ -314,7 +314,7 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
   // LAB (the lead's ruling of 2:15 AM MT, Dec 10, 2026, road (iv)): an hour that gives way to a word passing over it fades where it stands, its letters by the
   // frame's share and their shadow by the type's curve (src/ui/type/wordFade.ts): the letters times 1.25, capped at 1, so no shadow stands with no letters.
   // The chance of rain beside the temperature (`CHANCE_BESIDE`): as much as the layout drawn has it so, and the one left had it. From a row it stands at the row's seat while the row is open.
-  const besideHere = chanceBeside(flow.here, label.text);
+  const besideHere = besideGiven ?? chanceBeside(flow.here, label.text);
   const besideWas = chanceBeside(flow.from, label.text);
   const beside = besideHere && besideWas ? 1 : besideHere ? (ring(flow.from) ? flow.arrange : 1) : besideWas ? 1 - flow.arrange : 0;
   const hangs = (besideHere || besideWas) && !open;

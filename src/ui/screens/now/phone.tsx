@@ -96,11 +96,13 @@ export const PHONE_HOUR_THREE = 45;
  */
 export const LOW_HOUR_OVER = { icons: 16, words: 4 } as const;
 /**
- * The ring's band on the picture, px of the reference frame: 852 less the bands over and under it (layout.ts,
- * `phoneBands`, at the least top). The picture's ring is at its most and its band holds 20 px more under the ring's
- * type than a smaller band does; a band under it has no such room, whatever the ring's size.
+ * The least ring band that keeps the lowest hour's stack of three, px of the reference frame. The picture's band is
+ * 396 px (852 less the bands over and under it, layout.ts, `phoneBands`): its ring is at its most and the band holds
+ * 20 px more under the ring's type than a shorter band does. MEASURED there on a live still at the text size 1.3:
+ * the three lines end 7.7 px over the week row's icons. Under a 20 px status bar the same phone's band is 390 px,
+ * 3 px less under the ring, and the three lines still stand; under that the room is gone, whatever the ring's size.
  */
-export const PICTURE_RING_BAND = 396;
+export const RING_BAND_ROOM = 390;
 
 /** The least room between a reading's label and its value in the row, px of the reference frame. START: no page of the kit gives it. */
 export const READING_ROW_GAP = 6;
@@ -212,8 +214,8 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   const fit = bands.heroNumeral / (112 * s);
   const weekStep = (frame.W - 2 * frame.margin - 31.4 * s) / 6;
   const heroRows = heroRowsOn('iphone', frame);
-  // A ring's band shorter than the picture's: the lowest hour's type ends over the week row (`LOW_HOUR_OVER`).
-  const lowOver = bands.ringHeight < PICTURE_RING_BAND * s ? (bands.weekIcons ? bands.weekTop - LOW_HOUR_OVER.icons * s : bands.weekTop + bands.weekHeight - (59 + LOW_HOUR_OVER.words) * s) : null;
+  // A ring's band without the picture's room: the lowest hour's type ends over the week row (`LOW_HOUR_OVER`).
+  const lowOver = bands.ringHeight < RING_BAND_ROOM * s ? (bands.weekIcons ? bands.weekTop - LOW_HOUR_OVER.icons * s : bands.weekTop + bands.weekHeight - (59 + LOW_HOUR_OVER.words) * s) : null;
   const ringParts = ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), ...(lowOver !== null ? { low: { over: lowOver, f: textSizeNow() } } : null), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } });
   // The ring's top hour: the top of its words' box (ring.tsx: 2 px over the part's own place).
   const ringTop = ringParts.reduce((top, part) => (part.name.startsWith('hour:') && part.at ? Math.min(top, part.at.y) : top), Infinity);

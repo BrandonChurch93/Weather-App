@@ -403,8 +403,8 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     // The lowest hour of a ring that stands close over the week row has its chance of rain beside its temperature (hourWords.tsx, `CHANCE_BESIDE`; fault 449): two lines, and the box reaches as far left as right.
     // Inside a move between two layouts (hourWords.tsx): the stack on its way from a row of Desktop's list, or from the other ring's stack.
     const flow = flowOf(props, `hour:${k}`);
-    // A phone's ring band shorter than the picture's: the lowest hour's chance of rain beside its temperature too (`lowHourGrow`); at rest only.
-    const low = ring.low !== undefined && face === 6 && pop !== undefined && !flow ? ring.low : null;
+    // A phone's ring band shorter than the picture's: the lowest hour's chance of rain beside its temperature too (`lowHourGrow`), at rest and where a move ends in it.
+    const low = ring.low !== undefined && face === 6 && pop !== undefined ? ring.low : null;
     const beside = pop !== undefined && (low !== null || chanceBeside(frame.layout, label.text));
     const tempWide = frame.px(lineWide(temp.text, roleSize('value', frame.layout)));
     const popWide = pop ? frame.px(lineWide(pop.text, roleSize('chanceOfRain', frame.layout))) : 0;
@@ -414,7 +414,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const reachX = ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX;
     const reachY = ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY;
     const seat = ring.fit ? ringSeat(ring, ring.fit, face, reachX, reachY, wide, three ? ring.fit.three : ring.fit.two) : { x: reachX, y: reachY };
-    const lowGrow = low ? lowHourGrow(low.f, (low.over - seat.y) / frame.px(1)) : null;
+    const lowGrow = low && !flow ? lowHourGrow(low.f, (low.over - seat.y) / frame.px(1)) : null;
     // In a move to or from This Week the hours under the ring's lower third go first and come last (shared/move.tsx, `footHoursShown`; fault 372):
     // the part's box wears the screen's own share (`inMove`), so the words wear what is left of theirs over it.
     // In a move to or from any other screen every hour's words do, sooner: the ring's own icons travel over them (`nowWordsShown`).
@@ -428,7 +428,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
       block: { y: -frame.px(2), width: wide, height: high, limit: limitUnder('label', 'value', pop ? 'chanceOfRain' : null) },
       at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },
       content: flow ? (
-        <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} seen={props.reflow?.seen?.(`hour:${k}`) ?? 1} marks={rows.includes(k) ? { dots, row: rows.indexOf(k), under: under(rows.indexOf(k)) } : null} />
+        <HourStackWords flow={flow} label={label} value={temp} chance={pop} besideHere={beside} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} seen={props.reflow?.seen?.(`hour:${k}`) ?? 1} marks={rows.includes(k) ? { dots, row: rows.indexOf(k), under: under(rows.indexOf(k)) } : null} />
       ) : (
         <span data-foot={foot} data-held-f={lowGrow !== null && low !== null && lowGrow < low.f ? '' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4), opacity: foot, ...(lowGrow !== null && low !== null && lowGrow < low.f ? ({ [TEXT_SIZE_VARIABLE]: lowGrow } as CSSProperties) : null) }}>
           <T role="label" style={RING_NEAR}>{label.text}</T>
