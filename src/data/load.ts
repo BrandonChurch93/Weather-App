@@ -254,13 +254,31 @@ export function stormCityOf(w: Warning, gazetteer: Places | null, saved: readonl
   return place === null ? null : { id: placeId(place.name, place.state), name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, population: place.population ?? 0 };
 }
 
-/** The cities of the storms of a set (8.1), in the storms' order of 8.2, each once: the Map reads the fields under them too, so each has a chip with its value. */
+/**
+ * D1883, the floor of a headline: a storm's own place (8.1) is named only with this many people or more. Fewer and few
+ * know it: SEEN on a Live page, Dec 14, 2026, "Storms over Powells Crossroads.", 1,300 people.
+ */
+export const STORM_KNOWN_PEOPLE = 10_000;
+/**
+ * The town a headline may name for a storm (D1883): its own place (8.1) when that has `STORM_KNOWN_PEOPLE` people;
+ * else the largest place within 30 miles of the storm when that one has them; else none, and the region is named.
+ * The storm's city, its chip and the warning's word on it stay those of 8.1. With no place list the saved place the
+ * polygon holds stands, as in `stormCityOf`: a visitor knows a place they saved.
+ */
+export function stormTownOf(w: Warning, gazetteer: Places | null, saved: readonly StormCity[]): HeadlineCity | null {
+  const own = stormCityOf(w, gazetteer, saved);
+  if (gazetteer === null || (own !== null && own.population >= STORM_KNOWN_PEOPLE)) return own;
+  const near = stormPlace(gazetteer, { polygons: [] }, stormPosition(w));
+  return near !== null && (near.population ?? 0) >= STORM_KNOWN_PEOPLE ? { id: placeId(near.name, near.state), name: near.name, state: near.state, latitude: near.latitude, longitude: near.longitude, population: near.population ?? 0 } : null;
+}
+
+/** The cities of the storms of a set (8.1), in the storms' order of 8.2, each once, and after them the town the headline names for the first (D1883): the Map reads the fields under them too, so each has a chip with its value. */
 export function stormCitiesOf(set: RawSet, gazetteer: Places | null, instantMs: number): HeadlineCity[] {
   const manifest = parseManifest(set.manifest, set.files);
   const saved = manifest.places.filter((place) => place.saved !== false);
   const out: HeadlineCity[] = [];
-  for (const w of sortStorms(read(set.files, path.alerts, parseAlerts), instantMs, saved)) {
-    const city = stormCityOf(w, gazetteer, saved);
+  const storms = sortStorms(read(set.files, path.alerts, parseAlerts), instantMs, saved);
+  for (const city of [...storms.map((w) => stormCityOf(w, gazetteer, saved)), storms[0] ? stormTownOf(storms[0], gazetteer, saved) : null]) {
     if (city !== null && !out.some((one) => one.id === city.id)) out.push(city);
   }
   return out;
@@ -300,18 +318,30 @@ export function headlineCityOf(w: Warning, cities: readonly StormCity[], places:
   return inside ?? (near && off(near) <= HEADLINE_STORM_MILES ? near : null);
 }
 
+/**
+ * D1883: the most characters a storm headline that names a city may have, the full stop counted. On Desktop the
+ * headline is one row of 28 px type from 50 px to the time bar at 540 px, 490 px of room. MEASURED Dec 14, 2026, in
+ * the page's own type over every name of the place list: at 34 characters the widest is 481.1 px ("Storms over
+ * Paramount-Long Meadow.") and 467.7 px with "Hurricane over"; at 35 the widest is 490.7 px and lies on the bar.
+ */
+export const HEADLINE_LETTERS = 34;
 /** The id of the city a rain headline names, by the words it was written into. A headline that names a region has none. */
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
 /**
  * The map's headline and line on the rain layer while a warning is active (3.11, first rule, with D1876): "Storms
  * over {city}." and "{Kind word} until {end time, short form}." The city is the headline's city (`headlineCityOf`);
- * with none at the storm, the storm's own place (`storm.city`, 8.1), which has a chip already; with no place within
- * 30 miles either, the region the storm lies in, in the words of "Rain over {region}.": "Storms over the South."
+ * with none at the storm, the storm's town (`stormTownOf`: its own place of 8.1 or, where few know that, the largest
+ * place within 30 miles; D1883), which has a chip; with no such town, the region the storm lies in, in the words of "Rain over {region}.": "Storms over the South."
  * So a storm whose warning names a state always has its headline.
  */
-export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[]): Record<string, Written> | null {
+export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[], town?: { id: string; name: string | null } | null): Record<string, Written> | null {
   const own = storm['storm.city'];
-  const over = headlineCityOf(w, cities, places) ?? (typeof own?.raw === 'string' ? { id: own.raw, name: own.text } : null);
+  // The storm's town (`stormTownOf`) where the caller knows it; else the storm's own place as the values tell it.
+  const found = headlineCityOf(w, cities, places) ?? (town !== undefined ? town : typeof own?.raw === 'string' ? { id: own.raw, name: own.text } : null);
+  // A hurricane is named for what it is, in the source's own word: "Hurricane over Miami."
+  const lead = `${w.event === HURRICANE_WARNING ? w.event.replace(/ Warning$/, '') : copy.thunderstorms.short} over `;
+  // A name that would not fit the headline's one row is not named: the region is (`HEADLINE_LETTERS`).
+  const over = found?.name && lead.length + found.name.length < HEADLINE_LETTERS ? found : null;
   // The region by the storm's own state (`storm.state`: with no place, the state of the warning's first county).
   // A state no region lists (Alaska, Hawaii, Puerto Rico) is named itself: "Storms over Alaska."
   const state = storm['storm.state'];
@@ -319,8 +349,7 @@ export function mapRainWords(w: Warning, storm: Record<string, Written>, cities:
   const city = over?.name ?? (region ? regionWords(region) : (state?.text ?? null));
   if (city === null) return null;
   const words: Record<string, Written> = {};
-  // A hurricane is named for what it is, in the source's own word: "Hurricane over Miami."
-  const headline = `${w.event === HURRICANE_WARNING ? w.event.replace(/ Warning$/, '') : copy.thunderstorms.short} over ${city}.`;
+  const headline = `${lead}${city}.`;
   words['map.headline'] = { text: headline, spoken: headline, raw: region ?? city };
   // The id of the city rides with the words: it is named, so it gets a chip (7.6). A region has no chip.
   if (over?.name) STORM_CITY.set(words, over.id);
@@ -399,7 +428,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   }
   const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
   const mapWords: SetValues['mapWords'] = {};
-  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, headline, places);
+  const town = first === null ? null : stormTownOf(first, options.gazetteer ?? null, savedPlaces);
+  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, headline, places, town);
   if (rain !== null) mapWords.rain = rain;
   const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
   const named: Record<string, string[]> = stormCityId === null ? {} : { rain: [stormCityId] };
@@ -408,7 +438,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     // The sentences are written over the headline cities alone (7.6); the chips keep every city read.
     // A storm place that is no headline city was read for its chip: it is left out of the cities a sentence may name.
     // So is a place held for the view, not saved, that is no headline city.
-    const chipOnly = new Set([...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])), ...manifest.places.filter((place) => place.saved === false).map((place) => place.id)].filter((id) => !headline.some((one) => one.id === id)));
+    const chipOnly = new Set([...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])), ...(town ? [town.id] : []), ...manifest.places.filter((place) => place.saved === false).map((place) => place.id)].filter((id) => !headline.some((one) => one.id === id)));
     const wordsRead: MapRead = chipOnly.size === 0 ? options.mapRead : { ...options.mapRead, cities: options.mapRead.cities.filter((city) => !chipOnly.has(city.id)) };
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
@@ -527,7 +557,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   // A storm's own city (8.1) is a city of the Map whether or not the fields were read under it: with no value it
   // has its name, as a city outside the grid has.
   const stormCityList = active.map((w) => stormCityOf(w, options.gazetteer ?? null, savedPlaces));
-  for (const city of stormCityList) if (city !== null && cities[city.id] === undefined) finish(city.id, city, fieldOf(city.id));
+  for (const city of [...stormCityList, town]) if (city !== null && cities[city.id] === undefined) finish(city.id, city, fieldOf(city.id));
   // The steps after NOW (7.6): the field's value under every city, the saved places too. The gust and the sky word
   // follow the rules of now; a warning's gust is of now and is not carried to a later hour.
   let citySteps: SetValues['citySteps'];
