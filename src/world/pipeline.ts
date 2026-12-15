@@ -1287,7 +1287,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
     const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
     // The instant the sky and the sea show: the frame's own, and on the Map the hours the time bar stands past it (the stage's line, src/scenes/map/shown.ts).
-    state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring' && (object.arrival?.share ?? 1) > 0));
+    // LAB (Dec 14, 2026, the stage's finding from its Tonight travel lab): the bow stood whole beside a sculpture whose arrival says none of its glass stands. The bow's brightness and its head take what the
+    // arrival says of the glass (how far it is clear times its opacity), only where no bow.shoot event runs (an event is the bow's own way of going and coming and keeps it); the run itself where the frame
+    // hands no arrival or a whole one, to the bit.
+    const bowSeen = arrival && !frame.events?.some((one) => one.name === 'bow.shoot') ? Math.min(Math.max(arrival.glass * arrival.opacity, 0), 1) : 1, bowRan = bowRun(frame.events, arriving);
+    state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowSeen < 1 ? { lit: bowRan.lit, head: bowRan.head * bowSeen, bright: bowRan.bright * bowSeen } : bowRan, restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring' && (object.arrival?.share ?? 1) > 0));
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
