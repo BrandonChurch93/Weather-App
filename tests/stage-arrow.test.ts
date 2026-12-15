@@ -22,7 +22,7 @@ function arrowOf(layout: (typeof LAYOUTS)[number]) {
 }
 
 /** Every edge of the mesh, with corners welded by place, and how many pieces hold it. */
-function edgeCounts(mesh: { positions: Float32Array; indices: Uint32Array }): number[] {
+function edgeCounts(mesh: { positions: ArrayLike<number>; indices: ArrayLike<number> }): number[] {
   const name = (i: number) => [0, 1, 2].map((k) => mesh.positions[i * 3 + k].toFixed(7)).join(',');
   const counts = new Map<string, number>();
   for (let t = 0; t < mesh.indices.length; t += 3) for (let k = 0; k < 3; k += 1) {
