@@ -1,6 +1,6 @@
 // The lowest hour of a phone's ring over the week row. FOUND Dec 14, 2026 on live stills of main 4ea4271f (the
 // frame seat's walk): at 360 x 740 the 6 PM hour's chance of rain lay on a day's icon at the text sizes 1, 1.15 and
-// 1.3, and at 320 x 640 at 1.3 on the day's name. On a phone whose ring is smaller than the picture's the chance of
+// 1.3, and at 320 x 640 at 1.3 on the day's name. On a phone whose ring's band is shorter than the picture's the chance of
 // rain stands beside the temperature, as iPad's lowest hour has it, and the two lines grow only as far as they end
 // over the week row (src/ui/screens/now/ring.tsx, `lowHourGrow`; phone.tsx, `LOW_HOUR_OVER`). No pixel is read: the
 // parts' numbers and markup.
@@ -14,7 +14,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import { onFace } from '../src/ui/screens/now/hourWords';
-import { LOW_HOUR_OVER } from '../src/ui/screens/now/phone';
+import { LOW_HOUR_OVER, PICTURE_RING_BAND } from '../src/ui/screens/now/phone';
 import { LOW_HOUR, lowHourGrow } from '../src/ui/screens/now/ring';
 import { SCREENS } from '../src/ui/screens/registry';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -60,23 +60,25 @@ describe('the lowest hour of a phone\'s ring over the week row', () => {
     rain = await of('tornado');
     dry = await of('hot');
   });
-  const SMALL: [number, number][] = [[320, 640], [360, 740], [360, 780], [375, 667]];
+  // 375 x 812 and 390 x 844: the ring is at its most and its band is still shorter than the picture's.
+  const SMALL: [number, number][] = [[320, 640], [360, 740], [360, 780], [375, 667], [375, 812], [390, 844]];
 
   it('the rule names what it keeps: 16 px over the week band where the row has icons, 4 px over the day words where it has none', () => {
     expect(LOW_HOUR_OVER).toEqual({ icons: 16, words: 4 });
   });
 
-  it('on the reference phone the ring is the picture\'s and the hour is the stack of three it was', () => {
-    const { part, html } = lowest(393, 852, rain);
+  it('on the reference phone the ring\'s band is the picture\'s and the hour is the stack of three it was', () => {
+    const { frame, part, html } = lowest(393, 852, rain);
+    expect(frame.bands!.ringHeight).toBe(PICTURE_RING_BAND);
     expect(html).not.toContain('data-beside');
     expect(html).not.toContain('data-held-f');
     expect(high(part)).toBe(60);
   });
 
-  it('on a phone whose ring is smaller the chance of rain stands beside the temperature: two lines', () => {
+  it('on a phone whose ring\'s band is shorter the chance of rain stands beside the temperature: two lines', () => {
     for (const [W, H] of SMALL) {
       const { frame, part, html } = lowest(W, H, rain);
-      expect(frame.bands!.ringRadius, `${W} x ${H}`).toBeLessThan(120 * frame.s);
+      expect(frame.bands!.ringHeight, `${W} x ${H}`).toBeLessThan(PICTURE_RING_BAND * frame.s);
       expect(html, `${W} x ${H}`).toContain('data-beside="1"');
       expect(high(part), `${W} x ${H}`).toBe(41 * frame.s);
     }

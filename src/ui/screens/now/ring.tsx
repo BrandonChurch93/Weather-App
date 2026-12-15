@@ -49,7 +49,7 @@ export interface Ring {
   /** The room between an hour's label and its temperature, px of the frame. The pictures set 5.5 px on iPad and 4 px on iPhone. */
   gap?: number;
   /**
-   * iPhone, a ring smaller than the picture's (`lowHourGrow`): the lowest hour's chance of rain stands beside its
+   * iPhone, a ring's band shorter than the picture's (`lowHourGrow`): the lowest hour's chance of rain stands beside its
    * temperature, as iPad's does, and its two lines end over `over`, px of the frame; `f` the text size in force.
    */
   low?: { over: number; f: number };
@@ -78,7 +78,7 @@ export interface RingFit {
 
 /**
  * The lowest hour of a phone's ring over the week row. The ring's band keeps 58 px under the ring for an hour's
- * type and the lowest hour's three lines take more: on a phone whose ring is smaller than the picture's its chance
+ * type and the lowest hour's three lines take more: on a phone whose ring's band is shorter than the picture's its chance
  * of rain ended on the week row's icons, and at a raised text size on the day's name where the row has no icons.
  * FOUND on live stills of main 4ea4271f at 360 x 740 at the text sizes 1, 1.15 and 1.3 and at 320 x 640 at 1.3,
  * Dec 14, 2026 (the frame seat's walk). There the chance of rain stands beside the temperature, two lines, and the
@@ -403,7 +403,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     // The lowest hour of a ring that stands close over the week row has its chance of rain beside its temperature (hourWords.tsx, `CHANCE_BESIDE`; fault 449): two lines, and the box reaches as far left as right.
     // Inside a move between two layouts (hourWords.tsx): the stack on its way from a row of Desktop's list, or from the other ring's stack.
     const flow = flowOf(props, `hour:${k}`);
-    // A phone's ring smaller than the picture's: the lowest hour's chance of rain beside its temperature too (`lowHourGrow`); at rest only.
+    // A phone's ring band shorter than the picture's: the lowest hour's chance of rain beside its temperature too (`lowHourGrow`); at rest only.
     const low = ring.low !== undefined && face === 6 && pop !== undefined && !flow ? ring.low : null;
     const beside = pop !== undefined && (low !== null || chanceBeside(frame.layout, label.text));
     const tempWide = frame.px(lineWide(temp.text, roleSize('value', frame.layout)));
