@@ -12,6 +12,7 @@ import { TONIGHT_SHOWCASE_BEATS, TONIGHT_TRAVEL_BEATS } from '../src/motion/move
 import { CARRIED, CARRIED_BY_VALUE, CARRIED_UNDER_VAPOUR, numberIn } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
+import { HOVER_ID_START, HOVER_NOT_PARTS, WORLD_ID_START } from '../src/scenes/settings';
 import { TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
 
 const config = loadConfig();
@@ -236,5 +237,61 @@ describe('LAB: Now into Tonight, the showcase draws back and becomes the first h
       else expect(right, kind).toBeGreaterThan(0);
       expect(last!.was.box[0], kind).toBeGreaterThanOrEqual(end.box[0] * span);
     }
+  });
+  // LAB: the showcase is its body with its pieces and its fall. "The showcase sculpture draws back and becomes the first hour sculpture" (kit/spec/MOTION.md line 1142);
+  // "The sculpture's rain is born at the beads on its underside" (line 174). MEASURED on b362af8c8 at 393 x 852, frame 56: the pieces stood where the showcase had stood
+  // with the body 0.14 to 0.17 m left of them; on c5a3dbd8f the rain as well.
+  for (const kind of ['showers', 'cold', 'tornado', 'ice', 'cloudy']) {
+    it(`${kind}: every piece of the showcase keeps its place about the body's middle at the body's share, and clouds over no sooner than the body`, () => {
+      const of = (path: string): motion.Shown => ({ address: parseAddress(`${path}?mode=capture&kind=${kind}`, config), layout: 'iphone' });
+      const { frames, a, b } = walk(of('/now'), of('/tonight'));
+      const there = new Set(b.objects.map((object) => object.id));
+      const restBody = a.objects.find((object) => object.id === pair.one)!;
+      const pieces = a.objects.filter((object) => object !== restBody && object.id.startsWith(HOVER_ID_START) && !HOVER_NOT_PARTS.includes(object.part) && !there.has(object.id));
+      expect(pieces.length, kind).toBeGreaterThan(0);
+      let moved = 0;
+      for (const [f, objects] of frames.entries()) {
+        const body = objects.find((object) => object.id === pair.one);
+        if (!body) {
+          // The body gone, no piece of it is left behind.
+          if (f > 0 && objects.some((object) => object.id === pair.other)) for (const piece of pieces) expect(objects.some((object) => object.id === piece.id), `frame ${f} ${piece.id}`).toBe(false);
+          continue;
+        }
+        const by = body.box[0] / restBody.box[0];
+        if (by >= 1) continue;
+        // The old screen as it stands on this frame's own beat (a piece hovers by its own start, src/scenes/hover.ts): the piece's place about the body is read there.
+        const now = real(of('/now'), START_BARS + f * FRAME_BARS).objects, nowBody = now.find((object) => object.id === pair.one)!;
+        for (const still of pieces) {
+          const piece = objects.find((object) => object.id === still.id), rest = now.find((object) => object.id === still.id)!;
+          if (!piece) continue;
+          moved += 1;
+          for (const i of [0, 1, 2]) {
+            expect(piece.at.position[i] - body.at.position[i], `frame ${f} ${rest.id} place ${i}`).toBeCloseTo((rest.at.position[i] - nowBody.at.position[i]) * by, 9);
+            expect(piece.box[i], `frame ${f} ${rest.id} box ${i}`).toBeCloseTo(rest.box[i] * by, 9);
+          }
+          expect(piece.arrival?.glass ?? 1, `frame ${f} ${rest.id} glass`).toBeCloseTo(body.arrival?.glass ?? 1, 9);
+          expect(piece.arrival?.vapour ?? 1, `frame ${f} ${rest.id} vapour`).toBeCloseTo(body.arrival?.vapour ?? 1, 9);
+        }
+      }
+      expect(moved, kind).toBeGreaterThan(pieces.length * 10);
+    });
+  }
+  it('a fall of the world goes with the body it hangs from: under its middle, as wide as its share, its foot where it stood', () => {
+    const of = (path: string): motion.Shown => ({ address: parseAddress(`${path}?mode=capture&kind=showers`, config), layout: 'iphone' });
+    const { frames, a } = walk(of('/now'), of('/tonight'));
+    const restBody = a.objects.find((object) => object.id === pair.one)!;
+    const restFall = a.objects.find((object) => object.id.startsWith(WORLD_ID_START) && object.part === 'rain')!;
+    expect(restFall).toBeDefined();
+    const foot = (one: WorldObject): number => one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2;
+    let moved = 0;
+    for (const [f, objects] of frames.entries()) {
+      const body = objects.find((object) => object.id === pair.one), fall = objects.find((object) => object.id === restFall.id);
+      if (!body || !fall || body.box[0] >= restBody.box[0]) continue;
+      moved += 1;
+      expect(fall.at.position[0] - body.at.position[0], `frame ${f}`).toBeCloseTo(restFall.at.position[0] - restBody.at.position[0], 9);
+      expect(fall.box[0] / restFall.box[0], `frame ${f}`).toBeCloseTo(body.box[0] / restBody.box[0], 9);
+      expect(foot(fall), `frame ${f}`).toBeCloseTo(foot(restFall), 9);
+    }
+    expect(moved).toBeGreaterThan(10);
   });
 });
