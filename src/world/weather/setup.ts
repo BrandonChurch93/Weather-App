@@ -147,7 +147,7 @@ export function rainUniforms(o: RainSetup) {
     uJarRim: { value: new THREE.Vector4(RAIN.box.rim.from, RAIN.box.rim.to, 0, 1) }, uJarLine: { value: 0 }, // a miniature's dark rim: from, to, how much (0 but in a miniature), and its middle's share (1 but in a miniature; LAB, row 625)
     // A miniature's form (LAB, row 625; RAIN.box.layoutBeads, RAIN.box.layoutStreak): its layout's share of beads, and the share of its length a streak is drawn at.
     uBoxLay: { value: o.layout ? new THREE.Vector4(RAIN.box.layoutMore[o.layout], RAIN.box.layoutSize[o.layout], RAIN.box.layoutLine[o.layout], RAIN.box.layoutVary[o.layout]) : new THREE.Vector4(1, 1, 1, 0) }, // a miniature's count, size and line by layout, and how much its dashes vary in length (LAB, row 625)
-    uJarLook: { value: o.layout ? new THREE.Vector3(RAIN.box.layoutLight[o.layout][0], RAIN.box.layoutLight[o.layout][1], RAIN.box.layoutFoot[o.layout]) : new THREE.Vector3(1, 0, 1) }, // a miniature's lines' share of the sun and of the sky, and its foot's width, by layout (RAIN.box.layoutLight, layoutFoot; LAB, D1833)
+    uJarLook: { value: o.layout ? new THREE.Vector4(RAIN.box.layoutLight[o.layout][0], RAIN.box.layoutLight[o.layout][1], RAIN.box.layoutFoot[o.layout], RAIN.box.layoutPlain[o.layout]) : new THREE.Vector4(1, 0, 1, 1) }, // a miniature's lines' share of the sun and of the sky, and its foot's width, by layout (RAIN.box.layoutLight, layoutFoot; LAB, D1833)
     uBoxForm: { value: new THREE.Vector4(o.layout ? RAIN.box.layoutBeads[o.layout] : 1, RAIN.box.layoutStreak[o.layout ?? 'desktop'], ...RAIN.box.layoutGone[o.layout ?? 'desktop']) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
@@ -216,9 +216,10 @@ export function blownLeanMph(air: LeanAir & { windMph: number }, blown: number, 
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
 // A miniature's line (RAIN.box.linePlain; LAB, D1792): by this share the string of parts goes to one plain line: the
 // gaps' light, the parts' widths, their tips and their own light all go to 1. At 0 the open rain's values to the bit.
-function jarLine(u: Pick<ReturnType<typeof rainUniforms>, 'uBreak' | 'uPart' | 'uPartShape'>, by: number): void {
-  const parts = RAIN.lead.parts, to = (open: number): number => (by <= 0 ? open : by >= 1 ? 1 : open + (1 - open) * by);
-  u.uBreak.value.z = to(parts.gapLight); u.uPart.value.z = to(parts.wide[0]); u.uPart.value.w = to(parts.wide[1]); u.uPartShape.value.y = to(parts.shape.tip); u.uPartShape.value.z = to(parts.shape.light);
+function jarLine(u: Pick<ReturnType<typeof rainUniforms>, 'uBreak' | 'uPart' | 'uPartShape' | 'uPartBend'>, by: number, jar: boolean): void {
+  const parts = RAIN.lead.parts, own = jar ? RAIN.box.string : parts, to = (open: number): number => (by <= 0 ? open : by >= 1 ? 1 : open + (1 - open) * by);
+  u.uBreak.value.y = own.most; u.uPart.value.x = own.share[0]; u.uPart.value.y = own.share[1]; u.uPartBend.value.set(own.bend[0], own.bend[1]); // a miniature's string is its own (RAIN.box.string; LAB, D1833)
+  u.uBreak.value.z = to(own.gapLight); u.uPart.value.z = to(parts.wide[0]); u.uPart.value.w = to(parts.wide[1]); u.uPartShape.value.y = to(parts.shape.tip); u.uPartShape.value.z = to(parts.shape.light);
 }
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
@@ -271,7 +272,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     u.uBeadGlint.value.x = drop > 0 ? RAIN.box.rim.glintAt[0] : RAIN.bead.glint.at[0]; u.uBeadGlint.value.y = drop > 0 ? RAIN.box.rim.glintAt[1] : RAIN.bead.glint.at[1]; // its glint nearer its middle (RAIN.box.rim.glintAt; LAB, row 625)
     u.uBeadGlint.value.z = drop > 0 ? RAIN.box.rim.glint[0] : RAIN.bead.glint.size; u.uBeadGlint.value.w = drop > 0 ? RAIN.box.rim.glint[1] : RAIN.bead.glint.light; // with one larger glint (RAIN.box.rim.glint; LAB, D1792)
     u.uDrop.value.z = drop > 0 ? RAIN.box.rim.hide : RAIN.drop.hide; // and it hides less of the ground behind it (RAIN.box.rim.hide; LAB, row 625)
-    jarLine(u, drop > 0 ? RAIN.box.linePlain : 0); // and its line is plain (RAIN.box.linePlain; LAB, D1792)
+    jarLine(u, drop > 0 ? u.uJarLook.value.w : 0, drop > 0); // and its line is plain by its layout's share (RAIN.box.layoutPlain; LAB, D1833)
     u.uSeen.value = drop > 0 ? RAIN.box.seen : RAIN.hangSeen; // and its hanging marks are seen late (RAIN.box.seen; LAB, row 625)
     u.uJarLine.value = drop > 0 ? RAIN.box.lineSun : 0; // and its lines take more of the one sun (RAIN.box.lineSun; LAB, row 625)
     u.uFoot.value.x = drop > 0 ? RAIN.box.foot : RAIN.lead.foot.share; // a miniature's streaks end plain (RAIN.box.foot; LAB, row 625)
@@ -282,7 +283,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     // nothing over it, is born as it was.
     u.uBoxFoot.value.set((RAIN.box.under * over[0] * (u.uBoxOwn.value.x > 0 ? RAIN.box.far.wide : 1)) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
-  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; u.uJarRim.value.w = 1; u.uJarLine.value = 0; jarLine(u, 0); u.uBeadGlint.value.x = RAIN.bead.glint.at[0]; u.uBeadGlint.value.y = RAIN.bead.glint.at[1]; u.uBeadGlint.value.z = RAIN.bead.glint.size; u.uBeadGlint.value.w = RAIN.bead.glint.light; u.uDropRim.value.set(RAIN.drop.rim.from, RAIN.drop.rim.to, RAIN.drop.rim.side[0], RAIN.drop.rim.side[1]); u.uSeen.value = RAIN.hangSeen; u.uFoot.value.x = RAIN.lead.foot.share; u.uDrop.value.z = RAIN.drop.hide; }
+  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; u.uJarRim.value.w = 1; u.uJarLine.value = 0; jarLine(u, 0, false); u.uBeadGlint.value.x = RAIN.bead.glint.at[0]; u.uBeadGlint.value.y = RAIN.bead.glint.at[1]; u.uBeadGlint.value.z = RAIN.bead.glint.size; u.uBeadGlint.value.w = RAIN.bead.glint.light; u.uDropRim.value.set(RAIN.drop.rim.from, RAIN.drop.rim.to, RAIN.drop.rim.side[0], RAIN.drop.rim.side[1]); u.uSeen.value = RAIN.hangSeen; u.uFoot.value.x = RAIN.lead.foot.share; u.uDrop.value.z = RAIN.drop.hide; }
 }
 
 /**
