@@ -18,10 +18,11 @@ Credit: U.S. Census Bureau.
 
 How a place gets its zone, in this order:
 
-1. Three rules by hand, where both government sources are wrong (found Dec 5, 2026). Arizona is America/Phoenix, except a place whose point lies inside the Navajo Nation as the Census Bureau draws it, which is America/Denver (the Hopi land is a hole in that shape). The Aleutian Islands west of 169 degrees 30 minutes west are America/Adak. West Wendover, Nevada is America/Denver.
+1. Four rules by hand, where both government sources are wrong (found Dec 5, 2026). Arizona is America/Phoenix, except a place whose point lies inside the Navajo Nation as the Census Bureau draws it, which is America/Denver (the Hopi land is a hole in that shape). The Aleutian Islands west of 169 degrees 30 minutes west are America/Adak, the two places past 180 degrees (Attu Station, Eareckson Station) among them. West Wendover, Nevada is America/Denver.
 2. A state whose every county has the same letter in the Weather Service's table: the state's zone.
 3. Else the county the place's point lies in (Census Bureau county lines), and that county's letter in the table.
 4. Else, where the table gives the county two zones or a letter it does not explain, the Weather Service's own answer for the place's point (`properties.timeZone`).
+5. Last, every place no rule by hand named is laid on the zones of 49 CFR 71 as the Department of Transportation draws them (Bureau of Transportation Statistics, National Transportation Atlas Database). Where the shapes name another zone than the one found, the shapes win, and `zones.json` lists the place under `moved` (found Dec 13, 2026: 27 places of Dubois, Pike and Pulaski Counties, Indiana; Elk City and White Bird, Idaho; six places of Dunn and McKenzie Counties, North Dakota). Fort Pierre, South Dakota is a fourth rule by hand: it keeps Central time with Pierre, against the law's line.
 
 The row for `ASSETS.md`, in its terms:
 

@@ -51,10 +51,12 @@ float slotMore(float age){
   float beats = age / uLoopSec * ${f(MOTION.loopBars * MOTION.beatsPerBar)};
   return swing + max(uBurst.z - swing, 0.0) * max(burstOn(uBurst.x - beats), burstOn(uBurst.y - beats));
 }
-float slotLive(){
-  float age = slotAge(); float tier = slotTier();
+// A drop drawn at another age than its slot's own (a boxed miniature's one run takes the birth many times over) is kept by the age it is drawn at.
+float slotLiveAt(float age){
+  float tier = slotTier();
   return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z - slotMore(age) + tier, slotRank()) * step(abs(aSlot.y) * uKept.x, 1.0) * step(abs(aSlot.z) * uKept.y, 1.0);
 }
+float slotLive(){ return slotLiveAt(slotAge()); }
 `;
 
 // The rain's vertex reads light() (the card of a thread with no body, below), so it holds the light's own lines
@@ -232,7 +234,7 @@ void main(){
   vDir = safeNormalize(c - eye);
   // A bead on the belly is seen only once it has swollen (the last share of its hang): few hang there at once.
   vLead = vec3(lead, mix(1.0, smoothstep(uSeen, 1.0, age / uHang), hang), wdt / minW);
-  float live = slotLive() * step(drop, y0);
+  float live = slotLiveAt(age) * step(drop, y0);
   if (boxed) live *= step(abs(c.x) * boxedBy, uBox.w); // kept in its box: a drop the wind carries past the box's side is not drawn (the side stands further out the less the rain is boxed)
   // Where the light shows no body the water falls in fewer, wider threads (the lead's order of Dec 6, 10:35 AM MT:
   // the count down by what the width adds): of the marks that draw a streak this share is drawn, by the drop's own
@@ -265,7 +267,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uBeadB; uniform float uFootSwell;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand; varying float vCoat;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -348,7 +350,7 @@ void main(){
   if (seen) {
     footOn = step(fract(vInfo.z * 5.9 + 0.43), uFoot.x) * step(0.999, vLead.x) * (1.0 - vKind.x) * dropSeen; // with no body to show, the thread ends as a thread
     footK = mix(uFoot.y, uFoot.z, fract(vInfo.z * 9.7 + 0.11));
-    swell = safePow(smoothstep(1.0 - uFleckB.z, 1.0, down), uSwell.x) * footOn;
+    swell = safePow(smoothstep(1.0 - uFootSwell, 1.0, down), uSwell.x) * footOn;
   }
   // A drop that draws its thread out of the belly is the thread's own bead (the lead's order of Dec 6, 2:25 AM MT:
   // a thread of syrup with its bead): its thread grows wider toward it too, up to this share of the drop's radius.
@@ -376,8 +378,6 @@ void main(){
   float swellIn = 0.0;
   if (seen || fat) {
     swellIn = smoothstep(1.15, 0.95, abs(across)); // the swelling has a drop's clean outline, not a line's soft fall
-    float swellRim = smoothstep(uLeadEdge.y, uLeadEdge.z, across * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0));
-    hair *= mix(1.0, swellIn * mix(uBeadGlass.y, 1.0, swellRim) / max(exp(-across * across), 0.05), max(swell, swellB) * uDropB.x);
   }
   // A speck that has let go of the belly keeps this share of its tail's light: with none it is a round dot.
   hair *= mix(1.0, mix(1.0, uSpeckRound.y, smoothstep(0.0, 0.35, vHead.w)), speck);
@@ -482,11 +482,7 @@ void main(){
   float fleck = 0.0, beadCore = 0.0;
   if (fat) {
     vec2 fq = vec2(px * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0), h - 0.5) / max(rs, 1e-3);
-    // The angle is defined everywhere: at the ball's very middle both parts are 0, where a bare call has no value.
-    float fAng = safeAtan(fq.y, -fq.x) - uFleck.z - 0.5 * (fract(vInfo.z * 23.1 + 0.57) - 0.5); // 0 on the side away from the sun
-    float rag = 1.0 + uFleckB.y * (2.0 * abs(fract(fAng * 1.7 + vInfo.z * 13.0) - 0.5) - 0.5);
-    fleck = smoothstep(1.0, 0.5, abs(length(fq) - uFleck.y) / (uFleck.w * rag)) * smoothstep(uFleckB.x, 0.5 * uFleckB.x, abs(fAng))
-      * vKind.x * body * step(hair, body) * min(vInfo.y, 1.0) * vLead.y * uFleck.x;
+    // (The dark fleck stood here, times RAIN.bead.fleck.hide, which the lead's ruling holds at 0: no black dot.)
     // A drop alone is a lens too (the lead's rulings of Dec 6, 12:09 and 1:31 AM MT): a cream teardrop with one
     // dark mark inside it, the sea turned over, small and off its middle, never a cap over half the ball. The mark
     // is not black: it keeps a share of the one sun of light(), so it is brown.

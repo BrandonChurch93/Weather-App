@@ -266,7 +266,10 @@ describe('the CSS the three layouts read', () => {
     // Restated Dec 12, 2026: 5 became 6 with the small line under the numeral on a phone on its side (settings.ts, NEAR_SHORT_LINE_KINDS; tests/type-short-hero-line.test.ts).
     // Restated Dec 12, 2026: 6 became 7 with the readings' lighter rim on a phone on its side (settings.ts, NEAR_SHORT_LIGHT_KINDS; tests/type-short-readings.test.ts).
     // Restated Dec 12, 2026: 7 became 8 with the warning's words on Now (settings.ts, NEAR_WARNING_SHADOW; tests/type-warning-line.test.ts).
-    expect(css.match(/text-shadow/g)!.length).toBe(8);
+    // Restated Dec 13, 2026: 8 became 9 with the hours and NOW under Windy (settings.ts, NEAR_RING_SHADOW; tests/type-windy-hours-now.test.ts).
+    // Restated Dec 14, 2026: 9 became 10 with the unit inside the week row's near ground (settings.ts, NEAR_ROW_UNIT_WIDE_EM; tests/type-short-unit-wide.test.ts),
+    // and 10 became 11 with the low of a day on a phone on its side under a rough sea (settings.ts, NEAR_ROW_DEEP_KINDS; tests/type-week-row-low-deep.test.ts).
+    expect(css.match(/text-shadow/g)!.length).toBe(11);
     expect(NEAR_SHADOW).toEqual({ blurEm: 0.7, share: 0.55, times: 3 });
     expect(NEAR_ROW_SHADOW).toEqual({ wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } });
     expect(NEAR_VEIL.share).toBe(0.15);
@@ -350,7 +353,9 @@ describe('the CSS the three layouts read', () => {
     expect(new Set(colours)).toEqual(new Set([WHITE_COLOUR, '#9ad6ff']));
     // Restated with the near ground: its rule reads every share as white over a share set on the word itself, so it alone says "!important".
     const shares = [...css.matchAll(/\n {2}--type-white: ([^;]+);/g)].map((match) => Number(match[1]!.replace(/ !important$/, '')));
-    expect(css.match(/!important/g)!.length).toBe(1);
+    // Restated Dec 13, 2026: 1 became 2. The hours and NOW under Windy outrank the shadow the ring sets on the word itself (settings.ts, NEAR_RING_SHADOW); no share of white says it but the near ground's.
+    expect(css.match(/!important/g)!.length).toBe(2);
+    expect(css.match(/--type-white: [^;]+ !important/g)!.length).toBe(1);
     expect(css).toContain('.near .type,\n.near .type * {\n  --type-white: 1 !important;\n}');
     // SCREENS 8's four shares, and the two the approved pictures set for a whole role (ruling D213: 0.82 for a row word not lit, 0.88 for the line).
     expect([...new Set(shares)].sort()).toEqual([0.74, 0.76, 0.82, 0.85, 0.88, 1]);

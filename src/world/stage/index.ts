@@ -40,6 +40,11 @@ export function rodDress(radiusM: number): GlassDressOptions {
   return { body: 'solid', grade: 'full', floorM: radiusM, arrival: { radiusM } };
 }
 
+/** The words a rod with a domed top, a pillar, wears over the rod's own: the pillar's dress and its cut at the water (`ROD.domed`, `ROD.inSea`). */
+export function domedDress(): Partial<GlassDressOptions> {
+  return { ...ROD.domed, ...ROD.inSea };
+}
+
 /**
  * The Sun's arch's dress: the rod's, cut at the water it stands in, clear (never darker than what stands behind it) and with a body
  * (`ARCH.body`: without one a clear tube shows the sky unchanged between its two edges and reads as two thin lines).
@@ -105,25 +110,39 @@ export function rodWarmed(only?: Layout): RodShape[] {
  * part the frame it is named with holds (the others' bodies are told by their staged objects).
  */
 export function createRodDrawer(context: PartContext, part: string | null = null): PartDrawer {
-  const kept = new Map<string, { dress: GlassDress; triangles: number }>();
+  // KEPT BY LAYOUT (the lead's D1665 item 5a, Dec 14, 2026): each kept mesh knows the layouts it was asked for (`of`; 'all': made by
+  // the door with no layout in hand, for every layout). A draw on another layout than the last drops what is not of it (`dropOthers`).
+  const kept = new Map<string, { dress: GlassDress; triangles: number; of: Set<Layout> | 'all' }>();
   const model = new Matrix4(), turn = new Matrix4(), euler = new Euler();
   let last = { rods: 0, triangles: 0, draws: 0 };
+  /** The layout the last draw was on, or none yet. */
+  let hand: Layout | null = null;
   /** One rod's dressed mesh at a shape, made once and kept under its key. */
   // The Moon's stars (`STAR.part`): the staged box's body is a star as wide as the box, one mesh a width whatever the level.
   const star = part === STAR.part;
   const keyOf = (rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape): string => (star ? `${rod.box[0]}` : rodKept(rod, shape));
-  const made = (rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape) => {
+  const made = (rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape, layout: Layout | undefined) => {
     const key = keyOf(rod, shape);
     let one = kept.get(key);
+    if (one && one.of !== 'all') { if (layout) one.of.add(layout); else one.of = 'all'; }
     if (!one) {
       const mesh = star ? starBody(rod.box[0] / 2) : rodBody(rod, shape);
-      // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`ROD.domed`).
+      // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`domedDress`), cut at the water it rises out of.
       // THE STORM'S OWN ROD'S LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings ROD_LIGHT; MOTION 8.3, Ambient): the rod with no
       // part named carries a light of its own inside, given anew each draw: a point that climbs its marks once a loop, and its top mark lit.
-      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : part === NEEDLE_TIP.part ? { inner: { own: NEEDLE_TIP.rgb } } : {}) }), triangles: triangles(mesh) };
+      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? domedDress() : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : part === NEEDLE_TIP.part ? { inner: { own: NEEDLE_TIP.rgb } } : {}) }), triangles: triangles(mesh), of: layout ? new Set([layout]) : 'all' };
       kept.set(key, one);
     }
     return one;
+  };
+  /**
+   * A draw on another layout than the last: the rods in hand are named of this layout at each of its levels (a mesh two layouts
+   * share stays), then every kept mesh that is not of it is disposed and forgotten. Until this a size walk left every layout's
+   * pillars on the card to the drawer's end. Nothing is dropped between two draws on one layout.
+   */
+  const dropOthers = (layout: Layout, rods: readonly Pick<WorldObject, 'box' | 'values'>[]): void => {
+    for (const rod of rods) for (const tier of LEVELS) { const one = kept.get(keyOf(rod, rodShape({ layout, tier }))); if (one && one.of !== 'all') one.of.add(layout); }
+    for (const [key, one] of kept) if (one.of !== 'all' && !one.of.has(layout)) { one.dress.dispose(); kept.delete(key); }
   };
   return {
     passes: GLASS_PASSES,
@@ -143,12 +162,14 @@ export function createRodDrawer(context: PartContext, part: string | null = null
       const rods: readonly Pick<WorldObject, 'box' | 'values'>[] = step === 'fill' && part !== null ? [] : [...(part === null ? [{ box: stormRodBox(context.config), values: {} }] : []), ...(step === 'fill' ? [] : (frame?.objects ?? []).filter((object) => object.part === (part ?? ROD.own)))];
       const shapes = rodWarmed(layout);
       // A call that made a mesh is spent: the dresses wait for the next.
-      for (const rod of rods) for (const shape of shapes) if (!kept.has(keyOf(rod, shape))) { made(rod, shape); return true; }
+      for (const rod of rods) for (const shape of shapes) if (!kept.has(keyOf(rod, shape))) { made(rod, shape, layout); return true; }
       for (const rod of rods) for (const shape of shapes) if (kept.get(keyOf(rod, shape))!.dress.warmBuffers()) return true;
       return false;
     },
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) last = { rods: pass.objects.length, triangles: 0, draws: 0 };
+      const layout = pass.frame.format.layout;
+      if (layout !== hand) { if (hand !== null) dropOthers(layout, pass.objects); hand = layout; }
       const shape = rodShape(pass.frame.format);
       // Out of the sea's image at the levels the tower's row says (fault 144, item 1; TOWER.less): the meshes are still made.
       const shown = pass.name !== 'mirror' || towerLess(pass.frame.format).mirror;
@@ -157,8 +178,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         // so a change of level makes no mesh in its frame (kit/FAULTS.md 149). A capture has one level and makes its own alone.
         // AND SENT: each level's mesh goes once through its dress's own door in that frame, so its buffers stand on the card
         // before the step (MEASURED Dec 7, 2026, 9:54 PM MT, with the door met: the step to low still made the rod's four).
-        if (!kept.has(keyOf(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout: pass.frame.format.layout, tier })).dress.warmBuffers();
-        const one = made(rod, shape);
+        if (!kept.has(keyOf(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout, tier }), layout).dress.warmBuffers();
+        const one = made(rod, shape, layout);
         const [x, y, z] = rod.at.position, [rx, ry, rz] = rod.at.rotation;
         // THE MOON'S STARS RIDE THE BALL'S HOVER (a line of the small things' builder, Dec 12, 2026; ../small/moonstars.ts, settings MOON_TWINKLE; MOTION 6.5): the family's own
         // lift of the ball they stand in, at the ball's width, so star and ball rise and sink as one.
@@ -184,8 +205,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
     },
-    info: () => ({ stage: 'rod', ...last }),
-    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); },
+    info: () => ({ stage: 'rod', ...last, kept: kept.size }),
+    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); hand = null; },
   };
 }
 

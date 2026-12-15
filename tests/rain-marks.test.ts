@@ -82,6 +82,7 @@ describe('the rain\'s marks', () => {
     expect(Math.max(...RAIN.bead.mark.size)).toBeLessThan(0.5); expect(RAIN.bead.round).toBeGreaterThan(1);
     expect(RAIN.lead.edge.sky).toBeLessThan(1); expect(RAIN.lead.edge.to).toBeGreaterThan(RAIN.lead.edge.from);
     expect(RAIN.layoutSun.desktop).toBe(1); expect(RAIN.layoutSun.ipad).toBeGreaterThan(1);
+    expect(RAIN.layoutSun.ipad).toBeGreaterThan(1.3); expect(RAIN.layoutSun.ipad).toBeLessThan(2.6); // D935, MEASURED: 1.3 read cool on iPad's ground, 2.6 overshot the picture's red over blue
     expect(RAIN_FRAG).toContain('uLeadEdge'); expect(RAIN_FRAG).toContain('uBeadMark');
     // The lead's order of Dec 6, 2:25 AM MT: a thread swells into the drop it ends in and is never paler there; the
     // edge takes more of the sun than the core; a drop alone is glass with one small bright point.
@@ -92,7 +93,7 @@ describe('the rain\'s marks', () => {
     expect(RAIN_FRAG).toContain('uSwell'); expect(RAIN_FRAG).toContain('uBeadGlint'); expect(RAIN_FRAG).toContain('uBeadGlass');
     // The lead's order of Dec 6, 3:37 AM MT: the foot is glass, not a lamp. Seen through inside, one rim on the
     // sun's side, the sky's fill whole in the swelling, and no layout number hides the warmth on iPhone.
-    expect(RAIN.lead.foot.swellLight).toBeLessThan(0.3); expect(RAIN_FRAG).toContain('swellRim'); expect(RAIN_FRAG).toContain('footLit');
+    expect(RAIN.lead.foot.swellLight).toBeLessThan(0.3); expect(RAIN.drop.swellOwn).toBe(0); expect(RAIN_FRAG).toContain('footLit');
     expect(RAIN_FRAG).toContain('edgeK *= 1.0 - max(swell, swellB)'); expect(RAIN.layoutSun.iphone).toBe(1);
     expect(RAIN.lead.sun).toBeLessThan(0.6); expect(RAIN.lead.edge.sun).toBeLessThan(1.4);
     expect(RAIN.lead.foot.share).toBeLessThan(0.5); // most threads are bare (the picture: 32 % end in a drop)

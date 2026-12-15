@@ -316,6 +316,19 @@ export const LOW_SUN = {
  * MEASURED on fd759a1c and on main 144dc33d, tests/standin-type-at.mjs), so its sky is as it was to the bit.
  * It is in the seen sky alone: the panorama is not handed the uniforms, so no mirror and no light takes it (the
  * sea's road of light is the water's own). The tight glare round the ball stays the world's.
+ * near: THE LIGHT IN A CLOSE VIEW (the film's fault of Dec 13, 2026, Preview 16 on main 35741145, film frame 5004,
+ * shot 11, Hot's close-up on Desktop: "a pale shaft of light stands from the sun sculpture straight down to the
+ * sea"). The light is a direction of the sky and the close view is the camera come nearer along its sight
+ * (src/scenes/now/closeup.ts): the sculpture grew about 2.2 times in the frame and rose in it, and the light stayed
+ * the size and at the height it has at rest, a narrow tall bell from the sculpture's foot to the sea. So with the
+ * camera nearer than a rest it is the sculpture's light and not the far sky's: its place is the point of the stage
+ * it stands over at rest (over the showcase, as high as the light's direction is over the line from Desktop Now's
+ * rest camera, `camera.now.desktop` of config/showcase.json), seen from where the camera now is, and its measures
+ * grow as the showcase does, by rest distance over the camera's distance. `near` is the two values of that ratio
+ * between which the close form comes in (smooth, none at or under the first, whole at or over the second). The
+ * first stands over every rest camera of config/showcase.json measured by Desktop Now's distance (the nearest is
+ * Storm on Desktop, 1.41 / 1.06 = 1.33; Tonight on Desktop 1.08; every iPad and iPhone rest under 1), so at every
+ * rest of every screen and layout the light is as authored to the bit; Hot's close view stands at about 2.2.
  */
 export const SUN_GLOW = {
   byKind: { hot: { light: [1.2, 0.55, 0.12], atDeg: 0, upDeg: 6, sunDeg: [1, 6, 12, 20] } } as Readonly<Record<string, { light: readonly [number, number, number]; atDeg: number; upDeg: number; sunDeg: readonly [number, number, number, number] }>>,
@@ -324,6 +337,7 @@ export const SUN_GLOW = {
   levelDeg: 11.9, hid: 0.5,
   behind: [-0.2, 0.2] as readonly [number, number],
   byLayout: { ipad: 0.3, iphone: 0 } as Readonly<Record<string, number>>,
+  near: [1.4, 1.9] as readonly [number, number],
 } as const;
 
 /**
@@ -1372,12 +1386,29 @@ export const LOW_GLOW = {
   // picture's 73, 62, 92; at 0.2, 89, 85, 111 became 65, 69, 97 against 41, 52, 84; at 0.3, 40, 59, 100 became
   // 30, 45, 83 against 21, 37, 67 (MEASURED in the lab of the look, frame 240). 0 on Desktop and iPhone: their
   // stills are the same to the bit.
+  // Row 618 and the sky under the cloud on rainbow (the lead's D1311, Dec 13, 2026): the light reaches under the hero
+  // and turns from orange to lilac on iPad, and reaches further right on iPhone. FITTED by eye beside approved 01 and
+  // MEASURED at frame 600 with the type off. iPad (it was reach 3.1, height 1.5, tint 1, 0.66, 2.8): the three cells
+  // under the cloud (rows 417 to 521 of 834, columns 4 to 6 of 12) 92, 90, 84 became 122, 116, 105 against the
+  // picture's 115, 121, 114. iPhone (it was reach 9, height 2.4, gain 0.22): the strip right of the ring on the line
+  // (200 by 30 at 460, 1462 of the picture) 101, 76, 94 became 124, 85, 102 against 121, 93, 102.
+  // The type is the limit, read by the kit's judge at the kind's own hour: on iPad the ring's 8 PM stands on 0.117 of
+  // its 0.141 and the summary's second line on 0.139 of its 0.183; at height 2.175 that line stood on 0.204 and failed.
+  // Not mended by it: the upper sky stays navy where the picture is slate lilac, and the picture's streaks are missing.
+  // levelDeg (0: none): the sun's height whose light the glow keeps while the sun stands higher (air.ts, glowHeld). The
+  // glow is drawn in the sun's band light, and that light as shown grows 1.2, 1.5 and 2 times by channel from the
+  // kind's own hour (the sun 7.54 degrees up) to 7:30 PM (9.63) and 1.6, 2.4 and 5 times to 7:20 PM (11.4), before
+  // LOW_GLOW.sunDeg has taken much of it away; with iPad's lilac tint the kit's judge read the summary's second line on
+  // 0.196 over its 0.183 at 7:30 PM (main 0.130) and, with the gain at 0.8, on 0.198 at 7:20 PM (MEASURED, Dec 13,
+  // 2026). AUTHORED: 7.6 stands just over the kind's own hour, so that hour is as fitted, to the bit. With it, and
+  // iPad's height at 1.725 (it was tried at 1.83), that line stands on 0.159 at 7:20 PM and 0.160 at 7:30 PM and the
+  // ring's 8 PM on 0.111 and 0.119 (MEASURED in the lab of the look by the kit's judge).
   underDownSky: 0.4,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0 },
-    ipad: { atDeg: -15, reachDeg: 3.1, heightDeg: 1.5, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, leftReach: 2.5, underDown: 1 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.22, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1, underDown: 0 },
-  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number }>,
+    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0, levelDeg: 0 },
+    ipad: { atDeg: -15, reachDeg: 7.75, heightDeg: 1.725, gain: 0.74, tint: [0.68, 0.792, 6.16], behindCloud: 0.4, leftReach: 2.5, underDown: 1, levelDeg: 7.6 },
+    iphone: { atDeg: -13, reachDeg: 13.5, heightDeg: 2.88, gain: 0.253, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1, underDown: 0, levelDeg: 0 },
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number; levelDeg: number }>,
 };
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
@@ -1474,6 +1505,19 @@ export const SHADE_FORM = { poolLeast: 0.6, poolMost: 3, countFrom: 0.5, needSof
  * A test or a look asks for either by `setSkyShade`'s `on`.
  */
 export const SHADE_FIELD_ON: boolean = true;
+
+/**
+ * Where a sculpture under vapour stands at one end of a page move only (src/scenes/shade.ts, `shadeKeepShare`, `lone`; kit/FAULTS.md
+ * row 610), the share of its going at which the field begins to cross to its form with no box, in place of the shared
+ * SHADE_CROSS_FROM (../shared/shade.ts) of 94 / 120. Source: the type judge's reading run inside the move, Now to Places and back
+ * on iPhone under rain, Dec 13, 2026 (a lab copy of the judge with the page-move switch, against b24ac9ba). Begun at 94 the ground
+ * under "Denver" stood at 0.190 at frame 100 (limit 0.183; b24ac9ba's 0.174) with the word still 1.38 to 1 on it, and "Rain" on
+ * 0.184 (1.37 to 1), and on the way back "Denver" on 0.190 at frame 140 (1.35 to 1). Begun at 98 no line is new at frames 100
+ * and 140. LACKS: "Denver" is still new at frames 104 to 112 (the word 1.27, 1.17, 1.10 to 1) and 128 to 132 (1.10, 1.17 to 1):
+ * on b24ac9ba its ground already stands 0.003 to 0.009 under the limit while the word itself fades. A later start is not drawn:
+ * the cross would have under 22 frames.
+ */
+export const SHADE_LONE_FROM = 98 / 120;
 
 /**
  * The field's share by kind (the lead's ruling of 2:55 PM MT, Dec 6, 2026, by eye on the sheets of every asking kind

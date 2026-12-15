@@ -8,16 +8,21 @@ import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseF
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
 import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, stepHourMs, type WindAt } from './fields';
+import { FAR_ROUND_CALLS } from './farPressure';
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
+import { linesIn } from '../ui/screens/group3/chipRoom';
+import { MAP_PLACES } from '../ui/screens/group3/mapPlaces';
+import { TYPE_ROLES } from '../ui/type';
+import { typeWidth } from '../ui/type/width';
 import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
-import { rainSeatsOf, type RainSeat } from './regions';
+import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { rainSeatsOf, regionOfState, regionWords, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
-import { milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
+import { STORM_PLACE_MILES, milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
 import { placesSummary, sortStorms, stormPlaceAt, stormPosition, stormValuesWith } from './storm';
-import { FRESH_MS, FUTURE_MS, GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_STATIONS, PAST3_NEAREST_MS, PAST3_WINDOW_MS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+import { FRESH_MS, FUTURE_MS, GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_HEIGHT_FT, LADDER_STATIONS, PAST3_NEAREST_MS, askedStations, ladderOrder, PAST3_WINDOW_MS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
 /** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
@@ -62,6 +67,8 @@ export const path = {
   stations: (place: string) => `stations/${place}.json`,
   obs: (station: string) => `obs/${station}.json`,
   obsList: (station: string) => `obslist/${station}.json`,
+  /** No call: a station's latest records of the rounds before, kept by `withLatestSeen` while the page stands. */
+  obsSeen: (station: string) => `obsseen/${station}.json`,
   hourly: (place: string) => `hourly/${place}.json`,
   forecast: (place: string) => `forecast/${place}.json`,
   grid: (place: string) => `grid/${place}.json`,
@@ -181,7 +188,8 @@ export interface SetValues {
   /** What the Map's words were worked from, kept so that a view (D71) can have its own: the fields read and the set's part in them. Absent with no field read. */
   mapParts?: { read: MapRead; context: MapContext };
   /** The first storm's words on the rain layer and the city they name, while a warning is active (3.11). */
-  stormRain?: { words: Record<string, Written>; cityId: string | null };
+  /** The first storm's words on the rain layer, the town they name, and the storm's own position (`at`). */
+  stormRain?: { words: Record<string, Written>; cityId: string | null; at?: { latitude: number; longitude: number } | null };
   /** A set with no map field of its own (a kind): the Map's words by layer, said of its one place, and that place. They stand where a layer has no words of a field or a storm. */
   placeWords?: { id: string; words: Record<string, Record<string, Written>> };
   /** Where each city of `cities` stands and how many people it holds (7.6), for the cities a view holds. */
@@ -210,15 +218,18 @@ export function repliesOf(files: Record<string, unknown>, place: string): PlaceR
   const stations = read(files, path.stations(place), parseStations);
   const obs: Record<string, Observation | null> = {};
   const obsList: Record<string, Observation[] | null> = {};
-  for (const station of (stations ?? []).slice(0, LADDER_STATIONS)) {
+  const obsSeen: Record<string, Observation[] | null> = {};
+  for (const station of askedStations(stations)) {
     obs[station.id] = read(files, path.obs(station.id), parseObs);
     obsList[station.id] = read(files, path.obsList(station.id), parseObsList);
+    if (files[path.obsSeen(station.id)] !== undefined) obsSeen[station.id] = read(files, path.obsSeen(station.id), parseObsList);
   }
   return {
     point: read(files, path.point(place), parsePoint),
     stations,
     obs,
     obsList,
+    obsSeen,
     hourly: read(files, path.hourly(place), parseHourly),
     forecast: read(files, path.forecast(place), parseForecast),
     grid: read(files, path.grid(place), parseGrid),
@@ -244,17 +255,38 @@ export function stormCityOf(w: Warning, gazetteer: Places | null, saved: readonl
     const held = saved.find((place) => place.name !== null && holdsPlace(w, place));
     return held ? { id: held.id, name: held.name!, state: held.state, latitude: held.latitude, longitude: held.longitude, population: 0 } : null;
   }
-  const place = stormPlace(gazetteer, w, stormPosition(w));
+  return cityOfPlace(stormPlace(gazetteer, w, stormPosition(w)));
+}
+/** A place of the place list as a city: its id, its name and state, its point and its people (0 when the list has none). */
+function cityOfPlace(place: ReturnType<typeof stormPlace>): HeadlineCity | null {
   return place === null ? null : { id: placeId(place.name, place.state), name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, population: place.population ?? 0 };
 }
 
-/** The cities of the storms of a set (8.1), in the storms' order of 8.2, each once: the Map reads the fields under them too, so each has a chip with its value. */
+/**
+ * D1883, the floor of a headline: a storm's own place (8.1) is named only with this many people or more. Fewer and few
+ * know it: SEEN on a Live page, Dec 14, 2026, "Storms over Powells Crossroads.", 1,300 people.
+ */
+export const STORM_KNOWN_PEOPLE = 10_000;
+/**
+ * The town a headline may name for a storm (D1883): its own place (8.1) when that has `STORM_KNOWN_PEOPLE` people;
+ * else the largest place within 30 miles of the storm when that one has them; else none, and the region is named.
+ * The storm's city, its chip and the warning's word on it stay those of 8.1. With no place list the saved place the
+ * polygon holds stands, as in `stormCityOf`: a visitor knows a place they saved.
+ */
+export function stormTownOf(w: Warning, gazetteer: Places | null, saved: readonly StormCity[]): HeadlineCity | null {
+  const own = stormCityOf(w, gazetteer, saved);
+  if (gazetteer === null || (own !== null && own.population >= STORM_KNOWN_PEOPLE)) return own;
+  const near = cityOfPlace(stormPlace(gazetteer, { polygons: [] }, stormPosition(w)));
+  return near !== null && near.population >= STORM_KNOWN_PEOPLE ? near : null;
+}
+
+/** The cities of the storms of a set (8.1), in the storms' order of 8.2, each once, and after them the town the headline names for the first (D1883): the Map reads the fields under them too, so each has a chip with its value. */
 export function stormCitiesOf(set: RawSet, gazetteer: Places | null, instantMs: number): HeadlineCity[] {
   const manifest = parseManifest(set.manifest, set.files);
   const saved = manifest.places.filter((place) => place.saved !== false);
   const out: HeadlineCity[] = [];
-  for (const w of sortStorms(read(set.files, path.alerts, parseAlerts), instantMs, saved)) {
-    const city = stormCityOf(w, gazetteer, saved);
+  const storms = sortStorms(read(set.files, path.alerts, parseAlerts), instantMs, saved);
+  for (const city of [...storms.map((w) => stormCityOf(w, gazetteer, saved)), storms[0] ? stormTownOf(storms[0], gazetteer, saved) : null]) {
     if (city !== null && !out.some((one) => one.id === city.id)) out.push(city);
   }
   return out;
@@ -277,37 +309,68 @@ export function stormPlaceValues(w: Warning, gazetteer: Places | null, saved: re
 }
 
 /**
- * The city a sentence of 3.11 names for a storm (DATA 3.11 with 7.6): the headline city nearest the storm's own
- * place, a saved place inside its polygon first. It is one of the headline cities given (the saved places, the
- * anchors, the places of 250,000 people or more), never the storm place of 8.1 unless that is one of them. The
- * kit sets no limit of distance. The view is not known here: the cities given stand for it.
+ * The city a sentence of 3.11 names for a storm (DATA 3.11 with 7.6, as D1876 amends them): a saved place inside its
+ * polygon first, else the nearest headline city (the saved places, the anchors, the places of 250,000 people or
+ * more) when it stands within `HEADLINE_STORM_MILES` of the storm. A headline city further off is not named: the
+ * storm's own place (8.1) is, and with none the region (`mapRainWords`). SEEN on a Live page, Dec 14, 2026, 5:50 PM
+ * MT: "Storms over Nashville. Tornado until 7 PM CST." for a warning in Jackson County, Alabama, 99 and 103 miles
+ * from Nashville, where the airport read Cloudy. The view is not known here: the cities given stand for it.
  */
+export const HEADLINE_STORM_MILES = STORM_PLACE_MILES;
 export function headlineCityOf(w: Warning, cities: readonly StormCity[], places: readonly PlaceValues[]): StormCity | null {
   const id = w.stormId ?? w.id ?? null;
   const position = stormPosition(w);
   const inside = cities.find((city) => id !== null && places.find((p) => p.id === city.id)?.warnings.includes(id));
-  const near = position === null ? null : [...cities].sort((a, b) => milesBetween(position.latitude, position.longitude, a.latitude, a.longitude) - milesBetween(position.latitude, position.longitude, b.latitude, b.longitude))[0];
-  return inside ?? near ?? null;
+  const off = (city: StormCity): number => milesBetween(position!.latitude, position!.longitude, city.latitude, city.longitude);
+  const near = position === null ? null : [...cities].sort((a, b) => off(a) - off(b))[0];
+  return inside ?? (near && off(near) <= HEADLINE_STORM_MILES ? near : null);
 }
 
-/** The id of the city a rain headline names, by the words it was written into. */
+/**
+ * D1883: whether the page can set a storm headline that names a city, by the page's own type widths and its own
+ * places. On a phone the headline breaks into lines 200 px wide and has room for two: MEASURED Dec 14, 2026, at 320 by
+ * 640, "Storms over Gardnerville Ranchos." took three and the line under it stood on the legend. No word may be wider
+ * than a line ("Challenge-Brownsville." is 248 px by the table). On Desktop and iPad
+ * it is one row from its left to the time bar: a wider one would lie on the bar. A name that does not fit is not
+ * named: the region is.
+ */
+const HEADLINE_WEIGHT = 600;
+export function headlineFits(text: string): boolean {
+  const { desktop, ipad, iphone } = MAP_PLACES;
+  const size = TYPE_ROLES.headline.size;
+  const room = Math.min(desktop.bar.left - desktop.headline.left, ipad.bar.left - ipad.headline.left);
+  const measure = iphone.headline.measure ?? room;
+  const words = text.split(' ').every((word) => typeWidth(word, size.iphone, HEADLINE_WEIGHT) <= measure);
+  return words && linesIn(text, size.iphone, HEADLINE_WEIGHT, measure) <= 2 && typeWidth(text, size.desktop, HEADLINE_WEIGHT) <= room;
+}
+/** The id of the city a rain headline names, by the words it was written into. A headline that names a region has none. */
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
 /**
- * The map's headline and line on the rain layer while a warning is active (3.11, first rule): "Storms over
- * {city}." and "{Kind word} until {end time, short form}." The city is the headline's city (`headlineCityOf`),
- * which is the storm's own place (`storm.city`, 8.1) only where that place is a headline city.
+ * The map's headline and line on the rain layer while a warning is active (3.11, first rule, with D1876): "Storms
+ * over {city}." and "{Kind word} until {end time, short form}." The city is the headline's city (`headlineCityOf`);
+ * with none at the storm, the storm's town (`stormTownOf`: its own place of 8.1 or, where few know that, the largest
+ * place within 30 miles; D1883), which has a chip; with no such town, the region the storm lies in, in the words of "Rain over {region}.": "Storms over the South."
+ * So a storm whose warning names a state always has its headline.
  */
-export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[]): Record<string, Written> | null {
-  const over = headlineCityOf(w, cities, places);
-  const city = over?.name ?? null;
-  if (over === null || city === null) return null;
-  const words: Record<string, Written> = {};
-  // The id of the city rides with the words: it is named, so it gets a chip (7.6).
-  const cityId = over.id;
+export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[], town?: { id: string; name: string | null } | null): Record<string, Written> | null {
+  const own = storm['storm.city'];
+  // The storm's town (`stormTownOf`) where the caller knows it; else the storm's own place as the values tell it.
+  const found = headlineCityOf(w, cities, places) ?? (town !== undefined ? town : typeof own?.raw === 'string' ? { id: own.raw, name: own.text } : null);
   // A hurricane is named for what it is, in the source's own word: "Hurricane over Miami."
-  const headline = `${w.event === HURRICANE_WARNING ? w.event.replace(/ Warning$/, '') : copy.thunderstorms.short} over ${city}.`;
-  words['map.headline'] = { text: headline, spoken: headline, raw: city };
-  STORM_CITY.set(words, cityId);
+  const lead = `${w.event === HURRICANE_WARNING ? w.event.replace(/ Warning$/, '') : copy.thunderstorms.short} over `;
+  // A name the page cannot set is not named: the region is (`headlineFits`).
+  const over = found?.name && headlineFits(`${lead}${found.name}.`) ? found : null;
+  // The region by the storm's own state (`storm.state`: with no place, the state of the warning's first county).
+  // A state no region lists (Alaska, Hawaii, Puerto Rico) is named itself: "Storms over Alaska."
+  const state = storm['storm.state'];
+  const region = over?.name || typeof state?.raw !== 'string' ? null : regionOfState(state.raw, stormPosition(w)?.longitude ?? 0);
+  const city = over?.name ?? (region ? regionWords(region) : (state?.text ?? null));
+  if (city === null) return null;
+  const words: Record<string, Written> = {};
+  const headline = `${lead}${city}.`;
+  words['map.headline'] = { text: headline, spoken: headline, raw: region ?? city };
+  // The id of the city rides with the words: it is named, so it gets a chip (7.6). A region has no chip.
+  if (over?.name) STORM_CITY.set(words, over.id);
   const until = storm['storm.untilTime'];
   if (until?.short) {
     const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
@@ -383,7 +446,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   }
   const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
   const mapWords: SetValues['mapWords'] = {};
-  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, headline, places);
+  const town = first === null ? null : stormTownOf(first, options.gazetteer ?? null, savedPlaces);
+  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, headline, places, town);
   if (rain !== null) mapWords.rain = rain;
   const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
   const named: Record<string, string[]> = stormCityId === null ? {} : { rain: [stormCityId] };
@@ -391,7 +455,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   if (options.mapRead) {
     // The sentences are written over the headline cities alone (7.6); the chips keep every city read.
     // A storm place that is no headline city was read for its chip: it is left out of the cities a sentence may name.
-    const chipOnly = new Set(storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])).filter((id) => !headline.some((one) => one.id === id)));
+    // So is a place held for the view, not saved, that is no headline city.
+    const chipOnly = new Set([...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])), ...(town ? [town.id] : []), ...manifest.places.filter((place) => place.saved === false).map((place) => place.id)].filter((id) => !headline.some((one) => one.id === id)));
     const wordsRead: MapRead = chipOnly.size === 0 ? options.mapRead : { ...options.mapRead, cities: options.mapRead.cities.filter((city) => !chipOnly.has(city.id)) };
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
@@ -400,13 +465,16 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     const warnings = sortStorms(alerts, instantMs, savedPlaces);
     const rainEnds = here?.values['tonight.rain_ends'] ?? null;
     const hereAt = manifest.places.find((p) => p.id === currentPlace) ?? null;
-    const stormAt = stormCityId === null ? null : (headline.find((city) => city.id === stormCityId) ?? null);
+    // Where the first storm's words stand: the headline city named, else the storm's own position (its own place
+    // and a region have no row among the headline cities; D1876), so a view still tells whether the storm is in it.
+    const stormOwn = first === null ? null : stormPosition(first);
+    const stormAt = (stormCityId === null ? null : headline.find((city) => city.id === stormCityId)) ?? stormOwn;
     const context: MapContext = {
       current: here !== null && hereName !== null ? { name: hereName, id: here.id, ...(hereAt ? { latitude: hereAt.latitude, longitude: hereAt.longitude } : {}), coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F, rainEnds: rainEnds ? { text: rainEnds.text, spoken: rainEnds.spoken } : null } : null,
       storm:
         first === null
           ? null
-          : { city: typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
+          : { city: stormCityId !== null && typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), ...(stormOwn ? { own: stormOwn } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
       underWarning: new Set([...options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id), ...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : []))]),
     };
     // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
@@ -490,7 +558,10 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   for (const meta of manifest.places) {
     const own = places.find((p) => p.id === meta.id);
     const city = fieldOf(meta.id);
-    if (own && (saved.includes(meta.id) || meta.id === currentPlace)) {
+    // D8: a place shows its point values at NOW, "the same place must not show two temperatures". A place held for
+    // the view, not saved, is a place of the set as well: its Now screen shows its point's values, so its chip does.
+    // SEEN Dec 13, 2026, 7:18 PM MT, Live /map?place=boise-id: the chip read "Boise" with no number, beside "Denver 25°".
+    if (own) {
       for (const [field, from] of Object.entries(CITY_POINT)) {
         const value = own.values[from];
         if (value) city[field] = value;
@@ -504,7 +575,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   // A storm's own city (8.1) is a city of the Map whether or not the fields were read under it: with no value it
   // has its name, as a city outside the grid has.
   const stormCityList = active.map((w) => stormCityOf(w, options.gazetteer ?? null, savedPlaces));
-  for (const city of stormCityList) if (city !== null && cities[city.id] === undefined) finish(city.id, city, fieldOf(city.id));
+  for (const city of [...stormCityList, town]) if (city !== null && cities[city.id] === undefined) finish(city.id, city, fieldOf(city.id));
   // The steps after NOW (7.6): the field's value under every city, the saved places too. The gust and the sky word
   // follow the rules of now; a warning's gust is of now and is not carried to a later hour.
   let citySteps: SetValues['citySteps'];
@@ -540,11 +611,26 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     if (shown === undefined) return false;
     return shown.station !== undefined ? shown.stale !== true : fieldFresh;
   };
+  // ONE PLACE, ONE TEMPERATURE FOR AN HOUR (the lead's D1634 and D1728 of Dec 14, 2026). SEEN that night on Live, at
+  // MON 5 AM: Denver's chip read 29° from the field while Denver's own Hourly row read 25° for the same hour. On a Live
+  // page a place whose own hours are held (the place in view, the saved places) reads at a step the temperature its
+  // Hourly row shows for the step's hour (`hour[step + 1]`, ./values.ts: `hour[1]` is the bar's first hour), as written
+  // there, with no easing: the row has none. Past the row's last hour, and for every city with no row, the field
+  // stands as before. The colour of the layer is the field's at every step. The made day and a recorded day are not
+  // touched: their chips stay the fields'. NO EASING names the number alone (`easedTemp` closes a field on the station's
+  // reading over the first hours); the chip's cross at a step is the screen's own (src/ui/screens/map.tsx) and reads the
+  // two steps' written values, whoever wrote them.
+  const ownHourF = (id: string, step: number): number | null => {
+    if (way !== 'live') return null;
+    const raw = places.find((p) => p.id === id)?.values[`hour[${step + 1}].temp`]?.raw;
+    return typeof raw === 'number' ? raw : null;
+  };
   for (const [step, at] of Object.entries(stepsRead ?? {})) {
     if (Number(step) === 0) continue;
     const cityAt: Record<string, Record<string, Written>> = {};
     for (const [id, read] of Object.entries(at)) {
-      const city = written(typeof read.tempF === 'number' ? { ...read, tempF: easedTemp(read.tempF, cities[id]?.temp?.raw, base?.[id]?.tempF, Number(step), freshAtNow(id)) } : read);
+      const own = ownHourF(id, Number(step));
+      const city = written(own !== null ? { ...read, tempF: own } : typeof read.tempF === 'number' ? { ...read, tempF: easedTemp(read.tempF, cities[id]?.temp?.raw, base?.[id]?.tempF, Number(step), freshAtNow(id)) } : read);
       const speed = city.wind?.raw;
       if (city.gust && !(typeof speed === 'number' && u.roundMph(city.gust.raw as number) >= u.roundMph(speed) + GUST_OVER_SPEED_MPH)) delete city.gust;
       const sky = typeof city.cloud?.raw === 'number' ? u.skyWord(city.cloud.raw) : null;
@@ -569,7 +655,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   });
   const cityPoints: NonNullable<SetValues['cityPoints']> = {};
   for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
-  return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), ...(placeWords ? { placeWords } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
+  return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), ...(placeWords ? { placeWords } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId, at: first === null ? null : stormPosition(first) } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -592,7 +678,7 @@ export async function readSet(folder: string, readJson: ReadJson): Promise<RawSe
     if (id === null) continue;
     for (const file of [path.point(id), path.stations(id), path.hourly(id), path.forecast(id), path.grid(id)]) await take(file);
     const stations = read(files, path.stations(id), parseStations) ?? [];
-    for (const station of stations.slice(0, LADDER_STATIONS)) {
+    for (const station of askedStations(stations)) {
       await take(path.obs(station.id));
       await take(path.obsList(station.id));
     }
@@ -625,7 +711,7 @@ export const CEILING_WINDOW_MS = 60 * 1000;
 export const CEILING_TIMES = 2;
 /** A call and the two retries of 2.4 (5 s, 30 s) can all fall inside one minute. */
 export const TRIES_A_CALL = 1 + RETRY_WAITS_MS.length;
-/** What one place asks of the weather service in a round: POINT, STATIONS, GRID, HOURLY, FORECAST, and OBS and OBSLIST of each station of the ladder. */
+/** What one place asks of the weather service in a round: POINT, STATIONS, GRID, HOURLY, FORECAST, and OBS and OBSLIST of each station of the ladder. A place with a pressure station (values.ts, `pressureStation`) asks 2 more, inside the width `CEILING_TIMES` leaves. */
 export const CALLS_A_PLACE = 5 + 2 * LADDER_STATIONS;
 /** And at most one OBSWINDOW a place a round (`past3Window`), tried once and never again. */
 export const WINDOWS_A_PLACE = 1;
@@ -635,6 +721,8 @@ export const ROW_CALLS = 2 + LADDER_STATIONS;
 export const ALERTS_A_MINUTE = 2;
 /** What a minute asks of the data repo: STORMS and the aurora grid, the list for Pressure and for the Map, two meta files, and the `pres` pictures (the reading and its steps). */
 export const REPO_ROUND_CALLS = 2 + 2 + 2 + (PRESSURE_STEPS + 1);
+/** The round's calls with a place of Alaska, Hawaii or Puerto Rico among the places: the far list, its meta file and its pictures on top (./farPressure.ts, D1015). A place of the lower 48 adds nothing. */
+export const repoRoundCalls = (far: boolean): number => REPO_ROUND_CALLS + (far ? FAR_ROUND_CALLS : 0);
 /** The layers of the Map whose steps are read off the fields: temperature, wind and cloud. */
 export const MAP_STEP_LAYERS = 3;
 /** The Map at NOW: one meta file and the pictures of its three layers. */
@@ -653,12 +741,13 @@ export const NWS_HOST = new URL(NWS).host;
 export const DATA_REPO_HOST = new URL(DATA_REPO).host;
 
 /** The most a lawful minute can ask of a host across the saved places, every call failing and tried again. */
-export function lawfulMinute(host: string, places: number): number {
+export function lawfulMinute(host: string, places: number, far = false): number {
   if (host === NWS_HOST) return (CALLS_A_PLACE * Math.max(1, places) + ALERTS_A_MINUTE) * TRIES_A_CALL + WINDOWS_A_PLACE * Math.max(1, places);
-  if (host === DATA_REPO_HOST) return REPO_CALLS_A_MINUTE * TRIES_A_CALL;
+  if (host === DATA_REPO_HOST) return (repoRoundCalls(far) + MAP_CALLS_A_MINUTE) * TRIES_A_CALL;
   return 0;
 }
-export const ceilingOf = (host: string, places: number): number => CEILING_TIMES * lawfulMinute(host, places);
+/** `far`: a place in the far field's boxes is among the places asked. */
+export const ceilingOf = (host: string, places: number, far = false): number => CEILING_TIMES * lawfulMinute(host, places, far);
 
 export interface CallGuard {
   /** Counts a call about to be made. False: the ceiling is met and the call is not to be made. */
@@ -716,7 +805,7 @@ export function stationsInFlight(set: RawSet, placeId: string): boolean {
   if (!there(path.point(placeId))) return true;
   if (read(set.files, path.point(placeId), parsePoint) === null) return false;
   if (!there(path.stations(placeId))) return true;
-  const ladder = (read(set.files, path.stations(placeId), parseStations) ?? []).slice(0, LADDER_STATIONS);
+  const ladder = askedStations(read(set.files, path.stations(placeId), parseStations));
   return ladder.some((station) => !there(path.obs(station.id)) || !there(path.obsList(station.id)));
 }
 
@@ -1003,8 +1092,19 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`);
         // The values walk the ladder for each thing on its own (3.2), so the sky may be said by one station and the
         // temperature by another: the walk ends at the first station that says both, and the sky counts from any.
+        // THE ROW WALKS IN THE ORDER NOW WALKS (row 607; values.ts, `ladderOrder`). A row asks no forecast, so it has no
+        // height for its place, and Search read "44°, Sunny" for Honokaa (Bradshaw, 6,138 ft) beside a Now of 69°,
+        // Cloudy. Where the four's own heights lie more than the width apart the hours are asked first (the one call
+        // more the row without a sky already had; never two), for the height they carry. MEASURED on 130 places,
+        // Dec 13, 2026: 9 have such a four, and the 2 whose first station changes are among them.
+        const listed = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
+        const heights = listed.flatMap((station) => (station.elevation !== null && station.elevation.unit === 'wmoUnit:m' ? [station.elevation.value] : []));
+        const apart = heights.length > 1 && Math.max(...heights) - Math.min(...heights) > LADDER_HEIGHT_FT * 0.3048;
+        const askHours = (): Promise<void> => take(path.hourly(place.id), point.hourlyUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/forecast/hourly`);
+        if (apart) await askHours();
+        const placeM = apart ? (read(files, path.hourly(place.id), parseHourly)?.elevationM ?? null) : null;
         let sky = false;
-        for (const station of (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS)) {
+        for (const station of ladderOrder(listed, placeM)) {
           await take(path.obs(station.id), obsAddress(station.id));
           const reply = files[path.obs(station.id)];
           sky = sky || (isObject(reply) && isObject(reply.properties) && skySaid(reply.properties.icon));
@@ -1013,7 +1113,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
         // NO STATION OF THE LADDER SAYS THE SKY: the condition now is then the hour's own (3.4, as on Now), so the hours
         // are asked for this row, and for no other. MEASURED Dec 12, 2026 in 35 newest records of 14 stations: 7 hold a
         // temperature and no icon, and 2 an icon in a code no icon is drawn for. A first form: one call more for such a row.
-        if (!sky) await take(path.hourly(place.id), point.hourlyUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/forecast/hourly`);
+        if (!sky && !apart) await askHours();
       }),
     );
     return set;
@@ -1029,7 +1129,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
       const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`);
-        const ladder = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
+        const ladder = askedStations(read(files, path.stations(place.id), parseStations));
         await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
         // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
         // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.
@@ -1082,6 +1182,97 @@ export function withHeldReplies(fresh: RawSet, before: RawSet | null | undefined
     taken.push(file);
   }
   return taken;
+}
+
+/**
+ * D1015 (f): one reading per load. SEEN on a Live page of San Juan, Dec 13, 2026, 2:38 AM MT: Pressure read "30.06 in"
+ * and, moments later on the same page, "30.02 in, Updated 3:58 AM". MEASURED at the weather service that night: the
+ * records of a station's list came and went between calls (a record with a pressure in one reply was not in the next,
+ * or stood there empty). A reading walks the ladder over the records the round holds (values.ts), so it changed with
+ * them. Here a record a round before held stays in the station's list while it is under 12 hours old (the age at which
+ * a reading is no longer given): the reply that lacks it gets it back, and a record that came back without a pressure
+ * keeps the one it had. So while the page stands a reading changes only for a newer observation, or because the ladder
+ * finds a fresh one at a nearer station (3.2). The limits of 3.2 stay as they were. Gives how many records were put back.
+ */
+const LIST_FILE = /^obslist\//;
+export function withRecordsSeen(fresh: RawSet, before: RawSet | null | undefined, instantMs: number): number {
+  let back = 0;
+  if (!before) return back;
+  const featuresOf = (reply: unknown): Record<string, unknown>[] | null => {
+    const list = typeof reply === 'object' && reply !== null ? (reply as { features?: unknown }).features : null;
+    return Array.isArray(list) ? (list.filter((f) => typeof f === 'object' && f !== null) as Record<string, unknown>[]) : null;
+  };
+  const stampOf = (feature: Record<string, unknown>): string | null => {
+    const p = feature.properties;
+    const stamp = typeof p === 'object' && p !== null ? (p as { timestamp?: unknown }).timestamp : null;
+    return typeof stamp === 'string' ? stamp : null;
+  };
+  const pressureOf = (feature: Record<string, unknown>): boolean => {
+    const p = (feature.properties ?? {}) as Record<string, { value?: unknown } | null | undefined>;
+    return typeof p.barometricPressure?.value === 'number' || typeof p.seaLevelPressure?.value === 'number';
+  };
+  for (const [file, held] of Object.entries(before.files)) {
+    if (!LIST_FILE.test(file)) continue;
+    const now = featuresOf(fresh.files[file]);
+    const then = featuresOf(held);
+    if (now === null || then === null) continue;
+    const at = new Map(now.map((feature, k) => [stampOf(feature), k] as const));
+    const merged = [...now];
+    let changed = 0;
+    for (const feature of then) {
+      const stamp = stampOf(feature);
+      const time = stamp === null ? Number.NaN : Date.parse(stamp);
+      if (stamp === null || Number.isNaN(time) || instantMs - time >= DEVICE_REPLY_OLD_MS) continue;
+      const k = at.get(stamp);
+      if (k === undefined) merged.push(feature);
+      else if (pressureOf(feature) && !pressureOf(merged[k]!)) merged[k] = feature;
+      else continue;
+      changed += 1;
+    }
+    if (changed === 0) continue;
+    fresh.files[file] = { ...(fresh.files[file] as object), features: merged };
+    back += changed;
+  }
+  return back;
+}
+
+/**
+ * A READING THAT A STATION HAS GIVEN STAYS WITH THAT STATION WHILE THE PAGE STANDS (row 564, D1090: one replacement by
+ * the nearer station in a load, never a second change). MEASURED Dec 13, 2026, 5:54 AM MT: Honolulu's nearest station
+ * sent a newest record with no temperature and no wind an hour after one that had both, and 50 of San Juan's last 60
+ * records had neither. The ladder reads a station's LATEST record alone (3.2), so a later round whose LATEST came back
+ * emptier let the reading fall to a station further off, and the next full record took it back. Here the LATEST
+ * records of the rounds before are kept beside the new one, each while it is under 90 minutes old (the ladder's own
+ * limit for a fresh reading), and the ladder looks at them after the newest: a value changes for a newer value of the
+ * same station, for a nearer station, or when its record is 90 minutes old. A first round has none of these, so a
+ * page just opened reads the ladder as it is written. Held for the visit, not on the device. Gives the records kept.
+ */
+const LATEST_FILE = /^obs\/(.+)\.json$/;
+export function withLatestSeen(fresh: RawSet, before: RawSet | null | undefined, instantMs: number): number {
+  let kept = 0;
+  if (!before) return kept;
+  const timeOf = (record: unknown): number => {
+    const p = typeof record === 'object' && record !== null ? (record as { properties?: { timestamp?: unknown } }).properties : null;
+    return typeof p?.timestamp === 'string' ? Date.parse(p.timestamp) : Number.NaN;
+  };
+  for (const [file, held] of Object.entries(before.files)) {
+    const station = LATEST_FILE.exec(file)?.[1];
+    if (station === undefined) continue;
+    const seenBefore = (before.files[path.obsSeen(station)] as { features?: unknown[] } | null | undefined)?.features ?? [];
+    const marks = new Set([JSON.stringify(fresh.files[file] ?? null)]);
+    const seen: unknown[] = [];
+    for (const record of [held, ...seenBefore]) {
+      const time = timeOf(record);
+      const mark = JSON.stringify(record ?? null);
+      if (Number.isNaN(time) || instantMs - time >= FRESH_MS || marks.has(mark)) continue;
+      marks.add(mark);
+      seen.push(record);
+    }
+    if (seen.length === 0) continue;
+    fresh.files[path.obsSeen(station)] = { features: seen };
+    kept += seen.length;
+  }
+  return kept;
 }
 
 // ---- The replies the device keeps between visits (12.2) ----
@@ -1204,7 +1395,10 @@ function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null
     Object.assign(words, under.words);
     Object.assign(named, under.named);
   }
-  if (set.stormRain && (box === null || !stormAt || inBox(box, stormAt.latitude, stormAt.longitude))) {
+  // They hold while the storm's own position or the town they name is in view (the same test as the field's own words,
+  // `mapFieldParts`, so a view never stands with neither).
+  const stormOwn = set.stormRain?.at ?? null;
+  if (set.stormRain && (box === null || (!stormAt && !stormOwn) || (stormAt !== undefined && inBox(box, stormAt.latitude, stormAt.longitude)) || (stormOwn !== null && inBox(box, stormOwn.latitude, stormOwn.longitude)))) {
     words.rain = set.stormRain.words;
     if (set.stormRain.cityId !== null) named.rain = [set.stormRain.cityId];
     else delete named.rain;
@@ -1255,7 +1449,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
   /**
    * The cities that may get a chip, in the order of R24 (7.6): the place in view; the cities under a warning; the
    * cities the layer's headline or line names; the eleven anchors; then the other cities by population, as wide as
-   * the view is (7.6). With no view, or a view with no box, the view is the whole country, where no other city is a
+   * the view is (7.6). A city outside the country the Map draws has no chip (R23), the place in view too. With no view, or a view with no box, the view is the whole country, where no other city is a
    * candidate. With a box, a city other than the place in view is listed only when the box holds it. Only a city the
    * set knows is listed: the headline cities, so under 15 degrees of width the smaller cities of 7.6 are not there.
    */
@@ -1267,6 +1461,8 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
     const out: string[] = [];
     const held = (id: string): boolean => {
       const at = set.cityPoints?.[id];
+      // R23: the Map draws the lower 48 alone. A city outside it has no chip, the place in view among them.
+      if (at !== undefined && !inBox(MAP_COUNTRY, at.latitude, at.longitude)) return false;
       return box === null || id === placeId || (at !== undefined && inBox(box, at.latitude, at.longitude));
     };
     const least = leastPopulationIn(box);

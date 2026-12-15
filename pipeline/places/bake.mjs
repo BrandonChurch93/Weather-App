@@ -152,7 +152,7 @@ async function main() {
     p.zone = p.geoid in z.places ? z.places[p.geoid] : z.states[p.state];
     if (!Number.isInteger(p.zone) || !z.zones[p.zone]) throw new Error(`no zone for ${p.geoid} ${p.name}, ${p.state}: run node pipeline/places/zones.mjs`);
   }
-  const head = { schema: 1, credit: 'U.S. Census Bureau', sources: SOURCES.map((x) => x.address), zoneCredit: 'National Weather Service; U.S. Census Bureau', zoneSources: z.sources, order: 'by GEOID', id: ID_RULE, count: { ...count, places: places.length }, zones: z.zones, fields: FIELDS };
+  const head = { schema: 1, credit: 'U.S. Census Bureau', sources: SOURCES.map((x) => x.address), zoneCredit: 'National Weather Service; U.S. Census Bureau; U.S. Department of Transportation', zoneSources: z.sources, order: 'by GEOID', id: ID_RULE, count: { ...count, places: places.length }, zones: z.zones, fields: FIELDS };
   const text = `${JSON.stringify(head).slice(0, -1)},"columns":{\n${FIELDS.map((f) => `${JSON.stringify(f)}:${JSON.stringify(places.map((p) => p[f]))}`).join(',\n')}\n}}\n`;
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, text);

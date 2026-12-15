@@ -88,6 +88,14 @@ export const FEET = {
   // The share of the rings' square inside its soft edge (the sea's read fades the square's last 6 % on each side,
   // ./shaders.ts): the feet's square is so wide that every foot's reach ends inside it (./feet.ts, footSquare).
   squareEdge: 0.88,
+  // D1411 (a head by D1449): the pillars rise out of the sea in a move. up is the share of a pillar that stands over the water.
+  // While a rain is still in the frame the rings' square glides from the rain's to the feet's as the pillars rise,
+  // whole at squareUp, so nothing moves in the frame the rain leaves; the feet's rings and dark grow with the pillar,
+  // whole at fullUp.
+  rise: { squareUp: 0.25, fullUp: 0.9 },
+  // D1411 (a head by D1449): the rain's marks on the sea (rings, crowns, the field, the far rings) fade with the leaving fall: by the
+  // share of the fall that still stands (its arrival's vapour or glass, by its opacity), whole at fallSeen[1], none at fallSeen[0].
+  fallSeen: [0.1, 0.7] as const,
   most: 7, perLoop: 16, crests: 2, reachM: { desktop: 0.2, ipad: 0.2, iphone: 0.12 }, lifeS: 1.2, heightM: { desktop: 0.0055, ipad: 0.013, iphone: 0.009 }, crestGapM: 0.07, fadeS: 0.9,
   dark: { reachM: 0.06, depth: 0.6, soft: 0.5, toward: 0.2, fillS: 1e4 },
 };
@@ -185,6 +193,10 @@ export const CROWN = {
     // levels; with these 1,072), where the picture has separate bursts with dark water between.
     parts: 8, blobs: 2, outMS: [0.04, 0.15], upShare: [0.33, 0.52], highShare: 0.3, highUp: 0.44, highMost: 0.55, highOut: 0.5,
     sizeM: [0.00016, 0.0004], tilt: 0.5, dim: 0.5, most: 0.95, hard: 0.55, leastPx: 0.75,
+    // Row 503 (the lead's ruling D1312; tests/water-crown-reach.test.ts): the thrown beads and the fine spray are whole where the frame's height takes in under the first of
+    // these metres of the world at the landing, and gone from the second. Desktop Now takes in about 1.1 m there and
+    // its approved screen shows the specks; iPad and iPhone Now take in over 1.55 m and theirs show none.
+    sprayFrameM: [1.3, 1.55] as [number, number],
     fine: { cellMS: 0.03, share: 0.8, high: 0.08, low: [0.15, 0.4] as [number, number], outMS: 0.18, sizeM: [0.00014, 0.00036], cover: [0.15, 0.95], stray: 0.5, warm: 1.0 },
     blobWide: [0.14, 0.3], blobTall: [2.5, 5.5], blobOutMS: 0.08, blobUp: [0.02, 0.12], blobApart: 1.2, uneven: 0.6, blobFade: 0.5,
   },

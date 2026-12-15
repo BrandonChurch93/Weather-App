@@ -16,13 +16,13 @@ import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, typ
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { burstHour, burstPlace, burstSpecks, drawBurst, fieldSeat, seatLay, type BurstSet } from './burst';
-import { cloudCome, cloudGlows, fallPlace, offFrame, cellStrike } from './clouds';
+import { cloudCome, cloudGlows, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
-import { fieldLight, rainLight, rainNear, rainRates } from './field';
+import { fieldLight, rainLight, rainOver, rainRates } from './field';
 import { FIELD } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
 import { heldLight, nightPicture, type NightPicture } from './night';
-import { linesKeptInFrame } from './reach';
+import { framePxPerM, glowOnSmall, linesKeptInFrame, WHOLE_GLOW } from './reach';
 import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
@@ -35,7 +35,7 @@ export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, r
 export { buildLandMesh, buildLandMeshOf, extentOfBox, landBox, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 export { heldLight, nightLight, nightPicture, type NightPicture } from './night';
 export { landTopM } from './top';
-export { drawTowns, shareOf, specksOfTown, speckOverCut, townSpecks, townsCutM, townsTurns, TOWNS_HOLD, TOWNS_VERT, type TownSpecks, type TownsDrawn } from './towns';
+export { drawTowns, fieldLight, shareOf, specksOfTown, speckOverCut, townSpecks, townsCutM, townsTurns, TOWNS_HOLD, TOWNS_VERT, type TownSpecks, type TownsDrawn } from './towns';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
 /**
@@ -556,16 +556,20 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             if (!now && !(far > 0)) rainHeld = null;
             const readOf = (of: Temp): { rates: Float32Array; data: Float32Array } => { const kept = fallsOf.get(of); if (kept && kept.light === light) return kept; const rates = rainRates(of.picture, of.layer, light.width, light.height), made = { light, rates, data: rainLight(rates) }; fallsOf.set(of, made); return made; };
             const fallOf = (of: Temp): Float32Array => readOf(of).data;
-            const mixed = now && left && left !== now ? fallBetween(left, now, span.share, fallOf) : null, held = rainHeld, uv = one.night.uvOfStage, layout = pass.frame.format.layout;
+            const mixed = now && left && left !== now ? fallBetween(left, now, span.share, fallOf) : null, held = rainHeld;
             light.fall(mixed ? mixed.of : held, () => (mixed ? mixed.data : fallOf(held!)), far * chartStands(object));
-            const nearOf = (of: Temp, at: { u: number; v: number }): number => rainNear(readOf(of).rates, light.width, light.height, at.u, at.v);
+            // THE PLACE'S OWN CELL (kit/FAULTS.md row 579; the lead's D1120 (3), D1137 and D1193): the fall under the place's
+            // cloud reads the place's own cell of the hour's picture, by the data's own blend and under the one line
+            // (./field.ts, `rainOver`), not the most rain within a reach of the fall's place: a rain some cells off no longer
+            // lights the city whose chip reads a dry word.
+            const grid = given.fields(pass.frame)?.grid ?? null, city = pass.frame.place;
+            const nearOf = (of: Temp): number => (grid ? rainOver(of, grid, city.latDeg, city.lonDeg) : 0);
             // A glass cloud's fall comes with the hour's picture (fault of Dec 12, 2026: with no picture yet read a live visitor saw
             // the whole fall under the cloud, gone in one frame as the picture came and told no rain there): none with no picture
             // held, then by the rain's own cross as the land's light of it is. What is no glass cloud is left whole.
             wetOf = (rider) => {
-              const at = fallPlace(rider, uv, light.width, light.height, layout);
-              if (!at) return 1;
-              return fallThere(!held ? null : now && left && left !== now ? nearOf(left, at) + (nearOf(now, at) - nearOf(left, at)) * span.share : nearOf(held, at), far);
+              if (rider.part !== 'map-clouds') return 1;
+              return fallThere(!held ? null : now && left && left !== now ? nearOf(left) + (nearOf(now) - nearOf(left)) * span.share : nearOf(held), far);
             };
           }
           // The hours the time bar stands past now (the stage's number on the slab, src/scenes/map/index.ts): the day held is then
@@ -573,7 +577,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // not left in the dusk's tint at a morning hour. At no hours it is the frame's own, as before.
           const past = object.values?.hours, ahead = typeof past === 'number' && Number.isFinite(past) ? past : 0;
           const heldNow = ahead !== 0 && held && !ends ? heldLight(degOf(lightOf({ worldMs: pass.frame.worldMs + ahead * 3600000, place: pass.frame.place, camera: pass.frame.camera }).sunDirection[1]), nightSet) : held;
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => (wet < 1 ? { ...glow, share: glow.share * wet } : glow)); }), heldNow, left)) one.night.shown.needsUpdate = true;
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => { const small = rider.part === 'map-clouds' ? glowOnSmall(framePxPerM(pass.camera, rider.at.position[0], 0, rider.at.position[2], pass.frame.format.width, pass.frame.format.height)) : WHOLE_GLOW; return wet < 1 || small.share < 1 ? { ...glow, share: glow.share * wet * small.share, to: small.to < 1 ? [glow.to[0] * small.to, glow.to[1] * small.to, glow.to[2] * small.to] as const : glow.to } : glow; }); }), heldNow, left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
@@ -642,7 +646,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
               one.burst(rider.id, x, z, widthM).draw(pass.camera, model, lit);
             }
             // The field goes with its cloud (fault 376): its grains by their number, each at its own light; the glow at its middle by light.
-            field.draw(pass.camera, model, { ...lit, share: light, number: come.glow });
+            // On a small frame (kit/FAULTS.md row 569; ./reach.ts, `glowOnSmall`) a cloud's field keeps the share of its light told, its wide soft ones theirs.
+            const small = cell ? WHOLE_GLOW : glowOnSmall(framePxPerM(pass.camera, body.at.position[0], 0, body.at.position[2], pass.frame.format.width, pass.frame.format.height));
+            field.draw(pass.camera, model, { ...lit, share: light * small.field, cores: small.cores, number: come.glow * small.number });
           }
         });
       },

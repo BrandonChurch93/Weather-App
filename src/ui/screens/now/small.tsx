@@ -3,7 +3,10 @@
 import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
 import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
-import { labelWide } from '../../frame/typeBox';
+import { labelWide, roleSize } from '../../frame/typeBox';
+import { capitalsHigh, lettersHigh } from '../../type/font';
+import { PICTURE_TRACKING_EM } from '../../type/settings';
+import { titleWidth } from '../../type/width';
 import { heroPart, placePart, readings, textSizeNow, WARNING_BOX, warningPart, weekRow } from './desktop';
 import { firstHourShown } from './hoursFrom';
 
@@ -62,14 +65,140 @@ export const SHORT_WARNING_UNDER_FEELS = 17;
  */
 export const SHORT_WARNING_UNDER_HOURS = 8;
 
-/** Where Short's warning label line begins (its top left), px of the frame: under the feels line, or under the hours row at a raised text size. */
-export function shortWarningAt(frame: ScreenProps['frame'], event: string | undefined, f: number): { x: number; y: number } {
+/**
+ * R12 with R44 on Short, the seats of the label line at a raised text size (the lead's D1353, 4, D1374 and D1426;
+ * Dec 13, 2026). Under the hours row the line crosses the kind's sculpture, which the stage lays in the middle of the
+ * room right of the column (src/scenes/camera.ts, `shortFraming`): SEEN at 560 x 320 and 667 x 375 at f 1.3 under
+ * Hurricane and Tornado. The 300 px column holds (SCREENS 2, Short layout), and no word stands twice on one line. So
+ * at any f over 1 the line takes the first of four seats that holds it, at the reader's text size, never smaller:
+ * 1. UNDER THE FEELS LINE, R12's own seat, where the column holds the line and the frame has the room under the
+ *    readings for every line over them at its full growth (`shortColumnGrows`) and for the label's own (`under`: how
+ *    far the readings go down for it).
+ * 2. No room there and the event NAMES the condition ("Hurricane Warning" over "Hurricane"; `eventNamesCondition`):
+ *    the line ALONE IN THE CONDITION WORD'S PLACE, from the margin, its capitals on the word's baseline (`alone`). The
+ *    word is not painted there; it stays in the page's text for a reader (desktop.tsx, `conditionUnpainted`).
+ * 3. The event does not name the condition: AFTER THE WORD on the word's own line, its dot `gap` px after the word
+ *    (`shortConditionWide`), only where it ends inside the column.
+ *    A place with no condition word: on that line from the margin, the same way.
+ * 4. Else UNDER THE HOURS ROW, the seat it had (`SHORT_WARNING_UNDER_HOURS`).
+ * On the condition's line (2 and 3) its 44 px target begins `lead` px over the line, so it stands 8 px under the hours'
+ * boxes and 8 px over the readings' (two controls keep 8 px between their boxes, SCREENS 9), and it wears no near
+ * ground, as the condition word wears none.
+ * `inkUnderRow`: the top of the condition's capitals under its row, MEASURED on live stills at f 1, 1.15 and 1.3 (y 147,
+ * the row at 144). `inkUnderTop`: the top of the label's capitals under the line's own top, MEASURED the same way (1 px).
+ * No picture shows it.
+ */
+export const SHORT_WARNING_BESIDE = { gap: 16, lead: 8, inkUnderRow: 3, inkUnderTop: 1 } as const;
+
+/**
+ * Does the event name the condition word (D1426, 4)? Compared without case and without a plural s, as whole words:
+ * "Severe Thunderstorm Warning" names "Thunderstorms"; "Red Flag Warning" does not name "Sunny".
+ */
+export function eventNamesCondition(event: string | undefined, condition: string | undefined): boolean {
+  const word = (condition ?? '').trim().toLowerCase().replace(/s$/, '');
+  if (word === '' || !event) return false;
+  const plain = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return ` ${plain(event)} `.replace(/s /g, ' ').includes(` ${plain(word)} `);
+}
+
+/**
+ * The condition word's width on Short at the text size f, px of the reference: the title's measure (its weight is the
+ * title's 560; src/ui/type/width.ts) at the word's own size and tracking. MEASURED on live stills, Dec 13, 2026:
+ * "Hurricane" 97.9 px at f 1, 111.0 at 1.15 and 123.5 at 1.3; "Tornado" 103.2 at 1.3 (a browser sets larger type
+ * tighter, so the word does not grow by f itself).
+ */
+export function shortConditionWide(condition: string, f: number): number {
+  return titleWidth(condition, roleSize('condition', 'short') * f, PICTURE_TRACKING_EM.condition);
+}
+
+/** How far the feet of Short's date line and feels line go down at the text size f, px of the frame at s 1 (row 524). */
+export function shortColumnGrows(f: number): { date: number; feels: number } {
+  if (!(f > 1)) return { date: 0, feels: 0 };
+  const body = roleSize('body', 'short'), line = roleSize('line', 'short');
+  return { date: SHORT_ROWS.date * (f - 1) + lettersHigh(body * f) - lettersHigh(body), feels: (SHORT_ROWS.feels - SHORT_ROWS.condition) * (f - 1) + lettersHigh(line * f) - lettersHigh(line) };
+}
+
+/** Where Short's warning label line stands: its top left in px of the frame, and what its seat asks of the part and of the readings. */
+export interface ShortWarningSeat {
+  x: number;
+  y: number;
+  /** On the condition's line: the line's own width with its dot and the room over the line inside its target, px of the reference. */
+  beside?: { wide: number; lead: number };
+  /** Under the feels line at a raised text size: how far the readings go down for the label's own growth, px of the frame at s 1. */
+  under?: number;
+  /** The line stands alone in the condition word's place: the word is not painted (it stays in the page's text). */
+  alone?: boolean;
+}
+
+/**
+ * Where Short's warning label line begins (`SHORT_WARNING_BESIDE`): at text size 1 under the feels line; at a raised
+ * text size under the feels line where the frame has the room (`room`: the px free under the readings at text size 1,
+ * as `shortColumnDown` takes it), else on the condition's line (`condition` given, '' where the place has no word:
+ * alone in the word's place where the event names it, else after the word where that ends inside the column), else
+ * under the hours row. `heroDown`: how
+ * far the hero stands down at this text size (`shortColumnDown`), px of the frame at s 1.
+ */
+export function shortWarningAt(frame: ScreenProps['frame'], event: string | undefined, f: number, condition?: string, heroDown = 0, room = 0): ShortWarningSeat {
   const s = frame.s;
-  if (!(f > 1)) return { x: frame.margin, y: frame.top + (48 + 110 + SHORT_WARNING_UNDER_FEELS) * s };
+  if (!(f > 1)) return { x: frame.margin, y: frame.top + (SHORT_ROWS.hero + SHORT_ROWS.feels + SHORT_WARNING_UNDER_FEELS) * s };
   const from = frame.margin + COLUMN * s + 20 * s;
-  // The dot and its gap keep their size; the capitals grow by f. The target's own width stays inside the frame too.
-  const wide = Math.max(WARNING_BOX.widthLabel, WARNING_BOX.dot + 8 + labelWide(event, 'short') * f) * s;
-  return { x: Math.max(frame.margin, Math.min(from, frame.W - frame.margin - wide)), y: (SHORT_HOUR.y + SHORT_HOUR.height + SHORT_WARNING_UNDER_HOURS + WARNING_BOX.leadShort) * s };
+  const words = labelWide(event, 'short');
+  // The dot and its gap keep their size; the capitals grow by f.
+  const wide = WARNING_BOX.dot + 8 + words * f;
+  if (words > 0 && wide <= COLUMN) {
+    const grows = shortColumnGrows(f);
+    const label = roleSize('label', 'short');
+    // The readings go down in whole px (`shortColumnDown`): by the feels line's way, and here by the capitals' growth too.
+    const column = Math.floor(grows.date + grows.feels + 1e-6);
+    const under = Math.ceil(Math.floor(grows.date + 1e-6) + grows.feels + capitalsHigh(label * f) - capitalsHigh(label) - 1e-6) - column;
+    if (room >= grows.date + grows.feels && room >= column + under) {
+      return { x: frame.margin, y: frame.top + (SHORT_ROWS.hero + Math.floor(grows.date + 1e-6) + SHORT_ROWS.feels + grows.feels + SHORT_WARNING_UNDER_FEELS) * s, under };
+    }
+    if (condition !== undefined) {
+      // A place with no condition word (given as ''): nothing stands on that line, so the line begins at the margin.
+      const word = condition.trim();
+      const alone = eventNamesCondition(event, word);
+      const before = alone || word === '' ? 0 : shortConditionWide(word, f) + SHORT_WARNING_BESIDE.gap;
+      if (before + wide <= COLUMN) {
+        const baseline = frame.top + (SHORT_ROWS.hero + heroDown + SHORT_ROWS.condition + SHORT_WARNING_BESIDE.inkUnderRow + capitalsHigh(roleSize('condition', 'short') * f)) * s;
+        return { x: frame.margin + before * s, y: baseline - (SHORT_WARNING_BESIDE.inkUnderTop + capitalsHigh(roleSize('label', 'short') * f)) * s, beside: { wide, lead: SHORT_WARNING_BESIDE.lead }, ...(alone ? { alone } : {}) };
+      }
+    }
+  }
+  // The target's own width stays inside the frame too.
+  const target = Math.max(WARNING_BOX.widthLabel, wide) * s;
+  return { x: Math.max(frame.margin, Math.min(from, frame.W - frame.margin - target)), y: (SHORT_HOUR.y + SHORT_HOUR.height + SHORT_WARNING_UNDER_HOURS + WARNING_BOX.leadShort) * s };
+}
+
+/** The rows of Short's left column, px of the frame from its top: the date line under the name, the hero, the condition and the feels line inside the hero, the readings, the foot of their second row. */
+export const SHORT_ROWS = { date: 25, hero: 48, condition: 84, feels: 110, readings: 190, readingsFoot: 286 } as const;
+
+/**
+ * R44 on Short (row 524, MEASURED on live pages at 667 x 375 and 560 x 320 with text size 1.3, Dec 13, 2026): the date
+ * line under the name goes down and grows, its foot 12.5 px lower, while the numeral under it stays, so 10.5 px were
+ * left between the two where 22 stand at text size 1; the feels line's foot goes 11.8 px down toward the readings,
+ * whose boxes stay, and stood 4.2 px over them. So the hero goes down after the date line and the readings after both:
+ * by as much as those lines' feet went down where the frame has the room under the readings, and else by the share of
+ * it that the room holds. `room`: the px free under the readings at text size 1 (to 8 px over the week row where it
+ * stands along the foot, else to the frame's margin). Whole px, never more than the room; nothing at text size 1.
+ * Returned in px of the frame at s 1: how far the hero and how far the readings go down.
+ */
+export function shortColumnDown(f: number, room: number): { hero: number; readings: number } {
+  if (!(f > 1) || !(room > 0)) return { hero: 0, readings: 0 };
+  const { date, feels } = shortColumnGrows(f);
+  const share = Math.min(1, room / (date + feels));
+  return { hero: Math.floor(date * share + 1e-6), readings: Math.floor((date + feels) * share + 1e-6) };
+}
+
+/**
+ * The px free under Short's readings at text size 1, px of the frame at s 1: to 8 px over the week row where it stands
+ * along the foot, else to the frame's margin (`shortColumnDown`, `shortWarningAt`).
+ */
+export function shortRoomUnder(frame: ScreenProps['frame']): number {
+  const s = frame.s;
+  const readingsFoot = frame.top + SHORT_ROWS.readingsFoot * s;
+  const footY = frame.H - 60 * s;
+  return ((footY >= readingsFoot + 8 * s ? footY - 8 * s : frame.H - frame.margin) - readingsFoot) / s;
 }
 
 /** Short: the hero block and the four readings in the left column, six hours in one row under the tab pill, seven days along the foot. */
@@ -79,17 +208,31 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   const left = frame.margin;
   const top = frame.top;
   const fit = 88 / 112;
+  // The seven days stand in one row along the foot (SCREENS 2, Short layout): the whole width of the frame where the
+  // row clears the readings by 8 px, day over high and low on one line; on a lower frame the row keeps to the right of
+  // the left column, the low under the high.
+  const readingsFoot = top + SHORT_ROWS.readingsFoot * s;
+  const footY = frame.H - 60 * s;
+  const weekAlongFoot = footY >= readingsFoot + 8 * s;
+  // At a raised text size the hero and the readings go down after the lines over them, inside the room under the
+  // readings (`shortColumnDown`); the week row stays where it stands at text size 1.
+  const under = shortRoomUnder(frame);
+  const down = shortColumnDown(textSizeNow(), under);
+  const seat = shortWarningAt(frame, values.get('place.warning')?.text, textSizeNow(), values.get('now.condition')?.text ?? '', down.hero, under);
+  // Is the line drawn (desktop.tsx, `warningPart`)? Only then do the readings go down for it.
+  const warned = warningPart(props, { x: seat.x, y: seat.y, space: 'frame' }, 'label', undefined, seat.beside);
+  const readingsDown = down.readings + (warned.length > 0 ? seat.under ?? 0 : 0);
   const out: ScreenPart[] = [
     ...placePart(props),
-    ...heroPart(props, { x: left, y: top + 48 * s, space: 'frame' }, { numeral: 0, condition: 84, feels: 110, inset: 4, fit, feelsFollows: true }, 'short'),
+    ...heroPart(props, { x: left, y: top + (SHORT_ROWS.hero + down.hero) * s, space: 'frame' }, { numeral: 0, condition: SHORT_ROWS.condition, feels: SHORT_ROWS.feels, inset: 4, fit, feelsFollows: true, conditionUnpainted: warned.length > 0 && seat.alone === true }, 'short'),
     // R12: inside a warning, iPhone's one label line (a violet dot and the event) between the feels line and the
-    // readings; at a raised text size under the hours row (`shortWarningAt`).
-    ...warningPart(props, { ...shortWarningAt(frame, values.get('place.warning')?.text, textSizeNow()), space: 'frame' }, 'label'),
+    // readings; at a raised text size there where the frame has the room, else on the condition's line or under the hours row (`shortWarningAt`).
+    ...warned,
   ];
   readings(props).forEach((r, i) => {
     out.push({
       name: `reading:${r.name}` as const,
-      at: { x: left + (i % 2) * 150 * s, y: top + 190 * s + Math.floor(i / 2) * 52 * s, width: 140 * s, height: 44 * s, space: 'frame' },
+      at: { x: left + (i % 2) * 150 * s, y: top + (SHORT_ROWS.readings + readingsDown) * s + Math.floor(i / 2) * 52 * s, width: 140 * s, height: 44 * s, space: 'frame' },
       block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
       press: () => nav.go(r.name),
       spoken: r.spoken,
@@ -124,12 +267,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
       ),
     });
   }
-  // The seven days stand in one row along the foot (SCREENS 2, Short layout): the whole width of the frame where the
-  // row clears the readings by 8 px, day over high and low on one line; on a lower frame the row keeps to the right of
-  // the left column, the low under the high.
-  const readingsFoot = top + (190 + 52 + 44) * s;
-  const footY = frame.H - 60 * s;
-  if (footY >= readingsFoot + 8 * s) {
+  if (weekAlongFoot) {
     const across = frame.W - 2 * frame.margin;
     const step = across / 7;
     out.push(...weekRow(props, { first: frame.margin + step / 2, step, y: footY, width: Math.min(80 * s, step - 8 * s), height: 44 * s, form: 'line', rows: [4, 22, 0], inFrame: true }));
