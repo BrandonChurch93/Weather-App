@@ -290,7 +290,11 @@ export const BEAD_GLOW = { radius: [0.022, 0.032], strength: 0.45, edge: 0.12, t
  * from the tap and is gone in `lasts` of the tap's run (the two beats from `hand:now` to `hand:bow`): `radius` in shares of the pane's width from the tap to its end, `strength` at
  * the tap, `hollow` the share of its radius that carries no light, so the word stays whole. Film only. Starting numbers.
  */
-export const NOW_TAP = { radius: [0.03, 0.085], strength: 0.6, lasts: 0.5, colour: '255,244,214', hollow: 0.62 } as const;
+export const NOW_TAP = { radius: [0.04, 0.09], strength: 0.6, lasts: 0.5, colour: '255,244,214', hollow: 0.62, gather: { radius: [0.11, 0.042], strength: 0.42, beats: 1 } } as const;
+// LAB (Preview 21's notes, Dec 14, 2026): frames 1577 to 1646, from the point's landing to the tap, were nearly one
+// picture, so the tap came from nowhere. `gather`: over the last `beats` before the tap a ring of the same light closes
+// on the word from `radius[0]` to `radius[1]` of the pane's width, from nothing to `strength`; the tap's ring then opens
+// from where it closed. No finger, no cursor; the app is told of no touch until the tap.
 
 /**
  * LAB (D1851, 3): the opening, bars 1 to 8, one move with no hold. `from` is frame 0: the Desktop frame `scale` times

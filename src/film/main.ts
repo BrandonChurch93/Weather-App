@@ -431,6 +431,16 @@ async function start(): Promise<void> {
         const touched = state.layer.touch && state.address !== null && state.appFrame !== null && state.camera.pane !== null
           ? ((app.info() as { touch?: { x: number | null; y: number | null } | null }).touch ?? null) : null;
         const ripple = over.querySelector<HTMLElement>('[data-film="touch"]');
+        // Before the tap the app marks no touch: the ring that closes on NOW is put on the word's own mark on the page.
+        if (state.layer.touch && state.layer.touch.kind === 'gather' && ripple && appBox.style.visibility === 'visible') {
+          const word = appBox.querySelector<HTMLElement>('[data-touch="now"]');
+          if (word) {
+            const [w, s] = [word.getBoundingClientRect(), stage.getBoundingClientRect()];
+            ripple.style.left = `${w.left + w.width / 2 - s.left - ripple.offsetWidth / 2}px`;
+            ripple.style.top = `${w.top + w.height / 2 - s.top - ripple.offsetHeight / 2}px`;
+            ripple.dataset.at = 'the app';
+          }
+        }
         if (touched && touched.x !== null && touched.y !== null && ripple && state.camera.pane && state.appFrame) {
           // The app measures on the page (src/app/main.tsx, bounding boxes), so its answer is already in film px
           // from the corner of its own frame, whatever the film's scale of the pane.

@@ -234,6 +234,13 @@ describe('film-shots', () => {
     expect(shotState(cueFrame('hand:close')).layer.touch).toEqual({ kind: 'drag', share: 0 });
     expect(shotState(cueFrame('hand:turn') - 1).layer.touch!.kind).toBe('drag');
     expect(shotState(cueFrame('hand:turn')).layer.touch).toBeNull();
+    // From the landing to the last beat before the tap nothing is touched; over that beat the film's ring closes on NOW.
+    expect(shotState(cueFrame('hand:now') - 36).layer.touch).toBeNull();
+    expect(shotState(cueFrame('hand:now') - 34).layer.touch).toEqual({ kind: 'gather', share: 0 });
+    expect(shotState(cueFrame('hand:now') - 1).layer.touch!.kind).toBe('gather');
+    expect(shotState(cueFrame('hand:now') - 1).layer.touch!.share).toBeLessThan(1);
+    expect(NOW_TAP.gather.radius[1]).toBeGreaterThanOrEqual(NOW_TAP.radius[0]);
+    expect(NOW_TAP.gather.strength).toBeLessThan(NOW_TAP.strength);
     expect(shotState(cueFrame('hand:now')).layer.touch).toEqual({ kind: 'tap', share: 0 });
     expect(shotState(cueFrame('hand:bow')).layer.touch).toBeNull();
     // No finger and no cursor in any frame's state (D1816, 4).

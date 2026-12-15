@@ -4,8 +4,8 @@
 // frame's whole height on `sizes:phone` (a join, not a cut). No phone, no street, no thumb.
 
 import { cueFrame, shotAt } from '../timeline';
-import { FILM_PAGE, HAND_HOURS, STAGE } from '../settings';
-import { APP_STAND_IN, CENTRE, addressOf, drift, emptyLayer, lerp, placed, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
+import { FILM_PAGE, HAND_HOURS, NOW_TAP, STAGE } from '../settings';
+import { APP_STAND_IN, BEAT_FRAMES, CENTRE, addressOf, drift, emptyLayer, lerp, placed, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
 
 /**
  * LAB: how much larger than the film frame's height the iPhone frame stands while the ring is turned, and the share of
@@ -25,6 +25,9 @@ export function hoursAhead(frame: number): number {
 
 function touchAt(frame: number): FilmLayer['touch'] {
   if (frame < cueFrame('hand:turn')) return { kind: 'drag', share: share(frame, cueFrame('hand:close'), cueFrame('hand:turn')) };
+  // The last beat before the tap: a ring of light closes on the word NOW (film only; the app hears of no touch yet).
+  const gathers = cueFrame('hand:now') - Math.round(BEAT_FRAMES * NOW_TAP.gather.beats);
+  if (frame >= Math.max(gathers, cueFrame('hand:turn')) && frame < cueFrame('hand:now')) return { kind: 'gather', share: share(frame, gathers, cueFrame('hand:now')) };
   if (frame >= cueFrame('hand:now') && frame < cueFrame('hand:bow')) return { kind: 'tap', share: share(frame, cueFrame('hand:now'), cueFrame('hand:bow')) };
   return null;
 }

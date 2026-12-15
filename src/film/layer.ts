@@ -281,6 +281,19 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         const hollow = BEAD_GLOW.hollow * 100;
         const peak = hollow + (100 - hollow) * 0.3;
         box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle closest-side,rgba(${c},0) 0%,rgba(${c},0) ${hollow.toFixed(2)}%,rgba(${c},${strength.toFixed(4)}) ${peak.toFixed(2)}%,rgba(${c},${(strength * 0.3).toFixed(4)}) ${(peak + (100 - peak) * 0.5).toFixed(2)}%,rgba(${c},0) 100%);`, 'touch');
+      } else if (layer.touch && layer.touch.kind === 'gather' && stage && stage.pane) {
+        // The beat before the tap: a ring of the tap's own light closes on the word NOW, from nothing to
+        // NOW_TAP.gather.strength (the film page moves it onto the app's own mark of the word).
+        const pane = stage.pane;
+        const near = layer.touch.share;
+        const [far, close] = NOW_TAP.gather.radius;
+        const size = 2 * pane.width * (far + (close - far) * (1 - (1 - near) ** 2));
+        const strength = NOW_TAP.gather.strength * near ** 1.5;
+        const at = touchPlace(pane, null, 0);
+        const c = NOW_TAP.colour;
+        const hollow = NOW_TAP.hollow * 100;
+        const peak = hollow + (100 - hollow) * 0.45;
+        box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle closest-side,rgba(${c},0) 0%,rgba(${c},0) ${hollow.toFixed(2)}%,rgba(${c},${strength.toFixed(4)}) ${peak.toFixed(2)}%,rgba(${c},0) 100%);`, 'touch');
       } else if (layer.touch && layer.touch.kind === 'tap' && stage && stage.pane) {
         // LAB (D1851, 5): the tap on NOW with no finger and no cursor: one soft ring of light opens round the word
         // from the tap and is gone in NOW_TAP.lasts of the tap's run (the film page moves it onto the app's own mark).
