@@ -125,8 +125,8 @@ void main(){
   float bead = step(uBead.x, mm) * apart;
   // The leading mark: a heavier drop draws a long bright streak of water behind it, and the heavier the longer.
   // A lighter drop's thread shows when the eye is near (RAIN.nigh; D1926): the size a thread begins at falls by the
-  // px a metre fills at the drop's birth place, read from the eye and the lens. Far off and in a box it is 0.
-  float nigh = smoothstep(${f(RAIN.nigh.px[0])}, ${f(RAIN.nigh.px[1])}, uFocal / max(length(cameraPosition - vec3(born.x + uPlace.x, y0, born.y + uPlace.y)), 1e-4)) * openBy;
+  // px a metre fills at the fall's middle, at the drop's birth height, read from the eye and the lens. Far off and in a box it is 0.
+  float nigh = smoothstep(${f(RAIN.nigh.px[0])}, ${f(RAIN.nigh.px[1])}, uFocal / max(length(cameraPosition - vec3(uAreaMid.x + uPlace.x, y0, uAreaMid.y + uPlace.y)), 1e-4)) * openBy;
   float lead = smoothstep(uLead.x, uLead.y, mm) * (1.0 - apart);
   lead = mix(lead, smoothstep(uLead.x * ${f(RAIN.nigh.lead)}, uLead.y * ${f(RAIN.nigh.lead)}, mm) * (1.0 - apart), nigh);
   // A lone drop is drawn larger than its size, and the heavier the more: most are fine sparks and a few are large

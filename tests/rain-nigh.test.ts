@@ -18,13 +18,13 @@ describe('the rain with the eye near', () => {
     expect(len).toBeGreaterThan(1);
   });
 
-  it('reads the eye, the lens and the drop\'s birth place alone, by a smooth step, and nothing in a box', () => {
+  it('reads the eye, the lens and the fall\'s middle alone, by a smooth step, and nothing in a box', () => {
     const rows = line('float nigh =');
     expect(rows).toHaveLength(1);
     const row = rows[0]!;
     expect(row).toContain(`smoothstep(${f(RAIN.nigh.px[0])}, ${f(RAIN.nigh.px[1])}, uFocal / `);
     expect(row).toContain('cameraPosition');
-    expect(row).toContain('born');
+    expect(row).toContain('uAreaMid');
     expect(row).toContain('uPlace');
     expect(row.trim().endsWith('* openBy;')).toBe(true);
     // one law: no page, layout or kind and no clock in it

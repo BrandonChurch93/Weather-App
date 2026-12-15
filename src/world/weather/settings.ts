@@ -583,7 +583,7 @@ export const RAIN = {
   // The eye near (D1926, the lead's order of Dec 14, 2026, 10:01 PM MT: the close view's rain is a tuft of threads under
   // the foot where the picture holds strokes down to the sea; MEASURED there by one script, strokes crossing the mid
   // level line: the picture 7, ours 1). From afar only a heavy drop's thread is seen; near, a lighter drop's shows too.
-  // `px`: the px a metre fills at the drop's birth place (the lens over the eye's distance, px of the layout's frame)
+  // `px`: the px a metre fills at the fall's middle (the lens over the eye's distance, px of the layout's frame)
   // from where the law begins to where it is whole. Desktop Now stands under about 800, the tablet 478, the phone 320,
   // the close view about 1,090: so on Now nothing here is read. `lead`: the share `lead.fromMm` and `lead.fullMm` fall
   // to when it is whole. `len`: how many times as long a thread is then. `sun`: how many times its share of the sun's
@@ -605,7 +605,7 @@ export const RAIN = {
   // the far side and is no flat fill (the lead's term, D1968 a).
   // `even`: the share by which a near thread's part keeps its width from end to end (far off a part rounds in at
   // its low end and thins to its top, `lead.parts.shape`; made wider that read as spindles, the picture has even rods).
-  nigh: { px: [770, 800], lead: 0.85, len: 3.0, sun: 2.2, wide: 1.5, rim: [0.93, 1.0], low: [0.35, 0.6], soft: 0.04, even: 1.0 },
+  nigh: { px: [760, 840], lead: 0.85, len: 3.0, sun: 2.2, wide: 1.5, rim: [0.93, 1.0], low: [0.35, 0.6], soft: 0.04, even: 1.0 },
   // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
