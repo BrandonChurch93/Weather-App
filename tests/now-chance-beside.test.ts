@@ -105,9 +105,11 @@ describe("the lowest hour's chance of rain on iPad's ring (fault 449)", () => {
     for (const [face, part] of byFace(rain, partsOf(rain, 393, 852, 'iphone'))) expect(html(part), `face ${face}`).not.toMatch(/data-beside/);
   });
 
-  it('from iPhone to iPad the percent goes from under the degrees to beside them, and the last frame is the layout at rest', () => {
+  it('from an iPhone whose ring\'s band has the picture\'s room to iPad the percent goes from under the degrees to beside them, and the last frame is the layout at rest', () => {
+    // 852 high: the phone's band on this frame is the picture's 396 px. (At 839 high, as this line had it, the phone
+    // had the percent beside the degrees already: the line under this.)
     const W = 957;
-    const H = 839;
+    const H = 852;
     const rest = html(byFace(rain, partsOf(rain, W, H, 'ipad')).get(6)!);
     const shares = [0, 0.25, 0.5, 0.75, 1].map((share) => {
       const markup = html(byFace(rain, partsOf(rain, W, H, 'ipad', at(share)('iphone'))).get(6)!);
@@ -121,9 +123,21 @@ describe("the lowest hour's chance of rain on iPad's ring (fault 449)", () => {
     expect(beside(rest)).toEqual(shares[4]);
   });
 
-  it('from iPad to iPhone it goes back under, and the end is the stack of three', () => {
+  it('from a shorter iPhone to iPad it stays beside the degrees from the first frame to the last', () => {
+    const W = 957;
+    const H = 839;
+    for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+      const markup = html(byFace(rain, partsOf(rain, W, H, 'ipad', at(share)('iphone'))).get(6)!);
+      expect(beside(markup)?.share, `share ${share}`).toBe(1);
+      expect(count(markup, '80%'), `share ${share}`).toBe(1);
+    }
+  });
+
+  it('from iPad to an iPhone whose ring\'s band has the picture\'s room it goes back under, and the end is the stack of three', () => {
+    // 852 high: the band is the picture's 396 px. (At 840 high, as this line had it, the band is 384 px and the phone
+    // sets the lowest hour's percent beside the degrees itself: tests/low-hour-phone.test.ts, and the line under this.)
     const W = 907;
-    const H = 840;
+    const H = 852;
     const start = beside(html(byFace(rain, partsOf(rain, W, H, 'iphone', at(0)('ipad'))).get(6)!))!;
     const late = beside(html(byFace(rain, partsOf(rain, W, H, 'iphone', at(0.9)('ipad'))).get(6)!))!;
     expect([start.share, late.share]).toEqual([1, 0.1]);
@@ -132,6 +146,16 @@ describe("the lowest hour's chance of rain on iPad's ring (fault 449)", () => {
     const end = html(byFace(rain, partsOf(rain, W, H, 'iphone', at(1)('ipad'))).get(6)!);
     expect(end).not.toMatch(/data-beside/);
     expect(count(end, '80%')).toBe(1);
+  });
+
+  it('from iPad to a shorter iPhone it stays beside the degrees from the first frame to the last', () => {
+    const W = 907;
+    const H = 840;
+    for (const share of [0, 0.5, 0.9, 1]) {
+      const markup = html(byFace(rain, partsOf(rain, W, H, 'iphone', at(share)('ipad'))).get(6)!);
+      expect(beside(markup)?.share ?? (/data-beside="1"/.test(markup) ? 1 : null), `share ${share}`).toBe(1);
+      expect(count(markup, '80%'), `share ${share}`).toBe(1);
+    }
   });
 
   it('from Desktop to iPad the percent stands at the row while the row is open and comes in beside the degrees at the end', () => {
