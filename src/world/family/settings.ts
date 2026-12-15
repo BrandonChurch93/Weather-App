@@ -1289,7 +1289,12 @@ export const CLOUD = {
   // (`tube.smokeRim` 100 thinned by the power `smokeRimThin` 8), and the steps seen at 1 to 1 were that line's. `rim`, `rimThin`: the vessel's own, a broad soft band (4, thinned by 1.5) that reads as the
   // wall's thickness; `facingFloor`: the far side's share of it (0.4 to 0.3), so the band is graded round the body. Tried: 1.5 by 0.7 (milky), 2 by 1 (flat all round), 8 by 2.5 and 12 by 3.5 (a line again);
   // `rimLit` 0.5 and 1 (a white cap on the top head); `edgeRingPx` 1.5 and `edgeCoverPx` 2.5 (no change seen at 1 to 1). By eye, Desktop, MON at 1 PM and Now at 10 PM, F300.
-  vessel: { rim: 4, rimThin: 1.5, facingFloor: 0.3, wallShare: 0.6, smokeShare: 0.75, lineTimes: 1.6, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 2, wisps: { tileTimes: 1.62, noise: 1.2, thinBright: 2, cut: [1.0, 0.35, 0.65, 1.0] as readonly [number, number, number, number] } },
+  // Sitting 16 (the lead's eye on sitting 15: "a pale milky band round a soft dark blob ... for thick clear lobed glass with dark twisting smoke, beads and warm rim light"; under tornado at 5 PM "a bright
+  // cream ring"): the wall is a clear band between two lines and no longer one pale band. `wallShare` 0.6 to 1 (the inner line stands further in; at 1.3 the hollow broke into rings), `lineWideTimes`
+  // 0.6 (the inner line finer), `rim` 4 to 2.5 (the outer band dimmer, so the band between reads clear), `wall`: the vessel's own warm tint on both rims (the cloud's 1, 0.86, 0.7 read cream), and
+  // `depthTimes` 3: the smoke three times as dense along the eye's line, a dark middle by day. Tried: a facing floor of 0.05 (the 10 PM wall all but gone), the inner line twice as strong (a hard white
+  // line), a band share of 0.3 (the wall milky again). By eye, Desktop F300, the guests' build: MON at 1 PM, Now at 10 PM and the tornado page at 5 PM, 64 lab stills.
+  vessel: { rim: 2.5, rimThin: 1.5, facingFloor: 0.3, wallShare: 1, lineWideTimes: 0.6, depthTimes: 3, wall: { rimTint: [1, 0.6, 0.35] as readonly [number, number, number], rimFar: { rgb: [1, 0.6, 0.35] as readonly [number, number, number], share: 1 } }, smokeShare: 0.75, lineTimes: 1.6, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 2, wisps: { tileTimes: 1.62, noise: 1.2, thinBright: 2, cut: [1.0, 0.35, 0.65, 1.0] as readonly [number, number, number, number] } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
