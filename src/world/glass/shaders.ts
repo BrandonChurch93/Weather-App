@@ -929,7 +929,7 @@ const SMALL_ARRIVAL = /* glsl */ `
     arrLit *= uSmallLevel.x + (uSmallLevel.y - uSmallLevel.x) * smoothstep(uSmallLevel.z, uSmallLevel.w, dot(L.zenith, vec3(1.0 / 3.0)));
     if(uSmallGrain.w > 0.0){
       float grain = 0.5 + 0.5 * sin(arrAt.x + 1.5 * sin(arrAt.y + arrAt.z)) * sin(arrAt.y + 1.5 * sin(arrAt.z - arrAt.x));
-      gather *= smoothstep(0.0, uSmallGrain.w, core * abs(dot(N, V)) - uSmallGrain.y * grain); arrLit *= 1.0 - uSmallGrain.z * grain;
+      gather *= smoothstep(0.0, uSmallGrain.w, core * abs(dot(N, V)) - uSmallGrain.y * grain) / smoothstep(0.0, uSmallGrain.w, 1.0); arrLit *= 1.0 - uSmallGrain.z * grain;
     }
     // The cover's own outline is soft by the body's edge cover where the dress asks one (EDGE_COVER's figure).
     if(uEdgeCover > 0.0){ float aq = dot(N, V); aq *= aq; gather *= max(uSmallCover.z, clamp(aq / max(fwidth(aq) * uEdgeCover, 1e-6), 0.0, 1.0)); }
