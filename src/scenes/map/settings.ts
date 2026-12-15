@@ -36,7 +36,7 @@ export const LAND_RIM_DEG: readonly { lat: number; lon: number }[] = [
 export const MAP_HEADING_DEG = 332;
 
 /** The slab's thickness in metres: a near wall of 15 to 20 px on desktop (MOTION 12.7). It stands on the resting water's level. */
-export const SLAB_THICK_M = 0.07;
+export const SLAB_THICK_M = 0.14;
 /**
  * The stand-in box's turn about the vertical, degrees: FITTED, the turn at which the rectangle that holds the land's rim (`LAND_RIM_DEG`)
  * is smallest, to a tenth of a degree (`tests/map-slab.test.ts` holds it to that). It was -4, MOTION 12.7's "far edge falls to the right
