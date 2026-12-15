@@ -4,7 +4,7 @@
 
 import type { StreetFrame } from '../street';
 import { CUTLIST, cueFrame } from '../timeline';
-import { APP_FRAMES, BODIES_SHOWN, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_FRAMING, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
+import { STAGE, APP_FRAMES, BODIES_SHOWN, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_FRAMING, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
 
 /** Film px on the page of 1920 by 1080. */
 export interface Rect {
@@ -65,7 +65,8 @@ export interface FilmLayer {
   desk: { stand: Rect[]; feet: Rect[]; pools: { rect: Rect; colour: string }[]; flash: number; scale: number } | null;
   /** The frosted stage round the pane that changes size, and the pane's corner in film px. */
   /** `line`: the share of the pane's line of light that is shown, 1 when not given (0 where the pane's top and foot are outside the frame). */
-  stage: { corner: number; line?: number } | null;
+  /** `fall`: the soft fall at the frame's top and foot in film px, where it is not the stage's own (STAGE.feather.end). */
+  stage: { corner: number; line?: number; fall?: number } | null;
   /** The stage's frost coming over the street behind the phone, 0 to 1, where the camera goes into or comes out of its screen. */
   frost: number | null;
   /** Flat boxes for devices that carry no app yet. */
@@ -187,6 +188,14 @@ export function framingBetween(a: Framing, b: Framing, t: number): Framing {
  */
 export function framingThroughSizes(u: number, phone: Framing): Framing {
   return framingBetween(phone, PHONE_FRAMING.whole, swell(clamp01(u * 2)));
+}
+
+/** The fall at the frame's top and foot through a change of size, film px (settings: STAGE.feather.steps). */
+export function stepFall(step: keyof typeof STAGE.feather.steps, frame: number): number {
+  const [cue, from, to] = STAGE.feather.steps[step];
+  const at = cueFrame(cue);
+  const ramp = STAGE.feather.stepRamp;
+  return STAGE.feather.endInStep * swell(share(frame, at + from - ramp, at + from)) * (1 - swell(share(frame, at + to, at + to + ramp)));
 }
 
 /** An address of the app: a route and its queries, in the order given. */

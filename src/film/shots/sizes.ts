@@ -4,7 +4,7 @@
 
 import { cueFrame, shotAt } from '../timeline';
 import { FILM_PAGE, PHONE_FRAMING, STAGE } from '../settings';
-import { APP_STAND_IN, addressOf, emptyLayer, framed, framingThroughSizes, lerp, share, state, swell, widening, type ShotState } from './common';
+import { APP_STAND_IN, addressOf, emptyLayer, framed, framingThroughSizes, lerp, share, state, stepFall, swell, widening, type ShotState } from './common';
 
 export function shotState(frame: number): ShotState {
   // One swell from phone to desktop: its middle, the iPad, falls on `sizes:ipad`, and the pane does not stop there.
@@ -19,7 +19,7 @@ export function shotState(frame: number): ShotState {
   const k = pane.height / size.height;
   const across = share(frame, cueFrame('sizes:phone'), cueFrame('sizes:desktop'));
   const meets = pane.width >= FILM_PAGE.width - 0.5;
-  layer.stage = meets ? null : { corner: lerp(STAGE.corner.iphone, STAGE.corner.desktop, across) * k, line: pane.height > FILM_PAGE.height + 0.5 ? 0 : 1 };
+  layer.stage = meets ? null : { corner: lerp(STAGE.corner.iphone, STAGE.corner.desktop, across) * k, line: pane.height > FILM_PAGE.height + 0.5 ? 0 : 1, fall: stepFall('sizes', frame) };
   layer.standIns = meets ? [APP_STAND_IN] : ['frosted stage', APP_STAND_IN];
   return state(frame, 'sizes', shotAt(frame).shot, {
     address: addressOf('now', { size: size.size }),

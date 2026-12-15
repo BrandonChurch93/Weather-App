@@ -16,7 +16,7 @@ import { APP_FRAMES, APP_PIXELS_MOST, FILM_PAGE, HAND_HOURS, NOW_TAP, OPENING_VI
 import { ENLARGED_STAND_IN } from '../src/film/shots/closeups';
 import { BEAT_FRAMES } from '../src/film/shots/common';
 import { openingNear, openingShare, openingWay } from '../src/film/shots/street';
-import { edgeCss, lineCss } from '../src/film/stage';
+import { edgeCss, featherCss, lineCss } from '../src/film/stage';
 import { layerTexts } from '../src/film/texts';
 import { SHOT_STATES, shotState } from '../src/film/shots';
 import { CUTLIST, cueFrame, FILM_FRAMES, partAt, shotAt } from '../src/film/timeline';
@@ -197,8 +197,21 @@ describe('film-shots', () => {
   });
 
   it('where the pane\'s top and foot are outside the frame the stage draws no line on the pane\'s edge (D1851, 5; D1922)', () => {
-    for (let frame = cueFrame('opens:arrive'); frame <= cueFrame('sizes:phone'); frame += 1) expect(shotState(frame).layer.stage!.line).toBe(0);
-    for (let frame = cueFrame('closeups:iphone'); frame <= cueFrame('return:hand'); frame += 1) expect(shotState(frame).layer.stage!.line).toBe(0);
+    for (let frame = cueFrame('opens:arrive'); frame < cueFrame('sizes:phone'); frame += 1) expect(shotState(frame).layer.stage!.line).toBe(0);
+    for (let frame = cueFrame('closeups:iphone'); frame < cueFrame('return:hand'); frame += 1) expect(shotState(frame).layer.stage!.line).toBe(0);
+    // D1989 (4 d), for the lab: the pane's edge is soft on the stage, and with it no line is drawn at all
+    // (src/film/layer.ts and src/film/main.ts read STAGE.feather). The states above still say what the line would be.
+    expect(STAGE.feather.side).toBeGreaterThan(0);
+    expect(featherCss({ x: 700, y: 0, width: 500, height: 1080 }, 1)).toContain('linear-gradient(to right,rgba(0,0,0,0) 0px');
+    // The fall at the frame's top and foot is a shot's own where rows or the bar pass an edge, and nothing at rest.
+    expect(shotState(cueFrame('sizes:phone')).layer.stage!.fall).toBe(0);
+    expect(shotState(cueFrame('sizes:phone') + 38).layer.stage!.fall).toBe(STAGE.feather.endInStep);
+    expect(shotState(cueFrame('closeups:iphone') - 45).layer.stage!.fall).toBe(STAGE.feather.endInStep);
+    expect(shotState(cueFrame('closeups:iphone') - 1).layer.stage!.fall).toBe(0);
+    expect(shotState(cueFrame('return:hand') + 50).layer.stage!.fall).toBe(STAGE.feather.endInStep);
+    expect(shotState(cueFrame('hand:close') + 10).layer.stage!.fall).toBe(STAGE.feather.end);
+    expect(shotState(cueFrame('sizes:phone') - 1).layer.stage!.fall).toBeLessThan(1);
+    expect(featherCss({ x: 0, y: 0, width: 1920, height: 1080 }, 1)).toBe('linear-gradient(to right,#000 0px,#000 1920px),linear-gradient(to bottom,#000 0px,#000 100%)');
     // Where the page is as tall as the frame the stage's line is whole.
     expect(shotState(cueFrame('sizes:ipad')).layer.stage!.line ?? 1).toBe(1);
     expect(shotState(cueFrame('closeups:ipad')).layer.stage!.line ?? 1).toBe(1);
@@ -273,7 +286,7 @@ describe('film-shots', () => {
     expect(shotState(cueFrame('sizes:phone') - 1).camera.pane).toEqual(held);
   });
 
-  it('every framing of a phone page has its top and its foot in a gap between the page\'s rows, and the page stands about 386 to 448 px wide of 960 (D1922)', async () => {
+  it('every framing of a phone page has its top and its foot in a gap between the page\'s rows, and the held framings show the page from its place name to its bar (D1922; D1989, 4 a to c, for the lab)', async () => {
     const { RING_CLOSE } = await import('../src/film/shots/hand');
     const inAGap = (y: number) => PHONE_FRAMING.rows.every(([from, to]) => y < from || y > to);
     for (const framing of [PHONE_FRAMING.now, PHONE_FRAMING.week, RING_CLOSE]) {
@@ -284,13 +297,20 @@ describe('film-shots', () => {
       expect(top).toBeGreaterThanOrEqual(0);
       expect(foot).toBeLessThanOrEqual(1);
       const width = (((FILM_PAGE.height * framing.scale * 393) / 852) * 960) / FILM_PAGE.width;
-      expect(width).toBeGreaterThan(370);
+      // D1989 (4 a): the held framings are the whole page, 249 px wide of 960; only the ring's is close.
+      expect(width).toBeGreaterThan(framing === RING_CLOSE ? 370 : 245);
     }
     // The ruled framing of iPhone Now: the temperature, its readings and the ring in its labels are whole.
     const now = [PHONE_FRAMING.now.centreY - 0.5 / PHONE_FRAMING.now.scale, PHONE_FRAMING.now.centreY + 0.5 / PHONE_FRAMING.now.scale];
-    expect(now[0]).toBeLessThan(0.1451);
-    expect(now[1]).toBeGreaterThan(0.745);
-    expect((249 * PHONE_FRAMING.now.scale)).toBeGreaterThan(385);
+    // D1989 (4 a): the place name's row and the week's row are whole in it too, and the bar at the foot.
+    expect(now[0]).toBeLessThan(0.0746);
+    expect(now[1]).toBeGreaterThan(0.98);
+    // D1989 (4 c): the ring's close framing keeps the ring's labels clear of the frame's top and foot by more than
+    // the soft fall there (STAGE.feather.end, in film px), through the drift.
+    const clear = STAGE.feather.end / (FILM_PAGE.height * RING_CLOSE.scale * 1.016);
+    expect(0.3369 - (RING_CLOSE.centreY - 0.5 / (RING_CLOSE.scale * 1.016))).toBeGreaterThan(0);
+    expect(RING_CLOSE.centreY + 0.5 / (RING_CLOSE.scale * 1.016) - 0.745).toBeGreaterThan(0);
+    expect(clear).toBeLessThan(0.02);
     // The week's framing: the ring and the week's row are whole.
     const week = [PHONE_FRAMING.week.centreY - 0.5 / PHONE_FRAMING.week.scale, PHONE_FRAMING.week.centreY + 0.5 / PHONE_FRAMING.week.scale];
     expect(week[0]).toBeLessThan(0.3369);

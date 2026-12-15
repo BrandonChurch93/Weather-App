@@ -84,6 +84,7 @@ describe('film stage: the line of light round the pane', () => {
 
   it('is drawn only on the stage, over the pane', () => {
     // By the share the shot gives (`stage.line`, 1 when not given): none in the ring's close, where the pane's top and foot are outside the frame (D1851, 5).
-    expect(layer).toContain("if (layer.stage && stage && stage.pane && (layer.stage.line ?? 1) > 0) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars, layer.stage.line ?? 1), 'stage-line');");
+    // D1989 (4 d), for the lab: and not at all while the pane's edge is soft (STAGE.feather.side), for there is no edge for it to run on.
+    expect(layer).toContain("if (layer.stage && stage && stage.pane && (layer.stage.line ?? 1) > 0 && STAGE.feather.side <= 0) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars, layer.stage.line ?? 1), 'stage-line');");
   });
 });

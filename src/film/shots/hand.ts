@@ -4,8 +4,8 @@
 // at the page's foot and holds there to `sizes:phone` (D1922; a join, not a cut). No phone, no street, no thumb.
 
 import { cueFrame, shotAt } from '../timeline';
-import { HAND_HOURS, NOW_TAP, PHONE_FRAMING, STAGE, TOUCH_RING } from '../settings';
-import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, framed, framingBetween, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
+import { FILM_PAGE, HAND_HOURS, NOW_TAP, PHONE_FRAMING, STAGE, TOUCH_RING } from '../settings';
+import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, framed, framingBetween, lerp, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
 
 /**
  * LAB: how much larger than the film frame's height the iPhone frame stands while the ring is turned, and the share of
@@ -14,7 +14,12 @@ import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, framed, framin
  * (measured Dec 14, 2026 on the still of frame 2057: the hours' labels stand from 33% to 74.5% of the pane's height).
  * At 1.5 the frame's top edge cut the temperature's digits in half.
  */
-export const RING_CLOSE = { scale: 2.24, centreY: 0.545 } as const;
+// D1989 (4 c), for the lab, Dec 15, 2026: it was 2.24 about 0.545. The hours' labels then stood 0.015 of the page
+// under the frame's top at the start of the drift and 0.011 at its end, and 0.023 and 0.019 over its foot. At 2.18
+// about 0.5415 the two are even and both wider: 0.025 at the start of the drift, 0.020 at its end (59 and 49 film
+// px), and the frame's top stays under the line "Feels like" (0.3107). The soft fall at the frame's top and foot
+// (STAGE.feather.end, 0.012 of the page here) reaches no label.
+export const RING_CLOSE = { scale: 2.18, centreY: 0.5415 } as const;
 
 /** The hours the ring stands ahead of now: carried 3 hours on by the thumb, then run back over the bar from the tap. */
 export function hoursAhead(frame: number): number {
@@ -59,7 +64,13 @@ export function shotState(frame: number): ShotState {
   // pane's edge stood as a thin upright line on its two sides, brighter as the line's run of light passed (frames
   // 1516 to 1564 of Preview 20's recording). No line there; it comes back by degrees as the frame eases back.
   // The pane's top and foot stay outside the frame through the whole part now: no line on its two sides.
-  layer.stage = { corner: (STAGE.corner.iphone * height) / size.height, line: 0 };
+  // D1989 (4 b), for the lab: in this ease back the page's rows come in past the frame's top and foot. The soft
+  // fall there is taller through the move (its tallest at the move's middle), so a row comes up out of the stage
+  // and no row is cut by an edge; at both ends of the move it is the stage's own.
+  const through = share(frame, from, to);
+  const past = Math.max(0, Math.min(-pane.y, pane.y + height - FILM_PAGE.height));
+  const fall = Math.min(past, lerp(STAGE.feather.end, STAGE.feather.endInTravel, Math.sin(Math.PI * through) ** 2));
+  layer.stage = { corner: (STAGE.corner.iphone * height) / size.height, line: 0, fall };
   layer.touch = touchAt(frame);
   layer.standIns = ['frosted stage', APP_STAND_IN];
   return state(frame, 'hand', shotAt(frame).shot, {

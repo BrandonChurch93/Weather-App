@@ -258,7 +258,8 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         );
       }
       // The line of light that runs round the pane's edge on the stage, over the pane.
-      if (layer.stage && stage && stage.pane && (layer.stage.line ?? 1) > 0) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars, layer.stage.line ?? 1), 'stage-line');
+      // LAB (D1989, 4 d): with the pane's edge soft (STAGE.feather) there is no edge for the line to run on.
+      if (layer.stage && stage && stage.pane && (layer.stage.line ?? 1) > 0 && STAGE.feather.side <= 0) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars, layer.stage.line ?? 1), 'stage-line');
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;

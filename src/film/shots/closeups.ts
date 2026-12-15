@@ -6,7 +6,7 @@
 import { cueFrame, shotAt } from '../timeline';
 import { STAGE, CAMERA, CLOSEUP, CLOSE_VIEW_IN_THE_APP, FILM_PAGE, PHONE_FRAMING } from '../settings';
 import { BAR_FRAMES,
-  APP_STAND_IN, CENTRE, WHOLE_FRAME, addressOf, beatFrame, emptyLayer, framed, framingThroughSizes, lerp, placed, share, sizeOf, state, swell, widening,
+  APP_STAND_IN, CENTRE, WHOLE_FRAME, addressOf, beatFrame, emptyLayer, framed, framingThroughSizes, lerp, placed, share, sizeOf, state, stepFall, swell, widening,
   type Rect, type ShotState,
 } from './common';
 
@@ -97,7 +97,7 @@ export function shotState(frame: number): ShotState {
     const pane = framed(size.width, size.height, framingThroughSizes(at, PHONE_FRAMING.now));
     if (frame > desktop) {
       // The frosted stage shows round the pane again as it narrows; its corner goes from the desktop's to the phone's.
-      layer.stage = { corner: (lerp(STAGE.corner.desktop, STAGE.corner.iphone, share(frame, desktop, iphone)) * pane.height) / size.height, line: pane.height > FILM_PAGE.height + 0.5 ? 0 : 1 };
+      layer.stage = { corner: (lerp(STAGE.corner.desktop, STAGE.corner.iphone, share(frame, desktop, iphone)) * pane.height) / size.height, line: pane.height > FILM_PAGE.height + 0.5 ? 0 : 1, fall: stepFall('closeups', frame) };
       layer.standIns = ['frosted stage', APP_STAND_IN];
     }
     return state(frame, 'closeups', shot.shot, {

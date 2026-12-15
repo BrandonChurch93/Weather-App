@@ -60,8 +60,13 @@ export const PHONE_LOWER_TO_CUE = 'return:bow';
  */
 export const PHONE_FRAMING = {
   rows: [[0.0746, 0.121], [0.1451, 0.2428], [0.2629, 0.287], [0.2963, 0.3107], [0.3369, 0.745], [0.773, 0.92], [0.92, 0.98]] as readonly (readonly [number, number])[],
-  now: { scale: 1.55, centreY: 0.4466 },
-  week: { scale: 1.495, centreY: 0.6555 },
+  // LAB (D1989, 4 a to c; Dec 15, 2026): on Preview 23 the framing of 1.55 began at the temperature (the place name
+  // was over the frame) and the frame's edges cut rows of type wherever the frame moved (frames 1870, 2074, 2092,
+  // 6000, 6192). Both framings are now the whole page, as tall as the frame: from the place name to the bar at the
+  // foot, the week's row whole, the ring's lowest hour far from the foot. The page is 249 px wide of 960. The one
+  // close framing left is the ring's (RING_CLOSE, src/film/shots/hand.ts).
+  now: { scale: 1, centreY: 0.5 },
+  week: { scale: 1, centreY: 0.5 },
   whole: { scale: 1, centreY: 0.5 },
   travel: { fromCue: 'hand:bow', fromBeats: 2, beats: 6 },
 } as const;
@@ -584,6 +589,32 @@ export const STAGE = {
   /** The pane's corner on each device, in the app's CSS px; it is gone where the pane meets the frame. */
   corner: { iphone: 47, ipad: 18, desktop: 10 },
   edge: 'rgba(255,255,255,0.14)',
+  /**
+   * LAB (D1989, 4 b and d; Dec 15, 2026): the pane has no hard edge on the stage. Its sides fall to the stage over
+   * `side` film px (less where the frame's side is nearer: none where the pane meets the frame). Where the pane is
+   * taller than the frame, its picture falls to the stage over `end` film px at the frame's top and foot (less where
+   * the pane's own edge is nearer), so a row of type the frame passes over in a move fades and is not cut. With it
+   * the pane's still line, its shadow, its own light, its round corners and the line of light round it are not
+   * drawn. `endInTravel`: the fall at the frame's top and foot at the middle of the one move in which rows of the
+   * page pass the frame's edges (the ease back from the ring, src/film/shots/hand.ts). 0 and 0: the hard edge with
+   * its lines, as before.
+   */
+  feather: {
+    side: 28,
+    end: 28,
+    endInTravel: 150,
+    /**
+     * In a change of size the app itself carries its bar of pages out past the page's foot and in past its top (or
+     * the other way), and the page's edge is the frame's: for those frames the frame's top and foot fall to the
+     * stage over `endInStep` film px, so the bar goes into the stage and comes out of it and is not cut by an edge.
+     * Each window is a cue and two counts of frames from it (measured Dec 15, 2026 on stills of every 2nd frame:
+     * the bar passes an edge on frames 2090 to 2102, 5982 to 5996 and 6218 to 6226); the fall comes and goes over
+     * `stepRamp` frames outside the window.
+     */
+    endInStep: 72,
+    stepRamp: 12,
+    steps: { sizes: ['sizes:phone', 31, 45], closeups: ['closeups:iphone', -52, -38], return: ['return:hand', 45, 57] },
+  },
   /**
    * The echo of the app's colours in the frost (MOTION.md, 10: "a soft blurred echo of the app's colours, moving as
    * the app moves"). A first form, Dec 12, 2026: the app's own picture of the frame, taken `width` px wide, laid over

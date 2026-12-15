@@ -6,7 +6,7 @@
 
 import { loadStreet } from './street/draw';
 import { moveAt, moveEndBars, motionBars, pacedStart, beatsFromShare, type FilmMove } from './moves';
-import { echoSize, edgeCss } from './stage';
+import { echoSize, edgeCss, featherCss } from './stage';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
@@ -333,6 +333,18 @@ async function start(): Promise<void> {
       appBox.style.boxShadow = frost
         ? `0 0 0 ${perK}px ${edgeCss(frost.line ?? 1)},0 ${STAGE.shadow.down * perK}px ${STAGE.shadow.blur * perK}px ${STAGE.shadow.colour},0 0 ${STAGE.halo.blur * perK}px ${STAGE.halo.colour}`
         : 'none';
+      // LAB (D1989, 4 b and d): on the stage the pane's edge is soft (STAGE.feather); the mask takes the lines too.
+      const feather = frost ? featherCss(paneShown ?? pane, pane.height / size.height, frost.fall) : null;
+      if (feather) {
+        appBox.style.boxShadow = 'none';
+        appBox.style.borderRadius = '0';
+      }
+      appBox.style.setProperty('-webkit-mask-image', feather ?? 'none');
+      appBox.style.setProperty('mask-image', feather ?? 'none');
+      appBox.style.setProperty('-webkit-mask-composite', feather ? 'source-in' : 'source-over');
+      appBox.style.setProperty('mask-composite', feather ? 'intersect' : 'add');
+      appBox.style.setProperty('-webkit-mask-repeat', 'no-repeat');
+      appBox.style.setProperty('mask-repeat', 'no-repeat');
       appBox.dataset.interface = state.interface ? 'on' : 'off';
       // In the dive the interface leaves by degrees (INTERFACE_LEAVES) and on the way back it is let through by
       // degrees (INTERFACE_RETURNS), a stand-in for the app's `unform` and `form`.

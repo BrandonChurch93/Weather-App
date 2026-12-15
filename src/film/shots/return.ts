@@ -5,7 +5,7 @@
 
 import { cueFrame, shotAt } from '../timeline';
 import { FILM_PAGE, PHONE_FRAMING, PHONE_LOWER_TO_CUE, STAGE } from '../settings';
-import { APP_STAND_IN, WHOLE_FRAME, addressOf, emptyLayer, framed, framingThroughSizes, lerp, share, state, swell, widening, type ShotState } from './common';
+import { APP_STAND_IN, WHOLE_FRAME, addressOf, emptyLayer, framed, framingThroughSizes, lerp, share, state, stepFall, swell, widening, type ShotState } from './common';
 
 export function shotState(frame: number): ShotState {
   const shot = shotAt(frame);
@@ -16,7 +16,7 @@ export function shotState(frame: number): ShotState {
   const pane = framed(size.width, size.height, framingThroughSizes(swell(across), PHONE_FRAMING.now));
   const meets = pane.width >= FILM_PAGE.width - 0.5;
   const layer = emptyLayer();
-  layer.stage = meets ? null : { corner: (lerp(STAGE.corner.iphone, STAGE.corner.desktop, across) * pane.height) / size.height, line: pane.height > FILM_PAGE.height + 0.5 ? 0 : 1 };
+  layer.stage = meets ? null : { corner: (lerp(STAGE.corner.iphone, STAGE.corner.desktop, across) * pane.height) / size.height, line: pane.height > FILM_PAGE.height + 0.5 ? 0 : 1, fall: stepFall('return', frame) };
   layer.standIns = meets ? [APP_STAND_IN] : ['frosted stage', APP_STAND_IN];
   return state(frame, 'return', shot.shot, {
     address: addressOf('now', { kind: shot.kind ?? null, size: size.size }),

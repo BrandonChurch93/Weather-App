@@ -57,3 +57,32 @@ export function edgeCss(shown = 1): string {
   if (shown >= 1) return STAGE.edge;
   return STAGE.edge.replace(/,\s*([\d.]+)\)$/, (_, alpha: string) => `,${(Number(alpha) * Math.max(0, shown)).toFixed(4)})`);
 }
+
+/**
+ * The pane's soft edge on the stage (`STAGE.feather`), as a mask of the app's box. `pane` is the pane on the film
+ * frame in film px; `perPx` is how many film px one CSS px of the box is; `ownFall` is the fall at the frame's top
+ * and foot where a shot asks for its own. Null: no feather is asked for.
+ */
+export function featherCss(pane: { x: number; y: number; width: number; height: number }, perPx: number, ownFall?: number): string | null {
+  const side = STAGE.feather.side;
+  const end = STAGE.feather.end;
+  if (side <= 0 && end <= 0) return null;
+  const within = (n: number, most: number) => Math.max(0, Math.min(most, n));
+  const left = within(pane.x, side) / perPx;
+  const right = within(FILM_PAGE.width - (pane.x + pane.width), side) / perPx;
+  // The frame's top and foot in the box's own px, and how far the pane stands past them.
+  // (A pane that ends inside the frame falls from its own top and foot, by the rule of the sides.)
+  const top = Math.max(0, -pane.y) / perPx;
+  const foot = Math.min(pane.height, FILM_PAGE.height - pane.y) / perPx;
+  // A shot's own fall is taken as it is given (the shot knows where its pane stands).
+  const over = (ownFall ?? within(Math.abs(pane.y), end)) / perPx;
+  const under = (ownFall ?? within(Math.abs(pane.y + pane.height - FILM_PAGE.height), end)) / perPx;
+  const wide = pane.width / perPx;
+  // A fall with no corner in it: five stops of the smooth step.
+  const fall = [0, 0.1563, 0.5, 0.8438, 1];
+  const up = (from: number, length: number) => fall.map((alpha, i) => `rgba(0,0,0,${alpha}) ${px(from + (length * i) / 4)}`).join(',');
+  const down = (to: number, length: number) => [...fall].reverse().map((alpha, i) => `rgba(0,0,0,${alpha}) ${px(to - length + (length * i) / 4)}`).join(',');
+  const across = `linear-gradient(to right,${left > 0 ? up(0, left) : '#000 0px'},${right > 0 ? down(wide, right) : `#000 ${px(wide)}`})`;
+  const along = `linear-gradient(to bottom,${over > 0 ? up(top, over) : '#000 0px'},${under > 0 ? down(foot, under) : '#000 100%'})`;
+  return `${across},${along}`;
+}
