@@ -358,7 +358,7 @@ void main(){
   if (seen) {
     footOn = step(fract(vInfo.z * 5.9 + 0.43), uFoot.x) * step(0.999, vLead.x) * (1.0 - vKind.x) * dropSeen; // with no body to show, the thread ends as a thread
     footK = mix(uFoot.y, uFoot.z, fract(vInfo.z * 9.7 + 0.11));
-    swell = safePow(smoothstep(1.0 - uFleckB.z, 1.0, down), uSwell.x) * footOn;
+    swell = safePow(smoothstep(1.0 - uFleckB.z / mix(1.0, ${f(RAIN.nigh.len)}, vNigh), 1.0, down), uSwell.x) * footOn; // near, the thread is longer and its swelling is not
   }
   // A drop that draws its thread out of the belly is the thread's own bead (the lead's order of Dec 6, 2:25 AM MT:
   // a thread of syrup with its bead): its thread grows wider toward it too, up to this share of the drop's radius.
