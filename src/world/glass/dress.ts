@@ -91,8 +91,11 @@ export interface GlassDressOptions {
    * light, a swelling core inside the body; no bead, no draw of its own). They are seen inside the body's outline
    * alone and are carried by its milk. Their colour is the body's sun of light(), so they are dark when it is (D63),
    * unless `own` names one, which only what the kit says glows may (METHOD line 73). Unset: none, the text as before.
+   * LAB (the family's ask of Dec 14, 2026): `under`, 0 to 1, lays the lights UNDER the body's vapour: a light is taken
+   * down by this share of the vapour's cover at the pixel (1: thick smoke hides it whole). Left out: over the vapour,
+   * the text as before.
    */
-  inner?: { own?: readonly [number, number, number] };
+  inner?: { own?: readonly [number, number, number]; under?: number };
   /**
    * A mesh of pieces only (GlassMesh.piece): its pieces may differ in look inside the one draw. `draw` then takes, for
    * each piece, two shares: of the body's milk (0: that piece is clear glass, 1: the body's milk) and of the body's
@@ -434,6 +437,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uGleamAlong = { value: gleamAlong };
     own.uGleamCount = gleamCount;
     own.uGleamOwn = { value: new THREE.Vector4(...(opts.inner.own ?? [0, 0, 0]), opts.inner.own ? 1 : 0) };
+    if (opts.inner.under !== undefined) own.uGleamUnder = { value: opts.inner.under };
   }
   // The small bodies' branch is taken only where a solid names one of its settings; a shell may name its floor alone.
   const bodied = opts.body === 'solid' && (opts.blur !== undefined || opts.rim !== undefined || opts.fire !== undefined || opts.milk !== undefined);
@@ -444,7 +448,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);
   // The foot's line's own numbers are compiled only for a dress that names one of them (shaders.ts, slabFoot), over the other options' text.
   const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small && opts.seenWide !== undefined && opts.seenWide > 0 ? { wide: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.inner?.under !== undefined ? { gleamUnder: true as const } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small && opts.seenWide !== undefined && opts.seenWide > 0 ? { wide: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };

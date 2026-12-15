@@ -297,7 +297,7 @@ const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : S
 // uMilkTint.w is what a metre of the lit masses takes of that share. Still the light of light() alone: no lamp. A dress with no heart gives it nought and keeps the tint alone.
 // `flow`: the vapour moves (kit/spec/MOTION.md 8.3: it climbs the tower and spreads outward under the flat top). The one noise read is carried by uMilkClimb, in tiles of the noise: `up`, along the body's own
 // height; `out`, away from the body's own middle both ways along its x (the read is mirrored there, so both halves leave it). A whole tile is the same picture, so a whole count a loop closes. Only a dress that names one carries the line.
-const milkBody = (lobes: number, tint = false, unlit = 0, flow: '' | 'up' | 'out' = '', streak = false, grey = false): string => lobes > 0 ? /* glsl */ `
+const milkBody = (lobes: number, tint = false, unlit = 0, flow: '' | 'up' | 'out' = '', streak = false, grey = false, under = false): string => lobes > 0 ? /* glsl */ `
   // A body of pieces whose pieces differ in look (a dress that names pieceLook) defines above, by the name asked for here, that piece's share of the mass (0: clear glass, 1: the body's own). No such dress: 1, the picture as before.
 #ifndef PIECE_MILK
 #define PIECE_MILK 1.0
@@ -339,7 +339,7 @@ ${flow === '' ? '' : '      // A moving vapour stands in wisps (uMilkWisp: the s
       // A faceted body (the small icons' gems): the light takes the face's own outer normal by a named share (uMilkLook.w; 0: none), so a facet turned from the sun is dark beside one turned to it.
       Lm *= mix(1.0, smoothstep(-0.2, 0.8, dot(N, L.sunDir)), uMilkLook.w);
 ${streak ? '      // The light stands in streaks along the body (uMilkStreak: the share of the light between a dark streak and a pale one, the tile of the noise across in metres, its scale along the height, and the turn of the streaks about the upright axis of the body in radians a metre, as the strands of a rope). Read on the near face of the masses (half of what the ray crosses before its middle), in the frame of the body, so the streaks turn with it. A second read of the noise, for a dress that names it alone.\n      { vec3 sq = (uInvModelOwn * vec4(Pm - V * (0.5 * thick), 1.0)).xyz; float sa = sq.y * uMilkStreak.w; float sc = cos(sa), ss = sin(sa); Lm *= max(1.0 + uMilkStreak.x * (2.0 * vNoise(vec3(sq.x * sc - sq.z * ss, sq.y * uMilkStreak.z, sq.x * ss + sq.z * sc) / uMilkStreak.y).r - 1.0), 0.0); }\n' : ''}${grey ? '      // A grey body (uMilkGrey: the share of its light that is the light of light() without its colour; 0: none, 1: all): a thick dark vapour under a blue dusk is grey, not blue. By the light of light() alone: its brightness is kept, only its colour is given up. Before the tint, so a body may still name a colour of its own.\n      Lm = mix(Lm, vec3(dot(Lm, vec3(0.2126, 0.7152, 0.0722))), uMilkGrey);\n' : ''}${tint ? '      { vec3 hp = (uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilkHeart.w; Lm *= uMilkTint.rgb + uMilkHeart.rgb * ((1.0 - exp(-uMilkTint.w * lit)) / (1.0 + dot(hp, hp))); }\n' : ''}      trans = trans * (1.0 - am) + Lm * (am * uMilk.w);
-    }
+${under ? '      gleamMilk = am; // the cover of the vapour at this pixel, kept for the own lights that stand under it\n' : ''}    }
   }
 ` : '';
 // The swirl about the fire's core (FIRE_SWIRL, ./settings.ts; the family's sheets 47 and 48; the lead's order of Dec 7, 2026, 3:38 AM MT). It stands inside the core's own braces, so it reads the core's place (fcd) and
@@ -475,7 +475,7 @@ const lobeRim = (lobes: number): string => /* glsl */ `
   }
 `.slice(1);
 const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
-${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1).replace('  // LOBE_RIM\n', own.body > 0 ? lobeRim(own.body) : '').replace('    // MILK_SOFT\n', own.body > 0 ? '    // The vapour does not start at the inner line as a cut edge: it comes in over a named share of the radius (uMilkFill.w; 0: at the line).\n    if(uMilkFill.w > 0.0) hollowIn = smoothstep(0.0, uMilkFill.w * R, rimS);\n' : '')}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body, own.tint, own.unlit, own.flow ?? '', own.streak === true, own.grey === true)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them). The lines of the sky take about a third of the tube and the lines of the sun all of it, so the tube is brightest on the side that looks to the sun.\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube * uTubeSun; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35; }'}
+${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1).replace('  // LOBE_RIM\n', own.body > 0 ? lobeRim(own.body) : '').replace('    // MILK_SOFT\n', own.body > 0 ? '    // The vapour does not start at the inner line as a cut edge: it comes in over a named share of the radius (uMilkFill.w; 0: at the line).\n    if(uMilkFill.w > 0.0) hollowIn = smoothstep(0.0, uMilkFill.w * R, rimS);\n' : '')}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body, own.tint, own.unlit, own.flow ?? '', own.streak === true, own.grey === true, own.gleamUnder === true)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them). The lines of the sky take about a third of the tube and the lines of the sun all of it, so the tube is brightest on the side that looks to the sun.\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube * uTubeSun; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35; }'}
 `;
 // A small body's own cover at its outline (the lead's D127 item 4: the rims' stair-steps). A small body is a few tens
 // of pixels wide and its brightest light sits on its outline, many times white: a pixel there is all line or none,
@@ -813,6 +813,12 @@ export interface GlassOwn {
   /** A dressed body that may hold lights of its own for a draw (./dress.ts, `inner`): the most of them. Left out: none, and the text is as before. */
   gleam?: number;
   /**
+   * LAB (the family's ask of Dec 14, 2026; ./dress.ts, `inner.under`): the body's own lights stand UNDER its vapour. The
+   * vapour's cover at the pixel (the `am` of the masses) is kept and the lights are taken down by the dress's share of
+   * it, so thick smoke hides a light and the light is seen behind and round it. Left out: the text as before.
+   */
+  gleamUnder?: true;
+  /**
    * A dressed body of pieces whose pieces differ in look inside one draw (./dress.ts, `pieceLook`): each piece's share
    * of the body's milk (PIECE_MILK, read by the solid's milk) and of its absorb colour. Left out: the text is as before.
    */
@@ -965,7 +971,7 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 #define VAPOUR_AT ${own.vapour === 'lift' ? 1 : own.vapour === 'march' ? 2 : own.vapour === 'key' ? 3 : 0}
 ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word: its step rule reads it in the small draw alone */}${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
-${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
+${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}${own.gleamUnder ? 'uniform float uGleamUnder; float gleamMilk = 0.0;\n' : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 #ifdef GLASS_RING
 uniform vec2 uRing;
 #endif
@@ -1741,7 +1747,7 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 ${own.level ? '  col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine; // the pale band of the top under it\n' : ''}${own.marks ? '  col = mix(col, mkPale, mkOn); // the gauge marks, over the body\n' : ''}${own.slabTop && own.slabLight ? SLAB_TOP_CLEAR + (own.slabWallDay ? SLAB_WALL_DAY_IS : '') : ''}${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}${own.clear && route === 0 ? `  col = labSoftMax(col, texture2D(uBehind, suv).rgb, ${LAB_CLEAR_SOFT.toFixed(2)}); // LAB (cell clear): never darker than what stands straight behind\n` : ''}#if OWN_SHAPE == 1
   col += faceClearBand * (faceLow * (1.0 - massCover)); // the large cloud's clear band, off where its vapour covers
 #endif
-${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
+${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0))' + (own.gleamUnder ? ' * (1.0 - uGleamUnder * gleamMilk)' : '') + '; // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
   gl_FragColor = vec4(0.0); // the ray entered no hollow: no vapour
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)

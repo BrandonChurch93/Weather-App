@@ -16,7 +16,7 @@ import { lineWide, roleSize, roleWide } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
 import { frameLayout } from '../../layout/layout';
 import { easedSize, typeScale } from '../../type/ease';
-import { PICTURE_TRACKING_EM, TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE } from '../../type/settings';
+import { HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { titleWidth } from '../../type/width';
 import { SHORT_PILL_HALF } from '../reading/marks';
 import { textSizeNow } from '../shared/textSize';
@@ -591,6 +591,11 @@ export interface HeroRows {
    * room it had (12 px at 375 x 667, 21.5 px at 393 x 852, MEASURED between the inks on main e078f60d, Dec 13, 2026).
    */
   numeralDown?: number;
+  /**
+   * Short at a raised text size, inside a warning whose event names the condition (small.tsx, `shortWarningAt`): the
+   * warning's label line stands in the condition word's place, so the word is not painted. It stays in the page's text.
+   */
+  conditionUnpainted?: boolean;
 }
 
 /** The numeral's way down at the largest text size for a numeral fitted away to nothing, reference px: a numeral fitted to 0.78 of its size goes down 0.22 of this (3.5 px). */
@@ -600,6 +605,16 @@ export const NUMERAL_DOWN = 16;
 export const NUMERAL_BASELINE = 0.86;
 /** The room kept between the numeral and the readings' column on iPhone, reference px. */
 export const NUMERAL_ROOM = 10;
+/** The reference phone's width, px: the floor of the hero figure gives way only on windows narrower than this. */
+export const PHONE_REFERENCE_WIDE = 393;
+/**
+ * A phone narrower than the reference: the room the figure keeps before the readings' column, px of the window by
+ * the part's own widths (a figure's advance, wider than its ink). At the floor's size the figure stays there
+ * wherever it ends this far before the column or farther; nearer, it is set smaller until it ends this far before.
+ * 6: at 320 wide a figure of two digits ends 7 px before the column at the floor and stays as it is; at 375 wide
+ * one of three digits ends 9.5 px before it and stays as it is.
+ */
+export const NUMERAL_CLEAR_NARROW = 6;
 
 /** The numeral's own style: its fit where it is set smaller, and its way down at a raised text size (`numeralDown`). */
 function numeralStyle(fit: number | undefined, down: number): CSSProperties | undefined {
@@ -662,7 +677,16 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const numeralWide = temp ? lineWide(temp.text, roleNumeral) - 0.05 * roleNumeral * temp.text.length : 0;
   const squeeze = rows.most !== undefined && numeralWide > rows.most ? rows.most / numeralWide : 1;
   const fitHere = (rows.fit ?? 1) * squeeze;
-  const numeralTop = rows.numeral + (1 - squeeze) * roleNumeral * NUMERAL_BASELINE;
+  // The phone's floor (css.ts) gives way on a window narrower than the reference, and only where the figure at the
+  // floor's size would stand nearer the readings' column than NUMERAL_CLEAR_NARROW: there its size is written out,
+  // so that it ends that far before the column, and its top is the one for that size. Elsewhere the floor holds.
+  // FOUND Dec 14, 2026 at 320 x 640 on hot: held at the floor the figure stood in the readings' column.
+  const floorWide = roleNumeral > 0 ? (numeralWide / roleNumeral) * HERO_FLOOR_IPHONE_PX : 0;
+  const roomAtFloor = rows.most !== undefined ? (rows.most + NUMERAL_ROOM) * frame.s - NUMERAL_CLEAR_NARROW : Infinity;
+  const numeralPx = frame.layout === 'iphone' && frame.W < PHONE_REFERENCE_WIDE && squeeze < 1 && !flow && roleNumeral * squeeze * typeScale('iphone', frame.s) < HERO_FLOOR_IPHONE_PX && floorWide > roomAtFloor
+    ? (HERO_FLOOR_IPHONE_PX * roomAtFloor) / floorWide
+    : null;
+  const numeralTop = rows.numeral + (1 - (numeralPx !== null ? numeralPx / (roleNumeral * typeScale('iphone', frame.s)) : squeeze)) * roleNumeral * NUMERAL_BASELINE;
   const fitDrawn = old && flow ? (old.fit ?? 1) + (fitHere - (old.fit ?? 1)) * flow.size : squeeze === 1 ? rows.fit : fitHere;
   // The opening (MOTION 9.3): how far the condition has arrived, 1 when no opening runs.
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
@@ -724,13 +748,13 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
         <Sized flow={flow}>
         <Box>
           {temp ? (
-            <Seated frame={frame} flow={flow} was={old ? { x: -(old.inset ?? 0), y: old.numeral } : null} here={{ x: -(rows.inset ?? 0), y: numeralTop }}><T role="heroNumeral" heading={title} style={numeralStyle(fitDrawn, rows.numeralDown && !flow ? frame.px(rows.numeralDown) : 0)}>{temp.text}</T></Seated>
+            <Seated frame={frame} flow={flow} was={old ? { x: -(old.inset ?? 0), y: old.numeral } : null} here={{ x: -(rows.inset ?? 0), y: numeralTop }}><T role="heroNumeral" heading={title} style={numeralPx !== null ? { ...numeralStyle(fitDrawn, rows.numeralDown ? frame.px(rows.numeralDown) : 0), fontSize: numeralPx } : numeralStyle(fitDrawn, rows.numeralDown && !flow ? frame.px(rows.numeralDown) : 0)}>{temp.text}</T></Seated>
           ) : title ? (
             <Unseen>{copy.tab.now}</Unseen>
           ) : null}
           {/* In an opening the temperature stands from the first frame; what follows it in the hero comes up with the condition (R47). The box is always there. */}
           <div data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
-            {condition ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.condition } : null} here={{ x: 0, y: rows.condition }}><T role="condition">{condition.text}</T></Seated> : null}
+            {condition ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.condition } : null} here={{ x: 0, y: rows.condition }}><T role="condition" style={rows.conditionUnpainted ? { opacity: 0 } : undefined}>{condition.text}</T></Seated> : null}
             {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}>{rows.feelsFollows ? <span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(rows.feels - rows.condition)}px * (${F} - 1))` }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></span> : <T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T>}</Seated> : null}
             {linesDrawn.length > 0 && (rows.note !== undefined || (old !== null && old.note !== undefined)) ? (
               <>
@@ -779,9 +803,11 @@ export const WARNING_BOX = { width: 345, widthPad: 280, widthLabel: 230, height:
  * storm. `at` is the slot's top left (the bar's top; on iPhone the label line's top); the target stands centred
  * on it. No picture shows it (section 12), so the bar and the two lines stand as the note's own do. Left out with
  * no warning, in a bare state, and while the hours are turned (R50), as the note is. `held`: the text size the words
- * are held at where the place has no room for the device's (phone.tsx, `warningLabelSeat`); never under 1.
+ * are held at where the place has no room for the device's (phone.tsx, `warningLabelSeat`); never under 1. `beside`:
+ * Short's seat on the condition's line (small.tsx, `shortWarningAt`): the part's own width and the room over the
+ * line inside its target, px of the reference; there the part wears no near ground (`bare`).
  */
-export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label', held?: number): ScreenPart[] {
+export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label', held?: number, beside?: { wide: number; lead: number }): ScreenPart[] {
   const { frame, values, state, nav } = props;
   if (state.bare || turnedHour(props) !== null || (state.slot === 'hero' && state.words.length > 0)) return [];
   const event = values.get('place.warning');
@@ -791,9 +817,9 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
   const k = at.space === 'frame' ? frame.px(1) : 1;
   // The room above the ink inside the 44 px target.
-  const leadOf = (layout: string): number => (layout === 'short' ? WARNING_BOX.leadShort : WARNING_BOX.leadLabel);
+  const leadOf = (layout: string): number => (layout === 'short' ? (beside && layout === frame.layout ? beside.lead : WARNING_BOX.leadShort) : WARNING_BOX.leadLabel);
   const lead = form === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : leadOf(frame.layout);
-  const width = form === 'label' ? WARNING_BOX.widthLabel : frame.layout === 'ipad' ? WARNING_BOX.widthPad : WARNING_BOX.width;
+  const width = beside?.wide ?? (form === 'label' ? WARNING_BOX.widthLabel : frame.layout === 'ipad' ? WARNING_BOX.widthPad : WARNING_BOX.width);
   // Inside a move between two layouts (shared/reflow.tsx): the bar with its two lines and iPhone's one label line
   // are two forms of one thing, so they cross in place: the form left goes out whole, then this one comes in. Each
   // is drawn from the part's corner at its own lengths (`q` turns a length of the layout left into this one's px).
@@ -824,6 +850,7 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
       name: 'own:warning',
       sized: sizedIn(flow),
       at: { ...at, y: at.y - lead * k, width: width * k, height: WARNING_BOX.height * k },
+      ...(beside ? { bare: true } : {}),
       block: { limit: limitUnder(form === 'bar' ? 'sentence' : 'label') },
       press: () => nav.go('storm', typeof storm === 'string' ? { storm } : undefined),
       spoken: `${[event.spoken, until?.spoken].filter(Boolean).join('. ')}. ${copy.readAloud.opens(copy.screen.storm)}`,
@@ -1008,6 +1035,8 @@ export interface WeekRow {
   nudge?: readonly number[];
   /** Where the row is laid from: Desktop's from the frame's middle, with the hero the camera fits there (SCREENS 53). Left out, the corner. */
   from?: Place['from'];
+  /** The text size factor the row's type is held at where its days stand too near for the root's (phone.tsx, `weekGrow`). */
+  grow?: number;
 }
 
 /** How each layout arranges a day of Now's week row: the form and the rows `desktopParts`, `ipadParts` and `phoneParts` hand `weekRow`; a test holds them equal. */
@@ -1021,6 +1050,7 @@ export const DAY_ON_NOW: Record<TypeLayout, DayArrangement> = {
 export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
   const { frame, values, nav } = props;
   const out: ScreenPart[] = [];
+  const held = row.grow !== undefined && row.grow < textSizeNow() ? ({ display: 'contents', [TEXT_SIZE_VARIABLE]: row.grow } as CSSProperties) : null;
   for (let d = 0; d < (row.days ?? 7) && d < values.count('day'); d += 1) {
     const name = values.get(`day[${d}].name`);
     if (!name) continue;
@@ -1028,6 +1058,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
     const low = values.get(`day[${d}].low`);
     const icon = values.get(`day[${d}].icon`);
     const flow = flowOf(props, `day:${d}`);
+    const column = <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} flow={flow} was={flow ? DAY_ON_NOW[flow.from] : undefined} />;
     out.push({
       name: `day:${d}`,
       sized: sizedIn(flow),
@@ -1036,7 +1067,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
       block: { limit: limitUnder(...dayColumnInks({ high, low, lit: d === 0, rows: row.rows })) },
       press: () => nav.go('week'),
       spoken: high && low && icon ? `${copy.readAloud.day(name.spoken, icon.spoken, bare(high.text), bare(low.text))}. ${copy.readAloud.opens(copy.screen.thisWeek)}` : `${name.spoken}. ${copy.readAloud.opens(copy.screen.thisWeek)}`,
-      content: <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} flow={flow} was={flow ? DAY_ON_NOW[flow.from] : undefined} />,
+      content: held ? <span data-held-f="" style={held}>{column}</span> : column,
     });
   }
   return out;
