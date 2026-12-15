@@ -805,7 +805,12 @@ export const JARS = {
     // no pool to tell): to an eye more than `from` (the sine of its height over the jar's floor) the heaps stand lower, their heights times 1 less `by` for each 1 of that
     // sine past `from` and never under `least`, so they lie on the floor's round as heaps on a pool. iPad's eye is under `from`: its frames are the same to the bit (MEASURED, Places at 7:42 PM and
     // Fog at 1 PM, 0 px changed); Desktop's is a little over (heaps a little lower).
-    heaps: { sizeR: [0.14, 0.38], tall: 1, at: [0.45, 0.9], deep: 0.5, cover: 0.8, corners: 16, roll: { slide: 0.05, rise: 0.035, periodBars: 2 }, lower: { from: 0.1, by: 1.8, least: 0.4 }, shade: { size: 1.25, drop: 0.55, deep: 0.9, colour: [0.5, 0.53, 0.6] } },
+    // `shade.body` (LAB, Dec 15, 2026, 3:52 AM MT; the lead's D1948, pool term 5: "at 1 PM on the pale frame the pool reads as a body by shade under its heaps, 15 levels or
+    // more against the air above it inside the jar, never by a whiter white". MEASURED at head d7f5bc77, Fog at 1 PM on iPad: the body under the heaps stood 2 to 6 OVER the
+    // air above it; a pool the tone of the fog round it is told by its hollows alone): the pool's body, not its heaps, keeps 1 less `body` of its light where no direct sun
+    // reaches the stage (the frame's uSunShare 0: a covered sky lights a pool from over it, and its heaps shade what lies under them), and all of it under a whole sun, which
+    // lights a pool through its side. MEASURED on iPad: Places at 7:42 PM 0 px changed; Fog at 1 PM at 0.45 the body 15 to 23 under the air over the pool, at 0.3 9 to 17.
+    heaps: { sizeR: [0.14, 0.38], tall: 1, at: [0.45, 0.9], deep: 0.5, cover: 0.8, corners: 16, roll: { slide: 0.05, rise: 0.035, periodBars: 2 }, lower: { from: 0.1, by: 1.8, least: 0.4 }, shade: { size: 1.25, drop: 0.55, deep: 0.9, colour: [0.5, 0.53, 0.6], body: 0.5 } },
     // THE MIST AT A JAR'S FOOT (LAB, Dec 14, 2026, evening; approved 16: a violet mist at the storm jar's plate, a blue one under the moon, a pale one under the rain).
     // Drawn after the glass, the mist of main's numbers was all but unseen (SEEN at 7:42 PM and 10 PM beside main, which draws it before the glass and through it). So
     // the three colours 2.5 times over: thunderstorm 1.4, 1, 2.4 to 3.5, 2.5, 6; clear_night 0.1, 0.3, 0.7 to 0.25, 0.75, 1.75; `wet` 1.2, 1.2, 1.3 to 3, 3, 3.25; and

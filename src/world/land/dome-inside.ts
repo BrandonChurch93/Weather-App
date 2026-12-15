@@ -401,7 +401,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           // the jar's seat and its own cloud (jarSeat, airWithCloud), a pale or violet stump on the bare plate under the lifted glass): every jar's air stands on its jar's own
           // foot as the pool does. MEASURED: from frame 224 on the frames are the same to the bit for the three kinds. 3:32 AM MT: their share stays the greater of the seat
           // and the cloud, as it was (whole by the glass alone, as the pool is, a violet slab with a level foot hung in the sky at frame 176 where the glass is a faint line).
-          const pools = airOfKind(shownKind(jar.values.kind, jar.values.index, pass.frame.objects), context.config.kinds)?.heaps !== undefined, floor = jar.at.position[1] - jar.box[1] / 2;
+          const own = airOfKind(shownKind(jar.values.kind, jar.values.index, pass.frame.objects), context.config.kinds), pools = own?.heaps !== undefined, floor = jar.at.position[1] - jar.box[1] / 2;
           const come = pools ? 1 : Math.max(seat, airWithCloud(jar, pass.frame.objects)), there = glassHere(jar) * come, turn = Math.atan2(eye.x - x, eye.z - z);
           const stand = (angle: number): Matrix4 => model.makeRotationY(angle).setPosition(x, floor, z);
           // THE FOG DRIFTS (LAB, Dec 14, 2026, evening; the lead's order 1: "heaps of unlike heights with soft shoulders that move"): a body with billow is two bodies of unlike
@@ -415,9 +415,14 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           const high = under ? Math.max(0, eye.y - floor) / Math.hypot(eye.x - x, eye.y - floor, eye.z - z) : 0, seen = there * (1 - JARS.air.above * high);
           // The dark itself comes in with the eye's height (whole from 1 over JARS.air.underBy): edge on it stood as a thin dark line round the plate (SEEN on iPad, Fog at 1 PM).
           if (under) { under.draw(pass.camera, model.makeRotationY(turn).setPosition(x, floor, z), there * Math.min(1, high * JARS.air.underBy)); draws += 1; }
-          if (air) { air.draw(pass.camera, stand(turn + sway), seen * (drifts ? D.share : 1), undefined, light); draws += 1; }
+          // THE POOL'S BODY IN SHADE (LAB, Dec 15, 2026, 3:52 AM MT; the lead's D1948, pool term 5; JARS.air.heaps.shade.body): a pool's body is lit to a lower limit than
+          // its heaps where no direct sun reaches the stage (the frame's uSunShare, the sky's own; read, never written), so the heaps stand lit over a shaded body. The limit
+          // is the body's own (`most`), brought down by the light handed to the draw: the body's hue and its cover are as they were. Under a whole sun: the same to the bit.
+          const shut = 1 - ((frameLight?.uSunShare?.value as ArrayLike<number> | undefined)?.[0] ?? 1), top = Math.max(light[0]!, light[1]!, light[2]!);
+          const dim = pools && own && top > 0 ? Math.min(1, (own.most * (1 - JARS.air.heaps.shade.body * shut)) / (Math.max(...own.colour) * top)) : 1, shaded = dim < 1 ? light.map((v) => v * dim) : light;
+          if (air) { air.draw(pass.camera, stand(turn + sway), seen * (drifts ? D.share : 1), undefined, shaded); draws += 1; }
           const second = drifts ? airOf(jar, pass.frame.objects, true) : undefined;
-          if (second) { second.draw(pass.camera, stand(turn - sway * D.counter), seen * D.share, undefined, light); draws += 1; }
+          if (second) { second.draw(pass.camera, stand(turn - sway * D.counter), seen * D.share, undefined, shaded); draws += 1; }
           // THE HEAPS ROLL (LAB, Dec 14, 2026, late evening; the lead's D1948, pool term 3: "the heaps move: a slow roll that can be followed over 2 s at film size, inside
           // the glass, no hard edge, back at the loop's end"): the heaps are two sets (every other one), each going once round a small upright ring across the eye in
           // JARS.air.heaps.roll.periodBars of the frame's bars (the loop, kit/spec/MOTION.md M5), the second half a turn behind, so one set rises as the other sinks and they
