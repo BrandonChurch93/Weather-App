@@ -841,6 +841,10 @@ export const PLATE_THIN_RIM = 0;
 export const PLATE_THIN_EDGE = { share: 0.45, fill: [2.3, 1.15, 0] as [number, number, number] };
 export const PLATE_THIN_TOP = [0.2, 0.35, 0] as [number, number, number];
 export const PLATE_THIN_LINE = { ...PLATE.line, sunSide: { amount: 12, tight: 100, also: { share: 1.0, turnDeg: 168 } } };
+/** The thin plate's arrival: the Week's plate's with no vapour over it, so the base comes in as glass with its jar. MEASURED Dec 14, 2026, 11:46 PM MT on iPad, Fog at 1 PM,
+ *  Now to Places: with the vapour at the Week's cover the base stood as a white round on the grey sea before the jar had it (green 208, 200, 192, 185 on frames 196, 208,
+ *  216, 220, beside the sea's 141 to 128, and 170 at rest); at 0 it reads 156, 158, 170, 170 (the lead's D1948, item 4). */
+export const PLATE_THIN_ARRIVAL = { ...ARRIVAL_PLATE, cover: 0 } as const;
 
 // The icon over a plate. MEASURED by eye on approved Desktop 01 Now, the row as the app shows it, at full size with a
 // ruled grid (about 2 CSS px either way): the plates are 129 to 134 CSS px wide; the sun is 91 px from ray tip to ray
