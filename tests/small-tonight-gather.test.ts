@@ -14,7 +14,7 @@ import { KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
 import { VAPOUR, kindSet } from '../src/world/vapour/settings';
 import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
-import { createDomeWeatherDrawer, gatherTimes } from '../src/world/small';
+import { createDomeWeatherDrawer, fallTravel, gatherTimes } from '../src/world/small';
 import { lumpLight } from '../src/world/small';
 import { NIGHT_LINE, TONIGHT_GATHER, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
 import { readJson } from './helpers';
@@ -93,4 +93,35 @@ describe('LAB: an hour of Tonight that gathers under vapour', () => {
     expect(Number.isInteger(Math.round(((away.sun / row.bright - row.sunFloor) / row.sunGain) * TONIGHT_GATHER.night.steps * 1e6) / 1e6)).toBe(true);
     expect(lumpLight('cloudy').fill).not.toEqual(plain.fill); // a kind's own row
   });
+
+  it('its light is one named level and the world seat\'s two terms, each a share (D1895, D1898)', () => {
+    const L = TONIGHT_GATHER.light;
+    for (const share of [L.level, L.sunFloor, L.shade]) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
+  });
+
+  it('its falling things leave the cloud\'s middle one after another and are in place, to the bit, as the vapour comes whole (D1894)', () => {
+    const F = TONIGHT_GATHER.falls, seat = (n: number) => ({ x: n * 0.1, y: -0.2 - n * 0.05, z: 0, turn: 0, size: 1 }), seats = [seat(0), seat(1), seat(2), null], from = 0.3;
+    expect(F.from).toBeGreaterThan(0); expect(F.over).toBeGreaterThan(0); expect(F.from + F.over).toBeLessThanOrEqual(1);
+    expect(fallTravel(seats, from, 1)).toEqual(seats); // whole: the poses handed in
+    expect(fallTravel(seats, from, F.from)).toEqual([null, null, null, null]); // none before the first leaves
+    expect(fallTravel(seats, from, 0)).toEqual([null, null, null, null]);
+    let before = [from, from, from], left = [false, false, false];
+    for (let step = 0; step <= 100; step++) {
+      const now = fallTravel(seats, from, step / 100);
+      expect(now[3]).toBeNull();
+      for (let n = 0; n < 3; n++) {
+        const pose = now[n];
+        if (!pose) { expect(left[n]).toBe(false); continue; } // once it has left it never goes back
+        left[n] = true;
+        expect(pose.x).toBe(seats[n]!.x); expect(pose.size).toBe(1); // rigid: only its height moves
+        expect(pose.y).toBeLessThanOrEqual(before[n]! + 1e-12); expect(pose.y).toBeGreaterThanOrEqual(seats[n]!.y - 1e-12); // it only falls, from the cloud to its place
+        before[n] = pose.y;
+      }
+      if (now[1]) expect(now[0]).not.toBeNull(); if (now[2]) expect(now[1]).not.toBeNull(); // in order
+    }
+    expect(left).toEqual([true, true, true]);
+    const one = fallTravel([seat(0)], from, F.from + F.over / 2)[0]!;
+    expect(one.y).toBeCloseTo(from + (seat(0).y - from) / 2, 12); // one thing (a bolt): half way at the middle of its travel
+  });
+
 });
