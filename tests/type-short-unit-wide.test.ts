@@ -38,11 +38,12 @@ describe('the unit of a reading inside the week row\'s near ground', () => {
     expect(css).not.toMatch(/\.near[A-Za-z]* \.readingUnit \{/);
   });
 
-  it('the boxes that wear it on a phone on its side are the readings of Tornado and Hurricane; a unit is a word of type', () => {
+  it('the boxes that wear it on a phone on its side are the readings of the kinds that keep the whole rim; a unit is a word of type', () => {
     const row = nearClass('now', 'hurricane', 'day:0');
     expect(row).toBeTruthy();
     const full = NEAR_SHORT_KINDS.filter((kind) => !NEAR_SHORT_LIGHT_KINDS.includes(kind));
-    expect([...full].sort()).toEqual(['hurricane', 'tornado']);
+    // Restated Dec 14, 2026: the two were Hurricane and Tornado; Windy and Blizzard joined (tests/type-short-rough-sea-readings.test.ts).
+    expect([...full].sort()).toEqual(['blizzard', 'hurricane', 'tornado', 'windy']);
     for (const kind of full) expect(nearClass('now', kind, 'reading:wind', 'short'), kind).toBe(row);
     for (const kind of NEAR_SHORT_LIGHT_KINDS) expect(nearClass('now', kind, 'reading:wind', 'short'), kind).not.toBe(row);
     for (const layout of ['iphone', 'ipad', 'desktop']) expect(nearClass('now', 'hurricane', 'reading:wind', layout), layout).not.toBe(row);
