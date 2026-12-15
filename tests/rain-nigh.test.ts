@@ -67,7 +67,7 @@ describe('the rain with the eye near', () => {
     expect(RAIN.nigh.soft).toBeLessThan(0.5);
     expect(RAIN.nigh.tall).toBeGreaterThan(1);
     const glass = code.filter((row) => row.includes('float glassy ='));
-    expect(glass).toEqual([`    float glassy = vNigh * sunLight.sunShare.x * smoothstep(${f(RAIN.nigh.low[1])}, ${f(RAIN.nigh.low[0])}, sunLight.sunDir.y); dropRim = mix(dropRim, smoothstep(${f(RAIN.nigh.rim[0])}, ${f(RAIN.nigh.rim[1])}, dropRim), glassy); wedge = max(wedge, glassy * max(inBall, min(inSwell * uDropEdge.y, 1.0) * footOn * smoothstep(${f(RAIN.nigh.tall)}, 0.0, fo.y)) * (1.0 - max(dropRim, dropGlint)) * (1.0 - ${f(RAIN.nigh.soft)} * dropLit));`]);
+    expect(glass).toEqual([`    float glassy = vNigh * sunLight.sunShare.x * smoothstep(${f(RAIN.nigh.low[1])}, ${f(RAIN.nigh.low[0])}, sunLight.sunDir.y); dropRim = mix(dropRim, smoothstep(${f(RAIN.nigh.rim[0])}, ${f(RAIN.nigh.rim[1])}, dropRim), glassy); wedge = max(wedge, glassy * max(inBall, min(dropIn * uDropEdge.y, 1.0) * (1.0 - vKind.x) * smoothstep(${f(RAIN.nigh.tall)}, 0.0, fo.y)) * (1.0 - max(dropRim, dropGlint)) * (1.0 - ${f(RAIN.nigh.soft)} * dropLit));`]);
     // it is made before the drop's colour is, and no line darkens the colour after
     expect(code.findIndex((row) => row.includes('float glassy ='))).toBeLessThan(code.findIndex((row) => row.trim().startsWith('vec3 dropCol =')));
     expect(code.filter((row) => row.trim().startsWith('dropCol *='))).toHaveLength(0);
