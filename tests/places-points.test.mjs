@@ -74,3 +74,21 @@ test(`no place of ${FROM_PEOPLE} people or more in the 48 states stands more tha
   }
   assert.deepEqual(far, []);
 });
+
+// THE RULE THAT CHOSE THE THREE (the lead's D1914): a place of 100 square miles or more with 5,000 people or more whose
+// forecast cell stands 2,000 ft or more above its first station. tests/fixtures/point-height.json holds the 112 such
+// places as the weather service gave them before any was moved. A place there that meets the rule and still stands on
+// the point measured, or has no point written by hand, fails here.
+test('every place measured with a forecast cell 2,000 ft or more above its first station has been moved to a point written by hand', () => {
+  const { rows } = JSON.parse(readFileSync(join(ROOT, 'tests', 'fixtures', 'point-height.json'), 'utf8'));
+  assert.equal(rows.length, 112);
+  const high = rows.filter((row) => row.cellFt - row.stationFt >= 2000);
+  assert.deepEqual(high.map((row) => `${row.name}, ${row.state}`), ['Anchorage, AK', 'Juneau, AK', 'Anaconda, MT']);
+  const byHand = Object.values(POINTS).map(([latitude, longitude]) => `${latitude},${longitude}`);
+  for (const row of high) {
+    const i = columns.name.findIndex((name, k) => name === row.name && columns.state[k] === row.state);
+    assert.ok(i >= 0, `${row.name} is in the list`);
+    assert.notDeepEqual([columns.latitude[i], columns.longitude[i]], [row.lat, row.lon], `${row.name} still stands on the point measured`);
+    assert.ok(byHand.includes(`${columns.latitude[i]},${columns.longitude[i]}`), `${row.name} has no point written by hand`);
+  }
+});
