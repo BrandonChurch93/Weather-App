@@ -1,0 +1,208 @@
+{
+  "recorded": "2026-12-13T23:39:11.000Z",
+  "asks": [
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/storms/index.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "a6c22495141cc6bd.json",
+      "bytes": 2500
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/sky/aurora.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "9cc3a97325ad935c.json",
+      "bytes": 4089
+    },
+    {
+      "url": "https://api.weather.gov/points/39.7392,-104.9903",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "bf1edddedaadde30.json",
+      "bytes": 3918
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/BOU/63,62/stations",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "f013882338a69cf2.json",
+      "bytes": 63840
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/BOU/63,62/forecast",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "9cd4fad8effe8dab.json",
+      "bytes": 12819
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/BOU/63,62",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "82504ed8bf51a3bc.json",
+      "bytes": 232557
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/BOU/63,62/forecast/hourly",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "c673bc39d09c975c.json",
+      "bytes": 162420
+    },
+    {
+      "url": "https://api.weather.gov/alerts/active?event=Severe%20Thunderstorm%20Warning,Tornado%20Warning",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "4de5a8d073270e0b.json",
+      "bytes": 22231
+    },
+    {
+      "url": "https://api.weather.gov/stations/KAPA/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "e226b13dda2cc7fe.json",
+      "bytes": 4319
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBKF/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "b3fd5c48617b0886.json",
+      "bytes": 5106
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBKF/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "5a6480e94f9c8ee3.json",
+      "bytes": 52555
+    },
+    {
+      "url": "https://api.weather.gov/stations/KEIK/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "6c4cbc86312e8d24.json",
+      "bytes": 51558
+    },
+    {
+      "url": "https://api.weather.gov/stations/KAPA/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "a454933d7ca83c0b.json",
+      "bytes": 49581
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBJC/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "bdde4b9ba7666ca1.json",
+      "bytes": 4619
+    },
+    {
+      "url": "https://api.weather.gov/stations/KEIK/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "3c12d776dd445484.json",
+      "bytes": 4675
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBJC/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "d7bab869232909f6.json",
+      "bytes": 51400
+    },
+    {
+      "url": "https://api.weather.gov/stations/KAPA/observations?start=2026-12-13T19:25:00Z&end=2026-12-13T20:25:00Z",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "1b2f744cc66ef3c3.json",
+      "bytes": 28488
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/index.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "114f52bda3196dde.json",
+      "bytes": 10070
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/now/2026121323/meta.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "e16830e5c872356c.json",
+      "bytes": 2407
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/now/2026121323/wind.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "6cfbc5fa20c55b14.png",
+      "bytes": 473688
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/meta.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "51c62dfa8fd96df5.json",
+      "bytes": 2814
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f06.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "3b1d8237b4946a24.png",
+      "bytes": 85861
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f07.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "8c07f7fc7c446df3.png",
+      "bytes": 85395
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f09.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "caf2612b7b443c74.png",
+      "bytes": 86089
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f13.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "c7c0a5b82285adc9.png",
+      "bytes": 87290
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f12.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "a70329fd05e9c987.png",
+      "bytes": 86277
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f08.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "67c1d2d3338a44f0.png",
+      "bytes": 85563
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f11.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "5b9784e566a97129.png",
+      "bytes": 85932
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f10.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "8a882a33a436d244.png",
+      "bytes": 85809
+    }
+  ]
+}

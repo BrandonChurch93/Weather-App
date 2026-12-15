@@ -14,7 +14,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { MOTION } from '../src/world/shared/motion';
 import { publishGlass } from '../src/world/glass/dress';
 import type { PartPass } from '../src/world/index';
-import { bubbleAt, createBubblesDrawer, snowBox } from '../src/world/weather/parts';
+import { bubbleAt, createBubblesDrawer, crownOut, snowBox } from '../src/world/weather/parts';
 import { BUBBLES } from '../src/world/weather/settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from '../src/world/weather/shaders';
 import { slotsAlone } from '../src/world/weather/slots';
@@ -221,5 +221,25 @@ describe("the pillars' bubbles", () => {
     // The frame's light and size are the glass's own uniforms, read and never written.
     expect(drawer).toContain('glassOfFrame(context.renderer)');
     expect(drawer).toContain('if (!lit()) return;');
+  });
+  it('follow how far the crown is out of the water (LAB, D1625): none born and no light at the water line, all of both at rest', () => {
+    const high = 1.7;
+    for (const top of [-high, -0.01, 0]) expect(crownOut(top, high)).toEqual({ out: 0, born: 0, light: 0 });
+    for (const top of [high, high * 1.2]) expect(crownOut(top, high)).toEqual({ out: 1, born: 1, light: 1 });
+    // Never a step: over the whole rise, a frame of the move (1 of 150 of the lift) changes neither share by 0.10.
+    let before = crownOut(0, high);
+    for (let k = 1; k <= 150; k++) {
+      const now = crownOut((high * k) / 150, high);
+      expect(now.born).toBeGreaterThanOrEqual(before.born); expect(now.light).toBeGreaterThanOrEqual(before.light);
+      expect(now.born - before.born).toBeLessThan(0.1); expect(now.light - before.light).toBeLessThan(0.1);
+      before = now;
+    }
+    // The drawer reads the share once a pillar and uses it for both: who is born, and the light of those that are.
+    const drawer = readFileSync('src/world/weather/parts.ts', 'utf8');
+    expect(drawer).toContain('const crown = crownOut(box.top, highM);');
+    expect(drawer).toContain('< crown.born)) continue;');
+    expect(drawer).toContain('* crown.light');
+    expect(BUBBLES.out.born[0]).toBeGreaterThanOrEqual(0); expect(BUBBLES.out.light[0]).toBeGreaterThanOrEqual(0);
+    expect(BUBBLES.out.born[1]).toBeLessThanOrEqual(1); expect(BUBBLES.out.light[1]).toBeLessThanOrEqual(1);
   });
 });
