@@ -231,8 +231,8 @@ export function sunBallFacing(widthM: number, scale: Scale, fine = 1, shape: Sun
 }
 
 /**
- * A hanging drop, as icons/platform I12 shows it: a round head that draws up into a thin neck and widens again where it
- * joins the cloud. Its middle is the origin; `heightM` from the head's foot to the neck's top.
+ * A hanging drop, as icons/platform I12 shows it: a round head that draws up into a thin neck, which ends in a point
+ * inside the cloud's foot (no wider mouth: the same mesh falls). Its middle is the origin; `heightM` from the head's foot to the point.
  */
 export function hangingDropMesh(heightM: number, headM: number, neckM: number, scale: Scale): FamilyMesh {
   const foot = -heightM / 2, c = foot + headM, profile: [number, number, number][] = [[0, foot, headM]];
@@ -242,9 +242,10 @@ export function hangingDropMesh(heightM: number, headM: number, neckM: number, s
   // The draw: from there up to the neck's narrowest, steep at first and then nearly straight.
   const r1 = headM * Math.cos(lean), y1 = c + headM * Math.sin(lean), y2 = Math.max(foot + heightM * DROPS.neckAtShare, y1 + neckM);
   for (let k = 1; k <= DROPS.drawSteps; k++) { const u = k / DROPS.drawSteps, r = neckM + (r1 - neckM) * Math.pow(1 - u, DROPS.drawPower); profile.push([r, y1 + (y2 - y1) * u, Math.max(r, neckM)]); }
-  // The join: the neck widens into the cloud's foot.
-  const top = heightM / 2, wide = neckM * DROPS.joinTimes;
-  profile.push([neckM + (wide - neckM) * 0.3, y2 + (top - y2) * 0.6, neckM * 1.5], [wide, top - neckM * 0.5, wide], [0, top, wide]);
+  // The top: the neck draws to a point (LAB, the lead's D1471, Dec 14, 2026: the neck widened into the cloud's foot (`joinTimes` 2.6), and a drop let go fell with that mouth open on its top, as a flask;
+  // the point stands inside the cloud's foot while the drop hangs (`DROPS.intoCloudShare`) and is a teardrop's own as it falls).
+  const top = heightM / 2;
+  profile.push([neckM * DROPS.tipShare, y2 + (top - y2) * 0.5, neckM], [0, top, neckM]);
   return lathe(profile, DROPS.steps[scale]);
 }
 

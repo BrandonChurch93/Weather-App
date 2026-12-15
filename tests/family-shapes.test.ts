@@ -45,6 +45,21 @@ describe('family shapes: closed bodies for the one glass', () => {
       expect(mesh.radius.every((r) => r > 0)).toBe(true);
     });
   }
+  it('a hanging drop ends in a point above its neck: nothing above the narrowest is wider than the neck, so a drop let go falls as a teardrop and not as a flask (LAB, D1471)', () => {
+    for (const lane of DROPS.lanes) {
+      const height = span * DROPS.heightShare * lane.reach, neck = span * DROPS.neckShare, mesh = hangingDropMesh(height, span * DROPS.headShare, neck, 'medium');
+      const P = mesh.positions, neckY = -height / 2 + height * DROPS.neckAtShare;
+      let widest = 0, top = -Infinity, topR = Infinity;
+      for (let v = 0; v < P.length; v += 3) {
+        const r = Math.hypot(P[v], P[v + 2]);
+        if (P[v + 1] > neckY + 1e-9) widest = Math.max(widest, r);
+        if (P[v + 1] > top + 1e-7) { top = P[v + 1]; topR = r; } else if (Math.abs(P[v + 1] - top) <= 1e-7) topR = Math.max(topR, r);
+      }
+      expect(widest).toBeLessThanOrEqual(neck * (1 + 1e-5));
+      expect(top).toBeCloseTo(height / 2, 7);
+      expect(topR).toBeLessThan(1e-7);
+    }
+  });
 
   it('the plate is as wide and as thick as the object it is drawn for, and its rim is round', () => {
     for (const layout of LAYOUTS) {
