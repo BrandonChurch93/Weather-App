@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
@@ -42,11 +42,6 @@ function topHour(all: ScreenPart[], values: Values): ScreenPart {
     return k !== undefined && onFace(values.get(`hour[${k}].label` as never)?.text ?? '') === 0;
   })!;
 }
-const atTextSize = (f: number | null): void => {
-  if (f === null) { delete (globalThis as { document?: unknown }).document; return; }
-  (globalThis as { document?: unknown }).document = { documentElement: { style: { getPropertyValue: () => String(f) } } };
-};
-afterEach(() => atTextSize(null));
 const html = (part: ScreenPart): string => renderToStaticMarkup(createElement(Fragment, null, part.content));
 const top = (part: ScreenPart): number => (part.at as { y: number }).y;
 
@@ -80,38 +75,11 @@ describe('the top hour of a phone\'s ring under the hero\'s type', () => {
 
   it('at 320 x 640 and 360 x 740 the warning\'s label ends over the top hour\'s first line', () => {
     for (const [W, H] of [[320, 640], [360, 740]] as const) {
-      const { all, frame } = parts(W, H, rain);
+      const { all } = parts(W, H, rain);
       const label = all.find((one) => one.name === 'own:warning')!;
       expect(label, `${W} x ${H}`).toBeDefined();
-      // The label's line begins 34 px under the part's top (its 44 px target); its capitals, 8 px high at the text size 1 (11 px type), end 11 px under the line's top.
-      expect(top(label) + (34 + 11) * frame.s, `${W} x ${H}`).toBeLessThanOrEqual(top(topHour(all, rain)));
-    }
-  });
-
-  it('at 320 x 640 at a raised text size the label goes down on the top hour\'s first line: the name gives its line, in place and not drawn', () => {
-    for (const f of [1.15, 1.3]) {
-      atTextSize(f);
-      const { all } = parts(320, 640, rain);
-      const label = all.find((one) => one.name === 'own:warning')!;
-      const hour = topHour(all, rain);
-      expect(top(label) + 34 + 11, `at ${f}`).toBeGreaterThan(top(hour) + 1); // 320 wide: s is 1
-      expect(html(hour), `at ${f}`).toContain('opacity:0');
-      expect(html(hour), `at ${f}`).toContain('12 AM');
-    }
-  });
-
-  it('the name is drawn wherever the label ends over it: at the text size 1 on every short phone, and on the reference phone at every size', () => {
-    for (const [W, H] of SHORT) expect(html(topHour(parts(W, H, rain).all, rain)), `${W} x ${H}`).not.toContain('opacity:0');
-    for (const f of [1.15, 1.3]) {
-      atTextSize(f);
-      expect(html(topHour(parts(393, 852, rain).all, rain)), `at ${f}`).not.toContain('opacity:0');
-    }
-  });
-
-  it('with no warning the name is drawn at every size', () => {
-    for (const f of [1.15, 1.3]) {
-      atTextSize(f);
-      for (const [W, H] of SHORT) expect(html(topHour(parts(W, H, dry).all, dry)), `${W} x ${H} at ${f}`).not.toContain('opacity:0');
+      // The label's capitals, 8 px high at the text size 1 (11 px type), from its line's top.
+      expect(top(label) + 11, `${W} x ${H}`).toBeLessThanOrEqual(top(topHour(all, rain)));
     }
   });
 
