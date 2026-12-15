@@ -142,7 +142,7 @@ export interface GlassDressOptions {
    * stage's ramp. With `plain` the glass's and the vapour's shares are the stage's own numbers, the same on every
    * pixel, so the body clears evenly over the whole of the ramp; `spread` and `radiusM` are not read.
    */
-  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number]; plain?: boolean; grain?: readonly [number, number, number, number]; edgeFloor?: number; disc?: readonly [number, number]; thin?: number; sunFloor?: number; shade?: number };
+  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number]; plain?: boolean; grain?: readonly [number, number, number, number]; edgeFloor?: number; disc?: readonly [number, number]; thin?: number; sunFloor?: number; shade?: number; /** LAB (the lead's D1906 (2): one law by the sky's own light, two named ends): the forming vapour's whole light times a level between `dark` and `bright` by where the mean of light()'s zenith stands between `from` and `to` (the light's own units, before the exposure). None: as it was, to the bit. */ levelBy?: { dark: number; bright: number; from: number; to: number } };
   /** The least radius, metres, a face is bent by; GLASS.floorM where none is given. A body smaller than the floor names its own, so it bends by its true radius. */
   floorM?: number;
   /** A solid only: the body's thickness between its two flat faces, metres. Where the ball that fits a face is thicker than this the face is a slab's: in, across, out by the parallel face, the entering direction kept. A flat face is given a very large radius. */
@@ -574,6 +574,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSmallCover = { value: new THREE.Vector3(...(opts.arrival?.disc ?? GLASS.smallArrival.disc), opts.arrival?.edgeFloor ?? GLASS.smallArrival.edgeFloor) };
     own.uSmallThin = { value: opts.arrival?.thin ?? 0 };
     own.uSmallShade = { value: opts.arrival?.shade ?? 1 };
+    { const by = opts.arrival?.levelBy; own.uSmallLevel = { value: by ? new THREE.Vector4(by.dark, by.bright, by.from, by.to) : new THREE.Vector4(1, 1, 0, 1) }; }
     const fillShare = GLASS.milkFill.gain * GLASS.smallArrival.fill;
     own.uSmallArrivalFill = { value: new THREE.Vector3(...(opts.arrival?.fill ?? [GLASS.milkFill.zenith * fillShare, GLASS.milkFill.horizon * fillShare, GLASS.milkFill.sea * fillShare])) };
   }
