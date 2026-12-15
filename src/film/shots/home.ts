@@ -4,7 +4,7 @@
 // `homePane`, `cloudBreathAt` and `iconRect` stay for the files that read them; no shot draws a phone.
 
 import { cueFrame, shotAt } from '../timeline';
-import { APP_FRAMES, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN, HOME_MOTION } from '../settings';
+import { APP_FRAMES, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN, HOME_MOTION, OPENING_VIEW } from '../settings';
 import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, lerp, paneHeightAt, phonePane, share, sizeOf, state, type Rect, type ShotState } from './common';
 import { walkAt } from '../street';
 import { ENLARGED_STAND_IN } from './closeups';
@@ -41,7 +41,7 @@ export function shotState(frame: number): ShotState {
   // D1851 (3): one even pull back through all of bars 5 to 8, the second half of the opening's one move. It ends
   // with the frame's foot above the week's plates, so no plate is ever in the frame, and is still moving at the cut on 9.1.
   const layer = emptyLayer();
-  layer.standIns = [ENLARGED_STAND_IN, APP_STAND_IN];
+  layer.standIns = OPENING_VIEW.inTheApp ? [APP_STAND_IN] : [ENLARGED_STAND_IN, APP_STAND_IN];
   return state(frame, 'home', shotAt(frame).shot, {
     address: addressOf('now', { size: 'desktop' }),
     appFrame: sizeOf('desktop'),

@@ -108,7 +108,15 @@ describe('film-names', () => {
     expect(names.captureNames(timeline.cueFrame('closeups:first')).closeView).toBe(false);
     expect(names.captureNames(4525).closeView).toBe(false);
     expect(names.captureNames(timeline.cueFrame('closeups:back')).closeView).toBe(false);
-    expect(names.captureNames(0).closeView).toBe(false);
+    // The opening, bars 1 to 8 (D1900): the app's own travelling close view, from the close-up to the screen's own frame.
+    expect(names.captureNames(0).closeView).toBe(true);
+    expect(names.captureNames(0).closeShare).toBe(1);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive') - 1).closeShare).toBe(0);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive')).closeView).toBe(false);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive')).closeShare).toBeNull();
+    expect(names.captureNames(5142).closeShare).toBeNull();
+    expect(names.withCaptureNames('/now?size=desktop', 0)).toBe('/now?size=desktop&diag=closeup&closeup=1&ui=0');
+    expect(names.withCaptureNames('/now?size=desktop', timeline.cueFrame('opens:arrive') - 1)).toBe('/now?size=desktop&diag=closeup&closeup=0&ui=0');
     // The enlarged frame is named a stand-in where it stands, and nowhere else.
     const named = async (frame: number) => (await import('../src/film/shots')).shotState(frame).layer.standIns;
     expect(await named(4525)).toContain('close view by the Desktop frame enlarged');

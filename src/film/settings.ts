@@ -318,6 +318,23 @@ export const OPENING = {
   platesFrom: 0.689,
 } as const;
 
+/**
+ * LAB (D1900, 1 and 2): the opening by the app's OWN travelling close view (`diag=closeup&closeup=<share>`, Q47), not by
+ * the Desktop frame enlarged. Frame 0 is share `from`: the close-up, the whole cloud inside the frame with a margin on
+ * every side. Through bars 1 to 8 the app's camera itself goes back along its sight to share `to`, the screen's own
+ * frame: the horizon and the water open under the cloud and the week's plates arrive by the app's own `form`. The way
+ * gathers from nothing over `gathersBars` and is even from there, still moving at the cut on 9.1.
+ * `near`: on frame 0 the film's layer stands the app's frame `scale` times the film frame, the share `centre` of it
+ * (the middle of the cloud's glass, MEASURED on the still of frame 0, Dec 14, 2026: the glass from 0.29 to 0.755 of
+ * the width and 0.10 to 0.60 of the height) on the frame's middle; it lets go by `ends` of the way, quickest first,
+ * so the move is fastest in bars 2 to 5 and the plates arrive in a frame the app alone draws. With the app's own
+ * travel (the glass 0.47 to 0.32 of the width, MEASURED on the stills of shares 1 and 0) the cloud ends under half
+ * its first size. The lead on Preview 21: the enlarged frame ended at about three quarters of its first size and
+ * read as one nearly held shot. The app is drawn at the size it is shown up to APP_PIXELS_MOST, so `near.scale` is
+ * not an enlarging at 960x540 or 1920x1080; at 3840x2160 it is (1.4 times on frame 0), named for the final.
+ */
+export const OPENING_VIEW = { inTheApp: true, from: 1, to: 0, gathersBars: 0.5, bars: 8, near: { scale: 1.5, centre: { x: 0.525, y: 0.35 }, ends: 0.7 } } as const;
+
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;
 
 /**

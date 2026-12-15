@@ -6,7 +6,7 @@
 
 import { cueFrame, partAt, shotAt } from '../timeline';
 import { streetFrame } from '../street';
-import { CAMERA, FILM_PAGE, OPENING } from '../settings';
+import { CAMERA, FILM_PAGE, OPENING, OPENING_VIEW } from '../settings';
 import { APP_STAND_IN, CENTRE, addressOf, emptyLayer, lerp, placed, share, sizeOf, state, type Rect, type ShotState } from './common';
 import { ENLARGED_STAND_IN } from './closeups';
 
@@ -40,8 +40,39 @@ export function openingCentre(frame: number): { x: number; y: number } {
   return { x: lerp(OPENING.whole.centre.x, OPENING.to.centre.x, t), y: lerp(OPENING.whole.centre.y, OPENING.to.centre.y, t) };
 }
 
-/** The Desktop frame on the film frame through the opening (bars 1 to 8). */
+/**
+ * How far the opening has come on a frame, 0 on frame 0 to 1 on the last frame before `opens:arrive` (OPENING_VIEW):
+ * it gathers from nothing over the first bars and is even from there, so there is no hold and no step.
+ */
+export function openingWay(frame: number): number {
+  const u = share(frame, 0, cueFrame('opens:arrive') - 1);
+  const g = OPENING_VIEW.gathersBars / OPENING_VIEW.bars;
+  // A parabola to `g`, a straight line from there, of one slope where they meet; 0 at 0 and 1 at 1.
+  return (u < g ? (u * u) / (2 * g) : u - g / 2) / (1 - g / 2);
+}
+
+/**
+ * How far the app's own close view has travelled on a frame of the opening: `from` on frame 0, `to` on the last frame
+ * before `opens:arrive` (the app turns an even share into an even rate of growth on the frame). Null outside.
+ */
+export function openingShare(frame: number): number | null {
+  if (!OPENING_VIEW.inTheApp || frame < 0 || frame >= cueFrame('opens:arrive')) return null;
+  return Math.round(lerp(OPENING_VIEW.from, OPENING_VIEW.to, openingWay(frame)) * 100000) / 100000;
+}
+
+/** How many times the film frame the app's frame stands by the film's layer on a frame of the opening: `near.scale` on frame 0, 1 from `near.ends` of the way. */
+export function openingNear(frame: number): number {
+  const left = Math.max(0, 1 - openingWay(frame) / OPENING_VIEW.near.ends);
+  return Math.exp(Math.log(OPENING_VIEW.near.scale) * left * left);
+}
+
+/** The app's frame on the film frame through the opening (bars 1 to 8). */
 export function openingPane(frame: number): Rect {
+  if (OPENING_VIEW.inTheApp) {
+    const scale = openingNear(frame);
+    const t = (OPENING_VIEW.near.scale - scale) / (OPENING_VIEW.near.scale - 1);
+    return placed(FILM_PAGE.width * scale, FILM_PAGE.height * scale, { x: lerp(OPENING_VIEW.near.centre.x, 0.5, t), y: lerp(OPENING_VIEW.near.centre.y, 0.5, t) }, CENTRE);
+  }
   const scale = openingScale(frame);
   return placed(FILM_PAGE.width * scale, FILM_PAGE.height * scale, openingCentre(frame), CENTRE);
 }
@@ -49,12 +80,12 @@ export function openingPane(frame: number): Rect {
 export function shotState(frame: number): ShotState {
   const part = partAt(frame);
   const layer = emptyLayer();
-  layer.standIns = [ENLARGED_STAND_IN, APP_STAND_IN];
+  layer.standIns = OPENING_VIEW.inTheApp ? [APP_STAND_IN] : [ENLARGED_STAND_IN, APP_STAND_IN];
   return state(frame, part.id, shotAt(frame).shot, {
     address: addressOf('now', { size: 'desktop' }),
     appFrame: sizeOf('desktop'),
     interface: false,
-    camera: { move: 'pull back', lensMm: CAMERA.closeup.lensMm, distanceM: (CAMERA.closeup.distanceM * OPENING.from.scale) / openingScale(frame), share: share(frame, part.from_frame, part.to_frame - 1), pane: openingPane(frame) },
+    camera: { move: 'pull back', lensMm: CAMERA.closeup.lensMm, distanceM: OPENING_VIEW.inTheApp ? null : (CAMERA.closeup.distanceM * OPENING.from.scale) / openingScale(frame), share: share(frame, part.from_frame, part.to_frame - 1), pane: openingPane(frame) },
     layer,
   });
 }

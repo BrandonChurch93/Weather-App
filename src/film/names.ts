@@ -9,6 +9,7 @@ import { motionBars } from './moves';
 import { shotState } from './shots';
 import { BARE_WORLD, CLOSE_VIEW_WORDS, HAND_SCRIPT_IN_THE_APP, INTERFACE_LEAVES, INTERFACE_RETURNS } from './settings';
 import { closeViewAt } from './shots/closeups';
+import { openingShare } from './shots/street';
 
 const BEATS_PER_BAR = 4;
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -18,6 +19,8 @@ export interface CaptureNames {
   opening: number | null;
   /** True where the world's own close view draws the frame (`diag=closeup`): the close shots of one kind. */
   closeView: boolean;
+  /** How far the app's own close view has travelled (`closeup=<share>`, Q47), 1 the close-up to 0 the screen's own frame: the opening, bars 1 to 8. Null where the close view is whole or there is none. */
+  closeShare: number | null;
   /** True where the cut list asks for no interface (the close-ups). */
   noInterface: boolean;
   /** How far the interface has come back on the way back (INTERFACE_RETURNS), over 0 and under 1; null where it is whole or there is none. The app forms its glass and icons by it (`ui=<share>`). */
@@ -36,7 +39,8 @@ export function captureNames(frame: number): CaptureNames {
   const touch = state.part === 'hand' && state.layer.touch && state.layer.touch.kind !== 'gather' ? state.layer.touch : null;
   return {
     opening: inOpening ? round((motionBars(frame) - motionBars(arrive)) * BEATS_PER_BAR) : null,
-    closeView: closeViewAt(frame),
+    closeView: closeViewAt(frame) || openingShare(frame) !== null,
+    closeShare: openingShare(frame),
     noInterface: state.address !== null && (!state.interface || interfaceShown(frame) === 0),
     interfaceShare: state.address !== null && state.interface && interfaceShown(frame) > 0 && interfaceShown(frame) < 1 ? interfaceShown(frame) : null,
     ahead: state.hoursAhead > 0 ? round(state.hoursAhead) : null,
@@ -50,6 +54,7 @@ export function withCaptureNames(address: string, frame: number): string {
   const added: string[] = [];
   if (names.opening !== null) added.push(`opening=${names.opening}`);
   if (names.closeView) added.push(CLOSE_VIEW_WORDS);
+  if (names.closeShare !== null) added.push(`closeup=${names.closeShare}`);
   if (names.noInterface) added.push('ui=0');
   else if (names.interfaceShare !== null) added.push(`ui=${names.interfaceShare}`);
   // With the hours handed to the runtime's scripted hand, `ahead=` is left out: the two would add.
