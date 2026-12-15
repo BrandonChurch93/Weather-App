@@ -22,8 +22,6 @@ const START_BARS = 3.37;
 const FRAMES_PER_BAR = 60 * motion.liveSecondsOfBars(1);
 const FRAME_BARS = 1 / FRAMES_PER_BAR;
 const PAIR = CARRIED_BY_VALUE[0];
-/** The last frame of the move on which a travelling hour is still the ring's own: its travel's first beat, in frames. */
-const TRAVEL_FIRST_FRAME = Math.round(TONIGHT_TRAVEL_BEATS[0] * (FRAMES_PER_BAR / 4));
 
 const address = (path: string): Address => parseAddress(`${path}?mode=capture`, config);
 const shown = (path: string, layout: Layout): motion.Shown => ({ address: address(path), layout });
@@ -44,17 +42,22 @@ const real = (state: motion.Shown, motionBars: number): Staged => {
   return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
 };
 /** Every frame of the move between two screens: the frame's number and its objects. */
-function walk(from: motion.Shown, to: motion.Shown): { frames: WorldObject[][]; a: Staged; b: Staged } {
+function walk(from: motion.Shown, to: motion.Shown): { frames: WorldObject[][]; a: Staged; b: Staged; startsAt: number } {
   let mover = motion.moverFollow(motion.moverAt(from), to, START_BARS);
   expect(mover.legs.length).toBe(1);
   const count = Math.round((mover.legs[0].move.lengthBeats / 4) * FRAMES_PER_BAR) + Math.ceil(FRAMES_PER_BAR / 4);
+  // The frame of this walk at which the hours' travel starts, read from the leg the mover made: a live move ends on a beat
+  // (moveEndBars), so its travellers' beats are a share of a longer time than the written one.
+  const leg = mover.legs[0];
+  const share = leg.move.travels.find((one) => one.name === PAIR.traveller)!.fromBeat / leg.move.lengthBeats;
+  const startsAt = (leg.startedAtBars - START_BARS + share * (motion.moveEndBars(leg.move, leg.startedAtBars) - leg.startedAtBars)) * FRAMES_PER_BAR;
   const frames: WorldObject[][] = [];
   for (let f = 0; f <= count; f += 1) {
     const bars = START_BARS + f * FRAME_BARS;
     mover = motion.moverSettle(mover, bars);
     frames.push([...motion.moverStaged(mover, bars, (state) => real(state, bars)).objects]);
   }
-  return { frames, a: real(from, START_BARS), b: real(to, START_BARS) };
+  return { frames, a: real(from, START_BARS), b: real(to, START_BARS), startsAt };
 }
 const ringHours = (staged: Staged): WorldObject[] => staged.objects.filter((object) => numberIn(PAIR.one, object.id) !== null);
 const tonightHours = (staged: Staged): WorldObject[] => staged.objects.filter((object) => numberIn(PAIR.other, object.id) !== null);
@@ -75,9 +78,11 @@ describe('LAB: Now into Tonight, the hours travel from the ring', () => {
   });
   for (const layout of RINGED) {
     it(`${layout}: some of Tonight's hours are the ring's, and no frame of the move is without them`, () => {
-      const { frames, a, b } = walk(shown('/now', layout), shown('/tonight', layout));
+      const { frames, a, b, startsAt } = walk(shown('/now', layout), shown('/tonight', layout));
       const pairs = ends(a, b);
       expect(pairs.length).toBeGreaterThan(0);
+      // The first frame after the travel's start: until then the hour is the ring's own, in the ring's part.
+      const firstAway = Math.floor(startsAt + 1e-9) + 1;
       for (const [f, objects] of frames.entries()) {
         for (const { ring, hour } of pairs) {
           const one = objects.filter((object) => object.id === ring.id || object.id === hour.id);
@@ -85,7 +90,7 @@ describe('LAB: Now into Tonight, the hours travel from the ring', () => {
           // Until its travel starts (TONIGHT_TRAVEL_BEATS, after the showcase has begun to draw back) it is the ring's own hour in
           // the ring's part; on its way it is whole (no arrival) and it wears Tonight's part, so the tube goes by the hours that stay.
           const first = frames.findIndex((those) => those.some((object) => (object.id === ring.id || object.id === hour.id) && object.part === TONIGHT_HOURS_PART));
-          expect(first, `${ring.id} first wears Tonight's part`).toBe(TRAVEL_FIRST_FRAME + 1);
+          expect(first, `${ring.id} first wears Tonight's part`).toBe(firstAway);
           if (f > 0 && f < first) expect(one[0].part, `frame ${f}, ${ring.id}`).toBe(ring.part);
           if (f >= first && f < frames.length - 1) {
             expect(one[0].arrival, `frame ${f}, ${ring.id}`).toBeUndefined();
