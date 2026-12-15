@@ -65,17 +65,15 @@ describe('Tornado\'s funnel and spiral', () => {
     const glowing = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true }), threaded = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true, threads: 2 });
     expect(glowing).not.toContain('uMilkThread');
     expect(glowing).not.toContain('uMilkStrand');
-    expect(threaded).toContain(' uniform vec4 uMilkThread, uMilkTorn, uMilkBreak, uMilkSmoke; uniform vec3 uMilkGap; uniform vec4 uMilkStrand[2];'); // restated Dec 15, 2026 (LAB 8, D1970 A term 1: the cover's cut made the pale chips and is gone; old: ..., uMilkSmoke, uMilkVol; uniform vec3 uMilkGap;)
-    expect(threaded).toContain('{ vec4 ts = uMilkStrand[0]; tf = max(tf, ts.w * safePow(');
-    expect(threaded).toContain('{ vec4 ts = uMilkStrand[1]; tf = max(tf, ts.w * safePow(');
-    expect(threaded).toContain('smoothstep(uMilkBreak.z - uMilkBreak.w, uMilkBreak.z + uMilkBreak.w, tb.x))); }'); // D1823: each strand is broken by its own part of the noise
-    expect(threaded).toContain('smoothstep(uMilkBreak.z - uMilkBreak.w, uMilkBreak.z + uMilkBreak.w, tb.y))); }');
-    expect(threaded).toContain('hs *= mix(uMilkThread.y, 1.0, tf); Lm *= (uMilkTint.rgb * tk + uMilkHeart.rgb * hs) * td;'); // restated Dec 14, 2026 (D1874): the body's own light comes in round a dark ring (tk); old: uMilkTint.rgb + ...
-    expect(threaded).toContain('tk = smoothstep(uMilkSmoke.w, uMilkGap.z, tr);'); // D1823: the dark smoke between the arms. Restated Dec 14, 2026 (LAB 6); old: uMilkGrain.w
-    expect(threaded).toContain('/ (1.0 + dot(hp, hp) * uMilkGlow.y) * mix(uMilkGap.y, 1.0, tf) * td); if(uMilkGlow.w > 0.0) Lm /= 1.0 + max(Lm.r, max(Lm.g, Lm.b)) / uMilkGlow.w; }');
+    expect(threaded).toContain(' uniform vec4 uMilkThread, uMilkTorn, uMilkSmoke; uniform vec2 uMilkGap; uniform vec4 uMilkStrand[2];'); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line): the breaks are given up; old: ..., uMilkTorn, uMilkBreak, uMilkSmoke; uniform vec3 uMilkGap; ... Before that // restated Dec 15, 2026 (LAB 8, D1970 A term 1: the cover's cut made the pale chips and is gone; old: ..., uMilkSmoke, uMilkVol; uniform vec3 uMilkGap;)
+    expect(threaded).toContain('for(int j=0;j<2;j++){vec4 ts=uMilkStrand[j];tf=max(tf,ts.w*safePow('); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line): one loop, written without spaces; old: '{ vec4 ts = uMilkStrand[0]; tf = max(tf, ts.w * safePow(' and the same with [1]
+    expect(threaded).not.toContain('uMilkBreak'); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line): GIVEN UP, the noise that broke each strand along its way (D1823); old: toContain('smoothstep(uMilkBreak.z - uMilkBreak.w, uMilkBreak.z + uMilkBreak.w, tb.x))); }') and the same with tb.y
+    expect(threaded).toContain('hs*=mix(uMilkThread.y,1.,tf);Lm*=(uMilkTint.rgb*tk+uMilkHeart.rgb*hs)*td;'); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line): the same line without spaces. Before that // restated Dec 14, 2026 (D1874): the body's own light comes in round a dark ring (tk); old: uMilkTint.rgb + ...
+    expect(threaded).toContain('tk=smoothstep(uMilkSmoke.w,uMilkGap.y,tr);'); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line): the ring's outer end rides in uMilkGap.y; old: 'tk = smoothstep(uMilkSmoke.w, uMilkGap.z, tr);'. Before that // D1823: the dark smoke between the arms. Restated Dec 14, 2026 (LAB 6); old: uMilkGrain.w
+    expect(threaded).toContain('/(1.+dot(hp,hp)*uMilkGlow.y)*mix(uMilkGap.x,1.,tf)*td); }'); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line): GIVEN UP, the most the glow may show (uMilkGlow.w); old: '/ (1.0 + dot(hp, hp) * uMilkGlow.y) * mix(uMilkGap.y, 1.0, tf) * td); if(uMilkGlow.w > 0.0) Lm /= 1.0 + max(Lm.r, max(Lm.g, Lm.b)) / uMilkGlow.w; }'
     const dress = read('src/world/glass/dress.ts'), pipeline = read('src/world/pipeline.ts');
     expect(dress).toContain('...(bodied && opts.milk?.tint && opts.milk.threads ? { threads: opts.milk.threads.strands.length } : {}),');
-    expect(dress).toContain('own.uMilkThread = { value: new THREE.Vector4(t.sharp, t.floor, t.core[0], t.core[1]) }; own.uMilkGap = { value: new THREE.Vector3(t.gap, t.glowFloor, t.ring?.[1] ?? 0) };'); // restated Dec 14, 2026 (LAB 6); old: new THREE.Vector2(t.gap, t.glowFloor)
+    expect(dress).toContain('own.uMilkThread = { value: new THREE.Vector4(t.sharp, t.floor, t.core[0], t.core[1]) }; own.uMilkGap = { value: new THREE.Vector2(t.glowFloor, t.ring[1]) };'); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line); old: new THREE.Vector3(t.gap, t.glowFloor, t.ring?.[1] ?? 0). Before that // restated Dec 14, 2026 (LAB 6); old: new THREE.Vector2(t.gap, t.glowFloor)
     expect(pipeline).toContain('spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));'); // restated Dec 14, 2026: the lab's other numbers (__labGlow) are out of the draw
     expect(pipeline).not.toContain('__labGlow');
   });
@@ -180,17 +178,17 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(plain).not.toContain('uMilkGlow');
     expect(tinted).not.toContain('uMilkGlow');
     expect(tinted).toContain('Lm *= uMilkTint.rgb + uMilkHeart.rgb * hs; }');
-    expect(glowing.split('uMilkGlow').length - 1).toBe(7); // the uniform, the line's four reads and the two of the most (D1823; the comment is not in the text)
-    expect(glowing).toContain('Lm *= uMilkTint.rgb + uMilkHeart.rgb * hs; if(uMilkGlow.x > 0.0) Lm += (light(Pm, side).nearby + light(Pm, -side).nearby + light(Pm, vec3(0.0, 1.0, 0.0)).nearby + light(Pm, vec3(0.0, -1.0, 0.0)).nearby + light(Pm, vec3(1.0, 0.0, 0.0)).nearby + light(Pm, vec3(-1.0, 0.0, 0.0)).nearby) * (uMilkGlow.x * (1.0 - exp(-uMilkTint.w * uMilkGlow.z * lit)) / (1.0 + dot(hp, hp) * uMilkGlow.y)); if(uMilkGlow.w > 0.0) Lm /= 1.0 + max(Lm.r, max(Lm.g, Lm.b)) / uMilkGlow.w; }');
-    expect(glowing.replace(' uniform vec4 uMilkGlow;', '').replace(/ if\(uMilkGlow\.x > 0\.0\) Lm \+= [^\n]*uMilkGlow\.w;/, '')).toBe(tinted);
+    expect(glowing.split('uMilkGlow').length - 1).toBe(5); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line): the two reads of the most are given up; old: 7. // the uniform, the line's four reads and the two of the most (D1823; the comment is not in the text)
+    expect(glowing).toContain('Lm *= uMilkTint.rgb + uMilkHeart.rgb * hs; if(uMilkGlow.x>0.)Lm+=(light(Pm,side).nearby+light(Pm,-side).nearby+light(Pm,vec3(0.,1.,0.)).nearby+light(Pm,vec3(0.,-1.,0.)).nearby+light(Pm,vec3(1.,0.,0.)).nearby+light(Pm,vec3(-1.,0.,0.)).nearby)*(uMilkGlow.x*(1.-exp(-uMilkTint.w*uMilkGlow.z*lit))/(1.+dot(hp,hp)*uMilkGlow.y)); }'); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line): the same line without spaces, and the most the glow may show (uMilkGlow.w) GIVEN UP; old: ' if(uMilkGlow.x > 0.0) Lm += (light(Pm, side).nearby + ... / (1.0 + dot(hp, hp) * uMilkGlow.y)); if(uMilkGlow.w > 0.0) Lm /= 1.0 + max(Lm.r, max(Lm.g, Lm.b)) / uMilkGlow.w; }'
+    expect(glowing.replace(' uniform vec4 uMilkGlow;', '').replace(/ if\(uMilkGlow\.x>0\.\)Lm\+=[^\n]*uMilkGlow\.y\)\);/, '')).toBe(tinted);
     const dress = read('src/world/glass/dress.ts'), pipeline = read('src/world/pipeline.ts');
     expect(dress).toContain('if (opts.milk.glow) own.uMilkGlow = { value: new THREE.Vector4(0, 1, 1, 0) }; if (opts.milk.threads) {'); // nought as dressed: a body that is never told shows none
-    expect(dress).toContain('if (own.uMilkGlow) (own.uMilkGlow.value as THREE.Vector4).set(glow[0], glow[1], glow[2], glow[3] ?? 0);');
+    expect(dress).toContain('if (own.uMilkGlow) (own.uMilkGlow.value as THREE.Vector4).set(glow[0], glow[1], glow[2], 0);'); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line); old: glow[3] ?? 0
     expect(dress).toContain('...(bodied && opts.milk?.tint && opts.milk.glow ? { glow: true } : {}),');
     expect(spiralDress(0.263).milk?.glow).toBe(true);
     expect(funnelDress(0.1, 0.3).milk?.glow).toBeUndefined();
     // The share is the pipeline's, a frame at a time: 0 unless a flash's light is entered, so a frame with no flash is drawn as it was; the night's share over what the hour shows of the flash, the day's share at the most.
-    expect(pipeline).toContain('fit = exposureOf(LIGHTNING.fitSunDeg), now = postMat.uniforms.uExposure.value as number, shown = lightningShare(fit, now) * now / fit; spiral.milkNear?.(0, [boltsLit > 0 ? Math.min(g.share, g.night / Math.max(shown, 1e-9) ** g.fall) : 0, 1 / (g.reach * g.reach), g.take, g.most / now]); }'); // restated Dec 14, 2026: the lab's other numbers (lab?.glow, reach, take, most) are out of the draw
+    expect(pipeline).toContain('fit = exposureOf(LIGHTNING.fitSunDeg), now = postMat.uniforms.uExposure.value as number, shown = lightningShare(fit, now) * now / fit; spiral.milkNear?.(0, [boltsLit > 0 ? Math.min(g.share, g.night / Math.max(shown, 1e-9) ** g.fall) : 0, 1 / (g.reach * g.reach), g.take]); }'); // restated Dec 15, 2026 (LAB 8, D1970 A, the size line); old: ..., g.take, g.most / now]); }. Before that: // restated Dec 14, 2026: the lab's other numbers (lab?.glow, reach, take, most) are out of the draw
     expect(TORNADO.glow.reach).toBeGreaterThan(1);
     expect(TORNADO.glow.take).toBeGreaterThanOrEqual(1);
     expect(TORNADO.glow.night).toBeGreaterThan(0);
@@ -199,8 +197,8 @@ describe('Tornado\'s funnel and spiral', () => {
   });
   it('LAB 6 (D1874 (d) and the lead\'s eye on lab 5): the smoke stands in volumes with no grain, its noise goes once round the heart, and only the Tornado\'s glass has the thicker wall', () => {
     const threaded = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true, threads: 2 });
-    expect(threaded).toContain('float tu = ta + uMilkTorn.z * tl;'); // old: 2.0 * (...), every volume twice round
-    expect(threaded).toContain('td = 1.0 - (1.0 - uMilkSmoke.x) * tin * smoothstep(uMilkSmoke.y, uMilkSmoke.z, tw.x); } hs *= mix(uMilkThread.y, 1.0, tf);'); // old: times the grain, a third read of the noise. Restated Dec 15, 2026 (LAB 8, D1970 A term 1): lab 7's cut of the cover by the same noise (am *= 1.0 - uMilkVol.x * tk * ...) made the pale chips and is gone
+    expect(threaded).toContain('float tu=ta+uMilkTorn.z*tl;'); // restated Dec 15, 2026 (LAB 8, the size line): the same line without spaces; old: 'float tu = ta + uMilkTorn.z * tl;'. Before that // old: 2.0 * (...), every volume twice round
+    expect(threaded).toContain('td=1.-(1.-uMilkSmoke.x)*tin*smoothstep(uMilkSmoke.y,uMilkSmoke.z,tw.x);}hs*=mix(uMilkThread.y,1.,tf);'); // restated Dec 15, 2026 (LAB 8, the size line): the same line without spaces; old: 'td = 1.0 - (1.0 - uMilkSmoke.x) * tin * smoothstep(uMilkSmoke.y, uMilkSmoke.z, tw.x); } hs *= mix(uMilkThread.y, 1.0, tf);'. Before that // old: times the grain, a third read of the noise. Restated Dec 15, 2026 (LAB 8, D1970 A term 1): lab 7's cut of the cover by the same noise (am *= 1.0 - uMilkVol.x * tk * ...) made the pale chips and is gone
     expect(threaded).not.toContain('uMilkVol');
     expect(threaded).not.toContain('uMilkGrain');
     expect(TORNADO.spiral.threads).not.toHaveProperty('grain');
