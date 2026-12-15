@@ -1280,6 +1280,8 @@ export const CLOUD = {
    * and the dome's mirror image lies faintly on its face (`sheen`; at 4 the smoke was a busy mirror). `wisps`: the smoke's noise finer and deeper with a paler thin edge, so pale threads run through
    * it (noise 2.5 at 0.4 of the tile: a speckle with blue pixels). Tried and left: the swollen lit rim (`rimLit` 1: the top blown white), `thinWall` at sharp 1.4 (a second line round every lobe).
    * By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 30 lab stills. The beads are not drawn (grains are fenced).
+   * Sitting 33 (the lead's D1973 term 2: "no blocks"): the smoke climbs (`wisps.flow` 'out' to 'up') and its wisps are less drawn out (`wisps.cut` scale 0.2 to 0.5). Going out from the middle both ways it stood as flat stacked bars, the same
+   * left and right; climbing at 0.2 it was a curtain of upright streaks, going out at 0.5 or 1 a butterfly. Six lab cells a page, Desktop, F300. STILL WRONG: mottled patches, not two or three strands that trail right (the glass has no such way yet).
    * Sitting 32: the wall's line colour paler (`wall.rimTint` and `wall.rimFar.rgb` [1, 0.6, 0.35] to [1, 0.75, 0.55]): under the tornado at 5 PM the low sun made the lines a tan wire (brightest twentieth of the icon 192, 176, 159; now 192, 183, 172);
    * at the white cloud's own [1, 0.86, 0.7] the cream was gone at 1 PM. Six lab cells a page, Desktop, F300.
    */
@@ -1326,7 +1328,7 @@ export const CLOUD = {
   // LAB (I17 sitting 24): THE VESSEL'S NUMBERS ARE ITS OWN, no longer shares of the smoke cloud's (which only the row size reads now, as on main): `softShare` 0.3968 (was `smokeSoftShare` 0.5 times
   // `smokeShare` 0.7936), `drawIn` 0.462 (0.6 times 0.77), `amount` 1.5792 (`tube.smokeAmount` 1.41 times `lineTimes` 1.12), `wideShare` 0.048 (0.032 times 1.5), `depthAcross` 12 (4 times 3),
   // `wisps.tileShare` 0.19775 (0.35 times 0.565), `thinWall` (was `tube.smokeThinWall`). The same numbers by another road: no picture moves.
-  vessel: { rim: 2.5, rimThin: 1.5, facingFloor: 0.12, wideShare: 0.048, depthAcross: 12, thinWall: { sharp: 2, at: 0.5, wide: 0.12, share: 0.4 }, wall: { rimTint: [1, 0.75, 0.55] as readonly [number, number, number], rimFar: { rgb: [1, 0.75, 0.55] as readonly [number, number, number], share: 1 } }, softShare: 0.3968, drawIn: 0.462, cover: 0.75, amount: 1.5792, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 0, wisps: { tileShare: 0.19775, noise: 1.68, thinBright: 2, flow: 'out' as const, cut: [1.0, 0.3, 0.7, 0.2] as readonly [number, number, number, number] } },
+  vessel: { rim: 2.5, rimThin: 1.5, facingFloor: 0.12, wideShare: 0.048, depthAcross: 12, thinWall: { sharp: 2, at: 0.5, wide: 0.12, share: 0.4 }, wall: { rimTint: [1, 0.75, 0.55] as readonly [number, number, number], rimFar: { rgb: [1, 0.75, 0.55] as readonly [number, number, number], share: 1 } }, softShare: 0.3968, drawIn: 0.462, cover: 0.75, amount: 1.5792, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 0, wisps: { tileShare: 0.19775, noise: 1.68, thinBright: 2, flow: 'up' as const, cut: [1, 0.3, 0.7, 0.5] as readonly [number, number, number, number] } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
