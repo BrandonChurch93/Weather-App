@@ -180,8 +180,15 @@ export function intensityOfText(words: string | null | undefined): Intensity | n
   if (/heavy/i.test(words)) return 'heavy';
   return 'moderate';
 }
-export function intensityOfGrid(words: { intensity: string | null }[]): Intensity | null {
-  const all = words.map((w) => w.intensity);
+/**
+ * Only what falls gives the strength. The grid also puts a strength on fog ("heavy" for dense fog), and that word is not
+ * the rain's. SEEN Dec 15, 2026, Live at Portland, Maine: the grid said a slight chance of light rain with dense fog, and
+ * five hours stood as heavy rain. A word with no weather named counts as before.
+ */
+const FALLS = /rain|drizzle|snow|sleet|hail|thunder|ice_pellets/;
+const fallsIn = (weather: string | null | undefined): boolean => weather === null || weather === undefined || (FALLS.test(weather) && !weather.startsWith('blowing'));
+export function intensityOfGrid(words: { intensity: string | null; weather?: string | null }[]): Intensity | null {
+  const all = words.filter((w) => fallsIn(w.weather)).map((w) => w.intensity);
   if (all.includes('heavy')) return 'heavy';
   if (all.includes('moderate')) return 'moderate';
   if (all.includes('light') || all.includes('very_light')) return 'light';
