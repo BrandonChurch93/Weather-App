@@ -463,12 +463,14 @@ export function dropAir(drops: readonly WorldObject[]): GlassMesh {
 /**
  * A FLAT BARBED BLADE in one plane as ONE closed mesh about the middle of its box `[wide, long, deep]` (LAB, rows 277 and 204; the
  * head of Wind's arrow and the barb at its tail): the tip at the top, a barb at each lower corner, a notch between them `notch` of
- * the length up, and a ridge from the notch to the tip, `deep` thick at the notch, before and behind. Six flat pieces, each with
- * corners of its own. A piece's normals are not its plane's: at the outline they turn out of the plane (`graze`), so the glass's rim
- * lights the outline as a line; at the ridge they lean off it (`ridge`), so the ridge reads as a soft line.
+ * the length up, and a ridge from the notch to the tip, `deep` thick at the notch, before and behind. Fourteen flat pieces, each with
+ * corners of its own: on each side of the ridge, before and behind, a face and a thin wedge along the outline (`ARROW.head.edge` of
+ * the way from the barb to the ridge's foot), and the notch's wall in three. A piece's normals are not its plane's: a face leans off
+ * the ridge (`ridge`), so the ridge reads as a soft line; a wedge turns out of the plane toward the outline (`turn`), so the glass's
+ * rim lights the outline as a thin line and leaves the face clear.
  */
 export function bladeMesh(wide: number, long: number, deep: number, notch: number = ARROW.head.notch): GlassMesh {
-  const tip = [0, long / 2, 0], ny = long * notch - long / 2;
+  const H = ARROW.head, tip = [0, long / 2, 0], ny = long * notch - long / 2;
   const positions: number[] = [], normals: number[] = [], indices: number[] = [];
   const unit = (x: number, y: number, z: number): number[] => { const length = Math.hypot(x, y, z) || 1; return [x / length, y / length, z / length]; };
   const piece = (a: readonly number[], b: readonly number[], c: readonly number[], n: readonly (readonly number[])[]): void => {
@@ -484,11 +486,15 @@ export function bladeMesh(wide: number, long: number, deep: number, notch: numbe
     const barb = [(hand * wide) / 2, -long / 2, 0];
     // Out of the outline's edge (barb to tip) in the blade's plane, and out of the notch's wall (toward the tail and the middle line).
     const out = unit(hand * long, wide / 2, 0), wall = unit(-hand * (ny + long / 2), -wide / 2, 0);
+    const inset = (side: number): number[] => [barb[0] * (1 - H.edge), barb[1] + (ny - barb[1]) * H.edge, (side * deep * H.edge) / 2];
     for (const side of [1, -1]) {
-      const ridge = [0, ny, (side * deep) / 2];
-      piece(ridge, barb, tip, [unit(hand * ARROW.head.ridge, 0, side), unit(out[0], out[1], side * ARROW.head.graze), unit(out[0], out[1], side * ARROW.head.graze)]);
+      const ridge = [0, ny, (side * deep) / 2], face = unit(hand * H.ridge, 0, side), edgeIn = inset(side);
+      piece(ridge, edgeIn, tip, [face, face, face]);
+      piece(edgeIn, barb, tip, [unit(out[0], out[1], side * H.turn[0]), unit(out[0], out[1], side * H.turn[1]), unit(out[0], out[1], side * H.turn[1])]);
     }
-    piece([0, ny, deep / 2], [0, ny, -deep / 2], barb, [wall, wall, wall]);
+    piece([0, ny, deep / 2], [0, ny, -deep / 2], inset(-1), [wall, wall, wall]);
+    piece([0, ny, deep / 2], inset(-1), inset(1), [wall, wall, wall]);
+    piece(inset(1), inset(-1), barb, [wall, wall, wall]);
   }
   return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: deep / 2 };
 }
@@ -503,7 +509,7 @@ export function arrowBody(box: readonly [number, number, number], head: boolean,
   const [wide, long, deep] = box;
   if (head) {
     const stub = long * ARROW.head.notch;
-    return joined([[bladeMesh(wide, long, deep), [0, 0]], [taperMesh((deep / 2) * ARROW.shaft.tip, stub, 1, sides), [0, stub / 2 - long / 2]]]);
+    return joined([[bladeMesh(wide, long, deep * ARROW.head.deep), [0, 0]], [taperMesh((deep / 2) * ARROW.shaft.tip, stub, 1, sides), [0, stub / 2 - long / 2]]]);
   }
   const S = ARROW.shaft, B = ARROW.boss, T = ARROW.tail, half = (wide * B.deep) / 2, radius = (wide * B.wide) / 2;
   const profile: ProfilePoint[] = [[0, -half]];

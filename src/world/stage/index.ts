@@ -203,6 +203,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         if (part === null) one.dress.inner(rodLights(rod.box, marksOf(rod), pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg));
         // THE NEEDLE'S TIP WITH REDUCED MOTION (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings NEEDLE_TIP; MOTION 6.3, Reduced motion): its tip glows once a loop.
         else if (part === NEEDLE_TIP.part) one.dress.inner(needleTipLights(rod.box, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, arrival ? arrival.opacity : 1)); // and goes with its needle in a fade (the same builder, the same day)
+        // WIND'S ARROW'S BODY (LAB, rows 277 and 204; `ARROW.body`): the sun's light held in the glass, so the clear body stands paler than the sky behind it; it goes with the arrow in a fade.
+        else if (part === ARROW.part) one.dress.inner([{ at: [0, 0, 0], radiusM: rod.box[1] * ARROW.body.reach, amount: ARROW.body.amount * (arrival ? arrival.opacity : 1) }]);
         if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
