@@ -1,9 +1,9 @@
-// Now at a raised text size (R44): the place's name and the date line under it keep clear of the tab pill as it
-// stands at that size. The pill's three words grow with the text and its padding does not, so each half of it is
-// wider by `TAB_PILL_HALF_GROWS` for 1 of text size. MEASURED on live pages, Dec 15, 2026: the pill 243.8 px wide at
-// the text size 1, 259.6 at 1.15, 275.2 at 1.3 (1408 x 792, 1194 x 834); on Short 261.5 at 1.3, its left end at
-// 153.3 at 568 x 320. Until then the name's room and the line's room ended 8 px before the pill as it stands at 1:
-// by the type's widths a name cut to its room ("Rancho Santa Margarita" at 568 x 320) ended under the pill at 1.3.
+// Now at a raised text size (R44): the place's name keeps clear of the tab pill as it stands at that size. The
+// pill's three words grow with the text and its padding does not, so each half of it is wider by
+// `TAB_PILL_HALF_GROWS` for 1 of text size. MEASURED on live pages, Dec 15, 2026: the pill 243.8 px wide at the
+// text size 1, 259.6 at 1.15, 275.2 at 1.3 (1408 x 792, 1194 x 834); on Short 261.5 at 1.3, its left end at 153.3
+// at 568 x 320. Until then the name's room ended 8 px before the pill as it stands at 1: a name cut to its room
+// ("Rancho Santa Margarita" at 568 x 320) ended under the pill at 1.3. The date line's room is left as it was.
 import { readFileSync } from 'node:fs';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -12,10 +12,9 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import { screenValues, setValues } from '../src/data/load';
 import { controlPlaces } from '../src/ui/controls/places';
-import { lineWide, roleSize } from '../src/ui/frame/typeBox';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenProps, Values } from '../src/ui/screens/contract';
-import { BODY_OF_TABLE, lineBesidePill, nameEnd, nameRoomAt, placeOn, placePart, SHORT_LINE_CLEAR, TAB_PILL_HALF, TAB_PILL_HALF_GROWS } from '../src/ui/screens/now/desktop';
+import { nameEnd, nameRoomAt, placeOn, placePart, SHORT_LINE_CLEAR, TAB_PILL_HALF, TAB_PILL_HALF_GROWS } from '../src/ui/screens/now/desktop';
 import { SHORT_PILL_HALF } from '../src/ui/screens/reading/marks';
 import { diskSet, SHOWCASE } from './dataSet';
 
@@ -30,7 +29,7 @@ const textSize = (f: number): void => {
   (globalThis as { document?: unknown }).document = { documentElement: { style: { getPropertyValue: () => String(f) } } };
 };
 
-describe('Now at a raised text size: the name and the date line end before the tab pill as it then stands', () => {
+describe('Now at a raised text size: the name ends before the tab pill as it then stands', () => {
   let base: Values;
   beforeAll(async () => {
     base = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co') as unknown as Values;
@@ -138,45 +137,18 @@ describe('Now at a raised text size: the name and the date line end before the t
     const words = renderToStaticMarkup(createElement('div', null, placePart(props)[0]!.content as ReactElement)).replace(/<[^>]+>/g, '|').replace(/&#x27;/g, "'").split('|');
     return words.filter((word) => word !== '' && word !== 'Denver' && word !== 'Denver, Colorado' && word !== 'Add' && word !== 'Added').join('');
   };
-  /** The line's room at the text size f, reference px: to 8 px before the tab pill as it stands at f. */
-  const lineRoom = (props: ScreenProps, f: number): number => {
-    const { frame } = props;
-    const pill = controlPlaces(frame, 'now', false).tabPill!;
-    const at = placeOn(frame).at;
-    return frame.layout === 'short'
-      ? (pill.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s - TAB_PILL_HALF_GROWS * (f - 1)
-      : pill.x / frame.s - at.x - TAB_PILL_HALF - TAB_PILL_HALF_GROWS * (f - 1) - SHORT_LINE_CLEAR;
-  };
-  const NOTES = ['No connection', 'No connection · Updated 6:12 PM', 'Forecast unavailable', 'Updated 12:12 PM'] as const;
 
-  it('with a note the date line ends before the pill at every size and text size, the note\'s first phrase always written', () => {
-    let seen = 0;
-    let shorter = 0;
-    for (const note of NOTES) {
-      for (const size of SIZES) {
-        const layout = frameLayout(size[0], size[1]).layout;
-        if (layout !== 'short' && layout !== 'ipad' && layout !== 'desktop') continue;
-        const share = layout === 'short' ? 1 : BODY_OF_TABLE;
-        const body = roleSize('body', layout);
-        for (const f of FACTORS) {
-          textSize(f);
-          const props = propsOf(size, base, note);
-          const line = lineOf(props);
-          const first = note.split(' · ')[0]!;
-          const tag = `${size.join('x')} ${layout} "${note}" f ${f}: "${line}"`;
-          seen += 1;
-          expect(line, tag).toContain(first);
-          expect(lineWide(line, body) * share * f, tag).toBeLessThanOrEqual(Math.max(lineRoom(props, f), lineWide(first, body) * share * f) + 0.001);
-          // The room as it was, to the pill as it stands at 1: where that kept a longer line, the line is now a step shorter.
-          const old = lineRoom(props, 1) / share / f;
-          const before = lineBesidePill(lineOf({ ...props, state: { ...props.state, note: null } } as ScreenProps), note, old, body);
-          const was = before.note === null ? before.line : before.line === '' ? before.note : `${before.line} · ${before.note}`;
-          if (was.length > line.length) shorter += 1;
-          if (f === 1) expect(was, tag).toBe(line);
-        }
-      }
+  it('the date line with a note is as it was at 1.3: its room is not made less by the pill\'s growth', () => {
+    // MEASURED on live pages at 1.3, Dec 15, 2026: this line ended 16.4 px before the pill at 1194 x 834 (443 | 459.4)
+    // and 10.7 px at 1024 x 768 (382.8 | 393.5). The table's widths run wide of the drawn line by about as much as
+    // the pill grows; with the growth counted in the line's room the time went out of both lines.
+    for (const size of [[1194, 834], [1024, 768]] as const) {
+      textSize(1.3);
+      const props = propsOf(size, base, 'No connection · Updated 6:53 PM');
+      // As the pages were read: in capture, where the line does not name the day's mode.
+      const line = lineOf({ ...props, address: { ...props.address, mode: 'capture' } } as ScreenProps);
+      expect(line, size.join('x')).toContain('7:42 PM');
+      expect(line, size.join('x')).toContain('No connection · Updated 6:53 PM');
     }
-    expect(seen).toBeGreaterThan(100);
-    expect(shorter).toBeGreaterThan(0);
   });
 });

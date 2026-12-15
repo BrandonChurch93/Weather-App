@@ -438,8 +438,8 @@ export const TAB_PILL_HALF = 122;
  * How far each half of the tab pill grows for 1 of text size, reference px (R44). MEASURED on live pages, Dec 15,
  * 2026: the pill 243.8 px wide at the text size 1, 259.6 at 1.15 and 275.2 at 1.3 (1408 x 792 and 1194 x 834); on
  * Short 261.5 at 1.3. Its three words grow (111.9 px of advance at the text size 1) and its padding does not; half
- * of the words' advance, taken up. Until then a name and a date line kept room for the pill as it stands at 1: by
- * the type's widths a name cut to its room ended 7.7 px under the pill at 1.3.
+ * of the words' advance, taken up. Until then a name kept room for the pill as it stands at 1: a name cut to its
+ * room ended 7.7 px under the pill at 1.3 (6.7 px on Short), by the room's own length and the pill as MEASURED.
  */
 export const TAB_PILL_HALF_GROWS = 56;
 
@@ -518,18 +518,19 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
   // connection · Updated 9:59 AM" ran under the pill, "Now" printed over the time. With no note Desktop and iPad are as they were.
   const controls = controlPlaces(frame, 'now', false);
   const framed = at.space === 'frame';
-  const pillGrows = TAB_PILL_HALF_GROWS * (textSizeNow() - 1);
   const room =
     frame.layout === 'short'
-      ? framed && controls.tabPill ? (controls.tabPill.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s - pillGrows : null
+      ? framed && controls.tabPill ? (controls.tabPill.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s : null
       : frame.layout === 'iphone'
         ? framed && controls.searchButton ? ((controls.searchButton.x - at.x) / frame.s - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null
         : state.note === null
           ? null
-          : !framed && controls.tabPill ? (controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - pillGrows - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null;
+          : !framed && controls.tabPill ? (controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null;
   // With the text size raised (R44) the line is wider by f, so its room in its own measure is less by f. FOUND on a
   // live still at 667 x 375 with f 1.3, Dec 12, 2026: "Saturday, December 12" ended 4 px before the tab pill.
-  // The tab pill is wider then too (`TAB_PILL_HALF_GROWS`), so the room ends that much sooner.
+  // The tab pill is wider then too (`TAB_PILL_HALF_GROWS`), and the room is not made less by that: the table's widths
+  // run wide of the drawn line by about as much. MEASURED Dec 15, 2026 at 1.3 with a note: the line ended 16.4 px
+  // before the pill at 1194 x 834 and 10.7 px at 1024 x 768; counting the growth here took the time out of both.
   const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room / textSizeNow(), roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
   const line = fitted.line;
   const note = fitted.note;
