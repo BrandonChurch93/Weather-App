@@ -87,6 +87,15 @@ export const PHONE_MARK_RADIUS = 120;
 export const PHONE_HOUR_TWO = 29.5;
 export const PHONE_HOUR_THREE = 45;
 
+/**
+ * The line the lowest hour's type ends over on a phone whose ring is smaller than the picture's (ring.tsx,
+ * `lowHourGrow`), px of the reference frame: over the week band's top where the row has its icons, over the top of
+ * the day words' boxes where it has none (the third step of a short phone). MEASURED on a still at 360 x 740,
+ * Dec 14, 2026: the icons' tops stand as much as 14 px over the week band's top; 2 px clear of them. 4 px clear
+ * of the day's name.
+ */
+export const LOW_HOUR_OVER = { icons: 16, words: 4 } as const;
+
 /** The least room between a reading's label and its value in the row, px of the reference frame. START: no page of the kit gives it. */
 export const READING_ROW_GAP = 6;
 
@@ -197,7 +206,9 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   const fit = bands.heroNumeral / (112 * s);
   const weekStep = (frame.W - 2 * frame.margin - 31.4 * s) / 6;
   const heroRows = heroRowsOn('iphone', frame);
-  const ringParts = ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } });
+  // A ring smaller than the picture's: the lowest hour's type ends over the week row (`LOW_HOUR_OVER`).
+  const lowOver = ring.radiusPx < PHONE_MARK_RADIUS * s ? (bands.weekIcons ? bands.weekTop - LOW_HOUR_OVER.icons * s : bands.weekTop + bands.weekHeight - (59 + LOW_HOUR_OVER.words) * s) : null;
+  const ringParts = ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), ...(lowOver !== null ? { low: { over: lowOver, f: textSizeNow() } } : null), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } });
   // The ring's top hour: the top of its words' box (ring.tsx: 2 px over the part's own place).
   const ringTop = ringParts.reduce((top, part) => (part.name.startsWith('hour:') && part.at ? Math.min(top, part.at.y) : top), Infinity);
   const f = textSizeNow();
