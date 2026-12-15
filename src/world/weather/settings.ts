@@ -1072,11 +1072,15 @@ export const EMBERS = {
  * back where it stands to the sun's side of its pillar; `fill`, `far`: on the other side, the share of light()'s
  * zenith and the share of that sun's share (warm too, only less). `lift`: how far toward the eye a speck is drawn, in
  * pillar's widths, so it clears its own pillar's glass and is still hidden by what stands nearer.
+ * `out` (LAB, D1625, row 565): a pillar that is still rising or sinking holds fewer and fainter specks. By how far its
+ * crown stands out of the water (its top over its own height: 0 at the water line, 1 at rest), `born` is the share of
+ * the specks that are there at all and `light` the share of their light, each eased between its two shares of the way.
  */
 export const BUBBLES = {
   perM: 6400, pool: 2640, most: 14000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
   climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0003, 0.00072] as const, light: [0.08, 1] as const, skew: 5,
   ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front',
+  out: { born: [0, 1] as const, light: [0, 1] as const },
 };
 
 /**
