@@ -38,8 +38,8 @@ describe('the readings and the warning on Desktop under Hurricane', () => {
     expect(String(deep).split(' ')).toHaveLength(2);
     for (const kind of NEAR_DESKTOP_KINDS) {
       for (const part of readings) {
-        // Restated Dec 14, 2026: Ice's readings stay in the row's box and wear the lighter class in place of the deep one (settings.ts, NEAR_DESKTOP_LIGHT_KINDS; tests/type-desktop-ice-readings.test.ts).
-        if (NEAR_DESKTOP_LIGHT_KINDS.includes(kind)) expect(String(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT)).split(' ')[0], `${kind} ${part}`).toBe(row);
+        // Restated Dec 14, 2026: Ice's readings leave the row's box for the half rim's, with the small words' class beside it (settings.ts, NEAR_DESKTOP_LIGHT_KINDS; tests/type-desktop-ice-readings.test.ts).
+        if (NEAR_DESKTOP_LIGHT_KINDS.includes(kind)) expect(String(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT)).split(' ')[0], `${kind} ${part}`).toBe(nearClass('now', 'snow', 'reading:wind', NEAR_SHORT_LAYOUT));
         else expect(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT), `${kind} ${part}`).toBe(deep);
         // Restated Dec 14, 2026: on a phone on its side Hurricane's readings wear the row's rim, Ice's the half rim (settings.ts, NEAR_SHORT_LIGHT_KINDS).
         expect(nearClass('now', kind, part, NEAR_SHORT_LAYOUT), `${kind} ${part} on its side`).toBe(kind === 'hurricane' ? row : half);

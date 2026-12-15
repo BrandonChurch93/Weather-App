@@ -60,8 +60,9 @@ describe('the near ground of the readings on a phone on its side', () => {
       // Restated Dec 14, 2026: every layout but Short read none; Desktop under Hurricane now wears the week row's rim with its deep close layers (settings.ts, NEAR_DESKTOP_KINDS; tests/type-desktop-hurricane-readings.test.ts).
       // Restated Dec 14, 2026: Hurricane alone became Hurricane and Ice (tests/type-desktop-ice-readings.test.ts).
       for (const layout of [undefined, ...LAYOUTS.filter((name) => name !== 'short')]) for (const part of readings) expect(nearClass('now', kind, part, layout), `${kind} ${part} ${layout}`).toBe(layout === 'desktop' && ['hurricane', 'ice'].includes(kind) ? nearClass('now', kind, 'reading:wind', 'desktop') : undefined);
-      // Restated Dec 14, 2026: the line above named Hurricane's two classes for both kinds; Ice now wears the row's class and the lighter one (settings.ts, NEAR_DESKTOP_LIGHT_KINDS). Both stay in the row's box.
-      for (const deskKind of ['hurricane', 'ice']) expect(String(nearClass('now', deskKind, 'reading:wind', 'desktop')).split(' ')[0], deskKind).toBe(String(nearClass('now', 'hurricane', 'day:0', 'short')).split(' ')[0]);
+      // Restated Dec 14, 2026: the line above named Hurricane's two classes for both kinds; Hurricane stays in the row's box, Ice wears the half rim's box and the small words' class (settings.ts, NEAR_DESKTOP_LIGHT_KINDS).
+      expect(String(nearClass('now', 'hurricane', 'reading:wind', 'desktop')).split(' ')[0]).toBe(String(nearClass('now', 'hurricane', 'day:0', 'short')).split(' ')[0]);
+      expect(String(nearClass('now', 'ice', 'reading:wind', 'desktop')).split(' ')[0]).toBe(nearClass('now', 'snow', 'reading:wind', 'short'));
       // Every other part of Now wears on Short what it wears on every layout (an hour under ice its light patch), the hero and the place nothing.
       for (const part of ['place', 'hour:2', 'own:now-mark']) expect(nearClass('now', kind, part, 'short'), `${kind} ${part}`).toBe(nearClass('now', kind, part));
       expect(nearClass('now', kind, 'place', 'short'), `${kind} place`).toBeUndefined();
