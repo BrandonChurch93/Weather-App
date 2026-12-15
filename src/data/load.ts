@@ -13,7 +13,7 @@ import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
 import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
 import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
-import { rainSeatsOf, type RainSeat } from './regions';
+import { rainSeatsOf, regionOfState, regionWords, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
 import { STORM_PLACE_MILES, milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
@@ -283,13 +283,12 @@ export function stormPlaceValues(w: Warning, gazetteer: Places | null, saved: re
 }
 
 /**
- * The city a sentence of 3.11 names for a storm (DATA 3.11 with 7.6): the headline city nearest the storm's own
- * place, a saved place inside its polygon first. It is one of the headline cities given (the saved places, the
- * anchors, the places of 250,000 people or more), never the storm place of 8.1 unless that is one of them. The
- * kit sets no limit of distance; this lab build sets one (`HEADLINE_STORM_MILES`): a headline city that neither lies
- * inside the warning nor stands within that many miles of the storm is not named. SEEN on a Live page, Dec 14, 2026,
- * 5:50 PM MT: "Storms over Nashville. Tornado until 7 PM CST." for a warning in Jackson County, Alabama, 99 and 103
- * miles from Nashville, where the airport read Cloudy. The view is not known here: the cities given stand for it.
+ * The city a sentence of 3.11 names for a storm (DATA 3.11 with 7.6, as D1876 amends them): a saved place inside its
+ * polygon first, else the nearest headline city (the saved places, the anchors, the places of 250,000 people or
+ * more) when it stands within `HEADLINE_STORM_MILES` of the storm. A headline city further off is not named: the
+ * storm's own place (8.1) is, and with none the region (`mapRainWords`). SEEN on a Live page, Dec 14, 2026, 5:50 PM
+ * MT: "Storms over Nashville. Tornado until 7 PM CST." for a warning in Jackson County, Alabama, 99 and 103 miles
+ * from Nashville, where the airport read Cloudy. The view is not known here: the cities given stand for it.
  */
 export const HEADLINE_STORM_MILES = STORM_PLACE_MILES;
 export function headlineCityOf(w: Warning, cities: readonly StormCity[], places: readonly PlaceValues[]): StormCity | null {
@@ -301,26 +300,30 @@ export function headlineCityOf(w: Warning, cities: readonly StormCity[], places:
   return inside ?? (near && off(near) <= HEADLINE_STORM_MILES ? near : null);
 }
 
-/** The id of the city a rain headline names, by the words it was written into. */
+/** The region a storm lies in, by the state of the first county of the warning's area ("Jackson, AL; Marion, TN"). */
+const stormRegionOf = (w: Warning): string | null =>
+  regionOfState(/,\s*([A-Z]{2})$/.exec((w.areaDesc ?? '').split(';')[0]!.trim())?.[1] ?? null, stormPosition(w)?.longitude ?? 0);
+
+/** The id of the city a rain headline names, by the words it was written into. A headline that names a region has none. */
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
 /**
- * The map's headline and line on the rain layer while a warning is active (3.11, first rule): "Storms over
- * {city}." and "{Kind word} until {end time, short form}." The city is the headline's city (`headlineCityOf`),
- * which is the storm's own place (`storm.city`, 8.1) only where that place is a headline city.
+ * The map's headline and line on the rain layer while a warning is active (3.11, first rule, with D1876): "Storms
+ * over {city}." and "{Kind word} until {end time, short form}." The city is the headline's city (`headlineCityOf`);
+ * with none at the storm, the storm's own place (`storm.city`, 8.1), which has a chip already; with no place within
+ * 30 miles either, the region the storm lies in, in the words of "Rain over {region}.": "Storms over the South."
  */
 export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[]): Record<string, Written> | null {
-  // With no headline city at the storm, the storm's own place is named (8.1, `storm.city`): it has a chip already.
   const own = storm['storm.city'];
   const over = headlineCityOf(w, cities, places) ?? (typeof own?.raw === 'string' ? { id: own.raw, name: own.text } : null);
-  const city = over?.name ?? null;
-  if (over === null || city === null) return null;
+  const region = over?.name ? null : stormRegionOf(w);
+  const city = over?.name ?? (region ? regionWords(region) : null);
+  if (city === null) return null;
   const words: Record<string, Written> = {};
-  // The id of the city rides with the words: it is named, so it gets a chip (7.6).
-  const cityId = over.id;
   // A hurricane is named for what it is, in the source's own word: "Hurricane over Miami."
   const headline = `${w.event === HURRICANE_WARNING ? w.event.replace(/ Warning$/, '') : copy.thunderstorms.short} over ${city}.`;
-  words['map.headline'] = { text: headline, spoken: headline, raw: city };
-  STORM_CITY.set(words, cityId);
+  words['map.headline'] = { text: headline, spoken: headline, raw: region ?? city };
+  // The id of the city rides with the words: it is named, so it gets a chip (7.6). A region has no chip.
+  if (over?.name) STORM_CITY.set(words, over.id);
   const until = storm['storm.untilTime'];
   if (until?.short) {
     const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
@@ -414,13 +417,16 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     const warnings = sortStorms(alerts, instantMs, savedPlaces);
     const rainEnds = here?.values['tonight.rain_ends'] ?? null;
     const hereAt = manifest.places.find((p) => p.id === currentPlace) ?? null;
-    const stormAt = stormCityId === null ? null : (headline.find((city) => city.id === stormCityId) ?? null);
+    // Where the first storm's words stand: the headline city named, else the storm's own position (its own place
+    // and a region have no row among the headline cities; D1876), so a view still tells whether the storm is in it.
+    const stormOwn = first === null ? null : stormPosition(first);
+    const stormAt = (stormCityId === null ? null : headline.find((city) => city.id === stormCityId)) ?? stormOwn;
     const context: MapContext = {
       current: here !== null && hereName !== null ? { name: hereName, id: here.id, ...(hereAt ? { latitude: hereAt.latitude, longitude: hereAt.longitude } : {}), coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F, rainEnds: rainEnds ? { text: rainEnds.text, spoken: rainEnds.spoken } : null } : null,
       storm:
         first === null
           ? null
-          : { city: typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
+          : { city: stormCityId !== null && typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
       underWarning: new Set([...options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id), ...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : []))]),
     };
     // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
