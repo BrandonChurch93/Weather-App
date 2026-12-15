@@ -1,0 +1,1065 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "s": "https://schema.org/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#",
+            "geometry": {
+                "@id": "s:GeoCoordinates",
+                "@type": "geo:wktLiteral"
+            },
+            "city": "s:addressLocality",
+            "state": "s:addressRegion",
+            "distance": {
+                "@id": "s:Distance",
+                "@type": "s:QuantitativeValue"
+            },
+            "bearing": {
+                "@type": "s:QuantitativeValue"
+            },
+            "value": {
+                "@id": "s:value"
+            },
+            "unitCode": {
+                "@id": "s:unitCode",
+                "@type": "@id"
+            },
+            "forecastOffice": {
+                "@type": "@id"
+            },
+            "forecastGridData": {
+                "@type": "@id"
+            },
+            "publicZone": {
+                "@type": "@id"
+            },
+            "county": {
+                "@type": "@id"
+            },
+            "observationStations": {
+                "@container": "@list",
+                "@type": "@id"
+            }
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/stations/KDVT",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -112.06618,
+                    33.69026
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KDVT",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 452.9328
+                },
+                "stationIdentifier": "KDVT",
+                "name": "Phoenix, Phoenix-Deer Valley Municipal Airport",
+                "timeZone": "America/Phoenix",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 14078.4526539
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 8
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ542",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KSDL",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -111.92316,
+                    33.61235
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KSDL",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 435.864
+                },
+                "stationIdentifier": "KSDL",
+                "name": "Scottsdale Airport",
+                "timeZone": "America/Phoenix",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 16252.654822412
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 71
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ546",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KPHX",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -112.003465,
+                    33.427799
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KPHX",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 339.852
+                },
+                "stationIdentifier": "KPHX",
+                "name": "Phoenix, Phoenix Sky Harbor International Airport",
+                "timeZone": "America/Phoenix",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 17214.117647078
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 152
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ543",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KGEU",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -112.29528,
+                    33.52722
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KGEU",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 324.9168
+                },
+                "stationIdentifier": "KGEU",
+                "name": "Glendale, Glendale Municipal Airport",
+                "timeZone": "America/Phoenix",
+                "provider": "OTHER-MTR",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 19557.285337118
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 257
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ544",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KLUF",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -112.38333,
+                    33.53333
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KLUF",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 331.9272
+                },
+                "stationIdentifier": "KLUF",
+                "name": "Luke Air Force Base / Phoenix",
+                "timeZone": "America/Phoenix",
+                "provider": "OTHER-MTR",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 27485.221276711
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 262
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ540",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KGYR",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -112.38333,
+                    33.41667
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KGYR",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 295.0464
+                },
+                "stationIdentifier": "KGYR",
+                "name": "Goodyear Municipal",
+                "timeZone": "America/Phoenix",
+                "provider": "OTHER-MTR",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 31880.886353974
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 238
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ540",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KFFZ",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -111.73333,
+                    33.46667
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KFFZ",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 423.9768
+                },
+                "stationIdentifier": "KFFZ",
+                "name": "Mesa / Falcon Field",
+                "timeZone": "America/Phoenix",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 34760.2945036
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 108
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ548",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KCHD",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -111.81111,
+                    33.26917
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KCHD",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 378.8664
+                },
+                "stationIdentifier": "KCHD",
+                "name": "Chandler, Chandler Municipal Airport",
+                "timeZone": "America/Phoenix",
+                "provider": "OTHER-MTR",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 41821.652707176
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 141
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ551",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KIWA",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -111.65,
+                    33.31667
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KIWA",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 420.9288
+                },
+                "stationIdentifier": "KIWA",
+                "name": "Phoenix-Mesa Gateway Airport",
+                "timeZone": "America/Phoenix",
+                "provider": "OTHER-MTR",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 49233.180126757
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 124
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ551",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KBXK",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -112.6862,
+                    33.4204
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KBXK",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 310.896
+                },
+                "stationIdentifier": "KBXK",
+                "name": "Buckeye Municipal Airport",
+                "timeZone": "America/Phoenix",
+                "provider": "OTHER-MTR",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 57651.558992366
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 253
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ538",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KA39",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -111.91833,
+                    32.99
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KA39",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 398.0688
+                },
+                "stationIdentifier": "KA39",
+                "name": "Ak-Chin Regional Airport",
+                "timeZone": "America/Phoenix",
+                "provider": "NonFedAWOS",
+                "subProvider": "TG",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 65892.582707988
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 166
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ553",
+                "county": "https://api.weather.gov/zones/county/AZC021",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KCGZ",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -111.76667,
+                    32.95
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KCGZ",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 445.9224
+                },
+                "stationIdentifier": "KCGZ",
+                "name": "Casa Grande, Casa Grande Municipal Airport",
+                "timeZone": "America/Phoenix",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 74682.990578565
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 156
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ553",
+                "county": "https://api.weather.gov/zones/county/AZC021",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/TTBA3",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -111.31333,
+                    33.86861
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/TTBA3",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 735.7872
+                },
+                "stationIdentifier": "TTBA3",
+                "name": "TONTO BASIN",
+                "timeZone": "America/Phoenix",
+                "provider": "RAWS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 79300.344942386
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 64
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ556",
+                "county": "https://api.weather.gov/zones/county/AZC007",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ133"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/MAWA",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -112.804,
+                    33.96486
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/MAWA",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 726.948
+                },
+                "stationIdentifier": "MAWA",
+                "name": "Wickenburg Airport",
+                "timeZone": "America/Phoenix",
+                "provider": "MesoWest",
+                "subProvider": "AZ ALERT",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 79634.856743838
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 304
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ534",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KGXF",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -112.72,
+                    32.8875
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KGXF",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 261.8232
+                },
+                "stationIdentifier": "KGXF",
+                "name": "Gila Bend Air Force Auxiliary Field",
+                "timeZone": "America/Phoenix",
+                "provider": "OTHER-MTR",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 95497.196072189
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 218
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ539",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/MATW",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -113.31389,
+                    33.67036
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/MATW",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 489.204
+                },
+                "stationIdentifier": "MATW",
+                "name": "Tiger Wash Fan",
+                "timeZone": "America/Phoenix",
+                "provider": "MesoWest",
+                "subProvider": "AZ ALERT",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 114004.81032827
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 276
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ538",
+                "county": "https://api.weather.gov/zones/county/AZC013",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/QGLA3",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -110.76694,
+                    33.32694
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/QGLA3",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 1260.9576
+                },
+                "stationIdentifier": "QGLA3",
+                "name": "GLOBE",
+                "timeZone": "America/Phoenix",
+                "provider": "RAWS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 125506.80993328
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 101
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ558",
+                "county": "https://api.weather.gov/zones/county/AZC007",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ133"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/QHQA3",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -113.34733,
+                    34.11486
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/QHQA3",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 727.2528
+                },
+                "stationIdentifier": "QHQA3",
+                "name": "SMITH PEAK",
+                "timeZone": "America/Phoenix",
+                "provider": "RAWS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 131295.35459835
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 298
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ533",
+                "county": "https://api.weather.gov/zones/county/AZC012",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ132"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/QHTA3",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -110.41461,
+                    33.61119
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/QHTA3",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 1747.1136
+                },
+                "stationIdentifier": "QHTA3",
+                "name": "HILLTOP",
+                "timeZone": "America/Phoenix",
+                "provider": "RAWS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 155199.56401516
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 87
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ563",
+                "county": "https://api.weather.gov/zones/county/AZC007",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ133"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/SWLC1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -114.47403,
+                    32.90775
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/SWLC1",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 86.868
+                },
+                "stationIdentifier": "SWLC1",
+                "name": "SENATOR WASH",
+                "timeZone": "America/Los_Angeles",
+                "provider": "RAWS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 233528.39081257
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 252
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ569",
+                "county": "https://api.weather.gov/zones/county/CAC025",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ231"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KBLH",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -114.71694,
+                    33.61917
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KBLH",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 121.0056
+                },
+                "stationIdentifier": "KBLH",
+                "name": "Blythe, Blythe Airport",
+                "timeZone": "America/Los_Angeles",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 243462.31442242
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 272
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ570",
+                "county": "https://api.weather.gov/zones/county/CAC065",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ232"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/RVYC1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -114.73228,
+                    34.06075
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/RVYC1",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 253.2888
+                },
+                "stationIdentifier": "RVYC1",
+                "name": "RICE VALLEY",
+                "timeZone": "America/Los_Angeles",
+                "provider": "RAWS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 250321.01351403
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 283
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ570",
+                "county": "https://api.weather.gov/zones/county/CAC065",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ232"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KNYL",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -114.59306,
+                    32.65944
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KNYL",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 63.0936
+                },
+                "stationIdentifier": "KNYL",
+                "name": "Yuma, Marine Corps Air Station",
+                "timeZone": "America/Phoenix",
+                "provider": "ASOS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 254007.49469757
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 247
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/AZZ532",
+                "county": "https://api.weather.gov/zones/county/AZC027",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ131"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/BTTC1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -114.88411,
+                    32.73978
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/BTTC1",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 66.1416
+                },
+                "stationIdentifier": "BTTC1",
+                "name": "BUTTERCUP",
+                "timeZone": "America/Los_Angeles",
+                "provider": "RAWS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 275888.96706219
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 251
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ565",
+                "county": "https://api.weather.gov/zones/county/CAC025",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ232"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KIPL",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -115.57861,
+                    32.83417
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KIPL",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": -17.0688
+                },
+                "stationIdentifier": "KIPL",
+                "name": "Imperial, Imperial County Airport",
+                "timeZone": "America/Los_Angeles",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 334669.24108393
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 256
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ567",
+                "county": "https://api.weather.gov/zones/county/CAC025",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ232"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KNJK",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -115.66056,
+                    32.825
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KNJK",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": -13.1064
+                },
+                "stationIdentifier": "KNJK",
+                "name": "El Centro, Naval Air Facility",
+                "timeZone": "America/Los_Angeles",
+                "provider": "ASOS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 342330.27494293
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 257
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ567",
+                "county": "https://api.weather.gov/zones/county/CAC025",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ232"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/FHCC1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -116.06697,
+                    32.99031
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/FHCC1",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 238.0488
+                },
+                "stationIdentifier": "FHCC1",
+                "name": "FISH CREEK MOUNTAINS",
+                "timeZone": "America/Los_Angeles",
+                "provider": "RAWS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 375236.37591009
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 261
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ562",
+                "county": "https://api.weather.gov/zones/county/CAC025",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ232"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/LTHC1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -116.18857,
+                    34.01779
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/LTHC1",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 1259.7384
+                },
+                "stationIdentifier": "LTHC1",
+                "name": "LOST HORSE",
+                "timeZone": "America/Los_Angeles",
+                "provider": "RAWS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 382127.49582203
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 278
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ560",
+                "county": "https://api.weather.gov/zones/county/CAC065",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ230"
+            }
+        }
+    ],
+    "observationStations": [
+        "https://api.weather.gov/stations/KDVT",
+        "https://api.weather.gov/stations/KSDL",
+        "https://api.weather.gov/stations/KPHX",
+        "https://api.weather.gov/stations/KGEU",
+        "https://api.weather.gov/stations/KLUF",
+        "https://api.weather.gov/stations/KGYR",
+        "https://api.weather.gov/stations/KFFZ",
+        "https://api.weather.gov/stations/KCHD",
+        "https://api.weather.gov/stations/KIWA",
+        "https://api.weather.gov/stations/KBXK",
+        "https://api.weather.gov/stations/KA39",
+        "https://api.weather.gov/stations/KCGZ",
+        "https://api.weather.gov/stations/TTBA3",
+        "https://api.weather.gov/stations/MAWA",
+        "https://api.weather.gov/stations/KGXF",
+        "https://api.weather.gov/stations/MATW",
+        "https://api.weather.gov/stations/QGLA3",
+        "https://api.weather.gov/stations/QHQA3",
+        "https://api.weather.gov/stations/QHTA3",
+        "https://api.weather.gov/stations/SWLC1",
+        "https://api.weather.gov/stations/KBLH",
+        "https://api.weather.gov/stations/RVYC1",
+        "https://api.weather.gov/stations/KNYL",
+        "https://api.weather.gov/stations/BTTC1",
+        "https://api.weather.gov/stations/KIPL",
+        "https://api.weather.gov/stations/KNJK",
+        "https://api.weather.gov/stations/FHCC1",
+        "https://api.weather.gov/stations/LTHC1"
+    ],
+    "pagination": {
+        "next": "https://api.weather.gov/stations?id%5B0%5D=A39&id%5B1%5D=AP277&id%5B2%5D=AP423&id%5B3%5D=AP492&id%5B4%5D=BTTC1&id%5B5%5D=C2353&id%5B6%5D=FHCC1&id%5B7%5D=KA39&id%5B8%5D=KBLH&id%5B9%5D=KBXK&id%5B10%5D=KCGZ&id%5B11%5D=KCHD&id%5B12%5D=KDVT&id%5B13%5D=KFFZ&id%5B14%5D=KGEU&id%5B15%5D=KGXF&id%5B16%5D=KGYR&id%5B17%5D=KIPL&id%5B18%5D=KIWA&id%5B19%5D=KLUF&id%5B20%5D=KNJK&id%5B21%5D=KNYL&id%5B22%5D=KPHX&id%5B23%5D=KSDL&id%5B24%5D=LTHC1&id%5B25%5D=MATW&id%5B26%5D=MAWA&id%5B27%5D=QCAC1&id%5B28%5D=QGLA3&id%5B29%5D=QHQA3&id%5B30%5D=QHTA3&id%5B31%5D=RVYC1&id%5B32%5D=SWLC1&id%5B33%5D=TR439&id%5B34%5D=TS164&id%5B35%5D=TS917&id%5B36%5D=TTBA3&cursor=eyJzIjo1MDB9"
+    }
+}

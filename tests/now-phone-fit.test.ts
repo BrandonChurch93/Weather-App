@@ -63,13 +63,14 @@ const over = (a: Rect, b: Rect): boolean => a.x < b.x + b.width - 1e-6 && a.x + 
 const faceOf = (label: string): number => Number(/^(\d{1,2})/.exec(label)![1]) % 12;
 
 /** One hour's type on a frame: its clock position, and the box of its type as set (its width as the part states it, its lines' own height). */
+// Three lines where the part states the box of three (60 px): where the ring's band is short the top and the lowest hours set their chance of rain beside the degrees, two lines (tests/top-hour-phone.test.ts, tests/low-hour-phone.test.ts).
 interface Seat { name: string; face: number; type: Rect; pop: boolean }
 function seats(frame: FrameLayout, values: Values, parts: readonly ScreenPart[]): Seat[] {
   return parts.filter((part) => part.name.startsWith('hour:')).map((part) => {
     const k = Number(part.name.slice(5));
     const stated = partBlockRect(part, frame)!;
     const pop = values.get(`hour[${k}].pop`) != null;
-    return { name: part.name, face: faceOf(values.get(`hour[${k}].label`)!.text), pop, type: { x: stated.x, y: stated.y + 2 * frame.s, width: stated.width, height: (pop ? PHONE_HOUR_THREE : PHONE_HOUR_TWO) * frame.s } };
+    return { name: part.name, face: faceOf(values.get(`hour[${k}].label`)!.text), pop, type: { x: stated.x, y: stated.y + 2 * frame.s, width: stated.width, height: (pop && stated.height > 50 * frame.s ? PHONE_HOUR_THREE : PHONE_HOUR_TWO) * frame.s } };
   });
 }
 
@@ -109,8 +110,17 @@ function wrongs(frame: FrameLayout, values: Values): string[] {
  * hour sculpture's box there is less room than the 45 px three lines take, so the type's box enters the hero's box (by
  * under half a px; the hero's box is wider than its ink). The word NOW was the other thing pinned as it stood; it is
  * seated by rule now and its own pin is tests/now-word-seat.test.ts.
+ *
+ * RESTATED, Dec 13, 2026 (was 6 on the two short phones): five first hours, 2, 4, 6, 8 and 10 PM. The sixth was 12 AM,
+ * where this file moves the clock ten hours past a report of 61 degrees and the hero wore the forecast's "Feels like
+ * 56" beside it. By fault row 606 the forecast's feels like is shown only beside a reading the forecast agrees with,
+ * so at 12 AM the hero has no second line, its box is 141 px wide and not 228.4, and it ends left of the type at
+ * twelve. Nothing moved: the type at twelve and the hero's foot stand where they stood (MEASURED on both trees).
+ * RESTATED, Dec 14, 2026 (was 5 on the two short phones): on a phone whose ring band is shorter than the picture's
+ * the top hour's chance of rain stands beside its temperature (row 529), two lines, so its first line stands lower
+ * by the third line's height and no first hour is tight at twelve.
  */
-const TIGHT_AT_TWELVE: Readonly<Record<string, number>> = { '393 x 852': 0, '393 x 760': 0, '393 x 700': 6, '375 x 667': 6 };
+const TIGHT_AT_TWELVE: Readonly<Record<string, number>> = { '393 x 852': 0, '393 x 760': 0, '393 x 700': 0, '375 x 667': 0 };
 const TIGHT_MOST = 0.5;
 
 describe('the hours named on iPhone stand clear and inside the margins at every first hour', () => {

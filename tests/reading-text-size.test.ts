@@ -116,6 +116,19 @@ describe('the rule: the facts at a larger text size', () => {
     expect(shared.seats[1]!.x).toBeCloseTo(shared.seats[0]!.x + shared.seats[0]!.width, 9);
     expect(shared.seats[2]!.x + shared.seats[2]!.width).toBeCloseTo(374, 9);
   });
+  it('a value passes its seat at f while its label does not: the next fact starts where the value\'s safe width ends, no more', () => {
+    // SEEN Dec 13, 2026, iPad and Desktop at 1.15: MOONRISE moved 7.9 px off its seat beside a MOONSET 12.4 px clear of it.
+    const wide = [{ x: 44, width: 130 }, { x: 174, width: 130 }, { x: 304, width: 130 }];
+    expect(factSeats([113, 80, 90], wide, 434, 1.15, false, [70, 80, 90])).toEqual({ seats: wide });
+    const { seats, grow } = factSeats([113, 80, 90], wide, 434, 1.3, false, [70, 80, 90]);
+    expect(grow).toBeUndefined();
+    expect(seats[0]).toEqual({ x: 44, width: expect.closeTo(113 * 1.3, 9) });
+    expect(seats[1]!.x).toBeCloseTo(44 + 113 * 1.3, 9);
+    expect(seats[1]!.x + seats[1]!.width).toBeCloseTo(304, 9);
+    expect(seats[2]).toEqual(wide[2]);
+    // A label that fills its seat keeps the least room after it, as before.
+    expect(factSeats([100, 80, 90], wide, 434, 1.3, false, [100, 80, 90]).seats[1]!.x).toBeCloseTo(44 + 130 + FACT_BY_NEED.least, 9);
+  });
   it('the row does not hold them at 1 either: the factor is 1 and the row is as at 1', () => {
     expect(factSeats([110, 118, 118], even, 374, 1.3)).toEqual({ seats: even, grow: 1 });
     const held = factSeats([120, 118, 118], even, 374, 1.3);
@@ -155,9 +168,9 @@ describe('the reading pages at a larger text size', () => {
       // At the factor 1 the row is the layout's own (tests/reading-facts-fit.test.ts holds the phones).
       if (drawn > 1) expect(need * drawn, `${page} ${label} at ${drawn} in ${block.width}`).toBeLessThanOrEqual(block.width + 1e-6);
       expect(fact.at.x, `${page} ${label}`).toBeGreaterThanOrEqual(end - 1e-6);
-      // Where the words grew, the fact before them keeps the least room after its own words.
-      if (drawn > 1) expect(fact.at.x, `${page} ${label} after ${wordsEnd}`).toBeGreaterThanOrEqual(wordsEnd + FACT_BY_NEED.least - 1e-6);
-      wordsEnd = fact.at.x + need * drawn;
+      // Where the words grew, the fact before them keeps the least room after its label and all of its value's safe width.
+      if (drawn > 1) expect(fact.at.x, `${page} ${label} after ${wordsEnd}`).toBeGreaterThanOrEqual(wordsEnd - 1e-6);
+      wordsEnd = fact.at.x + Math.max(labelWide(label, type) * drawn + FACT_BY_NEED.least, roleWide(texts, 'value', type) * drawn);
       end = fact.at.x + block.width;
     }
     expect(end, page).toBeLessThanOrEqual(rowEnd + 1e-6);

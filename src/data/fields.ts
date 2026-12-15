@@ -320,6 +320,16 @@ export function valueAt(meta: FieldsMeta, layerName: string, picture: Picture, l
   return weight > 0 ? sum / weight : null;
 }
 
+/** Whether a place stands among the cells of a layer: one of the four cells around it is on the layer. No picture is read. */
+export function onLayer(meta: FieldsMeta, layerName: string, latitude: number, longitude: number): boolean {
+  const layer = meta.layers[layerName];
+  if (!layer) return false;
+  const position = gridPosition(meta.grid, latitude, longitude);
+  const c = (position.x - layer.centreOfFirstCell) / layer.stride;
+  const r = (position.y - layer.centreOfFirstCell) / layer.stride;
+  return Number.isFinite(c) && Number.isFinite(r) && c > -1 && r > -1 && c < layer.columns && r < layer.rows;
+}
+
 // ---- the hour pressure of a set ----
 
 export type ReadFieldJson = (path: string) => Promise<unknown | null>;
@@ -360,8 +370,16 @@ export async function pressureStepsOf(
       const file = family!.pres.find((f) => f.validMs === validMs);
       if (!file) continue;
       try {
-        const [meta, bytes] = await Promise.all([metaOf(family!.meta), readBytes(file.path)]);
-        if (meta === null || bytes === null || !meta.layers.pres) continue;
+        // SEEN on a Live page of San Juan, Dec 13, 2026: 8 `pres` pictures, 705,791 B, read for a place the field does
+        // not reach. The meta says where the field lies: with no place on it, no picture is asked for.
+        const meta = await metaOf(family!.meta);
+        if (meta === null || !meta.layers.pres) continue;
+        // The two families lie on one grid (6.3): a field no place stands on ends the step, and the other family's
+        // meta is not asked for. SEEN on a Live page of Honolulu, Dec 13, 2026, 4:05 AM MT: `now/2026121311/meta.json`,
+        // 704 B, read after the forecast's meta had already said so.
+        if (!places.some((place) => onLayer(meta, 'pres', place.latitude, place.longitude))) return null;
+        const bytes = await readBytes(file.path);
+        if (bytes === null) continue;
         return { meta, picture: await decodePng(bytes) };
       } catch {
         continue;

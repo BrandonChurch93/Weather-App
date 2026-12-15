@@ -25,6 +25,7 @@
 import type { MoveNow } from '../../motion';
 import type { FrameLayout, OpeningView, Place, ScreenPart, ScreenProps } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
+import { textSizeNow } from '../screens/shared/textSize';
 import { SHADE_LIMIT_WHITE, limitUnder } from './ink';
 import { shadeShown, wordFades } from '../type/wordFade';
 import { GROUND_PANEL, coverShare } from './face';
@@ -93,6 +94,22 @@ export function partBlockRect(part: BlockPart, frame: FrameLayout): BlockRect | 
   };
 }
 
+/**
+ * A type block at the text size f of R44 (1 to 1.3). A part states the box of its type as the type stands at 1
+ * (typeBox.ts measures at 1, and the screens that ask it apply the text size to their own rows themselves), and on
+ * the page the type grows by f from the corner its part hangs on (`at.hang`: to the right and down of a part hung
+ * by its left top, to both sides of one hung by its centre). So the block is the stated box grown by f from that
+ * corner. MEASURED Dec 14, 2026 on Storm, iPad, at 1.3: the type stood 21.0, 19.5 and 37.3 px past the right side
+ * of the three boxes stated for it. The larger box is the safe side: a box a screen has grown itself is grown
+ * again here and only shades more. At 1 the box is handed back as it is, the same object.
+ */
+export function blockAtTextSize(rect: BlockRect, part: Pick<BlockPart, 'at'>, f: number): BlockRect {
+  if (!(f > 1)) return rect;
+  const [hangX, hangY] = part.at.hang ?? ['left', 'top'];
+  const width = rect.width * f, height = rect.height * f;
+  return { x: rect.x - HANG[hangX] * (width - rect.width), y: rect.y - HANG[hangY] * (height - rect.height), width, height };
+}
+
 /** The parts of a list that could be blocks and state no box: by name, in the list's order. */
 export function unboxed(parts: readonly BlockPart[], frame: FrameLayout): string[] {
   return parts.filter((part) => part.block !== false && partBlockRect(part, frame) === null).map((part) => part.name);
@@ -148,7 +165,19 @@ function tiled(list: readonly Entry[]): Entry[] {
   return out;
 }
 
-/** No more than `most`: the two that stand nearest are made one (the earliest such two), the larger share and the stricter limit kept. */
+/**
+ * No more than `most`: the two that stand nearest are made one (the earliest such two), the larger share kept.
+ * THE BOX OF THE TWO FOLLOWS THE WEAKER SHARE (kit/FAULTS.md rows 538 and 539; the type seat's 13 lines of Dec 13, 2026,
+ * 6:25 AM MT, written here by the sky seat with its word): in a move a block that leaves or arrives stands at the move's
+ * share and one that stays at 1, and made one with a staying block it took that block's whole share for the two's larger box
+ * and stricter limit, until the frame it was gone. MEASURED Dec 13, 2026, iPad, Now to This Week under rain: the page switch
+ * (244 by 44 CSS px, limit 0.183, share 1) made one with a leaving block at share 0.008 stood as 244 by 119 at limit 0.099
+ * and share 1 on frame 119 and as itself on frame 120. So the box and the limit go from the stronger one's own to the two's
+ * by the weaker share over the stronger: equal shares (a page at rest) give the box and the limit they were, to the bit; a
+ * weaker share of 0 gives the stronger block alone, so nothing is left to go at one frame. The pair stays the nearest two:
+ * a rule that chose the pair by its shares moved the step to the move's first frame (the type seat, MEASURED on the blocks:
+ * 46,608 px2 at frame 1 where this has 912 at most between any two frames).
+ */
 function within(list: readonly Entry[], most: number): Entry[] {
   const out = [...list];
   while (out.length > Math.max(1, most)) {
@@ -162,7 +191,12 @@ function within(list: readonly Entry[], most: number): Entry[] {
     }
     const [i, j] = best;
     const a = out[i]!, b = out[j]!;
-    out[i] = { rect: around(a.rect, b.rect), limit: Math.min(a.limit, b.limit), share: Math.max(a.share, b.share), side: a.side, name: named(a.name, b.name) };
+    const strong = a.share >= b.share ? a : b, weak = strong === a ? b : a;
+    const t = strong.share > 0 ? weak.share / strong.share : 1;
+    const whole = around(a.rect, b.rect);
+    const mix = (from: number, to: number) => from + (to - from) * t;
+    const rect = t >= 1 ? whole : { x: mix(strong.rect.x, whole.x), y: mix(strong.rect.y, whole.y), width: mix(strong.rect.width, whole.width), height: mix(strong.rect.height, whole.height) };
+    out[i] = { rect, limit: t >= 1 ? Math.min(a.limit, b.limit) : mix(strong.limit, Math.min(a.limit, b.limit)), share: strong.share, side: a.side, name: named(a.name, b.name) };
     out.splice(j, 1);
   }
   return out;
@@ -179,9 +213,10 @@ export interface ShadeSide {
 /**
  * The frame's type blocks. `own`: the side the address draws; `other`: the other side of a move's cross (cross.ts)
  * or null; `panels`: the panels of the same frame (the frame's own and the screen's), as handed to the canvas;
- * `most`: the stage's `SHADE_BLOCKS_MOST`.
+ * `most`: the stage's `SHADE_BLOCKS_MOST`; `f`: the text size the page's type stands at (`blockAtTextSize`), the
+ * root's own where it is not given, 1 where no page stands.
  */
-export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: readonly InterfacePanel[], most: number, slide: Slide | null = null): ShadeBlock[] {
+export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: readonly InterfacePanel[], most: number, slide: Slide | null = null, f: number = textSizeNow()): ShadeBlock[] {
   const { address, frame } = own.props;
   if (!address.ui || frame.layout === 'glance' || searchCoversCanvas(address.route, frame.layout)) return [];
   // Search's ground (the whole frame, lent to the side left in a move to a Search that covers the canvas) is no glass a part stands on.
@@ -189,7 +224,8 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
   const entries: Entry[] = [];
   const add = (rect: BlockRect, part: BlockPart, share: number, side: number, kin = false, row = false): void => {
     if (!(share > 0) || glass.some((panel) => inside(rect.x + rect.width / 2, rect.y + rect.height / 2, panel))) return;
-    entries.push({ rect, limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side, kin, row, name: part.name });
+    // Whether the part stands on glass is asked of the box as stated; the block handed on is that box at the text size.
+    entries.push({ rect: blockAtTextSize(rect, part, f), limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side, kin, row, name: part.name });
   };
   [own, other].forEach((side, index) => {
     if (side === null) return;

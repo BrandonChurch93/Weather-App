@@ -1,0 +1,425 @@
+{
+  "recorded": "2026-12-13T21:37:18.000Z",
+  "asks": [
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/sky/aurora.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "9cc3a97325ad935c.json",
+      "bytes": 4089
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/storms/index.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "a6c22495141cc6bd.json",
+      "bytes": 2080
+    },
+    {
+      "url": "https://api.weather.gov/points/39.7392,-104.9903",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "bf1edddedaadde30.json",
+      "bytes": 3918
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/BOU/63,62/stations",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "f013882338a69cf2.json",
+      "bytes": 63840
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/BOU/63,62/forecast/hourly",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "c673bc39d09c975c.json",
+      "bytes": 162436
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/BOU/63,62/forecast",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "9cd4fad8effe8dab.json",
+      "bytes": 12819
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBKF/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "b3fd5c48617b0886.json",
+      "bytes": 4449
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/BOU/63,62",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "82504ed8bf51a3bc.json",
+      "bytes": 232557
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBKF/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "5a6480e94f9c8ee3.json",
+      "bytes": 51753
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBJC/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "d7bab869232909f6.json",
+      "bytes": 51994
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBJC/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "bdde4b9ba7666ca1.json",
+      "bytes": 4865
+    },
+    {
+      "url": "https://api.weather.gov/stations/KEIK/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "3c12d776dd445484.json",
+      "bytes": 4675
+    },
+    {
+      "url": "https://api.weather.gov/stations/KAPA/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "a454933d7ca83c0b.json",
+      "bytes": 48573
+    },
+    {
+      "url": "https://api.weather.gov/stations/KEIK/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "6c4cbc86312e8d24.json",
+      "bytes": 50960
+    },
+    {
+      "url": "https://api.weather.gov/stations/KAPA/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "e226b13dda2cc7fe.json",
+      "bytes": 4317
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/index.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "114f52bda3196dde.json",
+      "bytes": 10070
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261213-212200.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "e908c0a10707869e.png",
+      "bytes": 21662
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/rain/meta.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "6dcc57bf8faabb63.json",
+      "bytes": 772
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/now/2026121321/meta.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "930c1570bbcadff9.json",
+      "bytes": 2407
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261213-202400.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "8c4c68ce339510b2.png",
+      "bytes": 21208
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/now/2026121321/temp.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "b49c97ccd84e42d4.png",
+      "bytes": 135188
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/now/2026121321/cloud.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "c378a1fe2ea946ff.png",
+      "bytes": 175066
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/now/2026121321/wind.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "55b9b9d6afa0978a.png",
+      "bytes": 462366
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/meta.json",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "file": "51c62dfa8fd96df5.json",
+      "bytes": 2814
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f05.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "3c704ac7ed2bdc1b.png",
+      "bytes": 85781
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f04.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "f592b6e8209f14ae.png",
+      "bytes": 86307
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f06.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "3b1d8237b4946a24.png",
+      "bytes": 85861
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f07.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "8c07f7fc7c446df3.png",
+      "bytes": 85395
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f09.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "caf2612b7b443c74.png",
+      "bytes": 86089
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f11.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "5b9784e566a97129.png",
+      "bytes": 85932
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f08.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "67c1d2d3338a44f0.png",
+      "bytes": 85563
+    },
+    {
+      "url": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026121318/pres-f10.png",
+      "status": 200,
+      "type": "image/png",
+      "file": "8a882a33a436d244.png",
+      "bytes": 85809
+    },
+    {
+      "url": "https://api.weather.gov/points/47.6193,-122.3515",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "4f2b31fa4e305995.json",
+      "bytes": 3929
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/SEW/124,69/stations",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "649d2ad7f5641d07.json",
+      "bytes": 102376
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/SEW/124,69/forecast",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "d63934632721e5e4.json",
+      "bytes": 13600
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/SEW/124,69/forecast/hourly",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "0e7936287184d679.json",
+      "bytes": 163531
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/SEW/124,69",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "fcccd74133c5be62.json",
+      "bytes": 167473
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBFI/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "f0e3063f205b0911.json",
+      "bytes": 4502
+    },
+    {
+      "url": "https://api.weather.gov/stations/SEAW1/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "70f5413424f9cfb1.json",
+      "bytes": 4076
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBFI/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "41d1b583da7542bd.json",
+      "bytes": 51911
+    },
+    {
+      "url": "https://api.weather.gov/stations/SEAW1/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "33f0a797f397e851.json",
+      "bytes": 43905
+    },
+    {
+      "url": "https://api.weather.gov/stations/E0123/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "088a78aa29f320ab.json",
+      "bytes": 43624
+    },
+    {
+      "url": "https://api.weather.gov/stations/T144T/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "41435eeffd660dbe.json",
+      "bytes": 43450
+    },
+    {
+      "url": "https://api.weather.gov/stations/T144T/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "110f468cf64078bf.json",
+      "bytes": 4034
+    },
+    {
+      "url": "https://api.weather.gov/stations/E0123/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "3a728992eb5ff6ef.json",
+      "bytes": 4046
+    },
+    {
+      "url": "https://api.weather.gov/stations/KBFI/observations?start=2026-12-13T17:35:00Z&end=2026-12-13T18:35:00Z",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "b2a91aa785ed46ad.json",
+      "bytes": 9633
+    },
+    {
+      "url": "https://api.weather.gov/points/33.5722,-112.0901",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "d5eddca0d41b079f.json",
+      "bytes": 3925
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/PSR/159,63/stations",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "e7498b6014e31896.json",
+      "bytes": 40325
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/PSR/159,63/forecast",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "cd6431b74bdc3856.json",
+      "bytes": 12840
+    },
+    {
+      "url": "https://api.weather.gov/stations/KDVT/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "d050dd3bf8813930.json",
+      "bytes": 4327
+    },
+    {
+      "url": "https://api.weather.gov/stations/KPHX/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "6324191f3820009b.json",
+      "bytes": 4329
+    },
+    {
+      "url": "https://api.weather.gov/stations/KSDL/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "ba50d441a50f5746.json",
+      "bytes": 4288
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/PSR/159,63/forecast/hourly",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "a548d8b7b42f2e58.json",
+      "bytes": 161445
+    },
+    {
+      "url": "https://api.weather.gov/stations/KPHX/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "6b7971fb129301b5.json",
+      "bytes": 47594
+    },
+    {
+      "url": "https://api.weather.gov/stations/KSDL/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "451ae8bdd37acd13.json",
+      "bytes": 47724
+    },
+    {
+      "url": "https://api.weather.gov/stations/KDVT/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "2f63adc3c39adac8.json",
+      "bytes": 48139
+    },
+    {
+      "url": "https://api.weather.gov/gridpoints/PSR/159,63",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "461ff90b3e57cd53.json",
+      "bytes": 263205
+    },
+    {
+      "url": "https://api.weather.gov/stations/KGEU/observations?limit=12",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "5e544bd00f6e30a5.json",
+      "bytes": 50611
+    },
+    {
+      "url": "https://api.weather.gov/stations/KGEU/observations/latest",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "1b3abb0772017f79.json",
+      "bytes": 4644
+    },
+    {
+      "url": "https://api.weather.gov/stations/KDVT/observations?start=2026-12-13T17:35:00Z&end=2026-12-13T18:35:00Z",
+      "status": 200,
+      "type": "application/geo+json",
+      "file": "e2ded82ed2093a71.json",
+      "bytes": 13208
+    }
+  ]
+}

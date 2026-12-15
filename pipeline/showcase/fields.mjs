@@ -332,7 +332,10 @@ const cityCloudAt = (a, step) => {
   const moved = CITY_CLOUD.most * (cloudPattern(m.x - mphToMetresPerMinute(CLOUD_DRIFT.mph) * 60 * step, m.y) - cloudPattern(m.x, m.y));
   return Math.max(0, Math.min(100, Math.round(a.cloud + moved)));
 };
-const BAND_FADE = [1, 0.5, 0.3, 0.15]; // the Front Range band, by step; none after
+// The Front Range band, by step; none after. It ends with the hour of step 0: Denver's own hours hold rain at 8 PM and
+// none from 9 PM (hourly.json: 40%, then 15% "Partly Cloudy", then 5% "Clear"; gridpoint.json: no amount from 03Z), and
+// a band still drawn at the city at 9 PM, or beside it at 10 PM, stood against the chip's own words (row 555).
+const BAND_FADE = [1];
 const STORM_FADE = [1, 0.6, 0.25]; // the Atlanta storm, by step; none after
 const dayShape = (h) => { const x = (((h - COLDEST_HOUR) % 24) + 24) % 24; return x <= WARMING_HOURS ? 0.5 - 0.5 * Math.cos((Math.PI * x) / WARMING_HOURS) : 0.5 + 0.5 * Math.cos((Math.PI * (x - WARMING_HOURS)) / (24 - WARMING_HOURS)); };
 const sunHour = (date, lon) => date.getUTCHours() + date.getUTCMinutes() / 60 + lon / 15;
@@ -461,7 +464,7 @@ function forecastFamily(set, instant, generated) {
   for (let step = 0; step < FORECAST.steps; step += 1) {
     const valid = new Date(first.getTime() + step * HOUR_MS);
     const minutesOn = (valid.getTime() - instant.getTime()) / MINUTE_MS + NEWEST_BEFORE_MINUTES; // since the newest radar file
-    const rain = step < BAND_FADE.length ? dayRain(set, -minutesOn, { band: BAND_FADE[step], storm: STORM_FADE[step] ?? 0 }, L.rain) : new Uint8Array(L.rain.columns * L.rain.rows);
+    const rain = step < Math.max(BAND_FADE.length, STORM_FADE.length) ? dayRain(set, -minutesOn, { band: BAND_FADE[step] ?? 0, storm: STORM_FADE[step] ?? 0 }, L.rain) : new Uint8Array(L.rain.columns * L.rain.rows);
     let out = stepZero;
     if (step > 0) {
       const v = anchorsAt(set, step, valid, first, change);

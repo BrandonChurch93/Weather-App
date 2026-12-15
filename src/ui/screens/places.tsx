@@ -1,14 +1,14 @@
 // Screen 16, Places (kit/spec/SCREENS.md 4): the headline block, a cell of
 // type under each dome, the page dots and the word "Sources" on the foot
 // line. A sideways swipe, the dots and the Left and Right keys change page (R33). The domes and their platforms are the world's.
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { PageDots, usePageSwipe } from '../controls/PageDots';
 import { Press } from '../controls/Press';
 import { controlPlaces } from '../controls/places';
 import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
 import { limitUnder } from '../frame/ink';
-import { roleHigh, roleWide } from '../frame/typeBox';
+import { roleHigh, roleSize, roleWide } from '../frame/typeBox';
 import type { InterfacePanel } from '../frame/panels';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
@@ -17,7 +17,9 @@ import { stagingNear, type Staging } from './shared/staged';
 import { frameLayout } from '../layout/layout';
 import { moved, partShown } from './shared/move';
 import { whiteAt } from '../type';
-import { PLACES_TEMP_TRACKING_EM } from '../type/settings';
+import { PLACES_TEMP_TRACKING_EM, TEXT_SIZE_VARIABLE } from '../type/settings';
+import { typeWidth } from '../type/width';
+import { textSizeIn, textSizeNow } from './shared/textSize';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -319,6 +321,69 @@ function HighLow({ high, low }: { high: Value; low: Value }) {
   );
 }
 
+/** The width of "H 84° L 57°" as the cells draw it at the text size 1, reference px: its words and the room held between them. */
+export function highLowWide(high: string, low: string, layout: ScreenProps['frame']['layout']): number {
+  const size = roleSize('secondLine', layout);
+  const words = copy.highLow.short(high, low).split(' ');
+  return words.reduce((sum, word, i) => sum + typeWidth(word, size, word === high ? 600 : 500) + (i > 0 ? (words[i - 1]!.length === 1 ? HIGH_LOW_GAP_EM.letter : HIGH_LOW_GAP_EM.pair) * size : 0), 0);
+}
+
+/** The least room between the two pieces of type that share a row of a cell (the name and the temperature, the condition and the high and low), reference px. */
+export const CELL_ROW_CLEAR = 8;
+
+/** The words a cell sets side by side, as written. */
+export interface CellWords { name: string; temp?: string; condition?: string; high?: string; low?: string }
+
+/** How wide the two sides of each of a cell's two rows stand at the text size 1, reference px: the left piece and the right one. */
+export function cellRows(words: CellWords, layout: ScreenProps['frame']['layout']): { name: [number, number]; third: [number, number] } {
+  const size = roleSize('secondLine', layout);
+  return {
+    name: [roleWide(words.name, 'title', layout), roleWide(words.temp, 'title', layout)],
+    third: [words.condition ? typeWidth(words.condition, size, 500) : 0, words.high !== undefined && words.low !== undefined ? highLowWide(words.high, words.low, layout) : 0],
+  };
+}
+
+/**
+ * The text size each of the two rows of a page's cells is set at (R44), one factor to a row for every cell of the
+ * page, so that two cells side by side are set alike. FOUND Dec 13, 2026, on iPhone 393 x 852: "Partly cloudy" and
+ * "H 82° L 57°" share 166 px with 21 px between them at the text size 1, touched at 1.15 and lay over one another at
+ * 1.3; nothing held the row's size. A row whose two pieces at f leave `CELL_ROW_CLEAR` between them in the cell's
+ * width keeps f; else the largest factor under f at which they do, never under 1 (`textSizeIn`).
+ */
+export function cellGrow(cells: readonly { words: CellWords; width: number }[], layout: ScreenProps['frame']['layout'], f: number): { name: number; third: number } {
+  const held = (row: 'name' | 'third'): number =>
+    Math.min(f, ...cells.map(({ words, width }) => {
+      const [left, right] = cellRows(words, layout)[row];
+      return left > 0 && right > 0 ? textSizeIn(left + right, width - CELL_ROW_CLEAR, f) : f;
+    }));
+  return { name: held('name'), third: held('third') };
+}
+
+/**
+ * The most the left piece of a row may take at the row's factor, reference px, where it would else reach the right
+ * piece (a long name beside its temperature at the text size 1, where no factor is left to give): it is cut there
+ * with the mark of a cut line. `undefined` where the row holds both pieces, and the row is then drawn as before.
+ * It is cut only where the two pieces would else stand nearer than `CELL_ROW_LEAST`: a row a little under
+ * `CELL_ROW_CLEAR` at the text size 1 is the layout's own and stays whole (360 px wide: the longest made condition stands under 3 px
+ * from its high and low, whole before this rule and whole under it), and a row held to its room is never cut by the rounding of
+ * its own factor (SEEN Dec 13, 2026, on a still).
+ */
+export function cellCut(left: number, right: number, width: number, grow: number): number | undefined {
+  if (left <= 0 || right <= 0) return undefined;
+  if ((left + right) * grow + CELL_ROW_LEAST <= width) return undefined;
+  return Math.max(0, width - CELL_ROW_CLEAR - right * grow);
+}
+
+/** The least room between a row's two pieces before the left one is cut, reference px: under it the two read as one word. */
+export const CELL_ROW_LEAST = 2;
+
+const CUT = { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
+
+/** A row of a cell at a text size held under the page's: its type reads the factor from here. Drawn bare where nothing is held. */
+function Held({ grow, f, children }: { grow: number; f: number; children: ReactNode }) {
+  return grow < f ? <span data-held-f="" style={{ display: 'contents', [TEXT_SIZE_VARIABLE]: grow } as CSSProperties}>{children}</span> : <>{children}</>;
+}
+
 /**
  * A cell of the iPhone layout, px of the frame (its width in reference px, as Short's is). R03: "Each block stays fixed to the
  * corner or edge it is nearest in the reference". The cells are nearest the foot: they keep their distance from it, as the tab
@@ -335,7 +400,14 @@ export function phoneCell(frame: ScreenProps['frame'], i: number): { x: number; 
   return { x, y: frame.y(CELLS.iphone.y, 'bottom'), width, space: 'frame' };
 }
 
-function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: number; width: number; space?: 'frame' }, size: Size): ScreenPart | null {
+/** The words a place's cell sets side by side, from the place's own values; `null` with no name, where no cell is drawn. */
+function cellWords(own: Values): CellWords | null {
+  const name = own.get('place.name');
+  if (!name) return null;
+  return { name: name.text, temp: own.get('now.temp')?.text, condition: (own.get('now.condition_short') ?? own.get('now.condition'))?.text, high: own.get('day[0].high')?.text, low: own.get('day[0].low')?.text };
+}
+
+function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: number; width: number; space?: 'frame' }, size: Size, grow: { name: number; third: number; f: number }): ScreenPart | null {
   const { frame, nav } = props;
   const name = own.get('place.name');
   if (!name) return null;
@@ -349,6 +421,9 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
   const width = at.width;
   // Short: a cell is as narrow as the domes stand apart, so the name keeps its row and the temperature leads the third.
   const narrow = frame.layout === 'short';
+  const wide = cellRows(cellWords(own)!, frame.layout);
+  const nameCut = cellCut(wide.name[0], wide.name[1], width, grow.name);
+  const thirdCut = cellCut(wide.third[0], wide.third[1], width, grow.third);
   const type = narrow ? (
     <Box fill>
       {time ? (
@@ -382,10 +457,14 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
           </span>
         </Put>
       ) : null}
-      <Put frame={frame} y={rows.name}><T role="title">{name.text}</T></Put>
-      {temp ? <Put frame={frame} x={width} y={rows.name} align="right"><T role="title" style={{ fontWeight: 400, letterSpacing: `${PLACES_TEMP_TRACKING_EM}em` }}>{temp.text}</T></Put> : null}
-      {condition ? <Put frame={frame} y={rows.third}><T role="secondLine">{condition.text}</T></Put> : null}
-      {high && low ? <Put frame={frame} x={width} y={rows.third} align="right"><HighLow high={high} low={low} /></Put> : null}
+      <Held grow={grow.name} f={grow.f}>
+        <Put frame={frame} y={rows.name}><T role="title" style={nameCut !== undefined ? { ...CUT, maxWidth: frame.px(nameCut) } : undefined}>{name.text}</T></Put>
+        {temp ? <Put frame={frame} x={width} y={rows.name} align="right"><T role="title" style={{ fontWeight: 400, letterSpacing: `${PLACES_TEMP_TRACKING_EM}em` }}>{temp.text}</T></Put> : null}
+      </Held>
+      <Held grow={grow.third} f={grow.f}>
+        {condition ? <Put frame={frame} y={rows.third}><T role="secondLine" style={thirdCut !== undefined ? { ...CUT, maxWidth: frame.px(thirdCut) } : undefined}>{condition.text}</T></Put> : null}
+        {high && low ? <Put frame={frame} x={width} y={rows.third} align="right"><HighLow high={high} low={low} /></Put> : null}
+      </Held>
     </Box>
   );
   return {
@@ -493,12 +572,18 @@ function parts(props: ScreenProps): ScreenPart[] {
       content: <EditWord view={{ props, ids, held, first: (page - 1) * per }} />,
     });
   }
+  const cellAt = (i: number): { x: number; y: number; width: number; space?: 'frame' } => {
+    const edge = grid.edges[i % grid.edges.length]!;
+    return staged ? shortCell(frame, staged, i) : layout === 'iphone' ? phoneCell(frame, i) : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
+  };
+  // R44: one text size to each of the cells' two rows on the page, the largest at which every cell's row holds its two pieces.
+  const f = textSizeNow();
+  const grow = { ...cellGrow(shown.flatMap((id, i) => { const words = valuesOf(id) ? cellWords(valuesOf(id)!) : null; return words ? [{ words, width: cellAt(i).width }] : []; }), layout, f), f };
   shown.forEach((id, i) => {
     const own = valuesOf(id);
     if (!own) return;
-    const edge = grid.edges[i % grid.edges.length]!;
-    const at: { x: number; y: number; width: number; space?: 'frame' } = staged ? shortCell(frame, staged, i) : layout === 'iphone' ? phoneCell(frame, i) : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
-    const made = cell(props, id, own, at, size);
+    const at = cellAt(i);
+    const made = cell(props, id, own, at, size, grow);
     if (!made) return;
     out.push(made);
     if (ids.indexOf(id) < held) return;

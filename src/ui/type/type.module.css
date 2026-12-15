@@ -298,6 +298,18 @@
   text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1)));
 }
 
+/* A unit inside a .nearRow box (settings.ts, NEAR_ROW_UNIT_WIDE_EM): the same layers, the wide ones by its number's reach. */
+
+.nearRow .unit {
+  text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1))), 0 0 calc(0.8em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.8em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.8em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.8em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1)));
+}
+
+/* A day's low on a phone on its side under a rough sea (settings.ts, NEAR_ROW_DEEP_KINDS): inside a .nearRowDeep box the low wears the row's layers with more close ones. */
+
+.nearRowDeep .secondLine {
+  text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1)));
+}
+
 /* The readings on a phone on its side in a kind whose days row is bare (settings.ts, NEAR_SHORT_LIGHT_KINDS): inside a .nearShort box a word has half the week row's wide and close shadow, the shares kept. */
 
 .nearShort .type {
@@ -377,6 +389,12 @@
 .nearPatchLight .type .type {
   background-color: transparent;
   box-shadow: none;
+}
+
+/* The hours and NOW under Windy (settings.ts, NEAR_RING_SHADOW): inside a .nearRing box a word has the ring's shadow and one close layer over it, the shares kept. It outranks the shadow the ring sets on the word itself. */
+
+.nearRing .type {
+  text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1))), 0 0 calc(8px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.8 * var(--type-shade-gain, 1))), 0 0 calc(8px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.8 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))) !important;
 }
 
 /* A change of kind (src/ui/screens/shared/move.tsx, partSame): a box some of whose words are the same on both sides. In .dipLabel the type stands at --dip-value of the box and the labels at --dip-same; in .dipDate the type stands at --dip-same and the line under the name at --dip-value. A piece of type inside another takes its share once. */
