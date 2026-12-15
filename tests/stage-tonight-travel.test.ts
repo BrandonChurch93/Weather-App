@@ -8,6 +8,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import * as motion from '../src/motion';
+import { TONIGHT_SHOWCASE_BEATS, TONIGHT_TRAVEL_BEATS } from '../src/motion/moves';
 import { CARRIED, CARRIED_BY_VALUE, CARRIED_UNDER_VAPOUR, numberIn } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
@@ -21,6 +22,8 @@ const START_BARS = 3.37;
 const FRAMES_PER_BAR = 60 * motion.liveSecondsOfBars(1);
 const FRAME_BARS = 1 / FRAMES_PER_BAR;
 const PAIR = CARRIED_BY_VALUE[0];
+/** The last frame of the move on which a travelling hour is still the ring's own: its travel's first beat, in frames. */
+const TRAVEL_FIRST_FRAME = Math.round(TONIGHT_TRAVEL_BEATS[0] * (FRAMES_PER_BAR / 4));
 
 const address = (path: string): Address => parseAddress(`${path}?mode=capture`, config);
 const shown = (path: string, layout: Layout): motion.Shown => ({ address: address(path), layout });
@@ -66,6 +69,10 @@ describe('LAB: Now into Tonight, the hours travel from the ring', () => {
     expect(PAIR.spanOne).toBe(TONIGHT_HOURS_SHARE);
     expect(CARRIED.some((pair) => pair.traveller === 'showcase-to-first-hour')).toBe(true);
   });
+  it('the showcase starts first and is at the first hour before the hours are at rest', () => {
+    expect(TONIGHT_SHOWCASE_BEATS[0]).toBeLessThan(TONIGHT_TRAVEL_BEATS[0]);
+    expect(TONIGHT_SHOWCASE_BEATS[1]).toBeLessThan(TONIGHT_TRAVEL_BEATS[1]);
+  });
   for (const layout of RINGED) {
     it(`${layout}: some of Tonight's hours are the ring's, and no frame of the move is without them`, () => {
       const { frames, a, b } = walk(shown('/now', layout), shown('/tonight', layout));
@@ -75,8 +82,10 @@ describe('LAB: Now into Tonight, the hours travel from the ring', () => {
         for (const { ring, hour } of pairs) {
           const one = objects.filter((object) => object.id === ring.id || object.id === hour.id);
           expect(one.length, `frame ${f}, ${ring.id}`).toBe(1);
-          // On its way it is whole (no arrival) and it wears Tonight's part, so the ring's tube goes by the hours that stay.
-          if (f > 0 && f < frames.length - 1) {
+          // Until its travel starts (TONIGHT_TRAVEL_BEATS, after the showcase has begun to draw back) it is the ring's own hour in
+          // the ring's part; on its way it is whole (no arrival) and it wears Tonight's part, so the tube goes by the hours that stay.
+          if (f > 0 && f <= TRAVEL_FIRST_FRAME) expect(one[0].part, `frame ${f}, ${ring.id}`).toBe(ring.part);
+          if (f > TRAVEL_FIRST_FRAME && f < frames.length - 1) {
             expect(one[0].arrival, `frame ${f}, ${ring.id}`).toBeUndefined();
             expect(one[0].part, `frame ${f}, ${ring.id}`).toBe(TONIGHT_HOURS_PART);
           }
