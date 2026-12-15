@@ -67,7 +67,8 @@ describe('the dusk\'s own ground', () => {
     const dusk = body.slice(body.indexOf('if(uDusk > 0.0){'));
     expect(dusk.length).toBeGreaterThan(100);
     // Every line of it stands inside the one branch, after both mixes: with the dusk out the body is as it was.
-    expect(body.split('uDusk').length - 1).toBe(3);
+    // Restated Dec 15, 2026 (DUSK.lowOut): it stood at 3; the brighter horizon now reads the share too, inside the same branch.
+    expect(body.split('uDusk').length - 1).toBe(4);
     expect(dusk).toContain('night *= mix(vec3(1.0), vec3(');
     expect(dusk).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
     // The blue hour: less red than green, and no channel made brighter by more than a tenth.
@@ -85,5 +86,21 @@ describe('the dusk\'s own ground', () => {
     expect(DUSK.rose[2]).toBeGreaterThanOrEqual(DUSK.rose[0]);
     expect(DUSK.roseUp).toBeGreaterThan(0);
     expect(DUSK.roseTight).toBeGreaterThan(0);
+  });
+
+  it('lets the brighter horizon go out with the dusk\'s last share, and keeps it whole at every other height', () => {
+    // It stood at its whole gain while the share was over 0 at all: the frame dropped in one minute as the dusk ended.
+    expect(SKY).toContain(`* (1.0 + ${DUSK.low.toFixed(1)} * min(uDusk * ${DUSK.lowOut.toFixed(1)} + step(skyNightOwn(), 0.0), 1.0) * exp(-low / `);
+    const part = (deg: number): number => Math.min(duskShare(deg) * DUSK.lowOut + (nightShare(deg) > 0 ? 0 : 1), 1);
+    // Whole while the dusk comes in (the night's own ground is not in yet) and from there to the dusk's last degree.
+    for (let deg = DUSK.riseDeg[0] - 0.01; deg >= -12.4; deg -= 0.01) expect(part(deg), String(deg)).toBe(1);
+    // Then down with the share, with no step, to nothing at the dusk's end.
+    let before = 1;
+    for (let deg = -12.4; deg >= DUSK.fallDeg[1]; deg -= 0.01) { const now = part(deg); expect(now, String(deg)).toBeLessThanOrEqual(before); expect(before - now, String(deg)).toBeLessThan(0.02); before = now; }
+    expect(part(DUSK.fallDeg[1] + 0.01)).toBeLessThan(0.001);
+    expect(part(-12.5)).toBeLessThan(1);
+    // The night's own share is in before the dusk's falls, so the two readings never meet.
+    expect(nightShare(DUSK.riseDeg[1])).toBe(0);
+    expect(nightShare(DUSK.fallDeg[0])).toBeGreaterThan(0);
   });
 });
