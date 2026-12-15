@@ -127,7 +127,11 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // A row's own sun heights for its band (bandSun, by channel by bandSunBy, toward bandLate) and its share on a layout (bandByLayout): 1 where it names none.
   const bandIn = relief?.bandSun ? Math.min(1, Math.max(0, (state.sunAltitudeDeg - relief.bandSun[0]) / (relief.bandSun[1] - relief.bandSun[0]))) : 1;
   const bandLevel = bandIn * bandIn * (3 - 2 * bandIn), bandOn = (state.layout ? relief?.bandByLayout?.[state.layout] : undefined) ?? 1;
-  put(u.uDeckBand, relief ? (highRow?.band ?? relief.band).map((v, i) => bandDay * bandOn * (v * (relief.bandSunBy && bandLevel < 1 ? Math.pow(bandLevel, relief.bandSunBy[i]!) : bandLevel) + (relief.bandLate && bandLevel < 1 ? relief.bandLate[i]! * (1 - bandLevel) : 0))) : [0, 0, 0]);
+  // A row's further share of its band on a layout at a low sun (bandLow): none of it at the first height and over, the layout's share from the second down.
+  const lowShare = (state.layout ? relief?.bandLow?.byLayout[state.layout] : undefined) ?? 1;
+  const lowIn = relief?.bandLow ? Math.min(1, Math.max(0, (relief.bandLow.deg[0] - state.sunAltitudeDeg) / (relief.bandLow.deg[0] - relief.bandLow.deg[1]))) : 0;
+  const bandLow = 1 + (lowShare - 1) * lowIn * lowIn * (3 - 2 * lowIn);
+  put(u.uDeckBand, relief ? (highRow?.band ?? relief.band).map((v, i) => bandDay * bandOn * bandLow * (v * (relief.bandSunBy && bandLevel < 1 ? Math.pow(bandLevel, relief.bandSunBy[i]!) : bandLevel) + (relief.bandLate && bandLevel < 1 ? relief.bandLate[i]! * (1 - bandLevel) : 0))) : [0, 0, 0]);
   // The lit masses stand where no type stands, which only a frame with a shade can say (look.shade.kinds): a kind with its high sun's sheet has none of them.
   u.uDeckLit.value = relief && !(upShare > 0) ? relief.lit : 1;
   u.uDeckLean.value = highRow?.lean ?? relief?.lean ?? DECK_RELIEF.lean;

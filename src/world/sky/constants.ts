@@ -701,6 +701,20 @@ export const DECK_SHEET = {
  * rain and cloud shut a storm's gap once the sun's own light is off it). FITTED toward that grey on three trials:
  * with these gains the bar's middle reads 61, 57, 79 (MEASURED, the same frame); taking more of the blue off does
  * no more, so what blue is left is not the sheet's. LACKS: the bar's upper edge is still hard. AUTHORED.
+ * bandLow, a row's further share of its band on a layout at a low sun (Dec 15, 2026): none of it with the sun at
+ * deg[0] and over, the layout's share from deg[1] down, level between; the night keeps it. Heavy rain's band under
+ * its sheet is brighter at a low sun than at its own hour (MEASURED on main be15c75e, Desktop Now with the page off,
+ * the band's rows at the left of the horizon: 108.8 of 255 at noon, 145.3 at 8:25 PM), and on iPad and iPhone the
+ * hour ring's side labels stand on it. MEASURED by the kit's judge (tests/type-ground.mjs, text on, Now, main
+ * be15c75e's build): iPhone, the ring's "100%" on 0.125 of its 0.099 at 4:30 PM, 0.128 at 6:00 PM, 0.194 at
+ * 8:05 PM, 0.211 at 8:20 PM, 0.206 at 8:30 PM, 0.147 at 8:36 PM; iPad, the ring's "8 AM" on 0.168 of its 0.141 at
+ * 8:20 PM and 0.163 at 8:30 PM, inside its limit at 4:30 PM and 6:00 PM. FITTED on the judge, on trials of this
+ * head: iPhone's day share (its bandByLayout) 0.5 reads 0.086 at 4:30 PM and 0.087 at 6:00 PM; iPhone's low share
+ * 0.1, a twentieth of the band, reads 0.087 at 8:20 PM and 0.086 at 8:30 PM, where 0.3 read 0.105 and 0.102 and no
+ * low share 0.156 and 0.151; iPad's low share 0.6 reads 0.125, 0.130, 0.125 and 0.084 at 8:05, 8:20, 8:30 and
+ * 8:36 PM. The heights are AUTHORED: the share begins over the height the frame's exposure starts its rise from
+ * (EXPOSURE_CURVE, 7.5) and is whole before the sun is 4 up. LACKS: on iPhone the band is all but gone from a sun
+ * 4 up through the night. Desktop keeps the whole band at every height, to the bit.
  * bandByLayout, a row's share of its band on a layout (a FIRST FORM, Dec 12, 2026): on iPad and iPhone the hour
  * ring's side labels stand on the gap itself, and kit/spec/SCREENS.md 8 gives up the picture's brightness under the
  * type before the type. FITTED on the type with the stage's soft shade on for this kind (look.shade.kinds); the
@@ -717,14 +731,14 @@ export const DECK_RELIEF = {
   byKind: {
     cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
-    heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
+    heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05, bandByLayout: { iphone: 0.5 }, bandLow: { deg: [12, 4], byLayout: { ipad: 0.6, iphone: 0.1 } } },
     hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.85, iphone: 0.7 } },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
     blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8 },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; bandLow?: { readonly deg: readonly [number, number]; readonly byLayout: Readonly<Record<string, number>> }; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**
