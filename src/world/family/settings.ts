@@ -1837,7 +1837,10 @@ export const PLACES = {
   I14: { sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0] },
   I15: { moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0] },
   I18: { sun: [0.243, 0.203, -0.12], cloud: [-0.072, 0.117, 0], bolt: [-0.07, -0.28, 0] },
-  I17: { cloud: [0, 0.18, 0], bolt: [0.0, -0.28, 0] },
+  // LAB (I17 sitting 57; at equal size approved's bolt strikes out of the cloud's foot, ours hung apart from it, about 12 px of sky between on Desktop, on main as well): the cloud down to the bolt (`cloud` 0.18
+  // to 0.1, about where I19's stands on its picture, 0.091); the bolt and its tip stay (tests/family-thunder-night.test.ts line 93: I19's bolt stands at I17's height). Not taken: the bolt up alone (sKA, the tip
+  // left the plate), a longer bolt (sKB, 0.89 of the cloud's height where approved's is 0.58), both moved (sKC, sKD).
+  I17: { cloud: [0, 0.1, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },
   // Group 1 (`PAIRS`): where the five pictures have them, in the frame I03 stands in (the picture's px from (1410, 772) over 860), moved so each icon stays inside its span. The body behind at I03's depth.
