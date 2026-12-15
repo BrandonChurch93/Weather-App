@@ -11,6 +11,7 @@ import type { Place } from '../contract';
 import type { Box } from './chips';
 import { MAP_PLACES, MAP_SHORT } from './mapPlaces';
 import type { Group3Layout } from './places';
+import { textSizeNow } from '../shared/textSize';
 
 /** Where the Map's blocks stand in a frame: the same places in every file that reads them. */
 export interface MapBlockPlaces {
@@ -21,12 +22,23 @@ export interface MapBlockPlaces {
   bar: Place;
   /** The time bar's width, CSS px of the reference frame. */
   barWidth: number;
+  /** The headline's lines, and those of the line under it: one each, or on Desktop and iPad the lines each takes before the time bar. */
+  headLines: string[];
+  lineLines: string[];
+  /** Reference px the further lines of the headline take, and those of the line: the block's top stands higher by the two. */
+  headDown: number;
+  lineDown: number;
 }
 
 export const group3Layout = (frame: FrameLayout): Group3Layout => (frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone');
 
 /** The pitch of the lines of the line under the headline where it wraps (iPhone), as a share of its size. */
 export const MAP_LINE_PITCH = 1.36;
+/**
+ * Desktop and iPad: the pitch of a headline's lines where it takes more than one, as a share of its size. No picture
+ * shows a headline of two lines there, so this is a START number.
+ */
+export const MAP_HEAD_PITCH = 1.15;
 /** The weight of the line under the headline, as the pictures measure it. */
 const LINE_WEIGHT = 500;
 /**
@@ -132,7 +144,7 @@ export function balancedLines(text: string, size: number, weight: MeasuredWeight
  * left one). On a phone the legend stands under the line: the pictures' line is one line (iPhone 09 to 12),
  * and a line that takes more moves the legend down by its further lines.
  */
-export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'line' | 'note'> = {}): MapBlockPlaces {
+export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'headline' | 'line' | 'note'> = {}): MapBlockPlaces {
   const layout = group3Layout(frame);
   const phone = layout === 'iphone';
   const short = frame.layout === 'short';
@@ -150,15 +162,33 @@ export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'l
   const noteRow = phone && !short && words.line !== undefined && words.note !== undefined ? TYPE_ROLES.body.size[layout] * MAP_LINE_PITCH : 0;
   const legendTop = at.legend.top + further * lineSize * MAP_LINE_PITCH + noteRow;
   const barWidth = short ? Math.min(at.bar.width, frame.W - 2 * frame.margin) : phone ? Math.min(at.bar.width, room - 2 * at.bar.left) : at.bar.width;
+  // Desktop and iPad: the headline and the line under it are each one row from the block's left to the time bar,
+  // which stands at their height. The data writes a town into the headline only where that row has its room at the
+  // text size 1 (`headlineFits`, src/data/load.ts); the line names the visitor's own place with no such rule. A row
+  // wider than the room, at the text size as it stands, takes the fewest lines that fit (the line a sentence at a
+  // time), and the block's top rises by the further ones, so its last line stands where it does in the pictures.
+  const f = textSizeNow();
+  const before = (room - frame.reference.width + at.bar.left - at.headline.left) / f;
+  const headSize = TYPE_ROLES.headline.size[layout];
+  const inRoom = (text: string | undefined, size: number, parts: string[]): string[] =>
+    text === undefined ? [] : phone || typeWidth(text, size, HEAVY) <= before ? [text] : parts.flatMap((part) => balancedLines(part, size, HEAVY, before));
+  const headLines = inRoom(words.headline, headSize, [words.headline ?? '']);
+  const lineLines = inRoom(words.line, lineSize, (words.line ?? '').split(/(?<=\.)\s+/));
+  const headDown = Math.max(0, headLines.length - 1) * headSize * MAP_HEAD_PITCH * f;
+  const lineDown = Math.max(0, lineLines.length - 1) * lineSize * MAP_LINE_PITCH * f;
   return {
     headline: short
       ? { x: frame.margin, y: frame.top + MAP_SHORT.underPill + MAP_SHORT.headline, width: column, space: 'frame' }
-      : { x: at.headline.left, y: at.headline.top, width: measure, from: ['left', phone ? 'top' : 'bottom'] },
+      : { x: at.headline.left, y: at.headline.top - headDown - lineDown, width: measure, from: ['left', phone ? 'top' : 'bottom'] },
     title: short ? { x: frame.margin, y: frame.top + MAP_SHORT.underPill, space: 'frame' } : { x: at.title.left, y: at.title.top, from: ['left', 'top'] },
     row: short ? { x: frame.margin, y: foot - MAP_SHORT.rowOverBar, space: 'frame' } : { x: at.row.left, y: at.row.top, from: ['left', phone ? 'bottom' : 'top'] },
     legend: short ? { x: frame.W - frame.margin - at.legend.width, y: frame.top + MAP_SHORT.legendUnderSearch, space: 'frame' } : { x: at.legend.left, y: legendTop, from: ['left', 'top'] },
     bar: short ? { x: frame.margin, y: foot, width: barWidth, height: at.bar.height, space: 'frame' } : { x: at.bar.left, y: at.bar.top, width: barWidth, height: at.bar.height, from: [phone ? 'left' : 'right', 'bottom'] },
     barWidth,
+    headLines,
+    lineLines,
+    headDown,
+    lineDown,
   };
 }
 
@@ -224,9 +254,9 @@ export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: B
     // The note is the block's last line: one line of body type under what stands.
     keepOut.push(boxAt(frame, place.headline, width, height + (words.note !== undefined ? size('body') * LINE_PITCH : 0)));
   } else {
-    const width = Math.max(wide(words.stamp, 'label') * 1.1, wide(words.headline, 'headline'), wide(words.line, 'line'));
+    const width = Math.max(wide(words.stamp, 'label') * 1.1, ...place.headLines.map((line) => wide(line, 'headline')), ...place.lineLines.map((line) => wide(line, 'line')));
     const height = words.line !== undefined ? at.headline.line + size('line') : words.headline !== undefined ? at.headline.headline + size('headline') : at.headline.stamp + size('label');
-    keepOut.push(boxAt(frame, place.headline, Math.max(width, wide(words.note, 'body')), words.note !== undefined ? mapNoteTop(layout, words) + size('body') : height));
+    keepOut.push(boxAt(frame, place.headline, Math.max(width, wide(words.note, 'body')), (words.note !== undefined ? mapNoteTop(layout, words) + size('body') : height) + place.headDown + place.lineDown));
   }
   // The time bar.
   keepOut.push(boxAt(frame, place.bar, place.barWidth, at.bar.height));

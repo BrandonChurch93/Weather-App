@@ -14,7 +14,7 @@ import { LAYOUT_RULES, type FrameLayout } from '../layout/layout';
 import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart, Values } from './contract';
-import { balancedLines, sentenceLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces, mapNoteTop } from './group3/chipRoom';
+import { balancedLines, sentenceLines, chipRoom, group3Layout, MAP_HEAD_PITCH, MAP_LINE_PITCH, mapBlockPlaces, mapNoteTop } from './group3/chipRoom';
 import { mapStepAlone } from '../../motion/mover';
 import { CHIP_CROSS_BEATS, CHIP_TURN_SHARE, SLAB_TRAVELLER, mapLayerAlone, sameSeat, chipOver, chipParts, chipWords, chipsWithLand, citiesNamed, crossFade, isTornado, placeChips, stormCity, stormCityNamed, type ChipCross, type ChipKind, type ChipWords, type ChipsInput } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
@@ -75,7 +75,17 @@ const map: ScreenDefinition = {
     const body = TYPE_ROLES.line.size[layout];
     const lineWhite = { [TYPE_WHITE_VARIABLE]: HEADLINE_LINE_WHITE };
     // Where the blocks stand: the same places the chips keep clear of. Short: the same blocks in the frame's own px.
-    const place = mapBlockPlaces(frame, { line, note });
+    const place = mapBlockPlaces(frame, { headline, line, note });
+    // Desktop and iPad: a headline or a line of more lines than one (`mapBlockPlaces`). Its first line stands where the one line does in the block.
+    const heads = place.headLines;
+    const lines = place.lineLines;
+    const down = place.headDown + place.lineDown;
+    const many = (all: string[], top: number, high: number, pitch: number) => ({
+      style: { marginTop: px(top - (high * (pitch - 1)) / (2 * pitch * (all.length - 1))), lineHeight: pitch, flexDirection: 'column', alignItems: 'flex-start' } as const,
+      children: all.map((words, n) => <span key={n} style={{ display: 'block' }}>{words}</span>),
+    });
+    const headMany = heads.length > 1 ? many(heads, at.headline.headline, place.headDown, MAP_HEAD_PITCH) : null;
+    const lineMany = lines.length > 1 ? many(lines, at.headline.line + place.headDown, place.lineDown, MAP_LINE_PITCH) : null;
     // A line of two sentences that wraps on a phone breaks between them, so no town stands alone on the second line.
     const lineRoom = phone && !short ? place.headline.width ?? at.headline.width : undefined;
     const whole = line === undefined || lineRoom === undefined ? null : sentenceLines(line, body, lineRoom);
@@ -89,9 +99,9 @@ const map: ScreenDefinition = {
     ) : (
       <span className={styles.block} data-map-headline="">
         {stamp !== undefined ? <span className={`${styles.row} ${typeClass('label', { lit: true })}`} style={{ marginTop: px(at.headline.stamp), ...ONE }} data-map-stamp="">{stamp}</span> : null}
-        {headline !== undefined ? <span className={`${styles.row} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em`, ...ONE }} data-map-words="" {...marked}>{headline}</span> : null}
-        {line !== undefined ? <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.headline.line), ...lineWhite, ...ONE }} data-map-line="" {...marked}>{line}</span> : null}
-        {note !== undefined && !phone ? <span className={`${styles.row} ${typeClass('body')}`} style={{ marginTop: px(mapNoteTop(layout, { headline, line })), ...ONE }} data-state-note="">{note}</span> : null}
+        {headline === undefined ? null : headMany ? <span className={`${styles.row} ${typeClass('headline')}`} style={{ ...headMany.style, letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em` }} data-map-words="" {...marked}>{headMany.children}</span> : <span className={`${styles.row} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em`, ...ONE }} data-map-words="" {...marked}>{headline}</span>}
+        {line === undefined ? null : lineMany ? <span className={`${styles.row} ${typeClass('line')}`} style={{ ...lineMany.style, ...lineWhite }} data-map-line="" {...marked}>{lineMany.children}</span> : <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.headline.line + place.headDown), ...lineWhite, ...ONE }} data-map-line="" {...marked}>{line}</span>}
+        {note !== undefined && !phone ? <span className={`${styles.row} ${typeClass('body')}`} style={{ marginTop: px(mapNoteTop(layout, { headline, line }) + down), ...ONE }} data-state-note="">{note}</span> : null}
       </span>
     );
     const parts: ScreenPart[] = [
@@ -106,8 +116,8 @@ const map: ScreenDefinition = {
             ? { y: -1.5, width: place.headline.width ?? at.headline.width ?? 0, height: 1.5 + (headline === undefined && line === undefined ? at.headline.stamp + roleHigh('label', layout) : at.headline.line + 2 * body * LINE_PITCH) + (note !== undefined ? TYPE_ROLES.body.size[layout] * LINE_PITCH : 0) }
             : {
                 y: -1.5,
-                width: Math.max(labelWide(stamp, layout), roleWide(headline, 'headline', layout), roleWide(line, 'line', layout), roleWide(note, 'body', layout)),
-                height: 1.5 + (note !== undefined ? mapNoteTop(layout, { headline, line }) + roleHigh('body', layout) : line !== undefined ? at.headline.line + roleHigh('line', layout) : headline !== undefined ? at.headline.headline + roleHigh('headline', layout) : at.headline.stamp + roleHigh('label', layout)),
+                width: Math.max(labelWide(stamp, layout), ...heads.map((words) => roleWide(words, 'headline', layout)), ...lines.map((words) => roleWide(words, 'line', layout)), roleWide(note, 'body', layout)),
+                height: 1.5 + down + (note !== undefined ? mapNoteTop(layout, { headline, line }) + roleHigh('body', layout) : line !== undefined ? at.headline.line + roleHigh('line', layout) : headline !== undefined ? at.headline.headline + roleHigh('headline', layout) : at.headline.stamp + roleHigh('label', layout)),
               }),
           // The stamp is lit; the line under the headline is the pictures' 88% (HEADLINE_LINE_WHITE).
           limit: limitUnder('label.lit', headline !== undefined ? 'headline' : null, line !== undefined ? HEADLINE_LINE_WHITE : null, note !== undefined ? 'body' : null),
