@@ -1,6 +1,7 @@
-// The hour ring's sculptures change hands one after another (kit/FAULTS.md row 585; LAB ONLY, Dec 14, 2026; src/motion/settings.ts, `RING_HANDS`):
-// in a change of place every hour whose icon's code differs has a short window of its own inside the vapour's beat, the windows in the order of
-// the hours ahead. What is drawn is the small icons' drawer's; this reads what the stage hands it.
+// The hour ring's sculptures change hands with their own words (kit/FAULTS.md row 585; LAB ONLY, Dec 14, 2026; src/motion/settings.ts, `RING_HANDS`;
+// the lead's D1958 item 4): in a change of place every hour whose icon's code differs dips through the numbers' beat as its words do, its code
+// changing at its thinnest, within 2 frames of the frame its words change hands, and the twelve never in one frame. Under reduced motion the stage
+// thins nothing and nothing slides. What is drawn is the small icons' drawer's; this reads what the stage hands it.
 import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
@@ -49,9 +50,9 @@ const stage = (state: motion.Shown): Staged => {
   return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
 };
 interface Hour { id: string; code: string; ahead: number; opacity: number; glass: number; vapour: number }
-function walk(layout: Layout): { frames: { beat: number; hours: Hour[] }[]; old: Hour[]; next: Hour[] } {
+function walk(layout: Layout, reducedMotion = false): { frames: { beat: number; hours: Hour[] }[]; old: Hour[]; next: Hour[]; lengthBeats: number } {
   const from = shown(`/now?place=${OLD.place}`, layout), to = shown(`/now?place=${NEW.place}`, layout);
-  const mover = motion.moverOfMove(from, to, START_BARS);
+  const mover = motion.moverOfMove(from, to, START_BARS, { reducedMotion });
   expect(mover.legs.length).toBe(1);
   const move = mover.legs[0].move, lengthBars = motion.barsOfBeats(move.lengthBeats), count = Math.round(lengthBars * FRAMES_PER_BAR);
   const hoursOf = (staged: Staged): Hour[] => staged.objects.filter((one) => HOUR.test(one.id)).map((one) => {
@@ -59,7 +60,7 @@ function walk(layout: Layout): { frames: { beat: number; hours: Hour[] }[]; old:
     return { id: one.id, code: String(one.values.code), ahead: Number(one.values.hoursAhead), opacity: arrival?.opacity ?? 1, glass: arrival?.glass ?? 1, vapour: arrival?.vapour ?? 1 };
   });
   const frames = Array.from({ length: count + 1 }, (_, i) => ({ beat: (i / count) * move.lengthBeats, hours: hoursOf(motion.moverStaged(mover, START_BARS + (i / count) * lengthBars, stage)) }));
-  return { frames, old: hoursOf(stage(from)), next: hoursOf(stage(to)) };
+  return { frames, old: hoursOf(stage(from)), next: hoursOf(stage(to)), lengthBeats: move.lengthBeats };
 }
 
 /** The layouts whose Now is staged with the ring (the iPad and the iPhone; config, `camera.ring.<layout>.seen`). */
@@ -95,38 +96,88 @@ describe.each(RINGED)('the hour ring through a change of place, %s', (layout) =>
     for (const id of ids.filter((one) => !changing.includes(one))) for (const one of runOf(id)) expect(one.hour.opacity, `${id}, beat ${one.beat}`).toBe(1);
   });
 
-  it('no two hours change their code on one frame, and the change goes round in the order of the hours ahead', () => {
+  /** The numbers' beat of the move (9.3, beat 2), and the share of it gone at a beat of the move. */
+  const beatOf = motion.MOVES['place-to-place'].travels.find((one) => one.name === RING_HANDS.beat)!;
+  const shareAt = (beat: number): number => Math.min(1, Math.max(0, (beat - beatOf.fromBeat) / (beatOf.toBeat - beatOf.fromBeat)));
+  /** The frames of that beat, and of the shorter side of an hour's dip. */
+  const BEAT_FRAMES = (beatOf.toBeat - beatOf.fromBeat) * FRAMES_PER_BEAT;
+  const SIDE_FRAMES = (0.5 - RING_HANDS.within) * BEAT_FRAMES;
+  /** The first frame on which the words are the place's arrived at (src/ui/screens/shared/move.tsx, `placeStands`: the half of the numbers' beat). */
+  const wordsTurn = frames.findIndex((frame) => shareAt(frame.beat) >= 0.5);
+  /** How much of a word that dips is there at a share of the beat: out over its first half, in over its second (`partShown`). */
+  const wordAt = (share: number): number => Math.abs(2 * share - 1);
+
+  it('names the numbers\' beat, and the words change hands inside the move', () => {
+    expect(beatOf.toBeat).toBeGreaterThan(beatOf.fromBeat);
+    expect(wordsTurn).toBeGreaterThan(0);
+    expect(wordsTurn).toBeLessThan(frames.length - 1);
+  });
+
+  it('an hour changes its code within 2 frames of the frame its words change hands (D1958 item 4)', () => {
+    for (const id of changing) expect(Math.abs(turnOf(id) - wordsTurn), id).toBeLessThanOrEqual(2);
+  });
+
+  it('never all the hours on one frame: at most half of those that change, and the change goes round in the order of the hours ahead', () => {
     const turns = changing.map((id) => ({ ahead: old.find((one) => one.id === id)!.ahead, at: turnOf(id) })).sort((a, b) => a.ahead - b.ahead);
-    for (const turn of turns) expect(turn.at).toBeGreaterThan(0);
-    for (let i = 1; i < turns.length; i += 1) expect(turns[i].at, `hours ahead ${turns[i - 1].ahead} and ${turns[i].ahead}`).toBeGreaterThan(turns[i - 1].at);
+    for (let i = 1; i < turns.length; i += 1) expect(turns[i].at, `hours ahead ${turns[i - 1].ahead} and ${turns[i].ahead}`).toBeGreaterThanOrEqual(turns[i - 1].at);
+    expect(turns[turns.length - 1].at).toBeGreaterThan(turns[0].at);
+    const onOne = new Map<number, number>();
+    for (const turn of turns) onOne.set(turn.at, (onOne.get(turn.at) ?? 0) + 1);
+    expect(Math.max(...onOne.values())).toBeLessThanOrEqual(changing.length / 2);
   });
 
   it('an hour changes its code only at its thinnest, and its code changes once', () => {
     for (const id of changing) {
       const run = runOf(id), at = turnOf(id);
-      // Within one frame's way of the window's half: the square of 1 frame over half the window's frames, of what thins.
-      const near = RING_HANDS.least + (1 - RING_HANDS.least) * (1 / ((RING_HANDS.window * FRAMES_PER_BEAT) / 2)) ** 2;
-      expect(Math.min(run[at - 1].hour.opacity, run[at].hour.opacity), `${id}, beat ${run[at].beat}`).toBeLessThanOrEqual(near + 1e-9);
-      expect(Math.max(run[at - 1].hour.opacity, run[at].hour.opacity), `${id}, beat ${run[at].beat}`).toBeLessThanOrEqual(RING_HANDS.least + (1 - RING_HANDS.least) * (2 / ((RING_HANDS.window * FRAMES_PER_BEAT) / 2)) ** 2 + 1e-9);
+      // The two frames about the change are each within one frame's way of the thinnest.
+      const near = RING_HANDS.least + (1 - RING_HANDS.least) / SIDE_FRAMES;
+      expect(Math.max(run[at - 1].hour.opacity, run[at].hour.opacity), `${id}, beat ${run[at].beat}`).toBeLessThanOrEqual(near + 1e-9);
       for (let i = at; i < run.length; i += 1) expect(run[i].hour.code, `${id}, beat ${run[i].beat}`).toBe(run[at].hour.code);
     }
   });
 
-  it('no hour is under whole for longer than its window, and none is ever under the least (D1150 item 3: no hour is emptied)', () => {
-    const most = Math.ceil(RING_HANDS.window * FRAMES_PER_BEAT);
+  it('an hour\'s icon is as strong as its own words on every frame, within the way its thinnest lies from the beat\'s half', () => {
+    // The icon's least stands in for the words' nothing, and its thinnest lies at most `within` of the beat from the half: twice that of a half beat's dip, on the shorter side.
+    const apart = RING_HANDS.least + (2 * RING_HANDS.within) / (0.5 - RING_HANDS.within);
+    for (const id of changing) for (const one of runOf(id)) expect(Math.abs(one.hour.opacity - wordAt(shareAt(one.beat))), `${id}, beat ${one.beat}`).toBeLessThanOrEqual(apart + 1e-9);
+  });
+
+  it('no icon steps: the largest change of an hour from one frame to the next is one frame of its dip', () => {
+    const most = (1 - RING_HANDS.least) / SIDE_FRAMES;
     for (const id of changing) {
-      const run = runOf(id), thin = run.filter((one) => one.hour.opacity < WHOLE);
-      expect(thin.length, id).toBeGreaterThan(0);
-      expect(thin.length, id).toBeLessThanOrEqual(most);
-      for (const one of run) expect(one.hour.opacity, `${id}, beat ${one.beat}`).toBeGreaterThanOrEqual(RING_HANDS.least);
-      // Its glass stays clear and its vapour whole: the small icons' drawer shows vapour times opacity (src/world/small/arrival.ts, `gradeOf`).
-      for (const one of run) { expect(one.hour.glass, `${id}, beat ${one.beat}`).toBe(1); expect(one.hour.vapour, `${id}, beat ${one.beat}`).toBe(1); }
+      const run = runOf(id);
+      for (let i = 1; i < run.length; i += 1) expect(Math.abs(run[i].hour.opacity - run[i - 1].hour.opacity), `${id}, beat ${run[i].beat}`).toBeLessThanOrEqual(most + 1e-9);
     }
   });
 
-  it('the whole ring is never thin at once: on every frame at least half the hours are whole', () => {
-    let least = ids.length;
-    for (const frame of frames) least = Math.min(least, frame.hours.filter((one) => one.opacity >= WHOLE).length);
-    expect(least).toBeGreaterThanOrEqual(ids.length / 2);
+  it('an hour is whole outside the numbers\' beat and never under the least, its glass clear and its vapour whole', () => {
+    for (const id of changing) {
+      const run = runOf(id);
+      expect(run.filter((one) => one.hour.opacity < WHOLE).length, id).toBeGreaterThan(0);
+      for (const one of run) {
+        if (one.beat <= beatOf.fromBeat || one.beat >= beatOf.toBeat) expect(one.hour.opacity, `${id}, beat ${one.beat}`).toBe(1);
+        expect(one.hour.opacity, `${id}, beat ${one.beat}`).toBeGreaterThanOrEqual(RING_HANDS.least);
+        // The small icons' drawer shows vapour times opacity (src/world/small/arrival.ts, `gradeOf`).
+        expect(one.hour.glass, `${id}, beat ${one.beat}`).toBe(1);
+        expect(one.hour.vapour, `${id}, beat ${one.beat}`).toBe(1);
+      }
+    }
+  });
+});
+
+describe.each(RINGED)('the hour ring through a change of place under reduced motion, %s', (layout) => {
+  const { frames, old, next } = walk(layout, true);
+
+  it('starts as the old place\'s ring and ends as the new one\'s', () => {
+    expect(frames[0].hours).toEqual(old);
+    expect(frames[frames.length - 1].hours).toEqual(next);
+  });
+
+  it('the stage thins no hour and moves none: the fade is the frame\'s own cross of the two pictures (MOTION 9.2, M10)', () => {
+    for (const frame of frames) for (const hour of frame.hours) {
+      expect(hour.opacity, `${hour.id}, beat ${frame.beat}`).toBe(1);
+      expect(hour.glass, `${hour.id}, beat ${frame.beat}`).toBe(1);
+      expect(hour.vapour, `${hour.id}, beat ${frame.beat}`).toBe(1);
+    }
   });
 });

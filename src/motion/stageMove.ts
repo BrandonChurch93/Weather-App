@@ -357,6 +357,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
   // The move's own beat for the vapour between two outlines (9.3, beat 2), where it names one.
   const moves = firstNamed(state.travels, KIND_BODIES.beats);
+  // The beat in which a change of place dips its words (9.3, "the numbers cross-fade"; the lead's D1819), where the move names it: the hour ring's icons dip with them (`RING_HANDS`).
+  const numbers = state.travels.find((one) => one.name === RING_HANDS.beat) ?? null;
   // The ground carried (9.4, Map to Storm; travellers.ts, `GROUND_CARRIED`): the two slabs, where the move names their traveller and
   // each end stages one. `toward` is the way to the Storm's rest, whichever way the move runs.
   const groundWay = wayOf(GROUND_CARRIED.traveller);
@@ -561,12 +563,13 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         const off = moves ? (turned ? (moves.share - KIND_BODIES.turn) / (1 - KIND_BODIES.turn) : 1 - moves.share / KIND_BODIES.turn) : late ? arriving : 1 - leaving;
         const opacity = low + (1 - low) * off * off;
         objects.push(withArrival(objectBetween(old, next, place, turned), { way: 'cloud', share: state.share, vapour: 1, glass: turned === late ? 1 - (late ? 1 - arriving : leaving) : 0, opacity, weatherBorn: true }));
-      } else if (!old.arrival && moves && old.part === RING_HANDS.part && typeof old.values[RING_HANDS.key] === 'string' && typeof next.values[RING_HANDS.key] === 'string' && old.values[RING_HANDS.key] !== next.values[RING_HANDS.key]) {
-        // LAB (row 585; settings.ts, `RING_HANDS`): an hour of the ring whose code changes has a window of its own in the vapour's beat, in the order of the hours ahead. `at`: its way through that window.
+      } else if (!old.arrival && numbers && old.part === RING_HANDS.part && typeof old.values[RING_HANDS.key] === 'string' && typeof next.values[RING_HANDS.key] === 'string' && old.values[RING_HANDS.key] !== next.values[RING_HANDS.key]) {
+        // LAB (row 585; settings.ts, `RING_HANDS`): an hour of the ring whose code changes dips with its own words through the numbers' beat. `centre`: where in that beat it is thinnest and its code changes;
+        // `off`: how far it is from there, 0 to 1, whole at the beat's nearer end and from there on.
         const order = old.values[RING_HANDS.orderKey], of = old.values[RING_HANDS.ofKey];
-        const starts = typeof order === 'number' && typeof of === 'number' && of > 1 ? clamp01((order - 1) / (of - 1)) * (1 - RING_HANDS.window) : 0;
-        const at = (moves.share - starts) / RING_HANDS.window, turned = at >= HALF, off = Math.min(Math.abs(at - HALF) / HALF, 1);
-        objects.push(withArrival(objectBetween(old, next, place, turned), off >= 1 ? undefined : { ...WHOLE, way: 'cloud', share: state.share, opacity: RING_HANDS.least + (1 - RING_HANDS.least) * off * off }));
+        const centre = HALF + RING_HANDS.within * (typeof order === 'number' && typeof of === 'number' && of > 1 ? 2 * clamp01((order - 1) / (of - 1)) - 1 : 0);
+        const turned = numbers.share >= centre, off = Math.min(Math.abs(numbers.share - centre) / Math.min(centre, 1 - centre), 1);
+        objects.push(withArrival(objectBetween(old, next, place, turned), off >= 1 ? undefined : { ...WHOLE, way: 'cloud', share: state.share, opacity: RING_HANDS.least + (1 - RING_HANDS.least) * off }));
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
     }

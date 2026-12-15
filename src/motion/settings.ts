@@ -33,16 +33,19 @@ export const LIGHTNING_GAP_SECONDS = 1.1;
 /** The most a showcase's flash is drawn again (row 119) for a beat that stands a beat clear of the gap, or failing that keeps it: after these it walks on to the next beat that keeps the gap, so none is lost. */
 export const APART_REDRAWS = 16;
 /**
- * THE HOUR RING'S SCULPTURES CHANGE HANDS ONE AFTER ANOTHER (kit/FAULTS.md row 585; LAB ONLY, Dec 14, 2026). In a move that names the
- * vapour's own beat (9.3: kind to kind, place to place) an hour of the ring whose icon's code differs between the two ends was changed
- * in the one frame the move's words change hands: MEASURED on main 3bd133e7, iPhone, Denver to Nampa, 2,995 px by over 24 of 255 in that
- * one pair of frames against 372 and 435 beside it. The first cell (342be37d) thinned all twelve through the whole beat and emptied an
- * hour for about half a beat (the lead's D1150 item 3). Here each hour has a window of its own inside that beat, `window` of the beat
- * long, and the windows start one after another in the order of the hours ahead (`orderKey`, 1 to `ofKey`), the first with the beat and the
- * last ending with it: whole glass before its window, thinned to `least` by the square of its way at the window's half, where its code
- * changes, and whole again at its end. So the change goes round the ring from now onward and no hour is thin for longer than its window.
+ * THE HOUR RING'S SCULPTURES CHANGE HANDS WITH THEIR OWN WORDS (kit/FAULTS.md row 585; LAB ONLY, Dec 14, 2026; the lead's D1958 item 4:
+ * "an hour's icon changes in step with its own hour's words, so the eye never reads the old place's icon beside the new place's degrees
+ * for more than 2 frames; never all twelve icons in one frame"). In a change of place an hour of the ring whose icon's code differs
+ * between the two places was changed in the one frame the world hands over, at the end of the numbers' beat, while its degrees were the
+ * new place's from that beat's half (MEASURED on keeper/place-dip 2eedd4e82, iPhone, Denver to Nampa: the cut at frame 153, 2,394 px by
+ * over 24 of 255; the degrees the new place's from frame 116). Here such an hour's icon dips as its words do (src/ui/screens/shared/move.tsx,
+ * `partShown`): through the beat named `beat` it thins from whole to `least` and gathers again, and its code changes at its thinnest.
+ * The thinnest of the hours lie within `within` of that beat's half, one after another in the order of the hours ahead (`orderKey`, 1 to
+ * `ofKey`), so the twelve never change in one frame. An hour whose code is the same at both places stands. With no such beat (a change of
+ * kind, the reduced fade) nothing here applies. The first cell (342be37d) thinned all twelve by the square and emptied an hour for about
+ * half a beat while its words stood (the lead's D1150 item 3); the second (1a01256c9) gave each hour a quarter of the beat, apart from its words.
  */
-export const RING_HANDS = { part: 'hour-ring', key: 'code', orderKey: 'hoursAhead', ofKey: 'of', window: 0.25, least: 0.03 } as const;
+export const RING_HANDS = { part: 'hour-ring', key: 'code', orderKey: 'hoursAhead', ofKey: 'of', beat: 'numbers', within: 0.02, least: 0.03 } as const;
 /** A loop phase is snapped to this many steps, so that t and t plus a loop give the same number. Not a kit number: the grain of the arithmetic (8 s over 2^30 is 7 ns). */
 export const PHASE_STEPS = 2 ** 30;
 
