@@ -109,14 +109,16 @@ export const RING_HAND = { raysStep: 0.01, changeAt: 0.5 } as const;
  * the sun through its body, so the body at dusk takes the lump's peach and not the sky's mauve. `shade`: the share of the whole light left on a face turned straight from the sun (the dress's `arrival.shade`): the body's
  * shaded side. A FIRST FIT by four trial rows on a 320 wide phone (cloudy, showers, rainbow, thunderstorm at frames 88, 96, 100, 104); the figures stand in the lab's notes, and no picture shows the move.
  * THE FALLS' TRAVEL (LAB; the lead's ruling D1894, Dec 14, 2026, 8:26 PM MT: "each drop, flake or bolt leaves the cloud's base only once the base exists and travels to its seat, staggered, none whole before its cloud, no pop").
- * `falls.keys`: the pieces that fall (a mesh of lanes, or the bolt). `falls.from`: the share of the hour's vapour at which the first leaves its cloud's middle (the cloud's cover is half up there, so its base stands);
+ * `falls.keys`: the pieces that fall (a mesh of lanes, or the bolt). `falls.from`: the share of the hour's vapour at which the first leaves its cloud's base (the lowest line of the cloud's own outline; the cloud's cover is well up there, so its base stands);
  * `falls.over`: the share of the vapour each one's travel takes, eased at both ends; the others leave evenly after the first so that the last is on its seat as the vapour comes whole. A thing that has not left is not drawn.
+ * `falls.least`: the share of its own size a thing has as it leaves the base; it grows evenly with its travel to its whole size on its seat (the lead's ruling D1943 (1), Dec 14, 2026, 10:32 PM MT: vapour may gather
+ * and grow from nothing while the glass share is 0; MOTION line 257 binds glass, and the glass comes only after the last thing is whole on its seat). 0: it gathers from a point, it does not appear whole (D1889 (3)).
  * NOT FITTED to a picture (none shows the move): first numbers, seen on a 320 wide phone.
  * THE CRESCENT'S HOLD (LAB; the same ruling: "your cell holds the hour's own crescent back until the showcase's crescent has gone, so one crescent stands at every frame"). No setting: while
  * a body of another part (the large one that leaves) stands clouded with any vapour left, an hour that is a moon with no cloud is not drawn. Its lit side is untouched. The large crescent ends one rise above the hour's seat (the stage's number), so the hour's
  * own comes in whole at another place the frame after: the true hand is the stage's rise at 0, asked of it at 8:49 PM MT.
  */
-export const TONIGHT_GATHER = { ways: ['cloud'] as readonly string[], night: { times: 3, steps: 8 }, falls: { edgeFloor: 1, keys: ['drops', 'under', 'hail', 'bolt'] as readonly string[], from: 0.5, over: 0.3 }, light: { dark: 0.4, bright: 0.32, from: 0.001, to: 0.3, sunFloor: 1, shade: 0.5 } } as const;
+export const TONIGHT_GATHER = { ways: ['cloud'] as readonly string[], night: { times: 3, steps: 8 }, falls: { edgeFloor: 1, keys: ['drops', 'under', 'hail', 'bolt'] as readonly string[], from: 0.4, over: 0.45, least: 0 }, light: { dark: 0.4, bright: 0.32, from: 0.001, to: 0.3, sunFloor: 1, shade: 0.5 } } as const;
 /**
  * THE GLINT of an hour of Tonight (MOTION 7.3: "Each hour sculpture catches a `glint` as the bead passes under it"; "`glint`: one per sculpture per loop"; the Tests line: "The bead passes
  * sculpture number i of n at loop position i ÷ n"; the event, MOTION line 285: "a small star of light on a rim or bubble, rising over 0.25 beat and fading over 0.5 beat, less than 1% of the

@@ -102,13 +102,14 @@ describe('LAB: an hour of Tonight that gathers under vapour', () => {
     expect(Object.keys(L).sort()).toEqual(['bright', 'dark', 'from', 'shade', 'sunFloor', 'to']); // one law: no row by kind, no level of its own
   });
 
-  it('its falling things leave the cloud\'s middle one after another and are in place, to the bit, as the vapour comes whole (D1894)', () => {
+  it('its falling things leave the cloud\'s base one after another, grow from the named least to whole as they travel, and are in place and whole, to the bit, as the vapour comes whole (D1894, D1943 (1))', () => {
     const F = TONIGHT_GATHER.falls, seat = (n: number) => ({ x: n * 0.1, y: -0.2 - n * 0.05, z: 0, turn: 0, size: 1 }), seats = [seat(0), seat(1), seat(2), null], from = 0.3;
     expect(F.from).toBeGreaterThan(0); expect(F.over).toBeGreaterThan(0); expect(F.from + F.over).toBeLessThanOrEqual(1);
     expect(fallTravel(seats, from, 1)).toEqual(seats); // whole: the poses handed in
     expect(fallTravel(seats, from, F.from)).toEqual([null, null, null, null]); // none before the first leaves
     expect(fallTravel(seats, from, 0)).toEqual([null, null, null, null]);
-    let before = [from, from, from], left = [false, false, false];
+    expect(F.least).toBeGreaterThanOrEqual(0); expect(F.least).toBeLessThan(1);
+    let before = [from, from, from], grown: number[] = [F.least, F.least, F.least], left = [false, false, false];
     for (let step = 0; step <= 100; step++) {
       const now = fallTravel(seats, from, step / 100);
       expect(now[3]).toBeNull();
@@ -116,7 +117,7 @@ describe('LAB: an hour of Tonight that gathers under vapour', () => {
         const pose = now[n];
         if (!pose) { expect(left[n]).toBe(false); continue; } // once it has left it never goes back
         left[n] = true;
-        expect(pose.x).toBe(seats[n]!.x); expect(pose.size).toBe(1); // rigid: only its height moves
+        expect(pose.x).toBe(seats[n]!.x); expect(pose.size).toBeGreaterThanOrEqual(grown[n]! - 1e-12); expect(pose.size).toBeLessThanOrEqual(1); grown[n] = pose.size; // it only grows, from `least` to its whole size (vapour, while the glass share is 0)
         expect(pose.y).toBeLessThanOrEqual(before[n]! + 1e-12); expect(pose.y).toBeGreaterThanOrEqual(seats[n]!.y - 1e-12); // it only falls, from the cloud to its place
         before[n] = pose.y;
       }
@@ -125,6 +126,7 @@ describe('LAB: an hour of Tonight that gathers under vapour', () => {
     expect(left).toEqual([true, true, true]);
     const one = fallTravel([seat(0)], from, F.from + F.over / 2)[0]!;
     expect(one.y).toBeCloseTo(from + (seat(0).y - from) / 2, 12); // one thing (a bolt): half way at the middle of its travel
+    expect(one.size).toBeCloseTo(F.least + (1 - F.least) / 2, 12); // and half grown there
   });
 
 });

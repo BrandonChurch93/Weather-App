@@ -819,8 +819,8 @@ function workshop(context: PartContext) {
       const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
       const sided = (lights: GlassInnerLight[]): GlassInnerLight[] => (mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights);
       const alone = pieces.filter((piece) => !piece.join), joint = pieces.find((piece) => piece.join)?.join;
-      // THE FALLS' TRAVEL (LAB; D1894; settings: TONIGHT_GATHER.falls): a gathering hour's falling things leave its cloud's middle (fallTravel); with no cloud, or at rest, they stand as they are.
-      const fallsFrom = lump ? pieces.find((piece) => piece.key === 'cloud' && !piece.lanes)?.pose(moment)?.y : undefined, travels = (piece: Piece, poses: (Pose | null)[]): (Pose | null)[] => (fallsFrom !== undefined && TONIGHT_GATHER.falls.keys.includes(piece.key) ? fallTravel(poses, fallsFrom, form ? form[1] : 1) : poses);
+      // THE FALLS' TRAVEL (LAB; D1894; settings: TONIGHT_GATHER.falls): a gathering hour's falling things leave its cloud's base, the lowest line of the cloud's own box (fallTravel); with no cloud, or at rest, they stand as they are.
+      const cloudAt = lump ? pieces.find((piece) => piece.key === 'cloud' && !piece.lanes) : undefined, cloudPose = cloudAt?.pose(moment), cloudBox = cloudAt ? dressed[worn.findIndex((one) => one.key === (cloudAt.join ? 'joined' : 'cloud'))]?.box : undefined, fallsFrom = cloudPose && cloudBox ? cloudPose.y + (cloudBox[2]! * cloudPose.size) / spanM : undefined, travels = (piece: Piece, poses: (Pose | null)[]): (Pose | null)[] => (fallsFrom !== undefined && TONIGHT_GATHER.falls.keys.includes(piece.key) ? fallTravel(poses, fallsFrom, form ? form[1] : 1) : poses);
       // WAY B (LAB; the lead's order of Dec 9, 2026, 3:40 PM MT, 3, and cell 2 of 4:34 PM MT): the vapour an hour forms from is a body of its own, ONE soft ball over the hour's own standing bodies (the box of their meshes where they stand; the falling things left out; the hour's box where every piece is joined), drawn before them and mixed over what stands behind it (the tube, whole). It covers from its first frame and comes by growing from a point (`grow`: whole at 1 / grow of the vapour's share), so the tube's lines are under its cover wherever it is; it stays whole until the hour's glass is `stay` of the way and goes over the rest, drawing in to `ends` of its size as it thins, so the lines are not bared between a thinning ball and a thin body. The hour's bodies inside it come by their glass alone (BODY_FORMS).
       // The key's way for the mist's lit side, in steps of an eighth a part (a mesh a step, as the ring's core has one a step of the sun's way).
       const sunWay3 = pass.shared.light?.sunDirection, keyWay: readonly [number, number, number] | null = form && sunWay3 ? [Math.round(sunWay3[0] * 8), Math.round(sunWay3[1] * 8), Math.round(sunWay3[2] * 8)] : null;
@@ -1300,8 +1300,7 @@ export function lumpLight(kind: string | undefined, sunWay?: readonly number[] |
   return { sun: (row.sunGain * phase + row.sunFloor) * row.bright, fill: [row.zenithShare * sky, row.horizonShare * sky, row.seaShare * sky] };
 }
 /**
- * THE FALLING THINGS OF A GATHERING HOUR (LAB; the lead's ruling D1894, Dec 14, 2026; settings: TONIGHT_GATHER.falls): where each stands at a share of the hour's vapour. Each leaves `fromY` (its cloud's middle, behind the
- * cloud's body) and travels straight to its own place, eased; the first leaves at `from` of the vapour, the others evenly after it, each over `over`, so the last is in place as the vapour comes whole. One that has not left
+ * THE FALLING THINGS OF A GATHERING HOUR (LAB; the lead's ruling D1894, Dec 14, 2026; settings: TONIGHT_GATHER.falls): where each stands at a share of the hour's vapour. Each leaves `fromY` (its cloud's base) at `least` of its size and travels straight to its own place, eased, growing evenly to its whole size (D1943 (1): vapour may grow while the glass share is 0); the first leaves at `from` of the vapour, the others evenly after it, each over `over`, so the last is in place as the vapour comes whole. One that has not left
  * is null (not drawn); one in place is the pose it was handed, to the bit. Pure.
  */
 export function fallTravel(poses: readonly (Pose | null)[], fromY: number, vapour: number): (Pose | null)[] {
@@ -1309,7 +1308,8 @@ export function fallTravel(poses: readonly (Pose | null)[], fromY: number, vapou
   return poses.map((pose, n) => {
     if (!pose) return pose;
     const t = Math.min(1, Math.max(0, (vapour - F.from - (last > 0 ? (room * n) / last : 0)) / F.over));
-    return t >= 1 ? pose : t <= 0 ? null : { ...pose, y: fromY + (pose.y - fromY) * t * t * (3 - 2 * t) };
+    const eased = t * t * (3 - 2 * t);
+    return t >= 1 ? pose : t <= 0 ? null : { ...pose, y: fromY + (pose.y - fromY) * eased, size: pose.size * (F.least + (1 - F.least) * eased) };
   });
 }
 /** The gathering hour's light by night (settings: TONIGHT_GATHER.night): what its vapour's light of light() is times, in whole steps of the night (byNight: 1 from the horizon up, `times` from NIGHT_LINE.fullDeg down). */
