@@ -887,7 +887,14 @@ export const VAPOUR = {
     // THE PUFF AS A HEAP (lab, Dec 14, 2026, 9:21 AM MT; the lead's D1757 item 4; beside the approved Seattle jar, Desktop Fog 1 PM, frame
     // 240, eight rounds of six rows): dense 3 to 5, darkBase 0.7 to 1, bright 0.9 to 0.75, milk 0.75 to 0.6 and shadeDepth 3, with the
     // body's own row below: rounded heads, a level base in shade. At milk 1 with a coarse tile the heads were ruled in rings.
-    'jar-puff': { dense: 5, darkBase: 1, fill: 1, bright: 0.45, milk: 0.6, shadeDepth: 3 },
+    // THE PUFF'S UNDERSIDE AND REST (lab, the lead's order of 12:36 PM, item 4, Dec 14, 2026, 5:22 PM MT). On Desktop the puff stood a dark
+    // grey heap, darker than the sky, at frames 204 to 216 of the way to Places, and a grey cloud with a dark underside at rest (MEASURED,
+    // Desktop Fog 1 PM, the body's px against the sky patch beside the jar, mean and darkest tenth: frame 206 0.60 and 0.30, frame 240 0.92
+    // and 0.46; the kept body it takes over from stood 0.78 at frame 200, so the vapour DARKENED before it paled). darkBase 1 to 0.6,
+    // shadeDepth 3 to 1.5, bright 0.45 to 0.6: frame 206 0.81 and 0.51, frame 240 1.16 and 0.77, its lightest tenth 1.38 and its
+    // lightest px 232 of 255, so no white is cut and the heads keep their form (MEASURED, the same sitting; SEEN beside approved 16's
+    // Seattle jar on iPad and on iPhone at frame 240). `keptTone` is not moved: the puff now starts at the kept body's own tone.
+    'jar-puff': { dense: 5, darkBase: 0.6, fill: 1, bright: 0.6, milk: 0.6, shadeDepth: 1.5 },
     'jar-thunder': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25, near: 0.3, sunGain: 1, skyGain: 0.8 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
@@ -968,6 +975,8 @@ export const VAPOUR = {
     // night's own sky than the day's against the day's, so no number of its kind's row lifted the night without whitening the day
     // (skyGain, bright, darkBase and air tried in five sittings, both hours side by side). SEEN at rest, 10 PM, iPad and iPhone, in one
     // sitting: 1 and 2 still a dark heap, 4 a dim grey cloud about as light as the jar's pool, 8 paler than the pool.
+    // 5 to 3 with the row's lighter underside (item 4, 5:22 PM MT, THE PUFF'S UNDERSIDE AND REST): at 5 a pale cloud lighter than the
+    // pool, at 3 a dim blue grey cloud with its hollows lifted, at 2 dimmer (SEEN at rest, 10 PM, iPad, one sitting).
     // THE PUFF AS A HEAP (lab, Dec 14, 2026, 9:21 AM MT): the five masses drew a ragged white tuft a quarter of the jar wide (the free fall
     // took most of each). `even` 0.4: the body takes its outline from its masses, so the heap is theirs: five along a level floor, three
     // heads over the gaps between them (a head straight over a floor mass drew a teat under the base, SEEN). tile 1.5 and join 0.04:
@@ -979,7 +988,7 @@ export const VAPOUR = {
     // (0.2 and under: the body thins to a wisp). The row leans as the picture's: low and long to the left, the top right of the
     // middle; the right end's mass is small and low (0.62, radius 0.22) under its head, so no ball stands at that end.
     // WRONG STILL: no heads as small as the picture's, its base rounder than the picture's flat one; the jar's floor has no fog of its own.
-    'jar-puff': { free: 1, join: 0.04, grain: 2, steps: 0.5, even: 0.36, tile: 3, keptTone: [0.25, 0.25, 0.26], nightLit: 5, masses: [[-0.8, -0.38, 0, 0.2], [-0.52, -0.32, 0.05, 0.32], [-0.14, -0.3, 0, 0.4], [0.28, -0.3, 0, 0.4], [0.62, -0.36, 0, 0.22], [-0.36, 0.02, 0, 0.32], [0.1, 0.26, 0, 0.44], [0.44, 0.04, 0, 0.34]] },
+    'jar-puff': { free: 1, join: 0.04, grain: 2, steps: 0.5, even: 0.36, tile: 3, keptTone: [0.25, 0.25, 0.26], nightLit: 3, masses: [[-0.8, -0.38, 0, 0.2], [-0.52, -0.32, 0.05, 0.32], [-0.14, -0.3, 0, 0.4], [0.28, -0.3, 0, 0.4], [0.62, -0.36, 0, 0.22], [-0.36, 0.02, 0, 0.32], [0.1, 0.26, 0, 0.44], [0.44, 0.04, 0, 0.34]] },
     'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
