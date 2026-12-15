@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { nearClass } from '../src/ui/type';
 import { LAYOUTS } from '../src/ui/layout/layout';
-import { NEAR_DESKTOP_KINDS, NEAR_DESKTOP_LAYOUT, NEAR_SHORT_LAYOUT } from '../src/ui/type/settings';
+import { NEAR_DESKTOP_KINDS, NEAR_DESKTOP_LAYOUT, NEAR_DESKTOP_LIGHT_KINDS, NEAR_DESKTOP_SMALL_PARTS, NEAR_SHORT_LAYOUT } from '../src/ui/type/settings';
 
 describe('the readings and the warning on Desktop under Hurricane', () => {
   const readings = ['reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun'];
@@ -38,7 +38,9 @@ describe('the readings and the warning on Desktop under Hurricane', () => {
     expect(String(deep).split(' ')).toHaveLength(2);
     for (const kind of NEAR_DESKTOP_KINDS) {
       for (const part of readings) {
-        expect(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT), `${kind} ${part}`).toBe(deep);
+        // Restated Dec 14, 2026: Ice's readings stay in the row's box and wear the lighter class in place of the deep one (settings.ts, NEAR_DESKTOP_LIGHT_KINDS; tests/type-desktop-ice-readings.test.ts).
+        if (NEAR_DESKTOP_LIGHT_KINDS.includes(kind)) expect(String(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT)).split(' ')[0], `${kind} ${part}`).toBe(row);
+        else expect(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT), `${kind} ${part}`).toBe(deep);
         // Restated Dec 14, 2026: on a phone on its side Hurricane's readings wear the row's rim, Ice's the half rim (settings.ts, NEAR_SHORT_LIGHT_KINDS).
         expect(nearClass('now', kind, part, NEAR_SHORT_LAYOUT), `${kind} ${part} on its side`).toBe(kind === 'hurricane' ? row : half);
       }
@@ -52,7 +54,8 @@ describe('the readings and the warning on Desktop under Hurricane', () => {
         for (const part of readings) expect(nearClass('now', kind, part, layout), `${kind} ${part} ${layout}`).toBeUndefined();
         expect(nearClass('now', kind, 'own:warning', layout), `${kind} ${layout}`).toBe(one);
       }
-      for (const part of ['hero', 'place', 'hour:2', 'own:now-mark', 'day:3']) expect(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT), `${kind} ${part}`).toBe(nearClass('now', kind, part));
+      // Restated Dec 14, 2026: under Ice the hero and an hour wear the small words' class on Desktop (settings.ts, NEAR_DESKTOP_SMALL_PARTS; tests/type-desktop-ice-readings.test.ts).
+      for (const part of ['hero', 'place', 'hour:2', 'own:now-mark', 'day:3']) if (!(NEAR_DESKTOP_LIGHT_KINDS.includes(kind) && NEAR_DESKTOP_SMALL_PARTS.test(part))) expect(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT), `${kind} ${part}`).toBe(nearClass('now', kind, part));
       for (const route of ['week', 'wind', 'map']) expect(nearClass(route, kind, 'reading:wind', NEAR_DESKTOP_LAYOUT), `${route} ${kind}`).toBeUndefined();
     }
     for (const kind of ['tornado', 'windy', 'blizzard', 'sunny', 'rain', 'snow']) {

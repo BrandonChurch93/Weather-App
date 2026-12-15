@@ -35,7 +35,9 @@ describe('the hours on iPad under Ice', () => {
   it('no other layout, part, screen or kind is touched', () => {
     for (const layout of [undefined, ...LAYOUTS]) {
       if (layout === NEAR_RING_PATCH_LAYOUT) continue;
-      for (const part of ['hour:0', 'hour:2', 'hour:11']) expect(nearClass('now', 'ice', part, layout), `${part} ${String(layout)}`).toBe(light);
+      // Restated Dec 14, 2026: on Desktop an hour keeps its light patch first and wears the small words' class with it (settings.ts, NEAR_DESKTOP_SMALL_PARTS; tests/type-desktop-ice-readings.test.ts).
+      for (const part of ['hour:0', 'hour:2', 'hour:11']) expect(String(nearClass('now', 'ice', part, layout)).split(' ')[0], `${part} ${String(layout)}`).toBe(light);
+      for (const part of ['hour:0', 'hour:2', 'hour:11']) expect(String(nearClass('now', 'ice', part, layout)).split(' ').length, `${part} ${String(layout)}`).toBe(layout === 'desktop' ? 2 : 1);
     }
     for (const part of ['own:now-mark', 'hero', 'place', 'reading:wind', 'day:3']) expect(nearClass('now', 'ice', part, NEAR_RING_PATCH_LAYOUT), part).toBe(nearClass('now', 'ice', part));
     for (const route of ['week', 'wind', 'map', 'places']) expect(nearClass(route, 'ice', 'hour:2', NEAR_RING_PATCH_LAYOUT) ?? '', route).not.toContain(ring);
