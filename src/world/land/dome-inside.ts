@@ -171,7 +171,7 @@ function jarLights(objects: readonly WorldObject[]): NearLight[] {
 export const jarLightsAsked = (objects: readonly WorldObject[]): number => jarLights(objects).length;
 
 /** A kind's air: its top as a share of the jar's height, its colour in the frame's horizon light, and its form (JARS.air.mist's words). */
-export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; foot?: number; pool?: number; billow?: number; floor?: number; floorAt?: number; floorTo?: number; under?: number; heaps?: number };
+export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; foot?: number; pool?: number; billow?: number; floor?: number; floorAt?: number; floorTo?: number; under?: number; heaps?: number; dark?: readonly [number, number, number] };
 
 /** The air a jar of this kind holds: the kind's own, or the wet one of a kind that rains; none for any other kind, and none where its top is 0. */
 export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undefined {
@@ -416,6 +416,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     if (of && !air) airs.set(key, (air = drawValleys(context.renderer, airMesh(jar.box[0], jar.box[1], of, second ? JARS.air.drift.apart : 0), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true, tint: JARS.air.tint })));
     return air;
   };
+  /** A NIGHT IN A JAR (LAB; `dark`): the air's own form once more as a dark, under its light: what a whole cover of it leaves of the frame. One body a kind and a height. */
+  const darkOf = (jar: WorldObject, objects: readonly WorldObject[]): ValleysDrawn | undefined => {
+    const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'dark ' + String(kind) + ' ' + jar.box[1];
+    let dark = airs.get(key);
+    if (of?.dark && !dark) airs.set(key, (dark = drawValleys(context.renderer, airMesh(jar.box[0], jar.box[1], of), { widthM: 0, liftM: 0, cuts: 1, colour: of.dark, gain: 1, leastPx: 1, dark: true, through: true })));
+    return dark;
+  };
   /** The dark under a jar's floor (underMesh): one body a kind and a jar's width, made where the kind's air has `under`. */
   const underOf = (jar: WorldObject, objects: readonly WorldObject[]): ValleysDrawn | undefined => {
     const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'under ' + String(kind) + ' ' + jar.box[0];
@@ -453,7 +460,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
   };
   /** A pool's other bodies, for the door: the dark under it, its second body where it drifts, the dark toward its foot, and its shades, heaps and wisps by set. */
   const poolOf = (jar: WorldObject, objects: readonly WorldObject[]): (ValleysDrawn | undefined)[] => [
-    underOf(jar, objects), airOfKind(shownKind(jar.values.kind, jar.values.index, objects), context.config.kinds)?.billow !== undefined ? airOf(jar, objects, true) : undefined, sinkOf(jar, objects),
+    darkOf(jar, objects), underOf(jar, objects), airOfKind(shownKind(jar.values.kind, jar.values.index, objects), context.config.kinds)?.billow !== undefined ? airOf(jar, objects, true) : undefined, sinkOf(jar, objects),
     ...[0, 1].flatMap((half) => [shadesOf(jar, objects, half), heapsOf(jar, objects, half), wispsOf(jar, objects, half)]), sidesOf(jar, objects, 1, 'rim'), sidesOf(jar, objects, -1, 'rim'), sidesOf(jar, objects, 1, 'sun'), sidesOf(jar, objects, -1, 'sun'),
   ];
   /** The heaps' shades (heapsMesh with `shade`): a dark body under the heaps, one a kind and a jar's size, made where the kind's air has `heaps`. */
@@ -537,6 +544,8 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           // is the body's own (`most`), brought down by the light handed to the draw: the body's hue and its cover are as they were. Under a whole sun: the same to the bit.
           const shut = 1 - ((frameLight?.uSunShare?.value as ArrayLike<number> | undefined)?.[0] ?? 1), top = Math.max(light[0]!, light[1]!, light[2]!);
           const dim = pools && own && top > 0 ? Math.min(1, (own.most * (1 - JARS.air.heaps.shade.body * shut)) / (Math.max(...own.colour) * top)) : 1, shaded = dim < 1 ? light.map((v) => v * dim) : light;
+          const dark = darkOf(jar, pass.frame.objects);
+          if (dark) { dark.draw(pass.camera, stand(turn + sway), seen); draws += 1; }
           if (air) { air.draw(pass.camera, stand(turn + sway), seen * (drifts ? D.share : 1), undefined, shaded); draws += 1; }
           const second = drifts ? airOf(jar, pass.frame.objects, true) : undefined;
           if (second) { second.draw(pass.camera, stand(turn - sway * D.counter), seen * D.share, undefined, shaded); draws += 1; }

@@ -229,6 +229,14 @@ describe('what stands inside the jars of Places', () => {
     expect(A.kinds.sunny.colour[1]).toBeGreaterThan(A.kinds.sunny.colour[2]);
     // Every colour is a light's own three numbers, none under 0.
     for (const of of [A.wet, ...Object.values(A.kinds)]) { expect(of.colour).toHaveLength(3); for (const c of of.colour) expect(c).toBeGreaterThan(0); }
+    // A NIGHT IN A JAR (LAB, Dec 15, 2026): the moon's air alone has a dark under its light, a share of the frame a channel, the red taken most; its top ends under the icon.
+    expect(Object.entries(A.kinds).filter(([, of]) => 'dark' in of).map(([kind]) => kind)).toEqual(['clear_night']);
+    expect(airOfKind('clear_night', config.kinds)!.dark).toEqual(A.kinds.clear_night.dark);
+    for (const c of A.kinds.clear_night.dark) { expect(c).toBeGreaterThan(0); expect(c).toBeLessThan(1); }
+    expect(A.kinds.clear_night.dark[0]).toBeLessThan(A.kinds.clear_night.dark[2]);
+    expect(A.kinds.clear_night.top).toBeLessThan(0.65);
+    // The storm's light and the rain's are weak enough to keep a hue (a strong one is cut to white at the frame's most): no channel over 2.
+    for (const of of [A.wet, A.kinds.thunderstorm]) for (const c of of.colour) expect(c).toBeLessThan(2);
   });
 
   it('the air\'s body: three half walls inside the jar, under its straight wall, nothing at the top; a mist is a mound, the fog\'s sides thin toward the glass and its top is lumped', () => {

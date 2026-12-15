@@ -879,11 +879,18 @@ export const JARS = {
       // THE JOINED CELL (LAB, Dec 14, 2026, late evening; the lead's D1948, pool terms 1, 5 and 6): denser and less white (most 1.75 to 1.1 with cover [0.42, 0.34, 0.26] to
       // [0.8, 0.7, 0.6]: at dusk the mid stands by approved iPad 16's 133, 134, 150, and at 1 PM the pool is no whiter than the air over it), and a soft foot (foot 0).
       fog: { top: 0.44, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.005, bumps: 1.5, cover: [0.9, 0.8, 0.7], fall: 2, lift: 0.25, lump: 1, round: 0.1, rise: 0.3, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.06, floorAt: 0.02, under: 0.92, heaps: 16, foot: 0 },
-      thunderstorm: { top: 0.36, colour: [3.5, 2.5, 6] },
-      clear_night: { top: 0.42, colour: [0.25, 0.75, 1.75] },
-      sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },
+      // THE OTHER JARS' AIRS (LAB, Dec 15, 2026, 12:45 PM MT; MEASURED against approved iPad 16 at dusk, the jar's middle 60 px, by px over the plate; starting numbers):
+      // the storm's stood pale grey toward the plate (142, 145, 167 at 8 px against the picture's 106, 104, 156): a light this strong is cut at the frame's own most, so
+      // its hue was lost; a weaker violet keeps it. The night's was a bright blue slab (53, 97, 162 against 15, 73, 121): it has a `dark` of its own under its light (what a
+      // whole cover of it leaves of the frame; ./dome-inside.ts, darkOf), a dimmer teal light and a softer, higher top that ends under the moon. The sun's haze was dim
+      // (112, 96, 106 at 60 px against 151, 122, 126): more cover, pinker, and thicker a way up (rise, fall).
+      thunderstorm: { top: 0.36, colour: [0.5, 0.2, 1.2] },
+      clear_night: { top: 0.6, colour: [0.1, 0.26, 0.35], cover: [0.9, 0.8, 0.7], fall: 2.2, dark: [0.55, 0.75, 0.9] },
+      sunny: { top: 0.49, colour: [44, 27, 24], most: 1.5, bumps: 2, cover: [0.34, 0.22, 0.22], fall: 1.15, lift: 0.25, lump: 0.3, round: 0.2, rise: 0.2, edge: 0.9 },
     },
-    wet: { top: 0.3, colour: [3, 3, 3.25] },
+    // The rain's mist (LAB, Dec 15, 2026, 12:45 PM MT): it lay pale at the plate and thin in the middle (116, 101, 119 at 60 px against the picture's 140, 125, 146): now
+    // thickest a way up (rise 4 over a fall of 1.3), higher, and a warmer, weaker light that the frame does not cut to white.
+    wet: { top: 0.45, colour: [1.9, 1.2, 1.25], cover: [0.3, 0.22, 0.19], fall: 1.3, rise: 4 },
   },
   // `rim.cover` 0.92 to 0.5 (LAB, Dec 14, 2026, evening): by day under Fog a bead's bright point is the sky's own white and only its dark was seen, a dark speck on the
   // glass (SEEN, Fog at 1 PM, iPad and iPhone); at 0.5 it is a faint ring. Starting number, by eye.
