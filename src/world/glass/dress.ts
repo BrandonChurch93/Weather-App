@@ -563,6 +563,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   if (opts.body === 'shell' && opts.reachM !== undefined) own.uReach = { value: opts.reachM }; // a shell's own reach: its own uniform stands in place of the shared one in its own materials alone
   if (shellArrives) own.uArrival = { value: new THREE.Vector3(1, 1, opts.arrival?.spread ?? GLASS.arrival.spread) };
   const forming = { glass: 1, opacity: 1, disc: 0, night: opts.arrival?.night ?? 1 };
+  let nightMost: { day: THREE.Vector3; night: THREE.Vector3; sun: number; sunNight: number } | null = null;
   const mirrorCover = { value: -mirrorCoverPx };
   // A whole body's blend: none by name where it is drawn plain, three's own where it is drawn with alpha (a cut mirror, a soft outline).
   const unblended = (transparent: boolean): THREE.Blending => (transparent ? THREE.NormalBlending : THREE.NoBlending);
@@ -579,6 +580,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     { const by = opts.arrival?.levelBy; own.uSmallLevel = { value: by ? new THREE.Vector4(by.dark, by.bright, by.from, by.to) : new THREE.Vector4(1, 1, 0, 1) }; }
     const fillShare = GLASS.milkFill.gain * GLASS.smallArrival.fill;
     own.uSmallArrivalFill = { value: new THREE.Vector3(...(opts.arrival?.fill ?? [GLASS.milkFill.zenith * fillShare, GLASS.milkFill.horizon * fillShare, GLASS.milkFill.sea * fillShare])) };
+    // The one night light (GLASS.smallArrival.nightMost): what this dress's vapour takes of light() by day, and the most it may take by night; the draw goes from the one to the other by the night's share.
+    if (own.uVapourNight) { const most = GLASS.smallArrival.nightMost, day = (own.uSmallArrivalFill.value as THREE.Vector3).clone(), sun = (own.uSmallArrivalLook.value as THREE.Vector4).y; nightMost = { day, night: new THREE.Vector3(Math.min(day.x, most.fill[0]), Math.min(day.y, most.fill[1]), Math.min(day.z, most.fill[2])), sun, sunNight: Math.min(sun, most.sun) }; }
   }
   // A slab's top by picture: its own uniforms, for the eye's pass alone and only where the dress names it. Its white is the scene's (uRing.x: white after the exposure).
   const top: Uniforms | null = opts.slabTop ? {
@@ -654,7 +657,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (flow && flow.y > 0) flow.x = ((((pass.frame?.motionBars ?? 0) / ((pass.frame?.reducedMotion === true ? 2 : 1) * MOTION.loopBars)) % 1) + 1) % 1;
     object.material = materials(u)[as];
     if (arrives) {
-      if (own.uVapourNight && u.uVapourNight) { const of = u.uVapourNight.value as THREE.Vector2, share = forming.night; if (share === 1) (own.uVapourNight.value as THREE.Vector2).copy(of); else (own.uVapourNight.value as THREE.Vector2).set(1 + (of.x - 1) * share, of.y * share); }
+      if (own.uVapourNight && u.uVapourNight) { const of = u.uVapourNight.value as THREE.Vector2, share = forming.night; if (share === 1) (own.uVapourNight.value as THREE.Vector2).copy(of); else (own.uVapourNight.value as THREE.Vector2).set(1 + (of.x - 1) * share, of.y * share);
+        if (nightMost) { const by = (of.y / GLASS.smallArrival.night[1]) * share; (own.uSmallArrivalFill!.value as THREE.Vector3).lerpVectors(nightMost.day, nightMost.night, by); (own.uSmallArrivalLook!.value as THREE.Vector4).y = nightMost.sun + (nightMost.sunNight - nightMost.sun) * by; } }
       // A body with a ball behind it is thinned inside the ball, so it blends as a forming body does, whole or not.
       (own.uSmallDisc!.value as THREE.Vector4).w = as === 'glass' ? forming.disc : 0;
       const whole = forming.glass >= 1 && forming.opacity >= 1 && !(as === 'glass' && forming.disc > 0);

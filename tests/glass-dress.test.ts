@@ -322,8 +322,9 @@ describe('glass dressed on any closed mesh', () => {
   it('gives the forming cover lumps, an outline\'s floor and a ball behind the body only by a dress\'s numbers: with the glass\'s own every term is the text it was', () => {
     const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
     // The lumps stand inside one test of the soft width: at 0 nothing of them is run, and the cover and its light are as they were.
-    expect(forms).toContain('    if(uSmallGrain.w > 0.0){\n      float grain = 0.5 + 0.5 * sin(arrAt.x + 1.5 * sin(arrAt.y + arrAt.z)) * sin(arrAt.y + 1.5 * sin(arrAt.z - arrAt.x));\n      gather *= smoothstep(0.0, uSmallGrain.w, core * abs(dot(N, V)) - uSmallGrain.y * grain); arrLit *= 1.0 - uSmallGrain.z * grain;\n    }\n');
-    expect(GLASS.smallArrival.grain).toEqual([0, 0, 0, 0]);
+    expect(forms).toContain('    if(uSmallGrain.w > 0.0){\n      float grain = 0.5 + 0.5 * sin(arrAt.x + 1.5 * sin(arrAt.y + arrAt.z)) * sin(arrAt.y + 1.5 * sin(arrAt.z - arrAt.x));\n      gather *= smoothstep(0.0, uSmallGrain.w, core * abs(dot(N, V)) - uSmallGrain.y * grain) / smoothstep(0.0, uSmallGrain.w, 1.0); arrLit *= 1.0 - uSmallGrain.z * grain;\n    }\n');
+    // The mist lab (Dec 15, 2026): no lumps and no shade of them still, the soft width alone, over 1 (the cover is counted against its own most, so at 1 and under the line is as it was).
+    expect(GLASS.smallArrival.grain).toEqual([0, 0, 0, 1.4]);
     // The lumps stand still in the body: they read the pixel's place about the body's own origin, before the offset is flattened across the sight.
     expect(forms).toContain('    arrOff = modelMatrix[3].xyz - vWp; vec3 arrAt = arrOff * uSmallGrain.x; arrOff -= V * dot(arrOff, V);\n');
     // The floor is the least the outline's fade leaves: at 0 the larger of 0 and the fade is the fade.

@@ -4,9 +4,8 @@
 // it is night (the frame's uVapourNight). Joined onto the gather light lab (Dec 14, 2026, the lead's D1911) without the fire's light in the vapour: that lab is not on this head, and its lines are out of this file.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GLASS } from '../src/world/glass/settings';
+import { GLASS, vapourNightBy } from '../src/world/glass/settings';
 import { VAPOUR_NIGHT_UNIFORM, glassFrag, vapourNight } from '../src/world/glass/shaders';
-import { byNight } from '../src/world/small/ownlight';
 
 const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
 const dress = readFileSync(new URL('../src/world/glass/dress.ts', import.meta.url), 'utf8');
@@ -43,10 +42,13 @@ describe('a forming small body with no fire reads by night', () => {
 
   it('by day the two numbers are one and nought, by night the settings\' own (the small bodies\' night line)', () => {
     expect(pipeline).toContain('uVapourNight: { value: new THREE.Vector2(1, 0) }');
-    expect(pipeline).toContain('const nightHere = byAlt(byNight); (glassU.uVapourNight.value as THREE.Vector2).set(1 + (GLASS.smallArrival.night[0] - 1) * nightHere, GLASS.smallArrival.night[1] * nightHere);');
-    expect(byNight(10)).toBe(0);
-    expect(byNight(0)).toBe(0);
-    expect(byNight(-90)).toBe(1);
+    expect(pipeline).toContain('const nightHere = byAlt(vapourNightBy); (glassU.uVapourNight.value as THREE.Vector2).set(1 + (GLASS.smallArrival.night[0] - 1) * nightHere, GLASS.smallArrival.night[1] * nightHere);');
+    expect(vapourNightBy(10)).toBe(0);
+    expect(vapourNightBy(0)).toBe(0);
+    expect(vapourNightBy(GLASS.smallArrival.nightDeg[1] / 2)).toBeCloseTo(0.5, 9);
+    expect(vapourNightBy(GLASS.smallArrival.nightDeg[1])).toBe(1);
+    expect(vapourNightBy(-90)).toBe(1);
+    expect(vapourNightBy(undefined)).toBe(0);
   });
 
   it('only a small forming body with a milk and no fire asks it', () => {

@@ -234,7 +234,16 @@ export const GLASS = {
   // disc: the share of a body left inside a ball behind it, and the share of the ball's radius it comes back from.
   // night (LAB, Dec 13, 2026, the lead's D1351 item 3; joined onto the gather light lab Dec 14, 2026, the lead's D1911): a forming body with no fire by night: the gain of its vapour's light and the share it is paled
   // toward its own brightness, both whole from the small bodies' night line down (../small/ownlight.ts byNight) and nought by day. Starting numbers, the eye's on one iPhone sheet.
-  smallArrival: { night: [3, 0.6] as readonly [number, number], spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
+  // nightMost (LAB, Dec 14, 2026, the lead's D1970 B items 2 and 3): the one night light. By night no forming body's vapour takes more of light() than these shares, whatever its dress names (the sky's
+  // fill by zenith, horizon and sea, and the sun's share): a dress that names more (a gathering hour lit as the large cloud's vapour is by day) is brought down to them by how far it is night, the same
+  // share the gain and the paling run by, so there is no step from day into night; a dress at or under them is as it was, to the bit. The numbers are the forming hour's own (the ring's), read off its dress.
+  // grain's fourth number (LAB, Dec 15, 2026, the mist lab; the lead's D1970 B item 4, the one law covers the edge too): 1 here, so every forming small body whose dress names no grain wears
+  // its vapour as a mist on its own face: the cover falls to nothing toward the outline of each rounded part (by the square of the face's turn to the eye), with no lumps. It was 0: a cover
+  // whole to the outline, a flat cut-out with about 2 px of edge on the week row where the ring's mist lump has 7 to 10 (MEASURED, iPhone 393 wide at 1 to 1).
+  // Over 1 the fall reaches further in than a part's middle; the cover is then counted against its own most (./shaders.ts), so a part facing the eye stays whole. At 1 and under: as it was, to the bit.
+  // nightDeg (LAB, Dec 15, 2026, the lead's D1970 B item 3: no step from day into night): the sun's heights the night light runs between, nought from the first up and whole from the second down
+  // (vapourNightBy below). It was the small bodies' night line (0 to -6 degrees): walked every 10 minutes through the dusk a ring hour's lift over its ground then stepped by more than 5 levels, and by 4.1 at 0 to -9.
+  smallArrival: { night: [3, 0.6] as readonly [number, number], nightDeg: [0, -12] as readonly [number, number], nightMost: { fill: [12, 0.2, 0] as readonly [number, number, number], sun: 0.5 }, spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 1.4], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
@@ -640,3 +649,6 @@ export const CLOUD_LOBES = [
 export const FIRE_SWIRL = { flow: 1, bend: 0.05, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.006, cell: 0.22, along: 3, broad: 0.1, arms: [3, 0.15], fade: 0.75, knot: [0.06, 2.5], sparks: { along: 0.3, none: 0.97, size: 0.03, pixel: 0.25, light: 14 } } as const;
 /** The ball's wall by dress (./shaders.ts, uFireWall; the family's measures of the approved Sunny, Dec 7, 2026, 5:42 AM MT: the band is whole below 105 degrees from the top and the outer line alone within 75). `top`: the height round the outline, as a share of the radius, the band thins over. */
 export const FIRE_WALL = { top: [-0.3, 0.6] } as const;
+
+/** How far it is night for a forming small body's vapour at a height of the sun (GLASS.smallArrival.nightDeg): 0 from the first height up and where no height is handed, 1 from the second down, even between. The one figure every small arrival reads (the frame's uVapourNight). */
+export const vapourNightBy = (sunDeg: unknown): number => { const [from, full] = GLASS.smallArrival.nightDeg; return Math.min(1, Math.max(0, ((sunDeg as number) - from) / (full - from))) || 0; };
