@@ -42,13 +42,11 @@ export function openingCentre(frame: number): { x: number; y: number } {
 
 /**
  * How far the opening has come on a frame, 0 on frame 0 to 1 on the last frame before `opens:arrive` (OPENING_VIEW):
- * it gathers from nothing over the first bars and is even from there, so there is no hold and no step.
+ * quickest on frame 0 and slower on every frame after it, still moving on the last. No hold and no step.
  */
 export function openingWay(frame: number): number {
   const u = share(frame, 0, cueFrame('opens:arrive') - 1);
-  const g = OPENING_VIEW.gathersBars / OPENING_VIEW.bars;
-  // A parabola to `g`, a straight line from there, of one slope where they meet; 0 at 0 and 1 at 1.
-  return (u < g ? (u * u) / (2 * g) : u - g / 2) / (1 - g / 2);
+  return (1 - OPENING_VIEW.slows) * (1 - (1 - u) ** 2) + OPENING_VIEW.slows * u;
 }
 
 /**
@@ -60,10 +58,9 @@ export function openingShare(frame: number): number | null {
   return Math.round(lerp(OPENING_VIEW.from, OPENING_VIEW.to, openingWay(frame)) * 100000) / 100000;
 }
 
-/** How many times the film frame the app's frame stands by the film's layer on a frame of the opening: `near.scale` on frame 0, 1 from `near.ends` of the way. */
+/** How many times the film frame the app's frame stands by the film's layer on a frame of the opening: `near.scale` on frame 0, 1 on the last. */
 export function openingNear(frame: number): number {
-  const left = Math.max(0, 1 - openingWay(frame) / OPENING_VIEW.near.ends);
-  return Math.exp(Math.log(OPENING_VIEW.near.scale) * left * left);
+  return Math.exp(Math.log(OPENING_VIEW.near.scale) * (1 - openingWay(frame)));
 }
 
 /** The app's frame on the film frame through the opening (bars 1 to 8). */

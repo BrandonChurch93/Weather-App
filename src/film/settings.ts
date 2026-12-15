@@ -279,7 +279,7 @@ export const BARE_WORLD = { share: 0.001, leavesBeats: 2 } as const;
  * of the carry over which it swells and goes, `taken` how much of it stands on the frame the point is taken (the cut
  * of `hand:close`), so the taking is marked on its beat. Film only. Starting numbers.
  */
-export const BEAD_GLOW = { radius: [0.022, 0.032], strength: 0.45, edge: 0.12, taken: 0.55, colour: '255,244,214', hollow: 0.34 } as const;
+// (BEAD_GLOW, the soft glow on the carried point, is gone with D1901, a: see TOUCH_RING.)
 // D1851 (5), Dec 14, 2026: at 0.04 to 0.07 and 0.9 the glow was a blown white ball over the 10 PM seat that hid the
 // moon's icon (frames 1532 to 1576 of Preview 20's recording). It is now a thin soft ring round the app's own point:
 // `hollow` is the share of its radius that carries no light, so the film lays nothing on the point's own core nor on
@@ -290,11 +290,23 @@ export const BEAD_GLOW = { radius: [0.022, 0.032], strength: 0.45, edge: 0.12, t
  * from the tap and is gone in `lasts` of the tap's run (the two beats from `hand:now` to `hand:bow`): `radius` in shares of the pane's width from the tap to its end, `strength` at
  * the tap, `hollow` the share of its radius that carries no light, so the word stays whole. Film only. Starting numbers.
  */
-export const NOW_TAP = { radius: [0.04, 0.09], strength: 0.6, lasts: 0.5, colour: '255,244,214', hollow: 0.62, gather: { radius: [0.11, 0.042], strength: 0.42, beats: 1 } } as const;
+export const NOW_TAP = { radius: [0.04, 0.1], strength: 0.6, lasts: 0.5, colour: '255,244,214', hollow: 0.62, gather: { radius: [0.11, 0.056], strength: 0.42, beats: 1 } } as const;
 // LAB (Preview 21's notes, Dec 14, 2026): frames 1577 to 1646, from the point's landing to the tap, were nearly one
 // picture, so the tap came from nowhere. `gather`: over the last `beats` before the tap a ring of the same light closes
 // on the word from `radius[0]` to `radius[1]` of the pane's width, from nothing to `strength`; the tap's ring then opens
 // from where it closed. No finger, no cursor; the app is told of no touch until the tap.
+
+/**
+ * LAB (D1900, 3; the lead's D1901, a): the touch mark of the ring close. A hollow ring, not a light: a thin clear
+ * line round nothing, drawn over the picture as it is (no screen blend, no glow), so it reads as a press and never
+ * as a white ball. On `hand:close` it presses: from `pressFrom` to `radius` (shares of the pane's width) over
+ * `pressBeats`; it is carried at `radius` on the app's own point; from `hand:turn` it lets go: out to `releaseTo`
+ * and gone over `releaseBeats`. On NOW the same ring closes over NOW_TAP.gather and opens with NOW_TAP. `line` is
+ * the line's width in shares of the pane's width, `fill` the share of the line's strength laid inside it (the app's
+ * point and any icon inside the ring stay as the app draws them), `shade` a hairline of dark on the line's two
+ * sides so it reads on a bright sky as well. Film only; the app's own white point is its owner's.
+ */
+export const TOUCH_RING = { radius: 0.034, pressFrom: 0.064, releaseTo: 0.07, pressBeats: 0.25, releaseBeats: 0.5, line: 0.0042, strength: 0.85, fill: 0.05, shade: 0.3, colour: '255,255,255' } as const;
 
 /**
  * LAB (D1851, 3): the opening, bars 1 to 8, one move with no hold. `from` is frame 0: the Desktop frame `scale` times
@@ -319,21 +331,23 @@ export const OPENING = {
 } as const;
 
 /**
- * LAB (D1900, 1 and 2): the opening by the app's OWN travelling close view (`diag=closeup&closeup=<share>`, Q47), not by
- * the Desktop frame enlarged. Frame 0 is share `from`: the close-up, the whole cloud inside the frame with a margin on
- * every side. Through bars 1 to 8 the app's camera itself goes back along its sight to share `to`, the screen's own
- * frame: the horizon and the water open under the cloud and the week's plates arrive by the app's own `form`. The way
- * gathers from nothing over `gathersBars` and is even from there, still moving at the cut on 9.1.
+ * LAB (D1900, 1 and 2; D1907, 1): the opening by the app's OWN travelling close view (`diag=closeup&closeup=<share>`,
+ * Q47), not by the Desktop frame enlarged. Frame 0 is share `from`: the close-up, the whole cloud inside the frame
+ * with a margin on every side. Through bars 1 to 8 the app's camera itself goes back along its sight to share `to`:
+ * the horizon and the water open under the cloud. `to` stops ABOVE the share at which the week's first plate begins
+ * to form (`platesFrom`, MEASURED on stills, Dec 14, 2026: nothing at shares 0.42 and 0.39, the first warm flecks of an
+ * icon at the frame's foot at 0.37 and 0.35, the first plate's pale shape at 0.31), so no plate, part of a plate or forming shape is in any
+ * frame (the lead's D1907: the forming at ui=0 is flat pale shapes larger than at rest and has no place here).
  * `near`: on frame 0 the film's layer stands the app's frame `scale` times the film frame, the share `centre` of it
- * (the middle of the cloud's glass, MEASURED on the still of frame 0, Dec 14, 2026: the glass from 0.29 to 0.755 of
- * the width and 0.10 to 0.60 of the height) on the frame's middle; it lets go by `ends` of the way, quickest first,
- * so the move is fastest in bars 2 to 5 and the plates arrive in a frame the app alone draws. With the app's own
- * travel (the glass 0.47 to 0.32 of the width, MEASURED on the stills of shares 1 and 0) the cloud ends under half
- * its first size. The lead on Preview 21: the enlarged frame ended at about three quarters of its first size and
- * read as one nearly held shot. The app is drawn at the size it is shown up to APP_PIXELS_MOST, so `near.scale` is
- * not an enlarging at 960x540 or 1920x1080; at 3840x2160 it is (1.4 times on frame 0), named for the final.
+ * (the middle of the cloud's glass, MEASURED on the still of frame 0: the glass from 0.29 to 0.755 of the width and
+ * 0.10 to 0.60 of the height) on the frame's middle, and lets go evenly with the app's travel, to the film frame
+ * itself on the last frame. The two are one pull back that slows all the way to the cut on 9.1: its pace falls
+ * evenly from `2 - slows` times the mean on frame 0 to `slows` times the mean on the last frame, so it never holds.
+ * The lead on Preview 21: the enlarged frame ended at about three quarters of its first size and read as one nearly
+ * held shot. The app is drawn at the size it is shown up to APP_PIXELS_MOST, so `near.scale` is no enlarging at
+ * 960x540 or 1920x1080; at 3840x2160 it is (1.4 times on frame 0): a term of the final (D1907, 2).
  */
-export const OPENING_VIEW = { inTheApp: true, from: 1, to: 0, gathersBars: 0.5, bars: 8, near: { scale: 1.5, centre: { x: 0.525, y: 0.35 }, ends: 0.7 } } as const;
+export const OPENING_VIEW = { inTheApp: true, from: 1, to: 0.4, platesFrom: 0.37, slows: 0.45, near: { scale: 1.5, centre: { x: 0.525, y: 0.35 } } } as const;
 
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;
 
@@ -362,7 +376,10 @@ export const SET_MOVE_CARRIES_THE_FRAME = false;
 export const FILM_SCOUT_RATIO = 0.25;
 
 /** The hours the thumb carries the hour ring on from `hand:close` to `hand:turn` (kit/spec/FILM.md, part 4). */
-export const HAND_HOURS = 3;
+export const HAND_HOURS = 1.8;
+// LAB (D1900, 3; D1901, a), Dec 14, 2026: 3 hours from the capture's 7:42 PM took the point across the 10 PM moon near
+// frame 1561 and rested it at 10:42 PM, hard by the 11 PM moon. 1.8 hours lands it at 9:30 PM, half way between the
+// 9 PM and the 10 PM icons: it never reaches the 10 PM moon. The spec's 3 hours stand for main; this is the lab's.
 
 /**
  * True: the app's `drawn` carries `setCues` and the film hands it the cue sheet's events once at ready

@@ -9,7 +9,7 @@ import type { Rect, ShotState } from './shots/common';
 import { DEVICE_LABELS, layerTexts } from './texts';
 import { drawGlass, drawPlate, plateLight } from './street/draw';
 import { RIPPLE } from './street/settings';
-import { BEAD_GLOW, NOW_TAP } from './settings';
+import { NOW_TAP, TOUCH_RING } from './settings';
 import { touchPlace } from './shots/bodies';
 import { drawPhoneSolid } from './phone/draw';
 import { glassShine, paneCorner } from './phone/solid';
@@ -266,48 +266,43 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         const size = 2 * pane.width * (RIPPLE.radius[0] + (RIPPLE.radius[1] - RIPPLE.radius[0]) * layer.touch.share);
         const strength = RIPPLE.strength * (1 - layer.touch.share);
         box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;border:3px solid rgba(255,255,255,${strength});box-shadow:0 0 18px rgba(255,255,255,${strength * 0.6}),inset 0 0 18px rgba(255,255,255,${strength * 0.4});`, 'touch');
-      } else if (layer.touch && layer.touch.kind === 'drag' && stage && stage.pane) {
-        // LAB (D1816, 4): no finger, no cursor. While the ring's point of light is carried its own glow is brighter
-        // and a little larger: one soft round light on the point (the film page moves it onto the app's own mark).
+      } else if (layer.touch && stage && stage.pane && ['drag', 'release', 'gather', 'tap'].includes(layer.touch.kind)) {
+        // LAB (D1816, 4; D1900, 3; D1901, a): no finger, no cursor, no light. One hollow ring (TOUCH_RING), drawn
+        // over the picture as it is: it presses onto the ring's point (`drag`, `press`), rides it, and lets go where
+        // it lands (`release`); on NOW it closes over the beat before the tap (`gather`) and opens from the tap
+        // (`tap`). The film page moves it onto the app's own mark of the part it touches.
         const pane = stage.pane;
-        const carried = layer.touch.share;
-        const lit = Math.min(BEAD_GLOW.taken + ((1 - BEAD_GLOW.taken) * carried) / BEAD_GLOW.edge, (1 - carried) / BEAD_GLOW.edge, 1);
-        const ease = lit * lit * (3 - 2 * lit);
-        const size = 2 * pane.width * (BEAD_GLOW.radius[0] + (BEAD_GLOW.radius[1] - BEAD_GLOW.radius[0]) * ease);
-        const strength = BEAD_GLOW.strength * ease;
-        const at = touchPlace(pane, null, carried);
-        const c = BEAD_GLOW.colour;
-        // A soft ring, hollow at its heart: no light is laid on the point's own core nor on an icon it passes (D1851, 5).
-        const hollow = BEAD_GLOW.hollow * 100;
-        const peak = hollow + (100 - hollow) * 0.3;
-        box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle closest-side,rgba(${c},0) 0%,rgba(${c},0) ${hollow.toFixed(2)}%,rgba(${c},${strength.toFixed(4)}) ${peak.toFixed(2)}%,rgba(${c},${(strength * 0.3).toFixed(4)}) ${(peak + (100 - peak) * 0.5).toFixed(2)}%,rgba(${c},0) 100%);`, 'touch');
-      } else if (layer.touch && layer.touch.kind === 'gather' && stage && stage.pane) {
-        // The beat before the tap: a ring of the tap's own light closes on the word NOW, from nothing to
-        // NOW_TAP.gather.strength (the film page moves it onto the app's own mark of the word).
-        const pane = stage.pane;
-        const near = layer.touch.share;
-        const [far, close] = NOW_TAP.gather.radius;
-        const size = 2 * pane.width * (far + (close - far) * (1 - (1 - near) ** 2));
-        const strength = NOW_TAP.gather.strength * near ** 1.5;
-        const at = touchPlace(pane, null, 0);
-        const c = NOW_TAP.colour;
-        const hollow = NOW_TAP.hollow * 100;
-        const peak = hollow + (100 - hollow) * 0.45;
-        box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle closest-side,rgba(${c},0) 0%,rgba(${c},0) ${hollow.toFixed(2)}%,rgba(${c},${strength.toFixed(4)}) ${peak.toFixed(2)}%,rgba(${c},0) 100%);`, 'touch');
-      } else if (layer.touch && layer.touch.kind === 'tap' && stage && stage.pane) {
-        // LAB (D1851, 5): the tap on NOW with no finger and no cursor: one soft ring of light opens round the word
-        // from the tap and is gone in NOW_TAP.lasts of the tap's run (the film page moves it onto the app's own mark).
-        const pane = stage.pane;
-        const run = Math.min(1, layer.touch.share / NOW_TAP.lasts);
-        if (run < 1) {
-          const out = 1 - (1 - run) ** 2;
-          const size = 2 * pane.width * (NOW_TAP.radius[0] + (NOW_TAP.radius[1] - NOW_TAP.radius[0]) * out);
-          const strength = NOW_TAP.strength * (1 - run) ** 1.5;
-          const at = touchPlace(pane, null, 0);
-          const c = NOW_TAP.colour;
-          const hollow = NOW_TAP.hollow * 100;
-          const peak = hollow + (100 - hollow) * 0.45;
-          box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle closest-side,rgba(${c},0) 0%,rgba(${c},0) ${hollow.toFixed(2)}%,rgba(${c},${strength.toFixed(4)}) ${peak.toFixed(2)}%,rgba(${c},0) 100%);`, 'touch');
+        const { kind, share: run } = layer.touch;
+        const swellOf = (t: number) => t * t * (3 - 2 * t);
+        let radius = 0;
+        let strength = 0;
+        if (kind === 'drag') {
+          const pressed = swellOf(layer.touch.press ?? 1);
+          radius = TOUCH_RING.pressFrom + (TOUCH_RING.radius - TOUCH_RING.pressFrom) * pressed;
+          strength = TOUCH_RING.strength * (0.35 + 0.65 * pressed);
+        } else if (kind === 'release') {
+          radius = TOUCH_RING.radius + (TOUCH_RING.releaseTo - TOUCH_RING.radius) * (1 - (1 - run) ** 2);
+          strength = TOUCH_RING.strength * (1 - run) ** 1.5;
+        } else if (kind === 'gather') {
+          const [far, close] = NOW_TAP.gather.radius;
+          radius = far + (close - far) * (1 - (1 - run) ** 2);
+          strength = TOUCH_RING.strength * run ** 1.5;
+        } else {
+          const out = Math.min(1, run / NOW_TAP.lasts);
+          radius = NOW_TAP.gather.radius[1] + (NOW_TAP.radius[1] - NOW_TAP.gather.radius[1]) * (1 - (1 - out) ** 2);
+          strength = TOUCH_RING.strength * (1 - out) ** 1.5;
+        }
+        if (strength > 0) {
+          const size = 2 * pane.width * radius;
+          const at = touchPlace(pane, null, kind === 'drag' ? run : 0);
+          const c = TOUCH_RING.colour;
+          const dark = (strength * TOUCH_RING.shade).toFixed(4);
+          box(
+            over,
+            { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size },
+            `border-radius:50%;pointer-events:none;box-sizing:border-box;border:${px(pane.width * TOUCH_RING.line)} solid rgba(${c},${strength.toFixed(4)});background:rgba(${c},${(strength * TOUCH_RING.fill).toFixed(4)});box-shadow:0 0 0 ${px(1)} rgba(0,0,0,${dark}),inset 0 0 0 ${px(1)} rgba(0,0,0,${dark});`,
+            'touch',
+          );
         }
       }
       if (layer.bodies && layer.bodies.thumb) {

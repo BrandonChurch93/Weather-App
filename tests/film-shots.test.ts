@@ -12,9 +12,9 @@ const hand = (days: string[] = recorded) => Object.assign(globalThis, { __FILM_B
 hand();
 import { parseAddress, ROUTES } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
-import { APP_FRAMES, APP_PIXELS_MOST, BEAD_GLOW, FILM_PAGE, NOW_TAP, OPENING_VIEW, REAL_DATA_LINE, REAL_DATA_SCREEN, STAGE } from '../src/film/settings';
+import { APP_FRAMES, APP_PIXELS_MOST, FILM_PAGE, HAND_HOURS, NOW_TAP, OPENING_VIEW, REAL_DATA_LINE, REAL_DATA_SCREEN, STAGE, TOUCH_RING } from '../src/film/settings';
 import { ENLARGED_STAND_IN } from '../src/film/shots/closeups';
-import { openingNear, openingShare } from '../src/film/shots/street';
+import { openingNear, openingShare, openingWay } from '../src/film/shots/street';
 import { edgeCss, lineCss } from '../src/film/stage';
 import { layerTexts } from '../src/film/texts';
 import { SHOT_STATES, shotState } from '../src/film/shots';
@@ -117,31 +117,37 @@ describe('film-shots', () => {
     expect(REAL_DATA_LINE.centre.x).toBe(0.5);
   });
 
-  it('the opening is one move on the app\'s own camera with no hold (D1900, 1 and 2): the close view\'s share falls on every frame from the close-up to the screen\'s own frame', () => {
+  it('the opening is one pull back on the app\'s own camera that slows all the way to the cut and never holds (D1900, 1 and 2; D1907, 1)', () => {
     const end = cueFrame('opens:arrive') - 1;
     expect(openingShare(0)).toBe(OPENING_VIEW.from);
     expect(openingShare(end)).toBe(OPENING_VIEW.to);
     expect(openingShare(end + 1)).toBeNull();
-    const even = openingShare(end - 1)! - openingShare(end)!;
-    let before = 0;
+    // No plate: the app's travel stops above the share at which the week's first plate begins to form.
+    expect(OPENING_VIEW.to).toBeGreaterThan(OPENING_VIEW.platesFrom);
+    // The size of the cloud on the film frame, in its logarithm, up to a constant: the film's layer and the app's own
+    // travel together (the app turns an even share into an even rate of growth).
+    const size = (frame: number) => Math.log(openingNear(frame)) + openingWay(frame) * -1;
+    let before = Infinity;
     for (let frame = 1; frame <= end; frame += 1) {
-      const step = openingShare(frame - 1)! - openingShare(frame)!;
-      // No hold: the app's camera goes back on every frame. It gathers, then is even: never faster than the even pace.
-      expect(step).toBeGreaterThan(0);
-      expect(step).toBeLessThanOrEqual(even + 2e-5);
-      expect(step).toBeGreaterThanOrEqual(before - 2e-5);
-      before = step;
-      // The film's layer only lets go: the app's frame never grows on the film frame, and never jumps.
+      // The app's camera goes back on every frame, and the film's layer only lets go: never the other way.
+      expect(openingShare(frame)!).toBeLessThan(openingShare(frame - 1)!);
       const [a, b] = [shotState(frame - 1).camera.pane!, shotState(frame).camera.pane!];
-      expect(b.width).toBeLessThanOrEqual(a.width);
+      expect(b.width).toBeLessThan(a.width);
       expect(a.width / b.width).toBeLessThan(1.002);
+      // It slows all the way: each frame's step is smaller than the one before, and none is nothing.
+      const step = size(frame - 1) - size(frame);
+      expect(step).toBeGreaterThan(0);
+      expect(step).toBeLessThan(before);
+      before = step;
     }
-    // Still moving at the cut on 9.1.
-    expect(openingShare(end - 1)!).toBeGreaterThan(openingShare(end)!);
-    // From `near.ends` of the way the app alone draws the frame: its frame is the film frame.
+    // No hold longer than half a bar: over the last half bar the way still comes on by over a hundredth of the whole.
+    expect(openingWay(end) - openingWay(end - 69)).toBeGreaterThan(0.012 * 2);
+    // The film's layer has let go on the last frame: the app alone draws it.
     const whole = shotState(end).camera.pane!;
-    expect([whole.x, whole.y, whole.width, whole.height]).toEqual([0, 0, FILM_PAGE.width, FILM_PAGE.height]);
-    expect(openingNear(Math.ceil(end * (OPENING_VIEW.near.ends + OPENING_VIEW.gathersBars / OPENING_VIEW.bars)))).toBe(1);
+    expect(whole.width).toBeCloseTo(FILM_PAGE.width, 6);
+    expect(whole.height).toBeCloseTo(FILM_PAGE.height, 6);
+    expect(Math.abs(whole.x)).toBeLessThan(1e-6);
+    expect(Math.abs(whole.y)).toBeLessThan(1e-6);
   });
 
   it('frame 0 holds the whole cloud inside the frame with a margin on every side (D1900, 1), and no edge of the app\'s picture ever comes in', () => {
@@ -192,13 +198,30 @@ describe('film-shots', () => {
     expect(lineCss(10, 3, 0.5)).toContain(`,${STAGE.line.strength * 0.5})`);
   });
 
-  it('the touch marks are small and hollow: the film lays no light on the point\'s core, and the tap\'s ring is gone in a beat (D1851, 5)', () => {
-    expect(BEAD_GLOW.radius[1]).toBeLessThan(0.035);
-    expect(BEAD_GLOW.strength).toBeLessThanOrEqual(0.5);
-    expect(BEAD_GLOW.hollow).toBeGreaterThan(0.3);
-    expect(NOW_TAP.hollow).toBeGreaterThan(0.5);
-    expect(NOW_TAP.strength).toBeLessThanOrEqual(0.6);
+  it('the touch mark is one hollow ring that presses, is carried and lets go, and it lands between two icons (D1900, 3; D1901, a)', () => {
+    // A ring, not a light: a thin line, next to nothing laid inside it.
+    expect(TOUCH_RING.line).toBeLessThan(0.006);
+    expect(TOUCH_RING.fill).toBeLessThanOrEqual(0.08);
+    expect(TOUCH_RING.pressFrom).toBeGreaterThan(TOUCH_RING.radius * 1.5);
+    expect(TOUCH_RING.releaseTo).toBeGreaterThan(TOUCH_RING.radius * 1.5);
     expect(NOW_TAP.lasts).toBe(0.5);
+    const [close, turn, now, bow] = [cueFrame('hand:close'), cueFrame('hand:turn'), cueFrame('hand:now'), cueFrame('hand:bow')];
+    // It presses on the cut, is pressed within a beat, and is carried to the landing.
+    expect(shotState(close).layer.touch).toEqual({ kind: 'drag', share: 0, press: 0 });
+    expect(shotState(close + 17).layer.touch!.press).toBe(1);
+    expect(shotState(turn - 1).layer.touch!.kind).toBe('drag');
+    // It lets go on the landing and is gone within a beat; then nothing until the ring closes on NOW.
+    expect(shotState(turn).layer.touch).toEqual({ kind: 'release', share: 0 });
+    expect(shotState(turn + 18).layer.touch).toBeNull();
+    expect(shotState(now - 1).layer.touch!.kind).toBe('gather');
+    expect(shotState(now).layer.touch).toEqual({ kind: 'tap', share: 0 });
+    expect(shotState(bow).layer.touch).toBeNull();
+    // The landing: the capture's now is 7:42 PM and the icons stand on the whole hours; the point rests at least a
+    // quarter of an hour from an icon and never reaches 10 PM.
+    const lands = 19 + 42 / 60 + HAND_HOURS;
+    expect(lands).toBeLessThan(22 - 0.25);
+    expect(Math.abs(lands - Math.round(lands))).toBeGreaterThanOrEqual(0.25);
+    expect(shotState(turn).hoursAhead).toBeCloseTo(HAND_HOURS, 9);
   });
 
   it('the ring of hours is seen close with no word cut: the frame\'s edges lie between the app\'s rows, through the drift', async () => {
@@ -227,9 +250,12 @@ describe('film-shots', () => {
 
   it('nothing is touched before the ring: the first touch is the taking of the point on hand:close, then the tap on NOW', () => {
     for (let frame = 0; frame < cueFrame('hand:close'); frame += 5) expect(shotState(frame).layer.touch).toBeNull();
-    expect(shotState(cueFrame('hand:close')).layer.touch).toEqual({ kind: 'drag', share: 0 });
+    expect(shotState(cueFrame('hand:close')).layer.touch).toEqual({ kind: 'drag', share: 0, press: 0 });
     expect(shotState(cueFrame('hand:turn') - 1).layer.touch!.kind).toBe('drag');
-    expect(shotState(cueFrame('hand:turn')).layer.touch).toBeNull();
+    expect(shotState(cueFrame('hand:turn') - 1).layer.touch!.press).toBe(1);
+    // The let go: the ring opens and fades over half a beat from the landing, then nothing is touched.
+    expect(shotState(cueFrame('hand:turn')).layer.touch).toEqual({ kind: 'release', share: 0 });
+    expect(shotState(cueFrame('hand:turn') + 18).layer.touch).toBeNull();
     // From the landing to the last beat before the tap nothing is touched; over that beat the film's ring closes on NOW.
     expect(shotState(cueFrame('hand:now') - 36).layer.touch).toBeNull();
     expect(shotState(cueFrame('hand:now') - 34).layer.touch).toEqual({ kind: 'gather', share: 0 });

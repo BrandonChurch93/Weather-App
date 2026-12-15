@@ -59,13 +59,14 @@ describe('film-names', () => {
     expect(names.withCaptureNames('/now?kind=thunderstorm&size=desktop', dive)).toBe('/now?kind=thunderstorm&size=desktop');
   });
 
-  it('the ring is carried 3 hours on by the drag and stands on now again after the tap', () => {
+  it('the ring is carried HAND_HOURS on by the drag and stands on now again after the tap', async () => {
+    const settings = await import('../src/film/settings');
     const close = timeline.cueFrame('hand:close');
     const turn = timeline.cueFrame('hand:turn');
     expect(names.captureNames(close).touch).toEqual({ control: 'ring', state: 'down' });
     expect(names.captureNames(close + 1).touch).toEqual({ control: 'ring', state: 'drag' });
     expect(names.captureNames(close).ahead).toBeNull();
-    expect(names.captureNames(turn).ahead).toBe(3);
+    expect(names.captureNames(turn).ahead).toBe(settings.HAND_HOURS);
     expect(names.captureNames(turn).touch).toBeNull();
     expect(names.captureNames(timeline.cueFrame('hand:now')).touch).toEqual({ control: 'now', state: 'down' });
     expect(names.captureNames(timeline.cueFrame('hand:push')).ahead).toBeNull();
@@ -108,15 +109,16 @@ describe('film-names', () => {
     expect(names.captureNames(timeline.cueFrame('closeups:first')).closeView).toBe(false);
     expect(names.captureNames(4525).closeView).toBe(false);
     expect(names.captureNames(timeline.cueFrame('closeups:back')).closeView).toBe(false);
-    // The opening, bars 1 to 8 (D1900): the app's own travelling close view, from the close-up to the screen's own frame.
+    // The opening, bars 1 to 8 (D1900, D1907): the app's own travelling close view, from the close-up to short of the week's plates.
+    const { OPENING_VIEW } = await import('../src/film/settings');
     expect(names.captureNames(0).closeView).toBe(true);
     expect(names.captureNames(0).closeShare).toBe(1);
-    expect(names.captureNames(timeline.cueFrame('opens:arrive') - 1).closeShare).toBe(0);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive') - 1).closeShare).toBe(OPENING_VIEW.to);
     expect(names.captureNames(timeline.cueFrame('opens:arrive')).closeView).toBe(false);
     expect(names.captureNames(timeline.cueFrame('opens:arrive')).closeShare).toBeNull();
     expect(names.captureNames(5142).closeShare).toBeNull();
     expect(names.withCaptureNames('/now?size=desktop', 0)).toBe('/now?size=desktop&diag=closeup&closeup=1&ui=0');
-    expect(names.withCaptureNames('/now?size=desktop', timeline.cueFrame('opens:arrive') - 1)).toBe('/now?size=desktop&diag=closeup&closeup=0&ui=0');
+    expect(names.withCaptureNames('/now?size=desktop', timeline.cueFrame('opens:arrive') - 1)).toBe(`/now?size=desktop&diag=closeup&closeup=${OPENING_VIEW.to}&ui=0`);
     // The enlarged frame is named a stand-in where it stands, and nowhere else.
     const named = async (frame: number) => (await import('../src/film/shots')).shotState(frame).layer.standIns;
     expect(await named(4525)).toContain('close view by the Desktop frame enlarged');
@@ -141,10 +143,11 @@ describe('film-names', () => {
     expect(shots.shotState(4525).camera.pane!.width).toBeGreaterThan(1920 * 1.9);
   });
 
-  it('the names are added to the address in one order, and an address with none is left as it is', () => {
+  it('the names are added to the address in one order, and an address with none is left as it is', async () => {
+    const settings = await import('../src/film/settings');
     expect(names.withCaptureNames('/now?size=iphone', timeline.cueFrame('opens:arrive'))).toBe('/now?size=iphone&opening=0');
     // The hours are the scripted hand's (HAND_SCRIPT_IN_THE_APP): `ahead=` is left out and the touch alone is named.
-    expect(names.captureNames(timeline.cueFrame('hand:turn') - 1).ahead).toBeGreaterThan(2.9);
+    expect(names.captureNames(timeline.cueFrame('hand:turn') - 1).ahead).toBeGreaterThan(settings.HAND_HOURS * 0.96);
     expect(names.withCaptureNames('/now?size=iphone', timeline.cueFrame('hand:turn') - 1)).toBe('/now?size=iphone&touch=ring,drag');
     expect(names.withCaptureNames('/now?size=desktop', timeline.cueFrame('tour:map'))).toBe('/now?size=desktop');
   });

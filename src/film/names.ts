@@ -35,8 +35,8 @@ export function captureNames(frame: number): CaptureNames {
   const state = shotState(frame);
   const arrive = cueFrame('opens:arrive');
   const inOpening = frame >= arrive && frame < cueFrame('hand:close');
-  // The ring that closes on NOW before the tap (`gather`) is the film's light only: no control is touched yet.
-  const touch = state.part === 'hand' && state.layer.touch && state.layer.touch.kind !== 'gather' ? state.layer.touch : null;
+  // The ring that closes on NOW before the tap (`gather`) and the letting go of the point (`release`) are the film's only: no control is touched there.
+  const touch = state.part === 'hand' && state.layer.touch && state.layer.touch.kind !== 'gather' && state.layer.touch.kind !== 'release' ? state.layer.touch : null;
   return {
     opening: inOpening ? round((motionBars(frame) - motionBars(arrive)) * BEATS_PER_BAR) : null,
     closeView: closeViewAt(frame) || openingShare(frame) !== null,

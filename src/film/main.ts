@@ -432,8 +432,9 @@ async function start(): Promise<void> {
           ? ((app.info() as { touch?: { x: number | null; y: number | null } | null }).touch ?? null) : null;
         const ripple = over.querySelector<HTMLElement>('[data-film="touch"]');
         // Before the tap the app marks no touch: the ring that closes on NOW is put on the word's own mark on the page.
-        if (state.layer.touch && state.layer.touch.kind === 'gather' && ripple && appBox.style.visibility === 'visible') {
-          const word = appBox.querySelector<HTMLElement>('[data-touch="now"]');
+        if (state.layer.touch && (state.layer.touch.kind === 'gather' || state.layer.touch.kind === 'release') && ripple && appBox.style.visibility === 'visible') {
+          // Letting go of the ring's point, the film's ring stays on the point's own mark.
+          const word = appBox.querySelector<HTMLElement>(`[data-touch="${state.layer.touch.kind === 'gather' ? 'now' : 'ring'}"]`);
           if (word) {
             const [w, s] = [word.getBoundingClientRect(), stage.getBoundingClientRect()];
             ripple.style.left = `${w.left + w.width / 2 - s.left - ripple.offsetWidth / 2}px`;

@@ -86,7 +86,7 @@ export interface FilmLayer {
     opacity: number;
   } | null;
   /** The thumb, as the cue sheet names its touches. */
-  touch: { kind: string; share: number } | null;
+  touch: { kind: string; share: number; /** The press of a carried touch, 0 on its first frame to 1 pressed (TOUCH_RING). */ press?: number } | null;
   /** The real-data line: its words and its strength, 0 to 1. Null on every frame that does not show it. */
   line: { textKey: 'film.realDataLine'; text: string; opacity: number } | null;
   /** The names of the stand-ins in this frame. */

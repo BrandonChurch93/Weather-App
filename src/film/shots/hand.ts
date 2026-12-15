@@ -4,7 +4,7 @@
 // frame's whole height on `sizes:phone` (a join, not a cut). No phone, no street, no thumb.
 
 import { cueFrame, shotAt } from '../timeline';
-import { FILM_PAGE, HAND_HOURS, NOW_TAP, STAGE } from '../settings';
+import { FILM_PAGE, HAND_HOURS, NOW_TAP, STAGE, TOUCH_RING } from '../settings';
 import { APP_STAND_IN, BEAT_FRAMES, CENTRE, addressOf, drift, emptyLayer, lerp, placed, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
 
 /**
@@ -24,11 +24,16 @@ export function hoursAhead(frame: number): number {
 }
 
 function touchAt(frame: number): FilmLayer['touch'] {
-  if (frame < cueFrame('hand:turn')) return { kind: 'drag', share: share(frame, cueFrame('hand:close'), cueFrame('hand:turn')) };
-  // The last beat before the tap: a ring of light closes on the word NOW (film only; the app hears of no touch yet).
-  const gathers = cueFrame('hand:now') - Math.round(BEAT_FRAMES * NOW_TAP.gather.beats);
-  if (frame >= Math.max(gathers, cueFrame('hand:turn')) && frame < cueFrame('hand:now')) return { kind: 'gather', share: share(frame, gathers, cueFrame('hand:now')) };
-  if (frame >= cueFrame('hand:now') && frame < cueFrame('hand:bow')) return { kind: 'tap', share: share(frame, cueFrame('hand:now'), cueFrame('hand:bow')) };
+  const [close, turn, now] = [cueFrame('hand:close'), cueFrame('hand:turn'), cueFrame('hand:now')];
+  // The press, then the carry: the ring shrinks onto the app's point over TOUCH_RING.pressBeats and rides it.
+  if (frame < turn) return { kind: 'drag', share: share(frame, close, turn), press: share(frame, close, close + Math.round(BEAT_FRAMES * TOUCH_RING.pressBeats)) };
+  // It lets go where the point lands (film only; the app hears of no touch from here).
+  const gone = turn + Math.round(BEAT_FRAMES * TOUCH_RING.releaseBeats);
+  if (frame < gone) return { kind: 'release', share: share(frame, turn, gone) };
+  // The last beat before the tap: the ring closes on the word NOW (film only; the app hears of no touch yet).
+  const gathers = now - Math.round(BEAT_FRAMES * NOW_TAP.gather.beats);
+  if (frame >= Math.max(gathers, gone) && frame < now) return { kind: 'gather', share: share(frame, gathers, now) };
+  if (frame >= now && frame < cueFrame('hand:bow')) return { kind: 'tap', share: share(frame, now, cueFrame('hand:bow')) };
   return null;
 }
 
