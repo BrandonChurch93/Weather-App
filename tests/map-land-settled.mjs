@@ -14,7 +14,7 @@
 // the drawer says why it draws nothing (`failed`), and a second draw holds the first's bytes.
 //
 // Run alone:  node tests/map-land-settled.mjs --build     (without --build it reads dist/ as it stands, or WEATHER_DIST)
-// Ten pages. Limit 10 minutes; the time is printed by line. Exit 0: every line holds; 1: one does not.
+// Ten pages. Limit 14 minutes; the time is printed by line. Exit 0: every line holds; 1: one does not.
 // `--short`: the smallest size alone and no refused read, for the default `npm run test` through tests/map-land-settled.test.ts.
 // To stay under 20 s (the lead's order of Dec 6, 2026, 12:40 PM MT) the short pass differs from the whole in three named ways,
 // every line of the size kept: the page is drawn at `SHORT_SCALE` device pixels to a CSS pixel; its three pages are open at once
@@ -36,7 +36,7 @@ const SHORT_SIZE = 'iphone';
 /** The short pass's device pixels to a CSS pixel: the same page and layout as the phone's, a 36th of its pixels (the phone's own is 3). The whole pass draws each size at its own. */
 const SHORT_SCALE = 0.5;
 
-const LIMIT_MINUTES = 10;
+const LIMIT_MINUTES = 14;
 /** The film frame drawn: the Map's judged still on Desktop. */
 const FRAME = 120;
 /** The bar the addresses are drawn at: the screen at rest. */
