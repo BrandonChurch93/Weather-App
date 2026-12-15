@@ -256,6 +256,24 @@ describe('glass dressed on any closed mesh', () => {
     expect(dress).toContain('...(slabFoot ? { slabFoot: true } : {})');
   });
 
+  it('LAB: the lines on a face that looks down are cut only where a small body\'s dress names it, and taking it back gives the other text to the letter', () => {
+    const base = { floorM: 0.0002, small: true } as const;
+    const line = '  { float lineDownAt = smoothstep(uLineDown.x, uLineDown.y, N.y); skyShare *= lineDownAt; sunShare *= lineDownAt; } // the lines on a face that looks down\n', uni = 'uniform vec2 uLineDown;\n';
+    for (const own of [{}, { slabMore: true }, { thinWall: true }, { smallArrival: true }] as const) {
+      const under = glassFrag(0, false, 'solid', false, { ...base, ...own }), down = glassFrag(0, false, 'solid', false, { ...base, ...own, lineDown: true });
+      expect(under).not.toContain('uLineDown'); expect(under).not.toContain('lineDownAt');
+      expect(down.split(line).length).toBe(2); expect(down.split(uni).length).toBe(2);
+      expect(down.replace(line, '').replace(uni, '')).toBe(under);
+      // The cut stands before the lines are made of the two shares.
+      expect(down.indexOf(line)).toBeLessThan(down.indexOf('  vec3 lines = sunNow * ('));
+    }
+    // Not a small body: the word is not read.
+    expect(glassFrag(0, true, undefined, undefined, { lineDown: true })).toBe(glassFrag(0, true));
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('...(small && opts.lineDown ? { lineDown: true } : {})');
+    expect(dress).toContain('if (opts.lineDown) own.uLineDown = { value: new THREE.Vector2(opts.lineDown[0], opts.lineDown[1]) };');
+  });
+
   // The arrival's front reads the facing (the lead's order of Dec 6, 2026, 6:33 AM MT, item 6; accepted 10:05 AM MT).
   it('reads the arrival\'s front by the face\'s turn to the eye whichever way the view\'s line is signed', () => {
     const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
