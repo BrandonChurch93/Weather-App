@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
-import { screenValues, setValues, type SetValues } from '../src/data/load';
-import { viewCities, type HeadlineCity } from '../src/data/mapWords';
+import { screenValues, setValues, type RawSet, type SetValues } from '../src/data/load';
+import { mapFieldUnder, viewCities, type CityRead, type HeadlineCity, type MapContext } from '../src/data/mapWords';
 import { createSource } from '../src/data/source';
 import { diskSet, fromDisk, SHOWCASE } from './dataSet';
 
@@ -20,7 +20,8 @@ const INSTANT = Date.parse(config.showcase.moment);
 
 const HELD = ['seatac-wa', 'seaside-ca', 'seal-beach-ca', 'searcy-ar', 'seagoville-tx'] as const;
 let set: SetValues;
-beforeAll(async () => { set = setValues(await diskSet(SHOWCASE), 'showcase'); });
+let rawMade: RawSet;
+beforeAll(async () => { rawMade = await diskSet(SHOWCASE); set = setValues(rawMade, 'showcase'); });
 
 describe('the chip of a place held for the view, not saved (D8, R24)', () => {
   it.each(HELD)('%s in view: its chip is first and shows the temperature and the wind its Now screen shows', (id) => {
@@ -70,5 +71,44 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
       const [denver, seatac] = [await open(`layer=${layer}`), await open(`layer=${layer}&place=seatac-wa`)];
       expect([seatac.get('map.headline')?.text, seatac.get('map.line')?.text]).toEqual([denver.get('map.headline')?.text, denver.get('map.line')?.text]);
     }
+  });
+});
+
+// THE WIND'S LINE COUNTS THE PLACE IN VIEW (Dec 15, 2026). SEEN on a Live page at 11:57 AM MT, /map?mode=live&layer=wind
+// &place=cheyenne-wy: the chip read "Cheyenne 29 mph Gusts 38" and the line "Wind across the Rockies. 16 mph in
+// Jacksonville.": a place held for the view was no city of the sentences, so the line named a lesser wind far away.
+describe('the wind\'s line and a place held for the view', () => {
+  const read = (id: string, name: string, state: string, latitude: number, longitude: number, population: number, mph: number): CityRead => ({ id, name, state, latitude, longitude, population, tempF: 40, wind: { mph, fromDeg: 270, gustMph: null }, cloud: 10 });
+  const DENVER = read('denver-co', 'Denver', 'CO', 39.74, -104.99, 715522, 9);
+  const JACKSONVILLE = read('jacksonville-fl', 'Jacksonville', 'FL', 30.33, -81.66, 949611, 16);
+  const CHEYENNE = read('cheyenne-wy', 'Cheyenne', 'WY', 41.14, -104.82, 0, 29);
+  const context = (own: CityRead | null): MapContext => ({ current: null, storm: null, underWarning: new Set(), shown: { id: 'cheyenne-wy', latitude: 41.14, longitude: -104.82, ...(own ? { own } : {}) } });
+  const whole = { cities: [DENVER, JACKSONVILLE], windRegion: 'Rockies', cloudRegion: null };
+  it('without the place\'s reading the line names the windiest headline city, as before', () => {
+    const under = mapFieldUnder(whole, context(null), { layout: 'desktop' });
+    expect(under.words.wind?.['map.line']?.text).toBe('16 mph in Jacksonville.');
+    expect(under.named.wind).toEqual(['jacksonville-fl']);
+  });
+  it('with it, at 20 mph or more: Desktop says the way and the speed in the place, iPhone the speed', () => {
+    const desktop = mapFieldUnder(whole, context(CHEYENNE), { layout: 'desktop' });
+    expect(desktop.words.wind?.['map.line']?.text).toBe('West at 29 mph in Cheyenne.');
+    expect(desktop.named.wind).toEqual(['cheyenne-wy']);
+    const phone = mapFieldUnder(whole, context(CHEYENNE), { layout: 'iphone' });
+    expect(phone.words.wind?.['map.line']?.text).toBe('29 mph in Cheyenne.');
+    expect(phone.words.wind?.['map.headline']?.text).toBe(desktop.words.wind?.['map.headline']?.text);
+  });
+  it('a place with less wind than the windiest headline city is not named, and one out of view is not', () => {
+    const calm = mapFieldUnder(whole, context({ ...CHEYENNE, wind: { mph: 12, fromDeg: 270, gustMph: null } }), { layout: 'desktop' });
+    expect(calm.words.wind?.['map.line']?.text).toBe('16 mph in Jacksonville.');
+    const east = mapFieldUnder(whole, context(CHEYENNE), { layout: 'desktop', west: -95, south: 24, east: -66, north: 50 });
+    expect(east.words.wind?.['map.line']?.text ?? '').not.toContain('Cheyenne');
+  });
+  it('through the set: the made day read with Seagoville in view names it only where its own wind is the most', () => {
+    const cities = [{ ...DENVER, wind: { mph: 4, fromDeg: 270, gustMph: null } }, read('seagoville-tx', 'Seagoville', 'TX', 32.65, -96.55, 0, 2)];
+    const made = setValues(rawMade, 'showcase', { mapRead: { cities, windRegion: 'Texas', cloudRegion: null } });
+    const own = made.places.find((place) => place.id === 'seagoville-tx')!.values['wind.speed']!;
+    expect(own.raw as number).toBeGreaterThan(made.places.find((place) => place.id === 'denver-co')!.values['wind.speed']!.raw as number);
+    expect(screenValues(made, 'seagoville-tx', undefined, 'wind', { layout: 'desktop' }).get('map.line')?.text).toBe(`${own.text} in Seagoville.`);
+    expect(screenValues(made, 'denver-co', undefined, 'wind', { layout: 'desktop' }).get('map.line')?.text).toBe(`${made.places.find((place) => place.id === 'denver-co')!.values['wind.speed']!.text} in Denver.`);
   });
 });

@@ -265,7 +265,8 @@ export interface MapContext {
   /** The ids of the headline cities under a warning. */
   underWarning: ReadonlySet<string>;
   /** The place the Map is opened for, whose chip stands first (R24); given with a view. Without it the current place stands for it. */
-  shown?: { id: string; latitude: number; longitude: number } | null;
+  /** `own`: the place itself with its own reading at NOW, where it is held for the view and no sentence names it by the field. */
+  shown?: { id: string; latitude: number; longitude: number; own?: CityRead } | null;
 }
 
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
@@ -394,7 +395,10 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
   }
 
   // Wind: "Wind across {region}." / "{Direction word} at {n} mph in {city}. Gusts to {n} mph near {city}."
-  const windiest = first(read.cities.filter((city) => city.wind !== null), (city) => city.wind!.mph)[0];
+  // The place the Map is opened for, held for the view: its chip stands first on the map with its own reading (R24), so
+  // the wind's sentence counts it. SEEN Dec 15, 2026, Live at Cheyenne: the chip read "29 mph", the line "16 mph in Jacksonville."
+  const ownHere = context.shown?.own && holds(context.shown.latitude, context.shown.longitude) && context.shown.longitude <= eastmost && !read.cities.some((city) => city.id === context.shown!.id) ? [context.shown.own] : [];
+  const windiest = first([...read.cities, ...ownHere].filter((city) => city.wind !== null), (city) => city.wind!.mph)[0];
   const reached = windiest && windiest.wind!.mph >= WINDY_FROM_MPH && windiest.wind!.fromDeg !== null ? windiest : null;
   const across = reached ? regionOfCity(reached) : read.windRegion;
   if (across && (phone || !reached)) {

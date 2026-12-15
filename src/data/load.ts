@@ -186,7 +186,8 @@ export interface SetValues {
   /** The note of a city under a warning on the rain layer (3.8): the kind word and "until" with the end time, by city id. */
   stormNotes: Record<string, Written>;
   /** What the Map's words were worked from, kept so that a view (D71) can have its own: the fields read and the set's part in them. Absent with no field read. */
-  mapParts?: { read: MapRead; context: MapContext };
+  /** `held`: a place held for the view that no sentence names by the field, by id, with its own reading at NOW. */
+  mapParts?: { read: MapRead; context: MapContext; held?: Record<string, MapRead['cities'][number]> };
   /** The first storm's words on the rain layer and the city they name, while a warning is active (3.11). */
   /** The first storm's words on the rain layer, the town they name, and the storm's own position (`at`). */
   stormRain?: { words: Record<string, Written>; cityId: string | null; at?: { latitude: number; longitude: number } | null };
@@ -498,7 +499,10 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
     Object.assign(mapWords, mapFieldWords(wordsRead, context), rain !== null ? { rain } : {});
     Object.assign(named, mapFieldNamed(wordsRead, context), stormCityId !== null ? { rain: [stormCityId] } : {});
-    mapParts = { read: wordsRead, context };
+    // A place held for the view, not saved and no headline city, with its own reading: the wind's line may name it
+    // while the Map is opened for it (`mapFieldParts`).
+    const held = Object.fromEntries(options.mapRead.cities.filter((city) => chipOnly.has(city.id) && manifest.places.some((place) => place.id === city.id && place.saved === false)).map((city) => [city.id, ownAtNow(city)]));
+    mapParts = { read: wordsRead, context, held };
   }
   // A SET WITH NO MAP FIELD OF ITS OWN (a kind, 10.1: one authored place and no picture of the country; the type seat's
   // find of Dec 11, 2026, 9:10 PM MT: the Map opened under a kind showed its stamp and nothing under it). A first form:
@@ -1397,7 +1401,8 @@ function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null
   VIEW_WORDS.set(set, kept);
   // The place the Map is opened for is part of the key: with no heat in view the Temperature words pass by a city next to it.
   const shownAt = placeId === null ? undefined : set.cityPoints?.[placeId];
-  const shown = placeId !== null && shownAt ? { id: placeId, latitude: shownAt.latitude, longitude: shownAt.longitude } : null;
+  const own = placeId === null ? undefined : set.mapParts?.held?.[placeId];
+  const shown = placeId !== null && shownAt ? { id: placeId, latitude: shownAt.latitude, longitude: shownAt.longitude, ...(own ? { own } : {}) } : null;
   const key = `${viewKey(view)}|${shown?.id ?? ''}`;
   const found = kept.get(key);
   if (found) return found;
