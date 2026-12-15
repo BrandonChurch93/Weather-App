@@ -224,8 +224,12 @@ export const NEAR_SHORT_WARNING_KINDS: readonly string[] = ['hurricane'];
  * row's rim. Both are second lines (ink 0.74), so the box also wears the deep close layers a day's low has on a phone
  * on its side (`NEAR_ROW_DEEP_CLOSE_TIMES`, the rule `.nearRowDeep .secondLine`): "Falling" 6.60, "Dew point 79°"
  * 5.30. No rule of CSS is new. A fixed strength by the kind, not by need.
+ * Ice (Dec 14, 2026): the horizon's pale glow stands behind the same column. MEASURED on live pages of main 4ea4271f
+ * at text size 1, two looks each: at 1440 x 900 "In 10 min" 2.59 to 1 and 11 words under 4.5; at 1300 x 650 "in" 2.54
+ * and "PRESSURE" 2.61; at 1366 x 768 "mph" 2.81 and "SUNRISE" 2.97. The half rim left "in" at 3.48 and "mph" at 3.41,
+ * the row's rim alone "mph" at 3.84, so the kind wears what Hurricane wears.
  */
-export const NEAR_DESKTOP_KINDS: readonly string[] = ['hurricane'];
+export const NEAR_DESKTOP_KINDS: readonly string[] = ['hurricane', 'ice'];
 /** The layout whose readings and warning wear it. */
 export const NEAR_DESKTOP_LAYOUT = 'desktop';
 /**
