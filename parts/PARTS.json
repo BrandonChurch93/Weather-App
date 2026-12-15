@@ -486,7 +486,7 @@
       "unit": "places",
       "state": "built",
       "file": "src/world/land/dome-plates.ts",
-      "sha256": "2c5c7f9db659b9168d968749c50a3088d6a4d6411a5b77b907f2570887bb1bbc",
+      "sha256": "0eb330fb23f51bb27b57e62a23c81d59e7f7cc4598f64d571b282babdcb157a2",
       "says": "The glass plate under each dome (MOTION 7.5; approved 16). Built Dec 8, 2026: the family's plate maker by import (`createPlatesDrawer` of src/world/family/index.ts, asked by this part's name), turned as a thin plate (`PLATE_THIN`); no mesh, dress or text of its own. The base is two steps on Desktop and iPad (the foot and a narrower step seated on it) and one on iPhone. By level: the rim's whole turn at high, 48/4/10 at medium, 40/3/8 at low; the glass-back in no level, the mirror out at low. It stands still: no lift and no tip (\"Domes do not `hover`\"). The stage's: where it lies, its box, its share under the water."
     },
     {

@@ -22,7 +22,9 @@ export const DOME_PLATES = 'dome-plates';
  * the foot alone as the whole box. Each is a thin plate of the family's. Shares of the stage's box: the step's width, and its
  * part of the thickness.
  */
-export const DOME_BASE = { steps: { desktop: 2, ipad: 2, iphone: 1 }, stepWidthShare: 0.9, stepThickShare: 0.4 } as const;
+// LAB CELL (Dec 14, 2026, the lead's D1929: "one step for the dome base on iPad and Desktop, as a LAB CELL only; the lead's two-step ruling of Dec 8 is withdrawn for
+// this cell"; approved 16 at its own px: one rim about 18 px high under the fog jar, where two steps stood as two thin slabs of 3 px each): one step on every layout.
+export const DOME_BASE = { steps: { desktop: 1, ipad: 1, iphone: 1 }, stepWidthShare: 0.9, stepThickShare: 0.4 } as const;
 
 /**
  * Where one step of a jar's base lies in a frame: in the stage's box, lowered by the stage's share of its thickness; no lift,
