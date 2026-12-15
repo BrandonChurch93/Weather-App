@@ -818,6 +818,14 @@ export const PLATE = {
  * `PLATE_THICK_SHARES`), so a third of the thickness is 0.0433, 0.0497 and 0.051 of the width against the roll's 0.05: the cap would thin Desktop's lip by 13% and iPad's by 0.7%, on plates fitted to their pictures.
  */
 export const PLATE_THIN: PlateTurn = { steps: PLATE.steps, arcSteps: PLATE.arcSteps, rimSteps: PLATE.rimSteps, rimMostThickShare: 1 / 3 };
+/**
+ * A THIN PLATE'S LIT RIM (the land seat's find of Dec 14, 2026, 9:46 PM MT, on the lead's D1919: "the white stepped disc with jagged edges" under the fog jar on iPad). A row other than the Week's (the jars'
+ * base steps, drawn once a step by src/world/land/dome-plates.ts) took the Week's plate's lit rim, `PLATE.rim` 0.6: on a thin step every face is rim, so under Fog at 1:00 PM the whole step read white over
+ * the fog, and at dusk it read pale blue, about twice the approved iPad 16's dark blue glass. Found by knock-out on iPad (the edge's fill and share, the top's fill, the sheen, the points and the top's
+ * mirror gave no such change; the rim at 0 took the white away). 0.1: the step is grey glass in the fog and dark blue glass at dusk, its warm points kept; at 0 the steps ran into one dark slab at dusk. The Week's own plate
+ * keeps `PLATE.rim`. By eye, iPad, 16 lab stills.
+ */
+export const PLATE_THIN_RIM = 0.1;
 
 // The icon over a plate. MEASURED by eye on approved Desktop 01 Now, the row as the app shows it, at full size with a
 // ruled grid (about 2 CSS px either way): the plates are 129 to 134 CSS px wide; the sun is 91 px from ray tip to ray
