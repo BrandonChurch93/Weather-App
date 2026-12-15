@@ -99,8 +99,13 @@ export const RING_HAND = { raysStep: 0.01, changeAt: 0.5 } as const;
  * SINCE THE LEAD'S RULINGS D1884 AND D1885 (LAB; Dec 14, 2026, 7:27 and 7:32 PM MT): the gathered vapour is lit as the large sculpture's inner vapour is (./index.ts, lumpLight: the vapour seat's own numbers on
  * light()), so `night.times` reaches no pixel now (the large body has no such number; it and its test stand until ruled) and `night.steps` is the whole steps the light's phase is keyed in. The falling
  * things' cover is the cloud's own (D1885 (1): no drop or bolt before its cloud); `falls.cover` (0.9) is gone.
+ * `light` (LAB; the lead's ruling D1895, Dec 14, 2026, 8:33 PM MT: one named level beside the call, and the world seat's two terms called from the dress). A face has no shade through its body and no cover of strands, which
+ * the march has (../vapour/settings.ts: formDim, coverShade, the long shade), so the row handed whole stood blown white by day. `level`: what the lump's light of lumpLight is times, so the body's brightest 300 px stand within
+ * 10 of 255 of the brighter of the move's two ends (the lump that leaves, the glass hour that stands). `sunFloor`: the sun's share on a face turned from the sun (the dress's `arrival.sunFloor`); 1: no turn, as vapour takes
+ * the sun through its body, so the body at dusk takes the lump's peach and not the sky's mauve. `shade`: the share of the whole light left on a face turned straight from the sun (the dress's `arrival.shade`): the body's
+ * shaded side. A FIRST FIT by four trial rows on a 320 wide phone (cloudy, showers, rainbow, thunderstorm at frames 88, 96, 100, 104); the figures stand in the lab's notes, and no picture shows the move.
  */
-export const TONIGHT_GATHER = { ways: ['cloud'] as readonly string[], night: { times: 3, steps: 8 }, falls: { edgeFloor: 1 } } as const;
+export const TONIGHT_GATHER = { ways: ['cloud'] as readonly string[], night: { times: 3, steps: 8 }, falls: { edgeFloor: 1 }, light: { level: 0.37, sunFloor: 1, shade: 0.5 } } as const;
 /**
  * THE GLINT of an hour of Tonight (MOTION 7.3: "Each hour sculpture catches a `glint` as the bead passes under it"; "`glint`: one per sculpture per loop"; the Tests line: "The bead passes
  * sculpture number i of n at loop position i ÷ n"; the event, MOTION line 285: "a small star of light on a rim or bubble, rising over 0.25 beat and fading over 0.5 beat, less than 1% of the
