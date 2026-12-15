@@ -383,6 +383,7 @@ void main(){
   // not a lamp (the lead's order of Dec 6, 3:37 AM MT): seen through, it keeps this share of its light inside and
   // its light whole only along its edge on the sun's side, one bright rim and no glow.
   hair *= mix(1.0, mix(uBreak.z, partLight, whole), smoothstep(0.0, 0.3, vLead.x) * (1.0 - swell) * (1.0 - night)); // by night one unbroken stroke
+  hair *= 1.0 - ${f(RAIN.nigh.gap)} * vNigh * vLead.x * (1.0 - whole) * (1.0 - max(swell, night)); // near, the sky shows between a thread's parts
   float swellIn = 0.0;
   if (seen || fat) {
     swellIn = smoothstep(1.15, 0.95, abs(across)); // the swelling has a drop's clean outline, not a line's soft fall
