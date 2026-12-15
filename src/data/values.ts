@@ -26,6 +26,8 @@ export const LADDER_STATIONS = 4;
 export const PRESSURE_STATION_MILES = 50;
 /** The forecast grid's feels like is shown beside a reading only when the grid's temperature for the hour is this near the reading (row 606). */
 export const FEELS_GRID_WITHIN_F = 2;
+/** The stations send a wind chill from a wind of this many mph (SEEN Dec 15, 2026: 3 mph with one, a calm with none): under it the forecast grid's chill is not shown beside the reading. */
+export const CHILL_FROM_MPH = 3;
 const AIRPORT_ID = /^[A-Z]{4}$/;
 type Listed = { id: string; latitude: number | null; longitude: number | null };
 /** The pressure station of a list of stations (nearest first, as it comes), or null: the four hold an airport's, or none stands near enough. */
@@ -419,7 +421,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const gridFeelsF = ((): number | null => {
     const ahead = fahrenheit(layerAt(grid, 'temperature', instantMs));
     if (!temp || ahead === null || Math.abs(u.roundTemp(ahead) - u.roundTemp(temp.value)) > FEELS_GRID_WITHIN_F) return null;
-    return fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
+    const felt = fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
+    // NO CHILL WITHOUT A WIND (a lab step on row 606, Dec 15, 2026). SEEN on Live at Hermantown, Minnesota: "14°, Feels
+    // like 7°" beside "WIND Calm": the station said a calm and sent no wind chill, the 7° was the grid's chill for the
+    // 6 mph the forecast expected. The stations send a wind chill from 3 mph. So when the wind shown is under 3 mph
+    // and the grid's feels like is under the grid's own temperature, it is hidden; it is never moved.
+    if (felt !== null && windSpeed && u.roundMph(windSpeed.value) < CHILL_FROM_MPH && u.roundTemp(felt) < u.roundTemp(ahead)) return null;
+    return felt;
   })();
   const feelsF = feelsReading?.value ?? gridFeelsF;
 
