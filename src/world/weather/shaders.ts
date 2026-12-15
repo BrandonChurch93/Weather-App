@@ -336,7 +336,7 @@ void main(){
   float cellAt = safePow(1.0 - down, mix(uPartBend.x, uPartBend.y, fract(vInfo.z * 3.71 + 0.19))) * nParts; float cellId = min(floor(cellAt), nParts - 1.0); float fr = cellAt - cellId;
   float n0 = fract((cellId + 1.0) * 0.1031 + vInfo.z * 7.31); n0 = fract(n0 * (n0 + 33.33) * 17.0);
   float n1 = fract(n0 * 61.7 + 0.37); float n2 = fract(n0 * 113.3 + 0.71);
-  float soft = uBreak.w * nParts / lenFloors; float share = mix(uPart.x, uPart.y, n1);
+  float soft = uBreak.w * nParts / lenFloors * mix(1.0, ${f(RAIN.nigh.crisp)}, vNigh); float share = mix(uPart.x, uPart.y, n1); // near, a part's ends are less soft
   float whole = smoothstep(share + soft, share - soft, fr) * mix(1.0, smoothstep(0.0, 2.0 * soft, fr), step(0.5, cellId));
   // The thread by night (the lead's order of Dec 6, 10:35 AM MT; the picture at three times its size): where the
   // light shows no body at all a full streak is one unbroken stroke, wide and bright over its lower part with a
