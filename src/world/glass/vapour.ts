@@ -115,7 +115,7 @@ float vHzS = 0.0; // the share by which the last place read is the right lobe's 
 float vForm(vec3 u, float n0, float pf){
   // The join is a sum over the bodies, so it does not hang on their order: a loop later each stands in the next one's
   // place and the mass is the same.
-  vec3 m = u * uVMassR; float kj = ${f(V.formJoin)} * uVMassR.x * (1.0 + ${f(V.kept.join)} * uVSmooth); float e = 0.0; float d1 = 1e3; float d2 = 1e3;${V.formEdge > 0 ? ' float rw = 0.0;' : ''}
+  vec3 m = u * uVMassR; m.y *= 1.0 + ${f(V.kept.squat)} * uVSmooth; float kj = ${f(V.formJoin)} * uVMassR.x * (1.0 + ${f(V.kept.join)} * uVSmooth); float e = 0.0; float d1 = 1e3; float d2 = 1e3;${V.formEdge > 0 ? ' float rw = 0.0;' : ''}
   for(int i = 0; i < ${FORM_N}; i++){
     vec3 q = m - vBlob[i].xyz; q.z *= ${f(V.formFlat)}; float di = length(q) - vBlob[i].w; ${V.formEdge > 0 ? 'float wi = exp(-min(di / kj, 60.0)); e += wi; rw += wi * vBlob[i].w;' : 'e += exp(-min(di / kj, 60.0));'}
     if(di < d1){ d2 = d1; d1 = di; } else if(di < d2){ d2 = di; }

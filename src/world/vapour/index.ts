@@ -172,6 +172,10 @@ export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; 
   // shader reads the sun's height). In its glass, in a move between two kinds and for every other kind: none.
   u.uVNight.value = !moved && a && frame.kind !== undefined && (VAPOUR.kept.as as Record<string, string | undefined>)[frame.kind] !== undefined && a.glass < 1 ? VAPOUR.kept.night * (1 - clamp01(a.glass)) ** VAPOUR.kept.looseBy : 0;
   u.uVSmooth.value = !moved && a && frame.kind !== undefined && (VAPOUR.kept.as as Record<string, string | undefined>)[frame.kind] !== undefined && a.glass < 1 ? VAPOUR.kept.smooth * (1 - clamp01(a.glass)) ** VAPOUR.kept.looseBy : 0;
+  // With the sun low such a body takes the white light of the body it goes over to, by the same share of its glass gone (settings.ts, THE
+  // KEPT BODY TAKES THE PUFF'S WHITE LIGHT): one tint through the swap. In its glass, in a move between two kinds and for every other kind: none.
+  { const w = u.uVWhite.value as THREE.Vector4, to = !moved && a && frame.kind !== undefined && a.glass < 1 ? (VAPOUR.bodies as Record<string, { white?: readonly number[]; whiteDeg?: readonly number[] } | undefined>)[(VAPOUR.kept.as as Record<string, string | undefined>)[frame.kind] ?? ''] : undefined;
+    if (to?.white && a) { w.set(VAPOUR.kept.white[0], to.white[1], 0, VAPOUR.kept.white[1] * (1 - clamp01(a.glass)) ** VAPOUR.kept.looseBy); (u.uVWhiteAt.value as THREE.Vector2).set(Math.sin(((to.whiteDeg?.[0] ?? 0) * Math.PI) / 180), Math.sin(((to.whiteDeg?.[1] ?? 90) * Math.PI) / 180)); } else w.w = 0; }
   (u.uVArrival.value as THREE.Vector3).set(a ? clamp01(a.glass) : 1, a ? clamp01(a.vapour) : 1, a ? clamp01(a.opacity) : 1);
   // The body's tone (uVTone): none (held 0) unless the drawer hands one (a free body forming in a kept body's place).
   const tone = frame.tone; (u.uVTone.value as THREE.Vector4).set(tone ? tone[0] : 1, tone ? tone[1] : 1, tone ? tone[2] : 1, tone ? tone[3] : 0);

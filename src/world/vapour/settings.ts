@@ -161,8 +161,18 @@ export const VAPOUR = {
    * frames. At 0.3 it is whole near frame 214, where the kept body's cover ends (the land's numbers), so the one falls as the other
    * swells. SEEN in one sitting, iPad Fog 1 PM, frames 203 and 208, five rows: 0.3 with `rise` 0.5 a small soft cloud at 203 and about
    * four fifths of its size at 208; with `rise` 0.75 or 1 (and 0.2) the jar read near empty at frame 203.
+   * THE KEPT BODY STANDS LOW AND TAKES THE PUFF'S WHITE LIGHT (lab, Dec 14, 2026, after the lead's D1896; SEEN in the 10 PM clip on
+   * 85030696: on an iPhone at frames 202 to 204 a knob of the kept mound stood above the puff, two forms at once, and on an iPad at
+   * frames 203 and 204 a blue grey patch of the mound showed inside the white puff). `squat`: by the share of its glass gone the kept
+   * body's masses are read this much nearer in height (../glass/vapour.ts, vForm), so it is a low loaf and no dome taller than the puff
+   * that forms in it; 0.4 left a hump over the puff. `soft` 5 to 9: it thins sooner under the puff. `small` 0.6 to 0.7: the puff starts
+   * as wide as the low loaf. `white`: with the sun low the kept body takes the white light of the row it goes over to (its share of
+   * the zenith's tint and its two sun heights), by the share of its glass gone times the second figure, at the first figure times its
+   * own light's strength (./index.ts), so mound and puff are one tint through the swap. MEASURED, iPad Fog 10 PM, the body's middle
+   * (60x30 at 95, 470): frame 200 75, 80, 90 before and 70, 73, 79 with it; frame 203 80, 84, 92 before and 81, 84, 89 with it.
+   * By day none of it but the form: the white light's share is 0 over its upper sun height.
    */
-  kept: { lift: 1.5, rise: 0.5, full: 0.3, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 8, night: 4, nightDeg: [-12, 0], smooth: 1, join: 1, noSix: 0.6, small: 0.6, cover: 0.3 },
+  kept: { lift: 1.5, rise: 0.5, full: 0.3, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 9, loose: 0.7, looseBy: 1, lit: 8, night: 4, nightDeg: [-12, 0], smooth: 1, join: 1, noSix: 0.6, squat: 0.8, small: 0.7, cover: 0.3, white: [1.3, 1] },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall

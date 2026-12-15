@@ -1107,10 +1107,20 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     expect(readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8')).toContain('else (made.own.uVWhite.value as THREE.Vector4).w = 0;');
     expect(readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8')).not.toContain('uVWhite');
   });
+  it("the kept Fog body out of its glass stands low and takes the white light of the row it goes over to, so no knob stands over the puff and the swap is one tint (lab, Dec 14, 2026, after the lead's D1896)", () => {
+    expect(VAPOUR.kept.squat).toBeGreaterThan(0.4); expect(VAPOUR.kept.squat).toBeLessThanOrEqual(1); // at 0.4 a hump stood over the puff on an iPhone at frame 202
+    expect(VAPOUR.kept.soft).toBeGreaterThan(5); expect(VAPOUR.kept.soft).toBeLessThan(14); // at 5 the knob stood to frame 206
+    expect(VAPOUR.kept.white[0]).toBeGreaterThanOrEqual(1); expect(VAPOUR.kept.white[0]).toBeLessThanOrEqual(VAPOUR.bodies['jar-puff'].white![0]); expect(VAPOUR.kept.white[1]).toBe(1);
+    const text = readFileSync(new URL('../src/world/glass/vapour.ts', import.meta.url), 'utf8');
+    expect(text).toContain('vec3 m = u * uVMassR; m.y *= 1.0 + ${f(V.kept.squat)} * uVSmooth;'); // in its glass uVSmooth is 0: times one
+    const index = readFileSync(new URL('../src/world/vapour/index.ts', import.meta.url), 'utf8');
+    expect(index).toContain('w.set(VAPOUR.kept.white[0], to.white[1], 0, VAPOUR.kept.white[1] * (1 - clamp01(a.glass)) ** VAPOUR.kept.looseBy);');
+    expect(index).toContain('} else w.w = 0; }'); // every other kind, a body in its glass and a move between two kinds: none
+  });
   it("the kept Fog body out of its glass stands as one round mound: by the same share its curls, heads, haze, carried edge and slope shade go and its bodies join wider; in its glass every line multiplies by one (lab, the lead's word of 6:46 PM, Dec 14, 2026: a ragged tuft)", () => {
     expect(VAPOUR.kept.join).toBeGreaterThan(0); expect(VAPOUR.kept.join).toBeLessThan(3); // at 3 a ball on a foot (the sitting)
     expect(VAPOUR.kept.noSix).toBeGreaterThan(0.3); expect(VAPOUR.kept.noSix).toBeLessThan(1); // at 0.3 the spots stand; at 1 no shade at all
-    expect(VAPOUR.kept.small).toBeGreaterThan(0.4); expect(VAPOUR.kept.small).toBeLessThan(0.7); // the puff starts about as wide as the mound
+    expect(VAPOUR.kept.small).toBeGreaterThan(0.4); expect(VAPOUR.kept.small).toBeLessThan(0.8); // the puff starts about as wide as the mound
     const text = readFileSync(new URL('../src/world/glass/vapour.ts', import.meta.url), 'utf8');
     for (const line of ['th *= 1.0 - uVSmooth;', '* (1.0 + ${f(V.kept.join)} * uVSmooth);', 'float dd = d + (1.0 - uVSmooth) * (', 'u.x) * (1.0 - uVSmooth);', '${f(V.bodyCarry)} * (1.0 - uVSmooth))', 'slope = vSlope * (1.0 - uVSmooth);', 'tau6 *= 1.0 - ${f(V.kept.noSix)} * uVSmooth;']) expect(text, line).toContain(line);
     // One share, the kept Fog body's alone: the hand that sets it is the one line above (0 in its glass, for every other kind and body).
