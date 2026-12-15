@@ -529,7 +529,7 @@ export const VAPOUR_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}${VAPOUR}
 #ifdef VAPOUR_FREE
 ${SHADE_GLSL}
-uniform float uVField;
+uniform float uVField, uVType;
 #endif
 varying vec3 vWp, vN; varying float vR;
 uniform float uVSteps;
@@ -553,13 +553,18 @@ void main(){
   // the field's need at its place, to nought at its side's whole need: its cover times one less the field there over the
   // field far out on the same line from the showcase's middle, taken upward (both read with no ceiling: a light over
   // every level). The same line, so the two sides' blend is the place's own; upward, so the far place is never under the sea.
-  if(uVField > 0.0 && uSoftShadeDepth > 0.0 && gl_FragColor.a > 0.0){
+  if(uVField > 0.0 && (uSoftShadeDepth > 0.0 || uVType > 0.0) && gl_FragColor.a > 0.0){
     vec3 own = gl_FragColor.rgb / gl_FragColor.a;
     ${shadeSceneLine('own')}
     vec2 at = ${TYPE_PX_AT};
     vec2 away = at - uSoftShadePool.xy;
-    float need = softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6);
-    gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - uVField * min(need, 1.0));
+    // WHERE TYPE STANDS (Dec 15, 2026, 2:57 PM MT; the sky's find on main b29e9fff, Desktop Now, Cold: the scene's shade has
+    // no depth once the sun is under the day's line, so in the minutes round sunrise and sunset the smoke kept its whole
+    // lift under the sun reading's words and stood at up to 0.165 of 0.109). Close under the type blocks themselves
+    // (softShadeStands, sharpened by ../vapour/settings.ts typeNear) the lift falls to nought by the row's share (uVType), at any
+    // depth: a body brighter than a dark sky still gives way to type, and away from type it is as it was.
+    float need = uSoftShadeDepth <= 0.0 ? 0.0 : min(softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6), 1.0);
+    gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - max(uVField * need, uVType * smoothstep(${f(V.typeNear[0])}, ${f(V.typeNear[1])}, softShadeStands(at))));
   }
 #endif
 }`;

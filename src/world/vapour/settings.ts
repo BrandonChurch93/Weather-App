@@ -982,9 +982,27 @@ export const VAPOUR = {
     // 0.27 with it: one risen bank, closer to the picture on Desktop, but on iPad a white mass behind the ring's
     // "3 PM" and "4 PM" places and the snowflake's foot: left at 0.24. WRONG STILL: patches, not one low glowing
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
+    // COLD'S SMOKE UNDER TYPE ROUND SUNSET AND SUNRISE (Dec 15, 2026, 3:34 PM MT; the sky's find on main b29e9fff, MEASURED
+    // by the kit's judge tests/type-ground.mjs, Desktop Now, frame 600, limit 0.109): the sun reading's words stood on
+    // the smoke at 0.112 at 4:54 PM of Cold's day, 0.142 at 5:01 PM (the sun sets at 5:00 PM), and 0.165 at 7:18 AM (it
+    // rises at 7:20 AM). The cause: the scene's shade has no depth once the sun is under the day's line
+    // (src/scenes/shade.ts), so the body's lift under type (`under`, above) did not fall at all while the smoke was still
+    // lit by the low sun. The row's `type` (../glass/vapour.ts, uVType) is the share of the type blocks' own nearness, by
+    // `typeNear` below, by which the lift falls at any depth; left out, 0, and the body is as it was (Fog's bank, Hot's
+    // haze: 0 px against main). With type 1: 0.094 at 4:57 PM and 7:19 AM, 0.098 at 7:22 AM, the worst minute found;
+    // iPad 0.068, iPhone 0.043. Tried and left: `under` alone (no effect after sunset: no depth to take a share of);
+    // `under` 0.15 to 0.05 with it (red at 7:22 AM, or the left patch, away from all type, went with it); the row's
+    // share at 0.6 with the nearness unsharpened (0.109 at 5:01 PM). WRONG STILL: 0.011 inside at 7:22 AM; the smoke ends
+    // short of the readings where it ran under them.
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
-    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { gone?: number; free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, type: 1, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
+  } as Record<string, { gone?: number; free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; type?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+
+  // WHERE TYPE STANDS, for a row with `type` (bodies, above): the lift falls from none to all between these two
+  // values of the type blocks' own nearness (src/world/shared/shade.ts, softShadeStands, which falls over a quarter of
+  // the frame's short side). At 0.6 the fall was short and the smoke's edge read as a straight soft curtain beside
+  // the readings (SEEN, Desktop, 12:00 PM of Cold's day); from 0.25 it fades out softly before them.
+  typeNear: [0.25, 0.97],
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
