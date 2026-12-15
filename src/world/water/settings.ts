@@ -102,8 +102,8 @@ export const FEET = {
   // plates: the part whose box gives the rim. The packet is its own, tighter than a foot's swell (a plate is 59 mm wide and the next one
   // stands 81 mm off): crests, crestGapM, reachM from the plate's axis, lifeS and fadeS real, heightM by layout.
   cross: {
-    key: 'seaCrossing', plates: 'platforms', ageSByShare: 1.6, inBy: 0.016, outFrom: 0.2, outBy: 0.45,
-    crests: 1, crestGapM: 0.04, reachM: 0.085, lifeS: 1.1, fadeS: 0.9, heightM: { desktop: 0.0035, ipad: 0.010, iphone: 0.012 },
+    key: 'seaCrossing', plates: 'platforms', ageSByShare: 1.3, inBy: 0.016, outFrom: 0.2, outBy: 0.45,
+    crests: 1, crestGapM: 0.04, reachM: 0.07, lifeS: 1.1, fadeS: 0.9, heightM: { desktop: 0.0035, ipad: 0.010, iphone: 0.012 },
     // The lead's ruling D1882 (a) (Dec 14, 2026), LAB: each foot's own oval, never one waterline joined across the row. Along the row a
     // ring thins from keepFrom of the way to the midline with its nearest neighbour and is nothing at the midline.
     keepFrom: 0.55,
