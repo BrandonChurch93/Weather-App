@@ -62,10 +62,6 @@ describe('the rain with the eye near', () => {
     expect(sun[1]).toContain('+ sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint) * nighSun;');
     // the drop's body keeps a share of the horizon's pale light: light()'s own light, times a share
     expect(sun[1]).toContain(`sunLight.horizon * uDrop.x * dropLit * mix(1.0, ${f(RAIN.nigh.bead)}, vNigh)`);
-    // a near thread gathers more of the sky behind it: the sky's own light, times a share
-    expect(RAIN.nigh.sky).toBeGreaterThan(1);
-    expect(code.filter((row) => row.includes('RAIN.nigh.sky') || row.includes(`mix(1.0, ${f(RAIN.nigh.sky)}, vNigh * leadL)`)))
-      .toEqual([`  fineCol *= mix(1.0, ${f(RAIN.nigh.sky)}, vNigh * leadL); // and more again with the eye near`]);
     // the near drop is dark glass: its body keeps a share of its light away from a thin lit rim and its one glint
     expect(RAIN.nigh.glass).toBeGreaterThan(0);
     expect(RAIN.nigh.glass).toBeLessThan(1);
@@ -76,6 +72,12 @@ describe('the rain with the eye near', () => {
     // it darkens before the small lights are added, never after
     expect(code.findIndex((row) => row.trim().startsWith('dropCol *='))).toBeLessThan(code.findIndex((row) => row.trim().startsWith('dropCol += vNear')));
     // nowhere else, and no colour is named
+    // a near thread's part keeps its width from end to end by a named share, inside the one shape line
+    expect(RAIN.nigh.even).toBeGreaterThan(0);
+    expect(RAIN.nigh.even).toBeLessThanOrEqual(1);
+    const even = code.filter((row) => row.trim().startsWith('partWide *= mix(1.0, mix(uPartShape.y'));
+    expect(even).toHaveLength(1);
+    expect(even[0]).toContain(`(1.0 - smoothstep(0.45, 1.0, partUp)), ${f(RAIN.nigh.even)} * vNigh)), vLead.x * (1.0 - night));`);
     expect(code.filter((row) => row.includes('vNigh') && !row.includes('varying'))).toHaveLength(4);
     for (const row of sun) expect(row).not.toMatch(/nighSun \* vec3|vec3\(\s*[0-9][^)]*\) \* nighSun/);
   });

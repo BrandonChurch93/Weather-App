@@ -436,7 +436,6 @@ void main(){
   // across the fall, pale and cool.
   vec3 fineCol = (env(vDir) * uGain.y + sunLight.zenith * uFine.y + sunLight.horizon * uAdd.y) * vKind.z;
   fineCol *= mix(1.0, uLeadSky.x, leadL); // a long streak is a wider lens: it gathers more of the sky
-  fineCol *= mix(1.0, ${f(RAIN.nigh.sky)}, vNigh * leadL); // and more again with the eye near
   // A thread is a rod of water: its middle shows the sky behind it, its edges bend the low sun toward the eye. So
   // toward its edges it keeps this share of the sky's fill and the sun's light stays whole: warm at the edges.
   float edgeK = max(leadL, vKind.x) * smoothstep(uLeadEdge.y, uLeadEdge.z, abs(across));

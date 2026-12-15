@@ -593,14 +593,15 @@ export const RAIN = {
   // 2.98 px wide, ours 2.3; a first try at the drop's own width swelled the feet into white capsules). The drop at a thread's
   // foot takes `sun` on its body as its thread does, and keeps `bead` of the horizon's pale light (the lead's eye,
   // D1960: the picture's beads are amber lit; ours were pale with a dark rim). None in a box.
-  // `sky`: how many times the sky behind it a near thread gathers (MEASURED, round 5: stroke colour 162 143 148, the
-  // picture 175 154 168, blue the furthest off). `glass`: the share of its light the drop's body keeps then away from
+  // A share more of the sky's light was tried and taken back: on our ground it turned the threads white (MEASURED:
+  // the picture's strokes stand +77 +62 +46 over their ground, by the sun alone ours +89 +72 +51, with the sky +97 +84 +67).
+  // `glass`: the share of its light the drop's body keeps then away from
   // its lit rim and its one glint (the lead's eye, D1968: the picture's beads are dark glass with one bright glint;
   // ours were flat gold pills). `rim`: the drop's rim light, from and to, that counts as its lit rim then: a thin
   // edge on the sun's side (the rim's own fall reaches across the whole body).
   // `even`: the share by which a near thread's part keeps its width from end to end (far off a part rounds in at
   // its low end and thins to its top, `lead.parts.shape`; made wider that read as spindles, the picture has even rods).
-  nigh: { px: [810, 900], lead: 0.63, len: 1.5, sun: 2.2, wide: 1.8, bead: 0.2, sky: 1.0, glass: 0.06, rim: [0.93, 1.0], even: 1.0 },
+  nigh: { px: [810, 900], lead: 0.63, len: 1.5, sun: 2.2, wide: 1.6, bead: 0.2, glass: 0.06, rim: [0.93, 1.0], even: 1.0 },
   // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
