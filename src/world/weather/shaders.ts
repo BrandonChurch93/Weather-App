@@ -124,7 +124,11 @@ void main(){
   float mm = aSlot.w; if (boxed && uBoxOwn.y > 0.0) mm = aSlot.w * openBy + uBoxOwn.y * boxedBy; // a boxed miniature's drops are of one size (RAIN.box.drops)
   float bead = step(uBead.x, mm) * apart;
   // The leading mark: a heavier drop draws a long bright streak of water behind it, and the heavier the longer.
-  float lead = smoothstep(uLead.x, uLead.y, mm) * (1.0 - apart);
+  // A lighter drop's thread shows when the eye is near (RAIN.nigh; D1926): the size a thread begins at falls by the
+  // px a metre fills at the drop's birth place, read from the eye and the lens. Far off and in a box it is 0.
+  float nigh = smoothstep(${f(RAIN.nigh.px[0])}, ${f(RAIN.nigh.px[1])}, uFocal / max(length(cameraPosition - vec3(born.x + uPlace.x, y0, born.y + uPlace.y)), 1e-4)) * openBy;
+  float leadMm = mix(1.0, ${f(RAIN.nigh.lead)}, nigh);
+  float lead = smoothstep(uLead.x * leadMm, uLead.y * leadMm, mm) * (1.0 - apart);
   // A lone drop is drawn larger than its size, and the heavier the more: most are fine sparks and a few are large
   // drops (the lead's order of Dec 6, 5:14 AM MT), from the small draw at the first size to the full draw at the last.
   // A gust by height (RAIN.gust.lagBeats; uLeanTop): the wind reaches the belly first and the water last, so a drop
@@ -190,7 +194,7 @@ void main(){
   // bright strokes among many short faint ones).
   vec3 bodyBright = light(vec3(0.0), vec3(0.0, 1.0, 0.0)).horizon * uDrop.x;
   float noBody = 1.0 - step(1e-6, smoothstep(uDropSeen.x, uDropSeen.y, max(max(bodyBright.r, bodyBright.g), bodyBright.b)));
-  float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (mm - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
+  float streak = max(lead * uStreak.w * lenBy * mix(1.0, ${f(RAIN.nigh.len)}, nigh) * min(exp(uStreak.x * (mm - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
   if (boxed) streak = max(streak, uBoxOwn.x * boxedBy); // the longer runs of a high box (RAIN.box.run)
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   float headLen = seen * (1.0 + 0.5 * hang) + taper;

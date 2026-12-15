@@ -580,6 +580,14 @@ export const RAIN = {
   // a mark has fallen, metres, where it takes none of the small lights and where it takes them whole. `seen`: by
   // night, where the light shows no body, how far it has fallen where it is not seen yet and where it is seen whole.
   near: { thread: 1.6, body: 0.2, under: [0.03, 0.1], seen: [0.01, 0.09] },
+  // The eye near (D1926, the lead's order of Dec 14, 2026, 10:01 PM MT: the close view's rain is a tuft of threads under
+  // the foot where the picture holds strokes down to the sea; MEASURED there by one script, strokes crossing the mid
+  // level line: the picture 7, ours 1). From afar only a heavy drop's thread is seen; near, a lighter drop's shows too.
+  // `px`: the px a metre fills at the drop's birth place (the lens over the eye's distance, px of the layout's frame)
+  // from where the law begins to where it is whole. Desktop Now stands under about 800, the tablet 478, the phone 320,
+  // the close view about 1,090: so on Now nothing here is read. `lead`: the share `lead.fromMm` and `lead.fullMm` fall
+  // to when it is whole. `len`: how many times as long a thread is then. None in a box.
+  nigh: { px: [850, 1000], lead: 0.6, len: 1.5 },
   // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
