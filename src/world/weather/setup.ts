@@ -215,11 +215,12 @@ export function blownLeanMph(air: LeanAir & { windMph: number }, blown: number, 
 
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
 // A miniature's line (RAIN.box.linePlain; LAB, D1792): by this share the string of parts goes to one plain line: the
-// gaps' light, the parts' widths, their tips and their own light all go to 1. At 0 the open rain's values to the bit.
+// gaps' light goes to 1 (RAIN.box.layoutPlain, the layout's); the parts' widths, their tips and their own light are 1
+// in every miniature (LAB, D1833: the picture's small dashes are of one width). Not a miniature: the open rain's values to the bit.
 function jarLine(u: Pick<ReturnType<typeof rainUniforms>, 'uBreak' | 'uPart' | 'uPartShape' | 'uPartBend'>, by: number, jar: boolean): void {
-  const parts = RAIN.lead.parts, own = jar ? RAIN.box.string : parts, to = (open: number): number => (by <= 0 ? open : by >= 1 ? 1 : open + (1 - open) * by);
+  const parts = RAIN.lead.parts, own = jar ? RAIN.box.string : parts, to = (open: number): number => (jar ? 1 : open);
   u.uBreak.value.y = own.most; u.uPart.value.x = own.share[0]; u.uPart.value.y = own.share[1]; u.uPartBend.value.set(own.bend[0], own.bend[1]); // a miniature's string is its own (RAIN.box.string; LAB, D1833)
-  u.uBreak.value.z = to(own.gapLight); u.uPart.value.z = to(parts.wide[0]); u.uPart.value.w = to(parts.wide[1]); u.uPartShape.value.y = to(parts.shape.tip); u.uPartShape.value.z = to(parts.shape.light);
+  u.uBreak.value.z = !jar ? parts.gapLight : by >= 1 ? 1 : own.gapLight + (1 - own.gapLight) * by; u.uPart.value.z = to(parts.wide[0]); u.uPart.value.w = to(parts.wide[1]); u.uPartShape.value.y = to(parts.shape.tip); u.uPartShape.value.z = to(parts.shape.light);
 }
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
