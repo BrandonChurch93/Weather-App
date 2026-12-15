@@ -29,10 +29,11 @@ describe('the hour ring stays over the week band (lab, D1946 road (a))', () => {
   it.each(TALL)('in a %i x %i window with no insets the ring keeps the reference distance over the week band', (W, H) => {
     const frame = frameLayout(W, H, NONE);
     const ring = ringSeen(frame)!;
-    expect(ring.radiusPx).toBe(120);
-    expect(frame.bands!.weekTop - ring.y).toBeCloseTo(CENTRE_OVER_WEEK, 9);
+    // A phone wider than the reference is laid larger by the frame's scale (`frame.s`): the ring and the distance with it.
+    expect(ring.radiusPx).toBeCloseTo(120 * frame.s, 9);
+    expect(frame.bands!.weekTop - ring.y).toBeCloseTo(CENTRE_OVER_WEEK * frame.s, 9);
     // The slack is over the ring, not under it: the ring stands lower than its band's middle.
-    expect(ring.y).toBeGreaterThan(frame.bands!.ringTop + frame.bands!.ringHeight / 2 - PHONE_RING.aboveBandMiddle);
+    expect(ring.y).toBeGreaterThan(frame.bands!.ringTop + frame.bands!.ringHeight / 2 - PHONE_RING.aboveBandMiddle * frame.s);
   });
 
   it.each(SHORT)('in a %i x %i window (no slack) the ring is where it was: its band\'s middle less 6 px', (W, H) => {
