@@ -42,8 +42,6 @@ export interface IconPiece {
   nearerM?: number;
   /** A solid with flat faces: its thickness between them, metres. */
   slabM?: number;
-  /** LAB (I17 sitting 14): a clear solid's own take of the light that passes through it, a metre, the same of every colour (the bolt's dark clear body, `BOLT.edge.takesPerM`). */
-  takesPerM?: number;
   /** A solid with a light of its own (a moon is a light, D91): its colour, its lights in the body's own space at a share of the fitted amount (given anew for each draw), and the most times that amount it may be given toward dusk. */
   inner?: { own: readonly [number, number, number]; lights: (share: number, gleam?: { at: number; share: number }) => GlassInnerLight[]; most: number };
   /** A bolt's own light (settings: BOLT.pulse): the bell at a place on the bolt (0 its top to 1 its tip; null: its middle, wide) at a level and the hour's share, in the piece's own space. In a dress that has a light within already (I19's crescent) it takes that light's colour. */
@@ -65,12 +63,10 @@ export interface IconPiece {
   imaged?: boolean;
   /** A solid: a glint of its own in place of its size's (the Moon screen's ball, `MOON_BALL.screen.ball`). */
   glint?: { gain: number; tight: number };
-  /** The cloud's wall (`CLOUD.wall`): the glass's `rimTint`, `rimFacing` and `rimFar`, handed to the dress as they are. */
-  wall?: Pick<GlassDressOptions, 'rimTint' | 'rimFacing' | 'rimFar'>;
+  /** The cloud's wall (`CLOUD.wall`): the glass's `rimTint`, `rimFacing` and `rimFar`, handed to the dress as they are. LAB (I17 sitting 29, bytes): the lab's bolt hands its outline's cover, what it takes of the light a metre and its mirror image the same way (`BOLT.edge.wall`). */
+  wall?: Pick<GlassDressOptions, 'rimTint' | 'rimFacing' | 'rimFar' | 'edgeCoverPx' | 'absorbPerM' | 'sheen'>;
   /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, whether it carries the sun's fire (a ball `acrossM` wide about its origin), and the balls of its white body with its brightness. */
   blur?: number; rim?: number; rimThin?: number; tube?: { sunShare?: number; inShare: number; amount: number; wideShare: number; bandShare?: number; widthM?: number; footShare?: number; sideLean?: number; lobes?: { centreTimes: number; radiusTimes: number; joinM: number } }; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; thinBright?: number; rimSoft?: number; facet?: number; sunEven?: number; near?: number; billow?: number; shade?: number; /** The masses' own colour: what they keep of light()'s red, green and blue (the glass's `milk.tint`; no light of their own). */ tint?: readonly [number, number, number]; /** LAB (I17 sitting 10): the vapour stands in wisps (the glass's `milk.flow` up, held still, and `milk.wisp`). */ wisp?: readonly [number, number, number, number]; /** LAB (I17 sitting 20): which way the wisps are drawn out (the glass's `milk.flow`; left out: up). */ flow?: 'up' | 'out' };
-  /** LAB (I17 sitting 20): a solid's own cover at its outline in place of its size's (`SMALL_GLASS.edgeCoverPx`). */
-  edgeCoverPx?: number;
 }
 
 /** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout.
@@ -210,7 +206,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // LAB (I17 sitting 9): I19's bolt is I17's own bolt piece, a third draw as I18 has (it was one mesh with the crescent under the crescent's dress, where the lab's rounded bolt stood dark: Now at 10 PM, Desktop, F300;
   // main's one bell put back moved 0 px, so the cause was the mesh in that dress, not the light). The two storm icons now carry one bolt: its clear body, its warm lines and the light along its right edge.
   // AT ROW SIZE (D1973 term 5, seen on iPhone at 10 PM: a pale outline round a dark middle) the bolt keeps main's pale body and line; the clear body is the medium's.
-  const bolt = (boltM: number): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, ...(scale === 'small' ? { rim: BOLT.rim, milk: paleBody(boltM) } : { rim: 0, edgeCoverPx: BOLT.edge.coverPx, sheen: BOLT.edge.sheen, takesPerM: BOLT.edge.takesPerM, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare } }), pulse: glow(boltM) });
+  const bolt = (boltM: number): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, ...(scale === 'small' ? { rim: BOLT.rim, milk: paleBody(boltM) } : { rim: 0, wall: BOLT.edge.wall, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare } }), pulse: glow(boltM) });
   // LAB (I17 sitting 13; settings: STORM_GLOW): the storm cloud's own slow light within (kit/spec/MOTION.md 2.2: "An object whose turn has not come keeps its slow inner light"; the icons' table,
   // I19: "A storm lit from inside at night"), one soft bell in the lightning's own colour that wanders inside the cloud once a loop. The medium scale alone (the small's row: "Bolt glow swells").
   const lit = (body: IconPiece, W: number): IconPiece => {
@@ -295,7 +291,7 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
     const through = 2 * Math.min(wall * GLASS_FLOOR_RADIUS_M, GLASS.wallM);
     return across ? { body: 'shell', grade: GRADE[scale], wall, absorbPerM: across.map((v) => v / through) as [number, number, number] } : { body: 'shell', grade: GRADE[scale], wall };
   }
-  const solid: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: piece.edgeCoverPx ?? SMALL_GLASS.edgeCoverPx, glint: piece.glint ?? (scale === 'small' ? SMALL_GLASS.glintSmall : piece.milk ? CLOUD.glint : SMALL_GLASS.glint) };
+  const solid: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: SMALL_GLASS.edgeCoverPx, glint: piece.glint ?? (scale === 'small' ? SMALL_GLASS.glintSmall : piece.milk ? CLOUD.glint : SMALL_GLASS.glint) };
   // Every small solid may be drawn forming (the glass's `arrival`): the drawer tells each body's own before its draws, (1, 1, 1) where it has none.
   solid.arrival = { ...ARRIVAL };
   if (piece.reachM !== undefined) solid.reachM = piece.reachM;
@@ -304,7 +300,6 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   // A tinted solid: what the glass takes across the ball's own middle, told as what it takes a metre of the true chord.
   // The sun's amber is told across its body's own middle (the body is `SUN.bodyShare` of the ball).
   if (across && piece.acrossM) solid.absorbPerM = across.map((v) => v / (piece.acrossM! * (piece.fire ? SUN.bodyShare : 1))) as [number, number, number];
-  if (piece.takesPerM !== undefined && !solid.absorbPerM) solid.absorbPerM = [piece.takesPerM, piece.takesPerM, piece.takesPerM];
   if (piece.blur !== undefined) solid.blur = piece.blur;
   if (piece.rim !== undefined) solid.rim = piece.rim;
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
@@ -312,12 +307,12 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   if (piece.tube !== undefined) solid.tube = piece.tube;
   if (piece.inner !== undefined) solid.inner = { own: piece.inner.own };
   else if (piece.pulse !== undefined) solid.inner = { own: piece.pulse.own };
-  else if (piece.climb !== undefined) solid.inner = piece.climb.own ? { own: piece.climb.own, ...(piece.climb.under ? { under: piece.climb.under } : {}) } : {};
+  else if (piece.climb !== undefined) solid.inner = piece.climb.own ? { own: piece.climb.own, under: piece.climb.under! } : {};
   if (piece.parts !== undefined) solid.pieceLook = true;
   if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow * fire * led.glow, SUN.glow * fire * led.glow, SUN.glow * fire * led.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach * led.glowReach, root: SUN.rayLight * led.rayLight, rootReach: SUN.rayLightReach * led.rayLightReach, rootPale: SUN.rayPale, rootEdge: SUN.rayEdge, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, mirror: SUN.ballMirror, under: SUN.glowUnder, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: SUN.swirl };
   // The ball's seed bubbles: cast in the glass at shares of the ball's radius, drawn by the glass's own `bubbles`.
   if (piece.fire && piece.acrossM) { const r = piece.acrossM / 2; solid.bubbles = { at: SUN.bubbles.at.map((b) => [b[0] * r, b[1] * r, b[2] * r, b[3] * r] as const), gain: SUN.bubbles.gain, fill: SUN.bubbles.fill, rim: SUN.bubbles.rim, tight: SUN.bubbles.tight }; }
-  if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}), ...(piece.milk.thinBright ? { thinBright: piece.milk.thinBright } : {}), ...(piece.milk.rimSoft ? { rimSoft: piece.milk.rimSoft } : {}), ...(piece.milk.facet ? { facet: piece.milk.facet } : {}), ...(piece.milk.sunEven ? { sunEven: piece.milk.sunEven } : {}), ...(piece.milk.near ? { near: piece.milk.near } : {}), ...(piece.milk.billow ? { billow: piece.milk.billow } : {}), ...(piece.milk.shade ? { shade: piece.milk.shade } : {}), ...(piece.milk.tint ? { tint: piece.milk.tint } : {}), ...(piece.milk.wisp ? { flow: piece.milk.flow ?? ('up' as const), wisp: piece.milk.wisp } : {}) };
+  if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}), ...(piece.milk.thinBright ? { thinBright: piece.milk.thinBright } : {}), ...(piece.milk.rimSoft ? { rimSoft: piece.milk.rimSoft } : {}), ...(piece.milk.facet ? { facet: piece.milk.facet } : {}), ...(piece.milk.sunEven ? { sunEven: piece.milk.sunEven } : {}), ...(piece.milk.near ? { near: piece.milk.near } : {}), ...(piece.milk.billow ? { billow: piece.milk.billow } : {}), ...(piece.milk.shade ? { shade: piece.milk.shade } : {}), ...(piece.milk.tint ? { tint: piece.milk.tint } : {}), ...(piece.milk.wisp ? { flow: piece.milk.flow!, wisp: piece.milk.wisp } : {}) };
   // The cloud's wall in its own cream (`CLOUD.wall`): the glass's three settings by their own names, no text of its own.
   return labDress(piece, { ...solid, ...piece.wall });
 }
