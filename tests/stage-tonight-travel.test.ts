@@ -185,9 +185,11 @@ describe('LAB: Now into Tonight, the showcase draws back and becomes the first h
           expect(will.arrival?.glass, `frame ${f}`).toBe(0);
           expect((was.arrival?.vapour ?? 0) + (will.arrival?.vapour ?? 0), `frame ${f}`).toBeCloseTo(1, 9);
           expect(was.box[0], `frame ${f}`).toBeCloseTo(will.box[0] * TONIGHT_HOURS_SHARE, 9);
-          // One place across and in depth; the old body stands no lower, and higher by no more than `riseOne` of the hour's box (held at 0 while the large body hides the small one under it).
+          // One place across; the old body stands no nearer than the new one, behind it by no more than `behindOne` of the hour's box, no lower, and higher by no more than `riseOne` of the hour's box (held at 0 while the large body hides the small one under it).
           expect(was.at.position[0], `frame ${f}`).toBeCloseTo(will.at.position[0], 9);
-          expect(was.at.position[2], `frame ${f}`).toBeCloseTo(will.at.position[2], 9);
+          const end = frames[frames.length - 1].find((object) => object.id === pair.other)!, behind = will.at.position[2] - was.at.position[2];
+          expect(behind, `frame ${f}`).toBeGreaterThanOrEqual(0);
+          expect(behind, `frame ${f}`).toBeLessThanOrEqual(law.behindOne * end.box[2] + 1e-9);
           const rise = was.at.position[1] - will.at.position[1], most = law.riseOne * frames[frames.length - 1].find((object) => object.id === pair.other)!.box[1];
           expect(rise, `frame ${f}`).toBeGreaterThanOrEqual(0);
           expect(rise, `frame ${f}`).toBeLessThanOrEqual(most + 1e-9);
