@@ -37,7 +37,10 @@ export const LITTLE_OVERCAST_IN_VIEW = 'Hardly any overcast in view.';
 export const LITTLE_ON_PHONE = { wind: 'Hardly any strong wind.', cloud: 'Hardly any overcast.' } as const;
 /** Enough cells in view, and no one region with enough of them for its name. */
 export const SCATTERED_IN_VIEW = { rain: 'Scattered rain in view.', wind: 'Strong wind in places.', cloud: 'Overcast in places.' } as const;
-/** The rain layer's scattered form where more than half of the wet cells in view stand at freezing or below. */
+/** The rain layer's scattered forms by the share of the wet cells in view at freezing or below: mixed, and snow. */
+export const SCATTERED_MIXED_IN_VIEW = 'Scattered rain and snow.';
+/** On iPhone "Rain and snow over {region}." takes three lines (SEEN Dec 15, 2026, 7:41 AM MT): the mix is said without the region there. */
+export const MIXED_ON_PHONE = 'Rain and snow in view.';
 export const SCATTERED_SNOW_IN_VIEW = 'Scattered snow in view.';
 /** 3.11: "Wind across {region}." from this wind speed on, in mph. */
 export const WINDY_FROM_MPH = 20;
@@ -169,9 +172,15 @@ export const RAINY_FROM_MMH = 0.5;
 const MS_PER_HOUR = 3600000;
 /** 3.11: the rain's motion is read within this many miles of the current place. */
 export const RAIN_MOTION_WITHIN_MILES = 150;
-/** The rain headline says Snow when more than this share of the region's wet cells in view stands at this temperature or below. */
+/**
+ * The rain headline by the share of the region's wet cells in view at this temperature or below: Snow over three
+ * quarters, "Rain and snow" (the kit's words for the condition `rain_snow`) from one quarter, Rain under it.
+ */
 export const SNOW_AT_OR_UNDER_F = 32;
-export const SNOW_SHARE_OVER = 0.5;
+export const SNOW_SHARE_OVER = 0.75;
+export const MIXED_SHARE_FROM = 0.25;
+/** What falls, by the share of cold wet cells: 0 rain, 1 rain and snow, 2 snow. */
+export const fallOf = (coldShare: number | null): 0 | 1 | 2 => ((coldShare ?? 0) > SNOW_SHARE_OVER ? 2 : (coldShare ?? 0) >= MIXED_SHARE_FROM ? 1 : 0);
 const rainyCell = (cell: (part: number) => number | null): boolean => (cell(0) ?? 0) >= RAINY_FROM_MMH;
 const overcastCell = (cell: (part: number) => number | null): boolean => (cell(0) ?? 0) >= OVERCAST_FROM_PERCENT;
 const clearCell = (cell: (part: number) => number | null): boolean => {
@@ -353,10 +362,11 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
   const byHere = (city: CityRead): boolean => here !== null && city.id !== here.id && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) <= (phone ? PHONE_NEIGHBOUR_WITHIN_MILES : NEIGHBOUR_WITHIN_MILES) && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) > 1;
 
   // Rain with no warning in view: "Rain over {region}." / "Moving {direction} at {n} mph. Rain ends in {current place} by {hour}."
-  // "Snow over {region}." where more than half of that region's wet cells in view stand at freezing or below.
+  // "Snow over {region}." where more than three quarters of that region's wet cells in view stand at freezing or below,
+  // "Rain and snow over {region}." from one quarter.
   const stormInView = context.storm !== null && (box === null || context.storm.inView !== false);
   const rainRegion = !stormInView && whole.rain ? regionOfCells(whole.rain.cells, holds) : null;
-  const snowy = (region: string | null): boolean => (whole.rain ? (coldShareOf(whole.rain.cells, holds, region) ?? 0) : 0) > SNOW_SHARE_OVER;
+  const fall = (region: string | null): 0 | 1 | 2 => fallOf(whole.rain ? coldShareOf(whole.rain.cells, holds, region) : null);
   if (rainRegion && whole.rain) {
     // The motion: how far the middle of the rain within 150 miles of the current place moved between the two pictures.
     // With the current place out of view both sentences are left out: they speak of the rain about that place, and
@@ -370,7 +380,7 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     const ends = here !== null ? (context.current?.rainEnds ?? null) : null;
     put(
       'rain',
-      `${snowy(rainRegion) ? 'Snow' : 'Rain'} over ${regionWords(rainRegion)}.`,
+      phone && fall(rainRegion) === 1 ? MIXED_ON_PHONE : `${['Rain', 'Rain and snow', 'Snow'][fall(rainRegion)]} over ${regionWords(rainRegion)}.`,
       rainRegion,
       sentences([toward ? `Moving ${toward} at ${u.writeSpeed(mph)}.` : null, ends ? `Rain ends in ${context.current!.name} by ${ends.text}.` : null]),
       sentences([toward ? `Moving ${toward} at ${u.speakSpeed(mph)}.` : null, ends ? `Rain ends in ${context.current!.name} by ${ends.spoken}.` : null]),
@@ -379,7 +389,7 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
   } else if (!stormInView && whole.rain && told(whole.rain.cells) !== null) {
     // NO RAIN IN VIEW (a first form, DECIDED BY DATA, Dec 12, 2026): the newest rain picture was read and fewer cells in
     // view than a region needs are at 0.02 inches per hour. Before, the layer stood with no words.
-    put('rain', told(whole.rain.cells) === 2 ? (snowy(null) ? SCATTERED_SNOW_IN_VIEW : SCATTERED_IN_VIEW.rain) : NO_RAIN_IN_VIEW, null, '', '', []);
+    put('rain', told(whole.rain.cells) === 2 ? [SCATTERED_IN_VIEW.rain, SCATTERED_MIXED_IN_VIEW, SCATTERED_SNOW_IN_VIEW][fall(null)]! : NO_RAIN_IN_VIEW, null, '', '', []);
   }
 
   // Temperature: "Heat in {region}." / "{n}° in {city}. Cooler behind the rain in {current place}."; with no heat in view,
