@@ -139,8 +139,12 @@ export const VAPOUR = {
    * (./body.ts); `cover`, the share of the forming by which its answer is whole (../glass/vapour.ts, uVArrival.z). SEEN, Fog 1 PM: a
    * small shaded cloud over the kept smoke at frame 202 that swells to its whole size at frame 206, on iPad and iPhone.
    * WRONG STILL: on an iPhone the kept smoke is slate on the slate sea and reads faintly at frames 200 and 201.
+   * `full` 0.09 to 0.3 (lab, the lead's word of 6:46 PM MT on cab29d1c: "a swell to frame 206"): at 0.09 the puff was whole in six
+   * frames. At 0.3 it is whole near frame 214, where the kept body's cover ends (the land's numbers), so the one falls as the other
+   * swells. SEEN in one sitting, iPad Fog 1 PM, frames 203 and 208, five rows: 0.3 with `rise` 0.5 a small soft cloud at 203 and about
+   * four fifths of its size at 208; with `rise` 0.75 or 1 (and 0.2) the jar read near empty at frame 203.
    */
-  kept: { lift: 1.5, rise: 0.5, full: 0.09, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 8, night: 4, nightDeg: [-12, 0], small: 0.4, cover: 0.3 },
+  kept: { lift: 1.5, rise: 0.5, full: 0.3, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 8, night: 4, nightDeg: [-12, 0], small: 0.4, cover: 0.3 },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
@@ -907,7 +911,14 @@ export const VAPOUR = {
     // shadeDepth 3 to 1.5, bright 0.45 to 0.6: frame 206 0.81 and 0.51, frame 240 1.16 and 0.77, its lightest tenth 1.38 and its
     // lightest px 232 of 255, so no white is cut and the heads keep their form (MEASURED, the same sitting; SEEN beside approved 16's
     // Seattle jar on iPad and on iPhone at frame 240). `keptTone` is not moved: the puff now starts at the kept body's own tone.
-    'jar-puff': { dense: 5, darkBase: 0.6, fill: 1, bright: 0.6, milk: 0.6, shadeDepth: 1.5 },
+    // THE BAND ACROSS THE PUFF (lab, the lead's word of 6:46 PM MT on cab29d1c: "a darker flat band across its middle"). `skyShade`
+    // 0.12, where the vapour's 0.02 stood: the band was the body's own long shade, an egg across its middle that kept only that share
+    // of the sky's light while the fill in it stands raised (zenithFar), so it stood darker than the body round it at 0.02 and paler
+    // at 0.3. SEEN in three sittings of five rows, iPad, frame 208: at 10 PM level with the body round it at 0.10, a little dark at
+    // 0.06, a little pale at 0.14; at 7:42 PM level near 0.18, dark at 0.10; at 1 PM a soft white cloud with a grey underside to
+    // 0.14, near flat white at 0.22. MEASURED there, the body's darkest tenth against the sky patch at 0.02 and at 0.10: 1 PM 0.60 and
+    // 0.73, 7:42 PM 0.43 and 0.65, 10 PM 1.51 and 1.80. WRONG STILL: at 7:42 PM the egg shows faintly dark.
+    'jar-puff': { dense: 5, darkBase: 0.6, fill: 1, bright: 0.6, milk: 0.6, shadeDepth: 1.5, skyShade: 0.12 },
     'jar-thunder': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25, near: 0.3, sunGain: 1, skyGain: 0.8 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
