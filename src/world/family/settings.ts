@@ -837,7 +837,11 @@ export const PLATE_THIN_RIM = 0;
  *   LESS OF THE ZENITH (Dec 15, 2026, 1:52 AM MT; D1948 base term d): by five scratch stills, the roll's mean at 7:42 PM and its brightest row under Fog at 1 PM beside the fog
  *   in the jar (166) and the sea beside (129): 2.3 and 1.15: 46, 55, 85 and 171; 0 and 2.2: 62, 68, 95 and 163; 1 and 1.7: 53, 61, 88 and 166; 0.5 and 1.4: 50, 57, 84 and
  *   153; 1.2 and 1.2: 46, 54, 81 and 159. The last keeps the dusk and is 12 levels less pale at 1 PM.
- * - `PLATE_THIN_TOP`: the top's fill, about a quarter of the Week's plate's: under Fog at 1 PM the top stood as a white round inside the jar (green 195 beside the fog's 171).
+ * - `PLATE_THIN_TOP`: the top's fill, none. It was about a quarter of the Week's plate's (0.2, 0.35, 0), after the Week's own stood under Fog at 1 PM as a white round inside
+ *   the jar (green 195 beside the fog's 171). NONE (Dec 15, 2026, 5:12 AM MT; D1948 base terms a and d), MEASURED on iPad by two scratch stills, one column 41 px wide through
+ *   the jar's middle: the top's far arc under Fog at 1 PM beside the pool over it at 135, 136, 139 and the groove's row over the roll at 7:42 PM: 0.2 and 0.35: 158, 161, 164
+ *   and 44, 52, 84; 0.05 and 0.08: 146, 148, 151 and 32, 41, 72; none: 141, 144, 147 and 28, 37, 68. The pale round in the jar's foot is 17 levels less pale and the groove
+ *   between the pool and the roll is darker, toward the picture's (7 to 25 there).
  * - `PLATE_THIN_LINE`: the Week's plate's lines with one warm line along the roll's sun side and no second place across from it (the lead's D1948, base term c). The sun
  *   stands behind the jar, so its own place on the roll is not seen: the line is the `also` place, turned 295 degrees to the near arc on the sun's side, at 6 with the sun's
  *   own at 1. SEEN on iPad at 7:42 PM, Dec 15, 2026, 12:00 AM MT: at 168 it stood on the far side from the sun, at 75 it was not seen. The points themselves are not drawn
@@ -855,7 +859,7 @@ export const PLATE_THIN_RIM = 0;
  *   and iPhone: the number toward, the eye away. The base keeps the Week's plate's tint.
  */
 export const PLATE_THIN_EDGE = { share: 0.45, fill: [1.2, 1.2, 0] as [number, number, number] };
-export const PLATE_THIN_TOP = [0.2, 0.35, 0] as [number, number, number];
+export const PLATE_THIN_TOP = [0, 0, 0] as [number, number, number];
 export const PLATE_THIN_BAND = { ...PLATE.edgeBand, share: 0 };
 export const PLATE_THIN_LINE = { ...PLATE.line, tilt: 0.45, footTilt: -2, width: 0.08, sunSide: { amount: 1, tight: 8, also: { share: 5, turnDeg: 295 } } };
 /** The thin plate's arrival: the Week's plate's with no vapour over it, so the base comes in as glass with its jar. MEASURED Dec 14, 2026, 11:46 PM MT on iPad, Fog at 1 PM,
