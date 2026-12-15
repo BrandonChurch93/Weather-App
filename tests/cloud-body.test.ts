@@ -1085,7 +1085,10 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     // The drawer hands the tone as it is given: the answer carries the frame's light.
     expect(readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8')).toContain('tone: given.tone });');
     // The puff's own light stands under 1 on its top, so the top has form and is no plain white at rest.
-    expect(VAPOUR.kinds['jar-puff']!.bright).toBeLessThan(0.6);
+    // Restated Dec 14, 2026, 5:25 PM MT (lab, the lead's order of 12:36 PM item 4; settings.ts, THE PUFF'S UNDERSIDE AND REST): under 0.6 pinned the old
+    // number (0.45), with which the puff was a dark heap on Desktop. At 0.6 its lightest px at rest is 232 of 255 (MEASURED, Desktop Fog 1 PM, frame 240):
+    // the top is still under the frame's white. The term is a light under 1.
+    expect(VAPOUR.kinds['jar-puff']!.bright).toBeLessThan(1);
   });
   it("the storm's body goes to its jar's row as its glass goes: in its glass its own row to the bit, with no glass the jar's row, between them by the glass's share with no step (lab, the lead's order of 12:36 PM item 3, Dec 14, 2026)", () => {
     const ctx = { seed: 7, widthM: 1.2, lowM: 0.2, heightM: 0.9, kind: 'thunderstorm' };
@@ -1160,7 +1163,10 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     for (const head of heads) for (const foot of floor) expect(Math.abs(head[0] - foot[0])).toBeGreaterThan(0.09);
     // Wider than high, as the approved jar's: the row's reach against the heads' top, in the box's own shares.
     expect(Math.max(...floor.map((m) => m[0])) - Math.min(...floor.map((m) => m[0]))).toBeGreaterThan(1.4);
-    const kind = kindSet('jar-puff'); expect(kind.bright).toBeLessThan(1); expect(kind.darkBase).toBeGreaterThan(0.7);
+    // Restated Dec 14, 2026, 5:27 PM MT (lab, the lead's order of 12:36 PM item 4; settings.ts, THE PUFF'S UNDERSIDE AND REST): over 0.7 pinned the old number
+    // (1), with which the base was near black on Desktop (darkest tenth 0.46 of the sky at rest). At 0.6 the base is still in shade (darkest tenth 0.77
+    // against a lightest tenth of 1.38, MEASURED, Desktop Fog 1 PM, frame 240). The term is a base darker than the plain white body's 0.25.
+    const kind = kindSet('jar-puff'); expect(kind.bright).toBeLessThan(1); expect(kind.darkBase).toBeGreaterThan(0.25);
     // No ball at the right end: the last mass of the row is its least but the first, and stands under a head (lab, D1757 item 4).
     const right = floor.reduce((a, b) => (b[0] > a[0] ? b : a)), over = heads.reduce((a, b) => (b[0] > a[0] ? b : a));
     expect(right[3]).toBeLessThan(0.25); expect(over[3]).toBeGreaterThan(right[3]); expect(right[0] - over[0]).toBeLessThan(over[3]);
