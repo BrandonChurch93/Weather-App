@@ -530,7 +530,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // LAB cell (the vapour carries the size): with `glassBy` the old glass clouds over first at its own size and only its vapour draws back.
       const sized = clamp01((way - (glassBy ?? 0)) / (at + over * both - (glassBy ?? 0)));
       const end: MovedObject = { ...to, box: [to.box[0] * endSpan, to.box[1] * endSpan, to.box[2] * endSpan], at: { ...to.at, position: [to.at.position[0] + asideOne * to.box[0] * to.at.scale[0], to.at.position[1] + riseOne * to.box[1] * to.at.scale[1], to.at.position[2]] } };
-      if (was > 0) objects.push(withArrival({ ...objectBetween(old, end, way, false), box: mixVec(old.box, end.box, sized), id: old.id }, glassBy === null && off <= -1 ? carriedOn(old.arrival, way) : { way: 'cloud', share: state.share, vapour: was, glass: wasGlass, opacity: 1, weatherBorn: true }));
+      if (was > 0) objects.push(withArrival({ ...objectBetween(old, end, way, false), box: mixVec(old.box, end.box, sized), id: old.id }, wasGlass >= 1 ? carriedOn(old.arrival, way) : { way: 'cloud', share: state.share, vapour: was, glass: wasGlass, opacity: 1, weatherBorn: true }));
       if (will > 0) objects.push(withArrival({ ...objectBetween({ ...old, box: large(old.box) }, to, way, true), box: sized >= 1 ? to.box : mixVec(large(old.box), to.box, sized), id: to.id }, off >= 1 ? undefined : { way: 'cloud', share: state.share, vapour: will, glass: willGlass, opacity: 1, weatherBorn: true }));
       continue;
     }
