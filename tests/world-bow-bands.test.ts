@@ -26,10 +26,12 @@ describe('the bow: its bands', () => {
     // Restated Dec 13, 2026 (the lead's D1185 item 5): the centre, the launch and the foot take the sculpture's offset, so the bow leaves with its cloud in a change of place.
     expect(pipeline).toContain('const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay) + offset[0];');
     expect(pipeline).toContain('+ hv + offset[1], bowZ = -BOW.planeBehindM + offset[2];');
-    expect(pipeline).toContain('bowU.uBow.value.set(bowAside, cy, bowRn, bowZ);');
+    // Restated Dec 15, 2026 (LAB, the stage's question on its Tonight travel joint): the circle is sized with its sculpture about the sculpture's low point; at the whole size it is the old one to the bit.
+    expect(pipeline).toContain('bowAt = bowSize === 1 ? [bowAside, cy, bowZ] as const : toFrame([bowAside, cy, bowZ], sized.low, bowSize), bowRs = bowRn * bowSize;');
+    expect(pipeline).toContain('bowU.uBow.value.set(bowAt[0], bowAt[1], bowRs, bowAt[2]);'); // was: bowU.uBow.value.set(bowAside, cy, bowRn, bowZ);
     expect(pipeline).toContain('cy + middleR * Math.cos(angle), bowZ).applyMatrix4(invModel);');
-    expect(pipeline).toContain('bowFoot.z = bowZ;');
+    expect(pipeline).toContain('bowFoot.z = bowAt[2];'); // was: bowFoot.z = bowZ;
     expect(pipeline).toContain('bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy');
-    expect(pipeline).toContain('bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0;');
+    expect(pipeline).toContain('bowFoot.x = foot.widthM > 0 ? bowAt[0] + foot.x : 0;'); // was: ... ? bowAside + foot.x : 0;
   });
 });

@@ -22,7 +22,7 @@ import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
 import { STREAMS, streamsMesh } from './glass/streams';
 import { HURRICANE, hurricaneMesh } from './glass/hurricane';
 import { DROP, DROP_BEAD_DRESS, dropBeadMesh, dropBubbles, dropDrip, dropGlassMesh, dropMist, dropWater } from './glass/drop';
-import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
+import { sculptureSize, sizeCamera, sizeNear, toBuilt, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
@@ -702,7 +702,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
   const hasRing = layout !== 'desktop';
   const bowR = hasRing ? BOW.ring.radiusM : BOW.noRing.radiusShare * W;
-  const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uBowHead: { value: new THREE.Vector4(0.5 * BOW.head.reachBands * BOW.bandShare * bowR, BOW.head.pointShare, BOW.head.grownByLit, BOW.head.fall) }, uBowHeadLight: { value: new THREE.Vector4(BOW.head.core, BOW.head.glow, BOW.head.alongShare, BOW.head.rimShare) }, uBowHeadCore: { value: BOW.head.coreFall }, uBowEdge: { value: BOW.edgeAngleRad }, uBowMark: { value: 0 }, uLoop: envU.uLoop };
+  const bowHeadM = 0.5 * BOW.head.reachBands * BOW.bandShare * bowR; // the head's reach across the circle at the whole size
+  const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uBowHead: { value: new THREE.Vector4(bowHeadM, BOW.head.pointShare, BOW.head.grownByLit, BOW.head.fall) }, uBowHeadLight: { value: new THREE.Vector4(BOW.head.core, BOW.head.glow, BOW.head.alongShare, BOW.head.rimShare) }, uBowHeadCore: { value: BOW.head.coreFall }, uBowEdge: { value: BOW.edgeAngleRad }, uBowMark: { value: 0 }, uLoop: envU.uLoop };
   const bowMat = mat({ vertexShader: BOW_VERT, fragmentShader: BOW_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, ...PREMUL, uniforms: bowU });
   const sBow = single(new THREE.Mesh(unit, bowMat));
   // The bow's mark for the sea (BOW.mark): the same quad and shader, depth only, drawn last into the mirror. It
@@ -912,17 +913,24 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The bow's circle stands in the sculpture's own place (`offset`, as the cloud's model above takes it; the lead's D1185 of Dec 13, 2026, kit/spec/MOTION.md line 79): through a change of place the leaving
     // cloud slides off and its bow goes with it. At a rest the offset is nothing and the circle is where it was, to the bit.
     const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv + offset[1], bowZ = -BOW.planeBehindM + offset[2];
-    // The band's hard end stays at the waterline until the ring's form is whole; what lies under its centre goes out by the fade's share (uBowArc.w), not by a cut.
-    const aEnd = ringWay < 1 ? Math.acos(Math.max(-1, Math.min(1, -cy / bowRn))) : Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowRn)) : Math.PI / 2);
     // The centre aside of the sculpture's middle (BOW.noRing.asideShare), toward the bow's own side; none with the ring.
     const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay) + offset[0];
-    bowU.uBow.value.set(bowAside, cy, bowRn, bowZ);
+    // LAB (Dec 15, 2026, the stage's question of 6:43 AM MT on its Tonight travel joint: the bow kept its whole size beside a sculpture a third as wide). The bow is the sculpture's own
+    // (kit/03-METHOD.md line 210: centred under the sculpture's centre, its radius a share of the sculpture's width), so where the frame sizes the sculpture about its low point (`sized`,
+    // ./glass/size.ts) the circle is sized with it about the same point: its middle by toFrame, its radius by the share. At the whole size the circle is where it was, to the bit.
+    const bowSize = sized.share, bowAt = bowSize === 1 ? [bowAside, cy, bowZ] as const : toFrame([bowAside, cy, bowZ], sized.low, bowSize), bowRs = bowRn * bowSize;
+    // The band's hard end stays at the waterline until the ring's form is whole; what lies under its centre goes out by the fade's share (uBowArc.w), not by a cut.
+    const aEnd = ringWay < 1 ? Math.acos(Math.max(-1, Math.min(1, -bowAt[1] / bowRs))) : Math.min(Math.PI / 2, bowAt[1] < 0 ? Math.acos(Math.min(1, -bowAt[1] / bowRs)) : Math.PI / 2);
+    bowU.uBow.value.set(bowAt[0], bowAt[1], bowRs, bowAt[2]);
+    bowU.uBowHead.value.x = bowHeadM * bowSize; // the head's reach is a length of the circle: sized with it
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, ringWay);
     // The launch's place (MOTION 3.6): where the circle's middle line passes behind the edge of the glass as this
     // frame's camera sees it. Asked only while the bow runs; at rest nothing reads it.
     if (run.lit < 1) {
       const side = sunDir.x < 0 ? 1 : -1, middleR = bowRn * (1 - BOW.bandShare / 2);
-      bowEye.copy(cam.position).applyMatrix4(invModel);
+      // asked in the built cloud's own frame: the circle as built, the eye where the built cloud's camera stands (toBuilt), so the angle is the sized circle's too
+      if (bowSize === 1) bowEye.copy(cam.position); else bowEye.fromArray(toBuilt([cam.position.x, cam.position.y, cam.position.z], sized.low, bowSize));
+      bowEye.applyMatrix4(invModel);
       bowU.uBowEdge.value = bowEdge((angle) => {
         bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), bowZ).applyMatrix4(invModel);
         return standsBefore(cloudField, [bowEye.x, bowEye.y, bowEye.z], [bowPoint.x, bowPoint.y, bowPoint.z]);
@@ -931,8 +939,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bowU.uBowState.value.set(run.lit, alt <= 0 ? 0 : BOW.strength * run.bright * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), alt <= 0 ? 0 : run.head, sunDir.x < 0 ? 1 : -1);
     bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     // The foot: on the layouts with the ring the band ends faded at its centre's level (uBowArc.w), so it has none.
-    const foot = bowFootOf(cy, bowRn, BOW.bandShare, bowU.uBowState.value.w);
-    bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0; bowFoot.z = bowZ; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
+    const foot = bowFootOf(bowAt[1], bowRs, BOW.bandShare, bowU.uBowState.value.w);
+    bowFoot.x = foot.widthM > 0 ? bowAt[0] + foot.x : 0; bowFoot.z = bowAt[2]; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
     bowFoot.strength = foot.widthM > 0 ? bowU.uBowState.value.y * (1 - bowU.uBowArc.value.w) : 0;
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
   }

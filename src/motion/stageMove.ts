@@ -26,6 +26,7 @@
 
 import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObject, WorldPose } from '../core/frame';
 import type { Staged } from '../scenes/contract';
+import { HOVER_ID_START, HOVER_NOT_PARTS } from '../scenes/settings';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
@@ -505,10 +506,10 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // carried under vapour and the new screen holds no fall, the fall goes with the body: its middle under the body's, its width and depth by the body's, its top as far under
   // the body's underside as at rest, its foot where it stood (the sea). MEASURED on c5a3dbd8f at 393 x 852, light rain, by a knock-out of `world.rain` (K30): 3,962, 3,610,
   // 2,520 and 375 px of streaks and rings on frames 40, 56, 72 and 88 where the showcase had stood, the body by then up to 0.24 m to the left of them.
-  const hungFrom = ((): { rest: MovedObject; body: MovedObject } | null => {
+  const hungFrom = ((): { rest: MovedObject; body: MovedObject; law: VapourPair; way: Share } | null => {
     for (const one of from.objects as MovedObject[]) {
       const far = toById.has(one.id) ? undefined : pairs.get(one.id);
-      if (far && far.clouds && one.part !== far.next.part && far.way > 0 && far.way < 1) return { rest: one, body: drawnBack(one, far.next, far.way, far.clouds).body };
+      if (far && far.clouds && one.part !== far.next.part && far.way > 0 && far.way < 1) return { rest: one, body: drawnBack(one, far.next, far.way, far.clouds).body, law: far.clouds, way: far.way };
     }
     return null;
   })();
@@ -519,6 +520,20 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const wide = body.box[0] / rest.box[0], deep = body.box[2] / rest.box[2], tall = fall.box[1] * fall.at.scale[1];
     const foot = fall.at.position[1] - tall / 2, top = fall.at.position[1] + tall / 2 + under(body) - under(rest);
     return { ...fall, box: [fall.box[0] * wide, (top - foot) / fall.at.scale[1], fall.box[2] * deep], at: { ...fall.at, position: [fall.at.position[0] + body.at.position[0] - rest.at.position[0], (top + foot) / 2, fall.at.position[2] + body.at.position[2] - rest.at.position[2]] } };
+  };
+  // LAB: the showcase is its body with its pieces (a sun behind the cloud, a halo, a thermometer, a funnel's spiral: the stage's own things beside the body, src/scenes/settings.ts
+  // `HOVER_ID_START`, `HOVER_NOT_PARTS`). "The showcase sculpture draws back and becomes the first hour sculpture" (kit/spec/MOTION.md line 1142): where the body is carried under
+  // vapour, a piece keeps its place about the body's middle and its size beside the body's, both by the share the body's width has come to (one share on all three axes: a piece is
+  // rigid), and it clouds over and thins with the body by the body's own law. MEASURED on b362af8c8 at 393 x 852, frame 56: the body 0.14 to 0.17 m left of the middle and
+  // `now.sun`, `now.halo`, `now.thermometer`, `now.spiral`, `now.lightning`, `now.icicles`, `now.eye`, `now.cap` still at their rest places, leaving there.
+  const pieceOfBody = (one: MovedObject): boolean => hungFrom !== null && one !== hungFrom.rest && one.id.startsWith(HOVER_ID_START) && !HOVER_NOT_PARTS.includes(one.part);
+  const withBody = (piece: MovedObject): MovedObject | null => {
+    const { rest, body, law, way } = hungFrom!;
+    const off = (way - law.at) / law.over, was = clamp01((law.cross - off) / (2 * law.cross));
+    if (was <= 0) return null;
+    const by = body.box[0] / rest.box[0];
+    const stood: MovedObject = { ...piece, box: [piece.box[0] * by, piece.box[1] * by, piece.box[2] * by], at: { ...piece.at, position: [0, 1, 2].map((i) => body.at.position[i]! + (piece.at.position[i]! - rest.at.position[i]!) * by) as unknown as Vec3 } };
+    return withArrival(stood, off <= -1 ? carriedOn(piece.arrival, way) : { way: 'unform', share: clamp01((off + 1) / (1 + law.cross)), vapour: was, glass: clamp01((law.glassUntil - off) / (1 + law.glassUntil)), opacity: 1, weatherBorn: false });
   };
   for (const old of from.objects as MovedObject[]) {
     // The ground carried: the leaving slab stands whole, with no arrival, until the arriving one has taken its place under it.
@@ -660,6 +675,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
     // LAB (the ring's entrance): an object whose staging brings its own arrival for this move is handed on as staged, on its own clock.
     if (old.arrival?.own) { objects.push(old); continue; }
+    if (pieceOfBody(old)) { const stood = withBody(old); if (stood) objects.push(stood); continue; }
     if (leaving >= 1) continue;
     const glass = unform(leaving * FORM_BEATS);
     const carried = old.arrival;
