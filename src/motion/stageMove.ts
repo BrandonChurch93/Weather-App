@@ -533,7 +533,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (was <= 0) return null;
     const by = body.box[0] / rest.box[0];
     const stood: MovedObject = { ...piece, box: [piece.box[0] * by, piece.box[1] * by, piece.box[2] * by], at: { ...piece.at, position: [0, 1, 2].map((i) => body.at.position[i]! + (piece.at.position[i]! - rest.at.position[i]!) * by) as unknown as Vec3 } };
-    return withArrival(stood, off <= -1 ? carriedOn(piece.arrival, way) : { way: 'unform', share: clamp01((off + 1) / (1 + law.cross)), vapour: was, glass: clamp01((law.glassUntil - off) / (1 + law.glassUntil)), opacity: 1, weatherBorn: false });
+    // LAB cell (the vapour carries the size): with `glassBy` the piece's glass clouds over first with the body's, from the way's start, and its vapour draws back with the body's.
+    const early = law.glassBy !== null, glass = early ? clamp01(1 - way / law.glassBy!) : clamp01((law.glassUntil - off) / (1 + law.glassUntil));
+    return withArrival(stood, glass >= 1 ? carriedOn(piece.arrival, way) : { way: 'unform', share: early ? clamp01(way / (law.at + law.over * law.cross)) : clamp01((off + 1) / (1 + law.cross)), vapour: was, glass, opacity: 1, weatherBorn: false });
   };
   for (const old of from.objects as MovedObject[]) {
     // The ground carried: the leaving slab stands whole, with no arrival, until the arriving one has taken its place under it.
