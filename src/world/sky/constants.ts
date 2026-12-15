@@ -711,8 +711,10 @@ export const DECK_SHEET = {
  * 8:20 PM and 0.163 at 8:30 PM, inside its limit at 4:30 PM and 6:00 PM. FITTED on the judge, on trials of this
  * head: iPhone's day share (its bandByLayout) 0.5 reads 0.086 at 4:30 PM and 0.087 at 6:00 PM; iPhone's low share
  * 0.1, a twentieth of the band, reads 0.087 at 8:20 PM and 0.086 at 8:30 PM, where 0.3 read 0.105 and 0.102 and no
- * low share 0.156 and 0.151; iPad's low share 0.6 reads 0.125, 0.130, 0.125 and 0.084 at 8:05, 8:20, 8:30 and
- * 8:36 PM. The heights are AUTHORED: the share begins over the height the frame's exposure starts its rise from
+ * low share 0.156 and 0.151; iPad's day share 0.75 reads the hour row's "8 PM" on 0.128 of its 0.141 at its own
+ * hour, 1 PM, where the whole band read 0.150 (and 0.139 at noon and at 2 PM, 0.118 at 3 PM; MEASURED, main
+ * 42c919b3's build); iPad's low share 0.8 of that, six tenths of the whole band, reads the ring's "8 AM" on 0.130
+ * at 8:20 PM, and the same six tenths read 0.125, 0.125 and 0.084 at 8:05, 8:30 and 8:36 PM. The heights are AUTHORED: the share begins over the height the frame's exposure starts its rise from
  * (EXPOSURE_CURVE, 7.5) and is whole before the sun is 4 up. LACKS: on iPhone the band is all but gone from a sun
  * 4 up through the night. Desktop keeps the whole band at every height, to the bit.
  * bandByLayout, a row's share of its band on a layout (a FIRST FORM, Dec 12, 2026): on iPad and iPhone the hour
@@ -731,7 +733,7 @@ export const DECK_RELIEF = {
   byKind: {
     cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
-    heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05, bandByLayout: { iphone: 0.5 }, bandLow: { deg: [12, 4], byLayout: { ipad: 0.6, iphone: 0.1 } } },
+    heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05, bandByLayout: { ipad: 0.75, iphone: 0.5 }, bandLow: { deg: [12, 4], byLayout: { ipad: 0.8, iphone: 0.1 } } },
     hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.85, iphone: 0.7 } },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
