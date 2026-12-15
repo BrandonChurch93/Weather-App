@@ -5,13 +5,15 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { gridLatLon, gridPosition, parseFieldsMeta } from '../src/data/fields';
-import { HEADLINE_LETTERS, HEADLINE_STORM_MILES, STORM_KNOWN_PEOPLE, headlineCityOf, mapRainWords, stormCityOf, stormTownOf } from '../src/data/load';
+import { HEADLINE_STORM_MILES, STORM_KNOWN_PEOPLE, headlineFits, headlineCityOf, mapRainWords, stormCityOf, stormTownOf } from '../src/data/load';
 import { ANCHOR_CITIES, headlineCities, mapFieldWords, type CityRead, type MapContext } from '../src/data/mapWords';
 import { parseAlerts } from '../src/data/parse';
 import { STORM_PLACE_MILES, milesBetween, parsePlaces } from '../src/data/places';
 import { REGION_STATES, parseStateLines, regionAt, regionOfCity, regionOfState, regionWords, stateAt } from '../src/data/regions';
 import { createSource } from '../src/data/source';
 import type { Written } from '../src/data/values';
+import { balancedLines } from '../src/ui/screens/group3/chipRoom';
+import { typeWidth } from '../src/ui/type/width';
 import { fromDisk } from './dataSet';
 
 const ROOT = join(__dirname, '..');
@@ -376,18 +378,41 @@ describe('the floor of the storm headline (D1883)', () => {
     expect([words['map.headline']?.text, words['map.headline']?.raw]).toEqual(['Storms over Texas.', 'Texas']);
   });
 
-  it('a headline of more than 34 characters would lie on the Desktop time bar: the region is named in place of a name that long', () => {
-    expect(HEADLINE_LETTERS).toBe(34);
-    const sierra = warningAt(33.24, -107.28, 'Sierra, NM');
-    const state = { 'storm.state': word('New Mexico', 'NM'), 'storm.untilTime': until };
-    // "Storms over Truth or Consequences." has 34 characters and stands; one letter more and the region is named.
-    expect(mapRainWords(sierra, state, [], [], { id: 'truth-or-consequences-nm', name: 'Truth or Consequences' })!['map.headline']?.text).toBe('Storms over Truth or Consequences.');
-    expect(mapRainWords(sierra, state, [], [], { id: 'made', name: 'Truth or Consequences2' })!['map.headline']).toMatchObject({ text: 'Storms over the Southwest.', raw: 'Southwest' });
-    // A saved place inside the polygon with a name that long is not named either.
-    const saved = { id: 'made', name: 'Rancho Santa Margarita', state: 'NM', latitude: 33.24, longitude: -107.28 };
-    const held = [{ id: 'made', warnings: ['made'] }] as unknown as Parameters<typeof mapRainWords>[3];
-    expect(headlineCityOf(sierra, [saved], held)?.id).toBe('made');
-    expect(mapRainWords(sierra, state, [saved], held)!['map.headline']?.text).toBe('Storms over the Southwest.');
+  it('a name the page cannot set is not named: two lines on a phone, one row short of the time bar on Desktop and iPad', () => {
+    expect(headlineFits('Storms over Wichita Falls.')).toBe(true);
+    expect(headlineFits('Storms over Colorado Springs.')).toBe(true);
+    expect(headlineFits('Hurricane over Fort Lauderdale.')).toBe(true);
+    // MEASURED on a page at 320 by 640, Dec 14, 2026: three lines, and the line under them stood on the legend.
+    expect(headlineFits('Storms over Gardnerville Ranchos.')).toBe(false);
+    // MEASURED on a Desktop page in the page's own type: 686 px wide in 490 px of room, 196 px onto the time bar.
+    expect(headlineFits('Storms over The University of Virginia\'s College at Wise.')).toBe(false);
+    const douglas = warningAt(38.9, -119.75, 'Douglas, NV');
+    const state = { 'storm.state': word('Nevada', 'NV'), 'storm.untilTime': until };
+    expect(mapRainWords(douglas, state, [], [], { id: 'gardnerville-ranchos-nv', name: 'Gardnerville Ranchos' })!['map.headline']).toMatchObject({ text: 'Storms over the Southwest.', raw: 'Southwest' });
+    expect(mapRainWords(douglas, state, [], [], { id: 'carson-city-nv', name: 'Carson City' })!['map.headline']?.text).toBe('Storms over Carson City.');
+    // A headline city with a name that long is not named either: here a saved place 3 miles from the storm.
+    const saved = { id: 'made', name: 'Gardnerville Ranchos', state: 'NV', latitude: 38.8957, longitude: -119.7492 };
+    expect(headlineCityOf(douglas, [saved], [])?.id).toBe('made');
+    expect(mapRainWords(douglas, state, [saved], [])!['map.headline']?.text).toBe('Storms over the Southwest.');
+  });
+
+  it('over the whole place list: every name the rule lets through sets in two phone lines and ends short of the time bar, and every region and state form fits', () => {
+    const names = [...new Set(gazetteer.name)];
+    let named = 0;
+    for (const lead of ['Storms over ', 'Hurricane over ']) {
+      for (const name of names) {
+        const text = `${lead}${name}.`;
+        if (!headlineFits(text)) continue;
+        named += 1;
+        // The phone's own breaking (map.tsx: 22 px type, the 200 px measure) and the Desktop row (28 px type, 490 px to the bar).
+        if (balancedLines(text, 22, 600, 200).length > 2 || typeWidth(text, 28, 600) > 490) expect.fail(text);
+      }
+      for (const place of [...Object.keys(REGION_STATES).map(regionWords), 'Alaska', 'Hawaii', 'Puerto Rico']) expect(headlineFits(`${lead}${place}.`), `${lead}${place}.`).toBe(true);
+    }
+    expect(named).toBeGreaterThan(30_000);
+    // The places of 10,000 people or more a storm headline does not name for their length.
+    const long = gazetteer.name.filter((name, i) => (gazetteer.population[i] ?? 0) >= STORM_KNOWN_PEOPLE && !headlineFits(`Storms over ${name}.`));
+    expect(long.length).toBe(66);
   });
 
   it('with no place list the saved place the polygon holds stands, whatever its size', () => {
