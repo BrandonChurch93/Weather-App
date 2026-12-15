@@ -67,14 +67,20 @@ export const CARRIED: readonly CarriedPair[] = [
  * frames 94 to 98, closing whole at 100. That hollow is the world seat's to cure (the leaving body's depth write, its lab
  * agent/world-leaving-depth-lab 8b49247b, by the lead's word of 6:44 PM and 7:06 PM); a trial that set the old body behind the new
  * one (`behindOne`, bf1e3bf3a) was a dodge and is taken out. The rise stands at 0.4 only beside the world's lab.
+ * `glassUntil`: where `one`'s glass is wholly clouded over, in shares of `over` from the middle; its clouding begins at the first
+ * clouding (-1) and runs straight to here. At `-cross` the glass is gone before its vapour begins to thin, the letter of the
+ * kit's `unform` (kit/spec/MOTION.md 9.1: "Beat 1: the glass clouds over into vapour. Beat 2: the vapour thins away."): MEASURED
+ * on 2665ed904, a phone 320 wide, the glass was whole at frame 76 and gone from 84 while the vapour stood until 100, and the eye
+ * read a bare lump of vapour at 84. At `cross` (the lead's ruling D1897, Dec 14, 2026: one joined schedule, the body thins as one
+ * thing) the glass begins to cloud first and is gone on the frame its vapour is, so no frame shows the vapour without its glass.
  */
-export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number }
+export interface VapourPair { traveller: string; at: number; over: number; cross: number; spanOther: number; riseOne: number; glassUntil: number }
 export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
-  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4 },
+  { traveller: 'showcase-to-first-hour', at: 0.85, over: 0.15, cross: 0.5, spanOther: 0.65, riseOne: 0.4, glassUntil: 0.5 },
 ];
 /**
- * LAB: the way of a traveller of `CARRIED_UNDER_VAPOUR` at which its old body's glass is clouded over (`at - over * cross`): from
- * there the old body is vapour alone. Null: the traveller changes no hands under vapour. Read by the bow's leaving
+ * LAB: the way of a traveller of `CARRIED_UNDER_VAPOUR` at which its old body's vapour begins to thin (`at - over * cross`; with
+ * `glassUntil` at `-cross` the glass is clouded over there). Null: the traveller changes no hands under vapour. Read by the bow's leaving
  * (src/motion/events.ts, `bowShootAt`), so that no bow stands once its cloud is vapour.
  */
 export function cloudedOverWay(traveller: string): number | null {
