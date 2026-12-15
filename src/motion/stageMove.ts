@@ -492,6 +492,34 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const handed = (object: MovedObject): boolean => stormAt !== undefined && object.part === CELL_HANDED.part
     && CELL_HANDED.placeKeys.every((key) => typeof object.values[key] === 'number' && object.values[key] === stormAt.values[key]);
 
+  // LAB: where the old body of a pair carried under vapour stands at this share of its way (`CARRIED_UNDER_VAPOUR`): `end`, the new one's place and drawn size as the old
+  // body ends on it; `sized`, the share of the box's change; `body`, the old body there. One reading for the body itself and for a fall that hangs from it (below).
+  const drawnBack = (old: MovedObject, to: MovedObject, way: Share, law: VapourPair): { end: MovedObject; sized: number; body: MovedObject } => {
+    const own = law.endsFor[old.part];
+    const riseOne = own ? own.rise : law.risesFor.includes(old.part) ? law.riseOne : 0, asideOne = own ? own.aside : 0, endSpan = own ? own.span : law.spanOther;
+    const sized = clamp01(way / (law.at + law.over * law.cross));
+    const end: MovedObject = { ...to, box: [to.box[0] * endSpan, to.box[1] * endSpan, to.box[2] * endSpan], at: { ...to.at, position: [to.at.position[0] + asideOne * to.box[0] * to.at.scale[0], to.at.position[1] + riseOne * to.box[1] * to.at.scale[1], to.at.position[2]] } };
+    return { end, sized, body: { ...objectBetween(old, end, way, false), box: mixVec(old.box, end.box, sized), id: old.id } };
+  };
+  // LAB: a fall of the world hangs from the old screen's body ("The sculpture's rain is born at the beads on its underside", kit/spec/MOTION.md line 174). Where that body is
+  // carried under vapour and the new screen holds no fall, the fall goes with the body: its middle under the body's, its width and depth by the body's, its top as far under
+  // the body's underside as at rest, its foot where it stood (the sea). MEASURED on c5a3dbd8f at 393 x 852, light rain, by a knock-out of `world.rain` (K30): 3,962, 3,610,
+  // 2,520 and 375 px of streaks and rings on frames 40, 56, 72 and 88 where the showcase had stood, the body by then up to 0.24 m to the left of them.
+  const hungFrom = ((): { rest: MovedObject; body: MovedObject } | null => {
+    for (const one of from.objects as MovedObject[]) {
+      const far = toById.has(one.id) ? undefined : pairs.get(one.id);
+      if (far && far.clouds && one.part !== far.next.part && far.way > 0 && far.way < 1) return { rest: one, body: drawnBack(one, far.next, far.way, far.clouds).body };
+    }
+    return null;
+  })();
+  const hung = (fall: MovedObject): MovedObject => {
+    if (!hungFrom) return fall;
+    const { rest, body } = hungFrom;
+    const under = (one: MovedObject): number => one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2;
+    const wide = body.box[0] / rest.box[0], deep = body.box[2] / rest.box[2], tall = fall.box[1] * fall.at.scale[1];
+    const foot = fall.at.position[1] - tall / 2, top = fall.at.position[1] + tall / 2 + under(body) - under(rest);
+    return { ...fall, box: [fall.box[0] * wide, (top - foot) / fall.at.scale[1], fall.box[2] * deep], at: { ...fall.at, position: [fall.at.position[0] + body.at.position[0] - rest.at.position[0], (top + foot) / 2, fall.at.position[2] + body.at.position[2] - rest.at.position[2]] } };
+  };
   for (const old of from.objects as MovedObject[]) {
     // The ground carried: the leaving slab stands whole, with no arrival, until the arriving one has taken its place under it.
     if (groundEnds && old === groundEnds.old) { if (groundWay! < GROUND_CARRIED.bothTo) objects.push(grounded(old)); continue; }
@@ -513,8 +541,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (far && far.clouds && old.part !== far.next.part) {
       // LAB: a pair carried whose two parts are not alike (`CARRIED_UNDER_VAPOUR`): the old part whole on most of its way, drawing back to
       // the new one's drawn size; late and small it changes hands under vapour, both bodies in the one travelling box.
-      const { at, over, cross, spanOther, glassUntil } = far.clouds, way = far.way, to = far.next, own = far.clouds.endsFor[old.part];
-      const riseOne = own ? own.rise : far.clouds.risesFor.includes(old.part) ? far.clouds.riseOne : 0, asideOne = own ? own.aside : 0, endSpan = own ? own.span : spanOther;
+      const { at, over, cross, spanOther, glassUntil } = far.clouds, way = far.way, to = far.next;
       if (way <= 0 || way >= 1) { objects.push(way <= 0 ? old : to); continue; }
       const large = (box: Vec3): Vec3 => [box[0] / spanOther, box[1] / spanOther, box[2] / spanOther];
       const off = (way - at) / over, both = cross;
@@ -527,9 +554,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // d8e47a645 at 393 x 852: the first hour's box 0.197 at frame 104 and 0.170 at 112 with its glass clearing): the drawn size is at its end where the cross ends
       // (`sized`), so the new body's box eases only while it is vapour alone and is its own from its first glass. The old body's box eases by the same share, so the
       // two vapours stay one size where both stand; the places go by the whole way as before.
-      const sized = clamp01(way / (at + over * both));
-      const end: MovedObject = { ...to, box: [to.box[0] * endSpan, to.box[1] * endSpan, to.box[2] * endSpan], at: { ...to.at, position: [to.at.position[0] + asideOne * to.box[0] * to.at.scale[0], to.at.position[1] + riseOne * to.box[1] * to.at.scale[1], to.at.position[2]] } };
-      if (was > 0) objects.push(withArrival({ ...objectBetween(old, end, way, false), box: mixVec(old.box, end.box, sized), id: old.id }, off <= -1 ? carriedOn(old.arrival, way) : { way: 'cloud', share: state.share, vapour: was, glass: wasGlass, opacity: 1, weatherBorn: true }));
+      const { sized, body } = drawnBack(old, to, way, far.clouds);
+      if (was > 0) objects.push(withArrival(body, off <= -1 ? carriedOn(old.arrival, way) : { way: 'cloud', share: state.share, vapour: was, glass: wasGlass, opacity: 1, weatherBorn: true }));
       if (will > 0) objects.push(withArrival({ ...objectBetween({ ...old, box: large(old.box) }, to, way, true), box: sized >= 1 ? to.box : mixVec(large(old.box), to.box, sized), id: to.id }, off >= 1 ? undefined : { way: 'cloud', share: state.share, vapour: will, glass: willGlass, opacity: 1, weatherBorn: true }));
       continue;
     }
@@ -636,7 +662,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (leaving >= 1) continue;
     const glass = unform(leaving * FORM_BEATS);
     const carried = old.arrival;
-    objects.push(withArrival(old, {
+    objects.push(withArrival(fallsIn(old) ? hung(old) : old, {
       way: 'unform', share: leaving, vapour: glass.vapour * (carried?.vapour ?? 1), glass: glass.glass * (carried?.glass ?? 1), opacity: carried?.opacity ?? 1, weatherBorn: false,
     }));
   }
