@@ -288,6 +288,19 @@ describe('what stands inside the jars of Places', () => {
             expect((1 - shades.across[v]! ** 2) ** 2, `${kind} shade ${v}`).toBeCloseTo(H.shade.deep, 5);
             expect(shades.position[(v + side) * 3]! - shades.position[v * 3]!, `${kind} shade ${v}`).toBeCloseTo(H.shade.size * (heaps.position[(v + side) * 3]! - heaps.position[v * 3]!), 5);
           }
+          // The heaps roll (LAB, Dec 14, 2026; the lead's D1948, pool term 3): two sets, every other heap, the whole between them; each set goes once round its ring in the
+          // loop or a whole share of it (kit/spec/MOTION.md M5: 2 bars), as the bodies' drift does, and at the ring's ends every heap is still inside the glass and over the plate.
+          const sets = [heapsMesh(widthM, heightM, of, false, 0), heapsMesh(widthM, heightM, of, false, 1)];
+          expect(sets[0]!.across.length + sets[1]!.across.length, kind).toBe(heaps.across.length);
+          expect(Array.from(sets[0]!.position.slice(0, per * 3)), kind).toEqual(Array.from(heaps.position.slice(0, per * 3)));
+          expect(Array.from(sets[1]!.position.slice(0, per * 3)), kind).toEqual(Array.from(heaps.position.slice(per * 3, 2 * per * 3)));
+          expect(Number.isInteger(2 / H.roll.periodBars), kind).toBe(true);
+          expect(Number.isInteger(2 / A.drift.periodBars), kind).toBe(true);
+          for (let v = 0; v < heaps.across.length; v++) for (const way of [-1, 1]) {
+            const x = heaps.position[v * 3]! + way * H.roll.slide * widthM, y = heaps.position[v * 3 + 1]! + way * H.roll.rise * heightM, z = heaps.position[v * 3 + 2]!, over = Math.max(0, y - (heightM - R));
+            expect(y, `${kind} rolled heap ${v}`).toBeGreaterThanOrEqual(-1e-6);
+            expect(Math.hypot(x, z), `${kind} rolled heap ${v}`).toBeLessThanOrEqual(Math.sqrt(Math.max(0, R * R - over * over)) + 1e-6);
+          }
         }
         let highest = 0;
         for (let v = 0; v < walls; v++) {

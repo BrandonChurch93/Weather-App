@@ -825,7 +825,22 @@ export const PLATE_THIN: PlateTurn = { steps: PLATE.steps, arcSteps: PLATE.arcSt
  * mirror gave no such change; the rim at 0 took the white away). 0.1: the step is grey glass in the fog and dark blue glass at dusk, its warm points kept; at 0 the steps ran into one dark slab at dusk. The Week's own plate
  * keeps `PLATE.rim`. By eye, iPad, 16 lab stills.
  */
-export const PLATE_THIN_RIM = 0.1;
+export const PLATE_THIN_RIM = 0;
+/**
+ * THE JAR'S BASE, ONE ROLLED RIM (LAB; the land seat's lines, the base being its own by the lead's D1949 of Dec 14, 2026, 10:45 PM MT, on the terms of D1948: "ONE rolled
+ * rim, no stacked bands", "dark navy at dusk: the rim's mean within 10 levels of the picture's on each channel", "one wet shine: a single warm glint line along the sun
+ * side of the roll, no white outline anywhere on the base", "under Fog at 1 PM the base no paler than the fog round it by more than 5 levels"). The base is one step
+ * (src/world/land/dome-plates.ts), so `PLATE_THIN_RIM` is 0 (no lit line at all) and the roll takes its tone from the edge's own fill:
+ * - `PLATE_THIN_EDGE`: the edge's share and its fill (shares of the zenith's, the horizon's and the sea's light). MEASURED on iPad by three knock-outs at share 0.45, the
+ *   roll's brightest row at 7:42 PM and the rim's green under Fog at 1 PM: zenith 8 alone 39, 57, 97 and 200; horizon 4 alone 95, 102, 131 and 186; sea 8 alone 26, 22, 31
+ *   and 90. The picture's roll is 38, 60, 78 (approved iPad 16, 16 own px): the horizon's light is the more of it, the zenith's keeps it blue.
+ * - `PLATE_THIN_TOP`: the top's fill, about a quarter of the Week's plate's: under Fog at 1 PM the top stood as a white round inside the jar (green 195 beside the fog's 171).
+ * - `PLATE_THIN_LINE`: the Week's plate's lines with the sun's place wider and fainter, a short warm line on the roll and not a point. The points themselves are not drawn
+ *   on a thin plate (./index.ts). By eye beside approved iPad 16.
+ */
+export const PLATE_THIN_EDGE = { share: 0.45, fill: [2.3, 1.15, 0] as [number, number, number] };
+export const PLATE_THIN_TOP = [0.2, 0.35, 0] as [number, number, number];
+export const PLATE_THIN_LINE = { ...PLATE.line, sunSide: { amount: 12, tight: 100, also: { share: 1.0, turnDeg: 168 } } };
 
 // The icon over a plate. MEASURED by eye on approved Desktop 01 Now, the row as the app shows it, at full size with a
 // ruled grid (about 2 CSS px either way): the plates are 129 to 134 CSS px wide; the sun is 91 px from ray tip to ray

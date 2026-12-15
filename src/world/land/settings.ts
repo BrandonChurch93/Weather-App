@@ -767,7 +767,7 @@ export const JARS = {
     // LAB (D1776 round 2, Dec 14, 2026): the air is drawn after the jar's glass (./dome-inside.ts), so it is seen where it stands and not through the glass: the walls
     // stand at 0.97, 0.9 and 0.8 of the jar's radius, the outer one at the glass, and a kind's `edge` thins every wall to its two ends, so the pool lies from glass to glass
     // with no upright side. The beads (`drops`) stand on the glass's outer face (`ring` over 1), each a round of `corners` points: a dark body (`rim`) and a bright point in it.
-    rings: [0.97, 0.9, 0.8], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
+    rings: [0.97, 0.9, 0.8], tops: [0.8, 1, 0.9], steps: 24, rows: 5, footRows: 2, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
     // `night` (LAB, Dec 14, 2026): the power of the frame's night share (the glass's uNight: 1 by day and at the showcase's dusk) the air's and the beads' light takes. SEEN on iPhone and iPad at
     // 10 PM: with none the fog's air stood blown white in a night jar; at 1 it was all but gone. Starting number, by eye.
     night: 0.5,
@@ -776,25 +776,23 @@ export const JARS = {
     seat: 0.9,
     // `seatEase` (LAB, Dec 14, 2026, late evening): the power of that way. 2 to 1: at frame 196 the air stood at a quarter and was not seen before about frame 208 (the lead's order 2).
     seatEase: 1,
-    // `low`, `lowEase` (./dome-inside.ts): how tall a pool with heaps stands at none of its share (of its whole height), and the power of the share it rises by. By eye.
-    low: 0.3, lowEase: 2,
     // `zenith` (./dome-inside.ts): how far the air's light turns from the horizon's tint to the zenith's own, at the horizon's strength. By eye beside approved 16.
     zenith: 0.6,
     // `tint` (./valleys.ts, ValleySet.tint): how far the air takes that light's hue. By eye beside approved 16.
-    tint: 0.35,
+    tint: 0.25,
     // `under` (./dome-inside.ts, underMesh): what the dark under a floor leaves of the plate's light where it is whole. By eye.
     under: [0, 0, 0], underTo: 0.4, underBy: 2.5,
     // `above` (./dome-inside.ts): how much thinner a body with a dark under it stands to an eye straight over it. By eye.
     above: 1,
     // THE DRIFT (LAB, Dec 14, 2026, evening; ./dome-inside.ts): a body with billow is two bodies, the second's lumps and heads apart (radians) from the first's, each drawn
     // at share, swaying swayRad each way about the jar's upright once in periodBars of the frame's bars, the second the other way at counter of it. By eye.
-    drift: { apart: 2.2, share: 0.62, swayRad: 0.3, periodBars: 4, counter: 0.7 },
+    drift: { apart: 2.2, share: 0.62, swayRad: 0.3, periodBars: 2, counter: 0.7 },
     // THE HEAPS (LAB, Dec 14, 2026, late evening; ./dome-inside.ts, heapsMesh): the soft rounds in a pool with `heaps`: their half widths (shares of the jar's half width),
     // how tall to wide, their middles' heights (shares of the pool's top), how deep fore and aft they stand (share of the jar's half width), their cover at the middle,
-    // the points round one, and how far they turn to the bodies' sway. By eye.
+    // the points round one, and their roll (`roll`: each set's ring, `slide` of the jar's width each way and `rise` of its height each way, once in `periodBars`). By eye.
     // `shade` (LAB, Dec 14, 2026, late evening; the lead's eye on b7786ddd: "a paler thinner even pool for the picture's dense heaped fog"): each heap's own shade, a dark
     // round `size` times the heap's, its middle `drop` of the heap's height lower, leaving `colour` of the frame at `deep` of its middle. By eye beside approved 16.
-    heaps: { sizeR: [0.28, 0.5], tall: 0.8, at: [0.45, 0.82], deep: 0.5, cover: 0.45, corners: 16, sway: 1.8, shade: { size: 1.25, drop: 0.55, deep: 0.65, colour: [0.5, 0.58, 0.78] } },
+    heaps: { sizeR: [0.28, 0.5], tall: 0.8, at: [0.45, 0.82], deep: 0.5, cover: 0.7, corners: 16, roll: { slide: 0.05, rise: 0.035, periodBars: 2 }, shade: { size: 1.25, drop: 0.55, deep: 0.9, colour: [0.4, 0.47, 0.66] } },
     // THE MIST AT A JAR'S FOOT (LAB, Dec 14, 2026, evening; approved 16: a violet mist at the storm jar's plate, a blue one under the moon, a pale one under the rain).
     // Drawn after the glass, the mist of main's numbers was all but unseen (SEEN at 7:42 PM and 10 PM beside main, which draws it before the glass and through it). So
     // the three colours 2.5 times over: thunderstorm 1.4, 1, 2.4 to 3.5, 2.5, 6; clear_night 0.1, 0.3, 0.7 to 0.25, 0.75, 1.75; `wet` 1.2, 1.2, 1.3 to 3, 3, 3.25; and
@@ -820,7 +818,9 @@ export const JARS = {
       // fall 1.5, lift 0.1, round 0.1, edge 0.15, back 0.6. New: lower and thinner, soft to the glass at its two sides (edge 1.6), a little softer the higher it stands (pool,
       // ./dome-inside.ts, airMesh), thicker a way up than at the plate (rise), lumped (billow), its top in two heaps a body (bumps 1.5, lift 0.25), the inner walls low (tops),
       // and a floor of its own tone on the plate (floor, floorAt). Drawn twice, drifting (JARS.air.drift). By eye.
-      fog: { top: 0.56, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.75, bumps: 1.5, cover: [0.42, 0.34, 0.26], fall: 1.2, lift: 0.25, lump: 2, round: 0.1, rise: 0.3, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.06, floorAt: 0.02, under: 0.92, heaps: 10 },
+      // THE JOINED CELL (LAB, Dec 14, 2026, late evening; the lead's D1948, pool terms 1, 5 and 6): denser and less white (most 1.75 to 1.1 with cover [0.42, 0.34, 0.26] to
+      // [0.8, 0.7, 0.6]: at dusk the mid stands by approved iPad 16's 133, 134, 150, and at 1 PM the pool is no whiter than the air over it), and a soft foot (foot 0).
+      fog: { top: 0.56, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.1, bumps: 1.5, cover: [0.8, 0.7, 0.6], fall: 1.2, lift: 0.25, lump: 2, round: 0.1, rise: 0.3, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.06, floorAt: 0.02, under: 0.92, heaps: 10, foot: 0 },
       thunderstorm: { top: 0.36, colour: [3.5, 2.5, 6] },
       clear_night: { top: 0.42, colour: [0.25, 0.75, 1.75] },
       sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },
