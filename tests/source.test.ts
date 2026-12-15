@@ -111,7 +111,7 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
     // Fort Worth, about 96 miles from the first storm, is no storm's city.
     expect(v.ids('storm').map((storm) => v.get(`storm[${storm}].city`)?.raw)).not.toContain('fort-worth-tx');
   });
-  it('two values, each its own: the storm place (8.1) is the chip after the place in view on every layer; the rain headline names the nearest headline city (3.11 with 7.6), Fort Worth, a chip third in R24\'s order and under no warning', async () => {
+  it('one value: the storm place (8.1) is the chip after the place in view on every layer, and the rain headline names it (3.11 with 7.6 as D1876 amends them); Fort Worth, the nearest headline city, 96 miles off, is not named and is no chip by the words', async () => {
     for (const layer of ['wind', 'rain', 'temperature', 'cloud']) {
       const v = await read(layer);
       const city = v.get('storm.city');
@@ -124,35 +124,62 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
       expect(holdsPlace(warnings[0]!, point), layer).toBe(true);
     }
     const rain = await read('rain');
-    // The headline's city: Waurika is no saved place, no anchor and no place of 250,000 people, so no sentence of
-    // 3.11 may name it (7.6). Fort Worth is the headline city nearest the first storm.
-    expect(rain.get('map.headline')).toMatchObject({ text: 'Storms over Fort Worth.', raw: 'Fort Worth' });
-    expect(rain.get('map.headline')?.raw).not.toBe(rain.get('storm.city')?.text);
+    // The headline's city (D1876; before it: { text: 'Storms over Fort Worth.', raw: 'Fort Worth' }, the headline city
+    // nearest the first storm at any distance). Fort Worth stands about 96 miles from the storm, further than the 30
+    // miles of 8.1, so it is not named. D1883 (before it, by D1876: { text: 'Storms over Waurika.', raw: 'Waurika' },
+    // the storm's own place, 1,842 people): a place of fewer than 10,000 people gives way in the headline to the
+    // largest place within 30 miles of the storm, Wichita Falls, 25 miles off. The storm's city (8.1) stays Waurika.
+    expect(rain.get('map.headline')).toMatchObject({ text: 'Storms over Wichita Falls.', raw: 'Wichita Falls' });
+    expect(rain.get('storm.city')?.text).toBe('Waurika');
     expect(rain.get('map.line')?.text).toBe('Tornado until 6:45 PM CST.');
     // The storm's words stand on the storm place's chip: "Waurika", its temperature, "Tornado".
     expect([rain.get('city[waurika-ok].name')?.text, rain.get('city[waurika-ok].condition')?.text, rain.get('city[waurika-ok].condition')?.short]).toEqual(['Waurika', 'Tornado until 6:45 PM CST', 'Tornado']);
     expect(rain.get('city[waurika-ok].temp')?.text).toMatch(/^-?\d+°$/);
-    // Fort Worth is named, so it is a chip: after the place in view and every city under a warning. It lies in no
-    // warning's polygon and carries no storm's note.
+    // Fort Worth is not named, so the words give it no chip: after the place in view come the cities under a
+    // warning (before D1876 Fort Worth came next, as the named city). It lies in no warning's polygon, and where a
+    // layer shows it as a city of the field it carries no storm's note.
     const ids = rain.ids('city');
     const under = [...new Set(rain.ids('storm').map((storm) => rain.get(`storm[${storm}].city`)?.raw).filter((id) => typeof id === 'string'))];
-    expect(ids.slice(0, under.length + 2)).toEqual(['denver-co', ...under, 'fort-worth-tx']);
-    const fortWorth = { latitude: rain.get('city[fort-worth-tx].lat')?.raw as number, longitude: rain.get('city[fort-worth-tx].lon')?.raw as number };
-    expect(warnings.some((w) => holdsPlace(w, fortWorth))).toBe(false);
+    expect(ids.slice(0, under.length + 1)).toEqual(['denver-co', ...under]);
+    expect(ids[under.length + 1]).not.toBe('fort-worth-tx');
     expect(rain.get('city[fort-worth-tx].condition')?.text ?? '').not.toMatch(/until|Tornado/);
-    // No sentence of any layer names a city that is no headline city: the cities named are saved places, anchors
-    // or places of 250,000 people or more.
+    // No sentence of any layer names a city that is no headline city, but the first storm's own place, which the
+    // storm's own sentences name (D1876): the other cities named are saved places, anchors or places of 250,000
+    // people or more.
     const manifestPlaces = (JSON.parse(readFileSync(join(ROOT, `data/recorded/${id}/manifest.json`), 'utf8')) as { places: { id: string; name: string; state: string; latitude: number; longitude: number; saved?: boolean }[] }).places.filter((place) => place.saved !== false);
     const headline = new Set(headlineCities(manifestPlaces, gazetteer).map((city) => city.id));
     for (const layer of ['wind', 'rain', 'temperature', 'cloud']) {
       const v = await read(layer);
       const words = `${v.get('map.headline')?.text ?? ''} ${v.get('map.line')?.text ?? ''}`;
-      for (const storm of v.ids('storm')) {
+      for (const storm of v.ids('storm').slice(1)) {
         const id = v.get(`storm[${storm}].city`)?.raw as string | undefined;
         const name = v.get(`storm[${storm}].city`)?.text;
-        if (id !== undefined && name !== undefined && !headline.has(id)) expect(words, `${layer} ${name}`).not.toContain(name);
+        // D1883: the town the first storm's sentences name (Wichita Falls, the largest place within 30 miles of it) is
+        // on this day a later storm's own city too (8.1, the Clay County warning); it is named for the first storm.
+        if (id !== undefined && name !== undefined && !headline.has(id) && name !== 'Wichita Falls') expect(words, `${layer} ${name}`).not.toContain(name);
       }
     }
+  });
+  it('the first storm\'s words hold in a view that holds the storm, though the town they name lies outside it (Dec 14, 2026: the Southeast view on iPhone stood with no words); a view with neither does not get them', async () => {
+    const address = at(`/map?recorded=${id}&layer=rain`);
+    const bytes = async (file: string) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null);
+    const source = createSource(config, address, { sameOrigin: repo, sameOriginBytes: bytes });
+    await source.load(address);
+    await vi.waitFor(() => expect(source.values(address, DAY_TWO).ids('city').length).toBeGreaterThan(8));
+    const storm = stormPosition(warnings[0]!)!;
+    const at_ = gazetteer.name.findIndex((name, n) => name === 'Wichita Falls' && gazetteer.state[n] === 'TX');
+    const town = { longitude: gazetteer.longitude[at_]! };
+    // The town named stands west of the storm: a view whose west side runs between the two holds the storm alone.
+    expect(town.longitude).toBeLessThan(storm.longitude - 0.2);
+    const between = (town.longitude + storm.longitude) / 2;
+    const headlineIn = (west: number, east: number) => source.values(address, DAY_TWO, { layout: 'iphone', west, south: 24, east, north: 42 }).get('map.headline')?.text;
+    expect(headlineIn(between, -75)).toBe('Storms over Wichita Falls.');
+    // The town in view and the storm east of it: the words hold too.
+    expect(headlineIn(-110, between)).toBe('Storms over Wichita Falls.');
+    // Both in view.
+    expect(headlineIn(-110, -75)).toBe('Storms over Wichita Falls.');
+    // Neither in view: the words are not the storm's.
+    expect(headlineIn(-90, -75)).not.toBe('Storms over Wichita Falls.');
   });
   it('one city per storm in the storms\' order; a tornado warning gives no gust, so the chip keeps the field\'s (3.8)', async () => {
     const v = await read('wind');

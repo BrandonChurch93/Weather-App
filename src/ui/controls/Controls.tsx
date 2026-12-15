@@ -4,11 +4,11 @@
 
 import { useEffect, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
-import { CONTROL, FIELD_PLACES, fieldLift } from './places';
+import { CONTROL, FIELD_PLACES, fieldLift, type RowFit } from './places';
 import { arrowKeys, Press } from './Press';
 import { ringNow, watchActs } from './ring';
 import { typeClass } from '../type';
-import { TYPE_WHITE_VARIABLE } from '../type/settings';
+import { TEXT_SIZE_VARIABLE, TYPE_WHITE_VARIABLE } from '../type/settings';
 import { FLAT } from './standIn';
 import styles from './controls.module.css';
 
@@ -334,15 +334,18 @@ export interface BottomRowProps<T extends string> {
   lit: T;
   onPage: (id: T) => void;
   spoken?: string;
+  /** The centred row in a window too narrow for it at a text size (places.ts, `rowFit`); null or left out, the layout's own gap and the page's text size. */
+  fit?: RowFit | null;
 }
 
-export function BottomRow<T extends string>({ s, phone, pages, lit, onPage, spoken }: BottomRowProps<T>) {
+export function BottomRow<T extends string>({ s, phone, pages, lit, onPage, spoken, fit }: BottomRowProps<T>) {
   const size = (phone ? CONTROL.rowTypePhone : CONTROL.rowType) * s;
-  const gap = (phone ? CONTROL.rowGapPhone : CONTROL.rowGap) * s;
+  const gap = fit ? fit.gap : (phone ? CONTROL.rowGapPhone : CONTROL.rowGap) * s;
   return (
     <nav
       className={styles.row}
-      style={{ gap, fontFamily: FLAT.type, fontSize: size, lineHeight: 1.4 }}
+      style={{ gap, fontFamily: FLAT.type, fontSize: size, lineHeight: 1.4, ...(fit ? { [TEXT_SIZE_VARIABLE]: fit.grow } : null) }}
+      data-row-fit={fit ? `${fit.gap.toFixed(1)} ${fit.grow.toFixed(3)}` : undefined}
       aria-label={spoken}
       onKeyDown={(event) => {
         // R09: Left and Right move one page along the row, and the focus goes with the lit word.
