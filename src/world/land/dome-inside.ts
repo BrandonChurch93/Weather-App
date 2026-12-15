@@ -534,8 +534,10 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           if (second) { second.draw(pass.camera, stand(turn - sway * D.counter), seen * D.share, undefined, shaded); draws += 1; }
           // The pool darkens toward its foot (sinkMesh): over the body and its second, under the heaps and their shades; it stands still with the jar. Less of it where no
           // direct sun reaches the stage (`shut` of it gone under a covered sky, whose light is all round the jar), and less to an eye over the jar, which sees the pool's
-          // lit top and not its foot (`high` of it for each 1 of the eye's sine past the heaps' `lower.from`).
-          const S = JARS.air.heaps.sink, sunk = pools ? seen * (1 - S.shut * shut) * Math.max(0, 1 - S.high * Math.max(0, high - JARS.air.heaps.lower.from)) : 0;
+          // lit top and not its foot (`high` of it for each 1 of the eye's sine past the heaps' `lower.from`). And by the jar's seat (jarSeat; Dec 15, 2026, 8:40 AM MT;
+          // MEASURED on iPad, Fog at 1 PM, Now to Places: in the lifted glass the dark foot stood as a level step of 30, 43 and 46 levels of green in 2 rows at frames
+          // 196, 204 and 212; by the seat 19, 32 and 39): the dark is the pool lying on its plate, and comes as the jar comes down on it. Seated: the same to the bit.
+          const S = JARS.air.heaps.sink, sunk = pools ? seen * seat * (1 - S.shut * shut) * Math.max(0, 1 - S.high * Math.max(0, high - JARS.air.heaps.lower.from)) : 0;
           const sink = sunk > 0 ? sinkOf(jar, pass.frame.objects) : undefined;
           if (sink) { sink.draw(pass.camera, stand(turn), sunk); draws += 1; }
           // THE HEAPS ROLL (LAB, Dec 14, 2026, late evening; the lead's D1948, pool term 3: "the heaps move: a slow roll that can be followed over 2 s at film size, inside
