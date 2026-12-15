@@ -96,13 +96,17 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, g
  * By the approved Desktop 09 and 10 (MEASURED Dec 6, 2026): a state line 1.9 to 2.6 device px wide at half its light, near
  * white (253, 233, 231 of 255 in the rose west; 238, 229, 244 east). Over every point where a line reads on the picture and
  * on ours (105 on Desktop, 80 on iPad, 38 on iPhone), the picture's middle width is 2.2, 2.5 and 2.2 device px.
+ * LAB (the lines' weight, Dec 15, 2026, 3:26 PM MT): the pictures are drawn at 2 device px a CSS px, so their line is about 1.1 to 1.25 CSS px wide,
+ * and on approved iPad 09 it is a cream line that is fainter in places, not a white one. Ours at 1 device px a CSS px cannot be narrower than
+ * `linePx` without beads, so it is made lighter in weight by its light instead: `lineColour` 6, 5.6, 5.8 to 2.6, 2.0, 1.7 and `lineShare` 0.8 to 0.7.
+ * MEASURED on iPad Map Rain, the line between Oregon and Nevada, its brightest pixel over ten columns: 248, 230, 224 before, 243, 215, 206 after.
  * THE BELL'S REACH (fault 177's tail, Dec 7, 2026): the picture holds 255 steps, so the farthest it can say of a line is
  * `bellTexels` times the root of ln 255 (2.354) texels. Where a pixel of the frame holds more texels than that reach over
  * `linePx[1]`, "no line near" reads as on a line and the whole top is lit as one. At 1.2 (2.82 texels) that was the far
  * half of the land on a phone at the low level's ratio 1, a white band for a third of the move to the Map (MEASURED:
  * brightest row 228 of 255, 42 of 852 rows over 200); at 2.4 (5.65 texels) it is gone there and at ratio 1.5 (162, none).
  */
-export const TOP_PICTURE = { size: [2048, 1206], bellTexels: 2.4, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.45, 1.0], normalSpread: 8 } as const;
+export const TOP_PICTURE = { size: [2048, 1206], bellTexels: 2.4, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [2.6, 2.0, 1.7], lineShare: 0.7, linePx: [0.45, 1.0], normalSpread: 8 } as const;
 
 /**
  * THE EDGE OF NIGHT (kit/03-METHOD.md part 13; kit/sheets/map.md 4.6; src/world/land/night.ts): the share of its own colour
