@@ -189,7 +189,7 @@ export interface SetValues {
   mapParts?: { read: MapRead; context: MapContext };
   /** The first storm's words on the rain layer and the city they name, while a warning is active (3.11). */
   /** The first storm's words on the rain layer, the town they name, and the storm's own position (`at`). */
-  stormRain?: { words: Record<string, Written>; cityId: string | null; at?: { latitude: number; longitude: number } | null };
+  stormRain?: { words: Record<string, Written>; cityId: string | null; at?: { latitude: number; longitude: number } | null; far?: StormFar };
   /** A set with no map field of its own (a kind): the Map's words by layer, said of its one place, and that place. They stand where a layer has no words of a field or a storm. */
   placeWords?: { id: string; words: Record<string, Record<string, Written>> };
   /** Where each city of `cities` stands and how many people it holds (7.6), for the cities a view holds. */
@@ -357,6 +357,12 @@ export function headlineFits(text: string): boolean {
   return words && linesIn(text, size.iphone, HEADLINE_WEIGHT, measure) <= 2 && typeWidth(text, size.desktop, HEADLINE_WEIGHT) <= room;
 }
 /** The id of the city a rain headline names, by the words it was written into. A headline that names a region has none. */
+/**
+ * D1933 in a view that holds the storm and not the town its words name: the region's words, and the chip stays at the
+ * storm's own place (`id`, with its own `city`, `near` and `note`), so headline and chip never name two towns.
+ */
+interface StormFar { words: Record<string, Written>; id: string | null; city: Written | undefined; near: Written | undefined; note: Written }
+interface ViewWords { words: Record<string, Record<string, Written>>; named: Record<string, string[]>; far: StormFar | null }
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
 /** The words whose town stands beside the storm, outside its polygon (D1951). */
 const STORM_BESIDE = new WeakSet<Record<string, Written>>();
@@ -470,7 +476,9 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   if (rain !== null) mapWords.rain = rain;
   const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
   // D1933, one town: the chip of the storm in view carries the name the headline says. A region headline keeps the storm's own place.
+  let own: { city: Written | undefined; near: Written | undefined } | null = null;
   if (rain !== null && first !== null && stormCityId !== null && storms[0]!.values['storm.city']?.raw !== stormCityId) {
+    own = { city: storms[0]!.values['storm.city'], near: storms[0]!.values['storm.near'] };
     const name = String(rain['map.headline']!.raw);
     storms[0]!.values['storm.city'] = { text: name, spoken: name, raw: stormCityId };
     if (STORM_BESIDE.has(rain)) storms[0]!.values['storm.near'] = nearNote(first);
@@ -658,17 +666,21 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   // 3.8, the per city note of a city under a warning on the rain layer: its own storm's kind word and end, the
   // first storm of the order that has the city as its place. The short form is the kind word alone.
   const stormNotes: SetValues['stormNotes'] = {};
+  const noteOf = (w: Warning, index: number, near: Written | undefined): Written => {
+    const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
+    const until = storms[index]!.values['storm.untilTime'];
+    return near !== undefined ? near : until?.short ? { text: `${kind} ${copy.until.short(until.short)}`, spoken: `${kind} ${copy.until.short(until.spoken)}`, raw: until.raw, short: kind } : { text: kind, spoken: kind, raw: kind };
+  };
   active.forEach((w, index) => {
     const id = stormPlaces[index];
     if (id == null || !underWarning.includes(id) || stormNotes[id] !== undefined) return;
-    const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
-    const until = storms[index]!.values['storm.untilTime'];
-    const near = storms[index]!.values['storm.near'];
-    stormNotes[id] = near !== undefined ? near : until?.short ? { text: `${kind} ${copy.until.short(until.short)}`, spoken: `${kind} ${copy.until.short(until.spoken)}`, raw: until.raw, short: kind } : { text: kind, spoken: kind, raw: kind };
+    stormNotes[id] = noteOf(w, index, storms[index]!.values['storm.near']);
   });
+  const farWords = own === null || first === null ? null : mapRainWords(first, storms[0]!.values, [], places, null);
+  const far: StormFar | null = farWords === null ? null : { words: farWords, id: typeof own!.city?.raw === 'string' ? own!.city.raw : null, city: own!.city, near: own!.near, note: noteOf(first!, 0, own!.near) };
   const cityPoints: NonNullable<SetValues['cityPoints']> = {};
   for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
-  return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), ...(placeWords ? { placeWords } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId, at: first === null ? null : stormPosition(first) } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
+  return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), ...(placeWords ? { placeWords } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId, at: first === null ? null : stormPosition(first), ...(far ? { far } : {}) } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -1384,11 +1396,11 @@ const SHORT_NAME = /^(.+)_short$/;
 
 /** The values of one place of a set, behind the names of 3.12. City values are read from the saved places' own values. */
 /** The words and the named cities of a set under a view, kept by the set and the view's text: a view is asked for with every frame. */
-const VIEW_WORDS = new WeakMap<SetValues, Map<string, { words: Record<string, Record<string, Written>>; named: Record<string, string[]> }>>();
+const VIEW_WORDS = new WeakMap<SetValues, Map<string, ViewWords>>();
 /** How many views' words a set keeps at once. */
 const VIEWS_KEPT = 8;
-function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null): { words: Record<string, Record<string, Written>>; named: Record<string, string[]> } {
-  const kept = VIEW_WORDS.get(set) ?? new Map<string, { words: Record<string, Record<string, Written>>; named: Record<string, string[]> }>();
+function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null): ViewWords {
+  const kept = VIEW_WORDS.get(set) ?? new Map<string, ViewWords>();
   VIEW_WORDS.set(set, kept);
   // The place the Map is opened for is part of the key: with no heat in view the Temperature words pass by a city next to it.
   const shownAt = placeId === null ? undefined : set.cityPoints?.[placeId];
@@ -1399,6 +1411,7 @@ function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null
   const box = boxOf(view);
   const words: Record<string, Record<string, Written>> = {};
   const named: Record<string, string[]> = {};
+  let far: StormFar | null = null;
   // The rain layer's words are the first storm's (3.11): they hold while its city is in view.
   const stormCity = set.stormRain?.cityId ?? null;
   const stormAt = stormCity === null ? undefined : set.cityPoints?.[stormCity];
@@ -1412,8 +1425,11 @@ function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null
   // `mapFieldParts`, so a view never stands with neither).
   const stormOwn = set.stormRain?.at ?? null;
   if (set.stormRain && (box === null || (!stormAt && !stormOwn) || (stormAt !== undefined && inBox(box, stormAt.latitude, stormAt.longitude)) || (stormOwn !== null && inBox(box, stormOwn.latitude, stormOwn.longitude)))) {
-    words.rain = set.stormRain.words;
-    if (set.stormRain.cityId !== null) named.rain = [set.stormRain.cityId];
+    // The town lies off the view and the storm does not: the region's words, and the storm's own place keeps the chip.
+    far = box !== null && stormAt !== undefined && !inBox(box, stormAt.latitude, stormAt.longitude) ? (set.stormRain.far ?? null) : null;
+    words.rain = far ? far.words : set.stormRain.words;
+    const id = far ? far.id : set.stormRain.cityId;
+    if (id !== null) named.rain = [id];
     else delete named.rain;
   }
   // A set with no field of its own (a kind): its place's own words stand on a layer with none, while the place is in view.
@@ -1426,7 +1442,7 @@ function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null
     }
   }
   if (kept.size >= VIEWS_KEPT) kept.delete(kept.keys().next().value as string);
-  const made = { words, named };
+  const made = { words, named, far };
   kept.set(key, made);
   return made;
 }
@@ -1470,6 +1486,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
   const under = view === null ? null : wordsUnder(set, view, placeId);
   const wordsOf = under === null ? set.mapWords : under.words;
   const namedOf = under === null ? set.cityOrder.named : under.named;
+  const far = under?.far ?? null;
   const chipCities = (): string[] => {
     const out: string[] = [];
     const held = (id: string): boolean => {
@@ -1502,6 +1519,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
           return gust ? { text: copy.gusts.short(gust.short ?? gust.text), spoken: copy.gusts.canonical(gust.spoken), raw: gust.raw } : undefined;
         }
         if (layer === MAP_LAYER.cloud) return pick(of('sky'));
+        if (step === 0 && far !== null && id === far.id) return pick(far.note);
         if (step === 0 && set.stormNotes[id] !== undefined) return pick(set.stormNotes[id]);
         // THE NOTE AT A STEP (the keeper's find of Dec 11, 2026, 9:07 PM MT: in the film's Map the chip of Denver lost its
         // word "Snow" when the bar left NOW). On the rain layer a place of the set keeps a note at every step: the words
@@ -1529,7 +1547,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
         const value = at === null ? null : one[2] === 'lat' ? at.latitude : at.longitude;
         return value === null ? undefined : { text: String(value), spoken: String(value), raw: value };
       }
-      if (one) return pick(set.storms.find((each) => each.id === one[1])?.values[`storm.${one[2]}`]);
+      if (one) return one[2] === 'city' && far !== null && one[1] === set.storms[0]?.id ? pick(far.city) : pick(set.storms.find((each) => each.id === one[1])?.values[`storm.${one[2]}`]);
       // A seat of the rain by its id: `rain[southeast].lat`, `.lon`, `.cells` and `.region`, of the view asked for.
       const rain = RAIN_NAME.exec(name);
       if (rain) {
@@ -1541,6 +1559,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       // A place by its id: `place[denver-co].now.icon` is that place's own `now.icon`, whichever place is in view (the domes of Places).
       const there = PLACE_NAME.exec(name);
       if (there) return pick(set.places.find((each) => each.id === there[1])?.values[there[2]!]);
+      if (far !== null && storm === set.storms[0] && (name === 'storm.city' || name === 'storm.near')) return pick(name === 'storm.city' ? far.city : far.near);
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
       if (name.startsWith('map.')) return pick(wordsOf[layer ?? '']?.[name]);
