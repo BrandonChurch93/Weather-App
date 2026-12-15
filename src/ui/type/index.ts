@@ -3,7 +3,7 @@
 
 import styles from './type.module.css';
 import type { TypeLayout, TypeRoleName } from './roles';
-import { NEAR_DESKTOP_KINDS, NEAR_DESKTOP_LAYOUT, NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_HOUR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_RING_KINDS, NEAR_RING_PARTS, NEAR_RING_PATCH_KINDS, NEAR_RING_PATCH_LAYOUT, NEAR_ROUTES, NEAR_ROW_DEEP_KINDS, NEAR_ROW_KINDS, NEAR_ROW_LIGHT_KINDS, NEAR_ROW_PARTS, NEAR_SHORT_FACT_PARTS, NEAR_SHORT_FACT_ROUTES, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_LINE_KINDS, NEAR_SHORT_LINE_PARTS, NEAR_SHORT_PARTS, NEAR_SHORT_ROW_KINDS, NEAR_SHORT_ROW_LIGHT_KINDS, NEAR_SHORT_WARNING_KINDS, NEAR_SKY_PARTS, NEAR_WARNING_PARTS } from './settings';
+import { NEAR_DESKTOP_KINDS, NEAR_DESKTOP_LIGHT_KINDS, NEAR_DESKTOP_SMALL_PARTS, NEAR_DESKTOP_LAYOUT, NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_HOUR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_RING_KINDS, NEAR_RING_PARTS, NEAR_RING_PATCH_KINDS, NEAR_RING_PATCH_LAYOUT, NEAR_ROUTES, NEAR_ROW_DEEP_KINDS, NEAR_ROW_KINDS, NEAR_ROW_LIGHT_KINDS, NEAR_ROW_PARTS, NEAR_SHORT_FACT_PARTS, NEAR_SHORT_FACT_ROUTES, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_LINE_KINDS, NEAR_SHORT_LINE_PARTS, NEAR_SHORT_PARTS, NEAR_SHORT_ROW_KINDS, NEAR_SHORT_ROW_LIGHT_KINDS, NEAR_SHORT_WARNING_KINDS, NEAR_SKY_PARTS, NEAR_WARNING_PARTS } from './settings';
 
 export * from './roles';
 export * from './settings';
@@ -58,9 +58,11 @@ export function nearClass(route: string, kind: string | null | undefined, part?:
   if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_WARNING_PARTS.test(part) && NEAR_SHORT_LINE_KINDS.includes(kind)) return styles.nearRow;
   // And under a kind whose pale sky stands behind it there, three close shadows (settings.ts, NEAR_SHORT_WARNING_KINDS).
   if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_WARNING_PARTS.test(part) && NEAR_SHORT_WARNING_KINDS.includes(kind)) return styles.nearCell;
-  // Desktop under a kind whose pale cloud band lies behind the right column and the warning: the readings wear the week row's rim, their second lines its deep close layers, and the warning three close shadows (settings.ts, NEAR_DESKTOP_KINDS).
-  if (layout === NEAR_DESKTOP_LAYOUT && route === 'now' && NEAR_SHORT_PARTS.test(part) && NEAR_DESKTOP_KINDS.includes(kind)) return `${styles.nearRow} ${styles.nearRowDeep}`;
+  // Desktop under a kind whose pale cloud band lies behind the right column and the warning: the readings wear the week row's rim, their second lines its deep close layers, and the warning three close shadows (settings.ts, NEAR_DESKTOP_KINDS). Under a pale sky the readings wear about two thirds of it (NEAR_DESKTOP_LIGHT_KINDS).
+  if (layout === NEAR_DESKTOP_LAYOUT && route === 'now' && NEAR_SHORT_PARTS.test(part) && NEAR_DESKTOP_KINDS.includes(kind)) return `${styles.nearRow} ${NEAR_DESKTOP_LIGHT_KINDS.includes(kind) ? styles.nearLight : styles.nearRowDeep}`;
   if (layout === NEAR_DESKTOP_LAYOUT && route === 'now' && NEAR_WARNING_PARTS.test(part) && NEAR_DESKTOP_KINDS.includes(kind)) return styles.nearCell;
+  // And there the line under the numeral and an hour's chance of rain wear the half rim, alone of their boxes; an hour keeps its light patch (settings.ts, NEAR_DESKTOP_SMALL_PARTS).
+  if (layout === NEAR_DESKTOP_LAYOUT && route === 'now' && NEAR_DESKTOP_SMALL_PARTS.test(part) && NEAR_DESKTOP_LIGHT_KINDS.includes(kind)) return part === 'hero' ? styles.nearSmall : `${styles.nearPatchLight} ${styles.nearSmall}`;
   // The warning's words on Now, under every kind (settings.ts, NEAR_WARNING_SHADOW).
   if (route === 'now' && NEAR_WARNING_PARTS.test(part)) return styles.nearWarning;
   // The hours and NOW under Windy: the ring's shadow and one close layer over it, on every layout (settings.ts, NEAR_RING_KINDS).

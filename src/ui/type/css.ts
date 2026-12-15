@@ -33,6 +33,8 @@ import {
   NEAR_RING_SHADOW,
   RING_NEAR_SHADOW,
   NEAR_ROW_DEEP_CLOSE_TIMES,
+  NEAR_DESKTOP_LIGHT_DEEP_CLOSE_TIMES,
+  NEAR_DESKTOP_LIGHT_SHADOW,
   NEAR_ROW_SHADOW,
   NEAR_ROW_UNIT_WIDE_EM,
   NEAR_SHORT_LIGHT_SHADOW,
@@ -175,6 +177,18 @@ export function typeCss(): string {
       ].join(', ')};`,
       '}',
     ].join('\n'),
+    '/* The readings on Desktop under a pale sky (settings.ts, NEAR_DESKTOP_LIGHT_KINDS): a box that is .nearRow and .nearLight both: a word has about two thirds of the row\'s layers, a second line more close ones; these two rules stand after the row\'s and before its unit\'s, so the unit keeps the row\'s layers whole. */',
+    ...['.type', '.secondLine'].map((word) =>
+      [
+        `.nearLight ${word} {`,
+        `  text-shadow: ${[
+          ONE_SHADOW,
+          ...Array.from({ length: NEAR_DESKTOP_LIGHT_SHADOW.wide.times }, () => `0 0 calc(${NEAR_DESKTOP_LIGHT_SHADOW.wide.blurEm}em * var(--type-shade, 1)) ${shadeAt(NEAR_DESKTOP_LIGHT_SHADOW.wide.share)}`),
+          ...Array.from({ length: word === '.type' ? NEAR_DESKTOP_LIGHT_SHADOW.close.times : NEAR_DESKTOP_LIGHT_DEEP_CLOSE_TIMES }, () => `0 0 calc(${NEAR_DESKTOP_LIGHT_SHADOW.close.blurPx}px * var(--type-s) * var(--type-shade, 1)) ${shadeAt(NEAR_DESKTOP_LIGHT_SHADOW.close.share)}`),
+        ].join(', ')};`,
+        '}',
+      ].join('\n'),
+    ),
     '/* A unit inside a .nearRow box (settings.ts, NEAR_ROW_UNIT_WIDE_EM): the same layers, the wide ones by its number\'s reach. */',
     [
       '.nearRow .unit {',
@@ -195,9 +209,9 @@ export function typeCss(): string {
       ].join(', ')};`,
       '}',
     ].join('\n'),
-    '/* The readings on a phone on its side in a kind whose days row is bare (settings.ts, NEAR_SHORT_LIGHT_KINDS): inside a .nearShort box a word has half the week row\'s wide and close shadow, the shares kept. */',
+    '/* The readings on a phone on its side in a kind whose days row is bare (settings.ts, NEAR_SHORT_LIGHT_KINDS): inside a .nearShort box a word has half the week row\'s wide and close shadow, the shares kept. Inside a .nearSmall box (settings.ts, NEAR_DESKTOP_SMALL_PARTS) the line under the numeral and an hour\'s chance of rain wear the same, alone. */',
     [
-      '.nearShort .type {',
+      '.nearSmall .line,\n.nearSmall .chanceOfRain,\n.nearShort .type {',
       `  text-shadow: ${[
         ONE_SHADOW,
         ...Array.from({ length: NEAR_SHORT_LIGHT_SHADOW.wide.times }, () => `0 0 calc(${NEAR_SHORT_LIGHT_SHADOW.wide.blurEm}em * var(--type-shade, 1)) ${shadeAt(NEAR_SHORT_LIGHT_SHADOW.wide.share)}`),

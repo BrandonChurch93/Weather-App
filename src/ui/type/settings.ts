@@ -227,9 +227,29 @@ export const NEAR_SHORT_WARNING_KINDS: readonly string[] = ['hurricane'];
  * Ice (Dec 14, 2026): the horizon's pale glow stands behind the same column. MEASURED on live pages of main 4ea4271f
  * at text size 1, two looks each: at 1440 x 900 "In 10 min" 2.59 to 1 and 11 words under 4.5; at 1300 x 650 "in" 2.54
  * and "PRESSURE" 2.61; at 1366 x 768 "mph" 2.81 and "SUNRISE" 2.97. The half rim left "in" at 3.48 and "mph" at 3.41,
- * the row's rim alone "mph" at 3.84, so the kind wears what Hurricane wears.
+ * the row's rim alone "mph" at 3.84, so the kind wore what Hurricane wears. On the pale Ice sky that rim read as a
+ * dark blot behind every word, heaviest on the second lines (the lead's D1892), so Ice wears a lighter one
+ * (`NEAR_DESKTOP_LIGHT_KINDS`).
  */
 export const NEAR_DESKTOP_KINDS: readonly string[] = ['hurricane', 'ice'];
+/**
+ * The kinds of `NEAR_DESKTOP_KINDS` whose readings wear about two thirds of that rim (the lead's D1892): three wide
+ * layers and one close one on a word, five close ones on a second line (the rules `.nearLight .type` and
+ * `.nearLight .secondLine`, which stand after the row's own). The box stays a `.nearRow` box, so a unit ("mph", "in")
+ * keeps the row's full layers by its number's reach (the rule `.nearRow .unit`, which stands after them): MEASURED on live pages of main 1dc3ee48 at text size 1, four looks each, with the unit at two
+ * thirds too "in" stood at 3.92 to 1 at 1300 x 650.
+ */
+export const NEAR_DESKTOP_LIGHT_KINDS: readonly string[] = ['ice'];
+export const NEAR_DESKTOP_LIGHT_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 3 }, close: { blurPx: 6, share: 0.9, times: 1 } } as const;
+export const NEAR_DESKTOP_LIGHT_DEEP_CLOSE_TIMES = 5;
+/**
+ * The small words of the same kinds on Desktop that stood under 4.5 beside those readings (the lead's D1886 (b)):
+ * the line under the numeral ("Feels like 25° ...", 4.06 to 1 at 1366 x 768, 4.29 at 1300 x 650) and an hour's
+ * chance of rain ("70%", 4.02 at 1300 x 650). Inside a `.nearSmall` box those two wear the half rim
+ * (`NEAR_SHORT_LIGHT_SHADOW`, by the rule `.nearShort .type`'s own layers); no other word of the box is touched.
+ * MEASURED by an overlay sheet on live pages at text size 1, four looks: no word under 4.5 at both sizes.
+ */
+export const NEAR_DESKTOP_SMALL_PARTS = /^(hero|hour:\d+)$/;
 /** The layout whose readings and warning wear it. */
 export const NEAR_DESKTOP_LAYOUT = 'desktop';
 /**
