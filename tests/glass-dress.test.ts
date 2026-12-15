@@ -256,6 +256,22 @@ describe('glass dressed on any closed mesh', () => {
     expect(dress).toContain('...(slabFoot ? { slabFoot: true } : {})');
   });
 
+  it('LAB: a most for the edge\'s light is compiled only where a dress names it, and taking it back gives the other text to the letter', () => {
+    const base = { floorM: 0.0002, small: true } as const;
+    const laid = ' * uSlabEdge.z), clamp(uSlabEdge.x', fn = 'uniform float uSlabEdgeMost;\nvec3 slabMost(vec3 c){ return c * min(1.0, uSlabEdgeMost / max(max(c.r, max(c.g, c.b)), 1e-6)); }\n';
+    for (const own of [{}, { slabMore: true }, { slabRoll: true }, { slabMore: true, slabFoot: true }] as const) {
+      const under = glassFrag(0, false, 'solid', false, { ...base, ...own }), most = glassFrag(0, false, 'solid', false, { ...base, ...own, slabMost: true });
+      expect(under).not.toContain('slabMost'); expect(under).not.toContain('uSlabEdgeMost');
+      expect(most.split(fn).length).toBe(2); expect(most.split('    trans = mix(trans, slabMost(mix(').length).toBe(2); expect(most.split(laid).length).toBe(2);
+      expect(most.replace(fn, '').replace('    trans = mix(trans, slabMost(mix(', '    trans = mix(trans, mix(').replace(laid, ' * uSlabEdge.z, clamp(uSlabEdge.x')).toBe(under);
+    }
+    expect(glassFrag(0, true)).not.toContain('slabMost');
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('const slabMost = small && opts.slabEdge?.most !== undefined;');
+    expect(dress).toContain('if (slabMost) own.uSlabEdgeMost = { value: opts.slabEdge?.most ?? 0 };');
+    expect(dress).toContain('...(slabMost ? { slabMost: true } : {})');
+  });
+
   // The arrival's front reads the facing (the lead's order of Dec 6, 2026, 6:33 AM MT, item 6; accepted 10:05 AM MT).
   it('reads the arrival\'s front by the face\'s turn to the eye whichever way the view\'s line is signed', () => {
     const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
