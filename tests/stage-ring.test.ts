@@ -94,7 +94,9 @@ describe('the instrument ring: its body', () => {
   const tubeM = (high * RING.tubeShare) / 2, hoop = RING.sides * RING.tubeSides, long = high * RING.point.lengthShare;
 
   it('the settings are these: a tube 0.055 of the height across, 96 faces round and 16 round the tube, and the points\' shares', () => {
-    expect(RING).toEqual({ tubeShare: 0.055, sides: 96, tubeSides: 16, point: { lengthShare: 0.065, radiusShare: [0.025, 0.013], sides: 12, seatShare: 0.5 } });
+    // LAB (row 491): the ring's `dress` is a new word beside the body's; it is held whole by the LAB test under the drawer's.
+    const { dress: _dress, ...body } = RING;
+    expect(body).toEqual({ tubeShare: 0.055, sides: 96, tubeSides: 16, point: { lengthShare: 0.065, radiusShare: [0.025, 0.013], sides: 12, seatShare: 0.5 } });
   });
 
   it('is nine closed bodies in one list that look outward: the hoop and eight cones, counted', () => {
