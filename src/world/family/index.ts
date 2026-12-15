@@ -206,13 +206,12 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // LAB (I17 sitting 9): I19's bolt is I17's own bolt piece, a third draw as I18 has (it was one mesh with the crescent under the crescent's dress, where the lab's rounded bolt stood dark: Now at 10 PM, Desktop, F300;
   // main's one bell put back moved 0 px, so the cause was the mesh in that dress, not the light). The two storm icons now carry one bolt: its clear body, its warm lines and the light along its right edge.
   // AT ROW SIZE (D1973 term 5, seen on iPhone at 10 PM: a pale outline round a dark middle) the bolt keeps main's pale body and line; the clear body is the medium's.
-  const bolt = (boltM: number): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, ...(scale === 'small' ? { rim: BOLT.rim, milk: paleBody(boltM) } : { rim: 0, wall: BOLT.edge.wall, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare } }), pulse: glow(boltM) });
+  const bolt = (boltM: number): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, ...(scale === 'small' ? { rim: BOLT.rim, milk: paleBody(boltM) } : { rim: 0, wall: BOLT.edge.wall, milk: { ...paleBody(boltM), cover: BOLT.edge.cover } }), pulse: glow(boltM) });
   // LAB (I17 sitting 13; settings: STORM_GLOW): the storm cloud's own slow light within (kit/spec/MOTION.md 2.2: "An object whose turn has not come keeps its slow inner light"; the icons' table,
   // I19: "A storm lit from inside at night"), one soft bell in the lightning's own colour that wanders inside the cloud once a loop. The medium scale alone (the small's row: "Bolt glow swells").
   const lit = (body: IconPiece, W: number): IconPiece => {
     if (scale !== 'medium') return body;
-    const rgb = LIGHTNING.rgb, T = STORM_GLOW.rgbTimes;
-    return { ...body, climb: { own: [rgb[0] * T, rgb[1] * T, rgb[2] * T], under: STORM_GLOW.under, most: STORM_GLOW.most, lights: (loop, reduced, share): GlassInnerLight[] => {
+    return { ...body, climb: { own: LIGHTNING.rgb.map((v) => v * STORM_GLOW.rgbTimes) as unknown as readonly [number, number, number], under: STORM_GLOW.under, most: STORM_GLOW.most, lights: (loop, reduced, share): GlassInnerLight[] => {
       const G = { ...STORM_GLOW, ...(labI17().storm ?? {}) } as typeof STORM_GLOW, now = stormGlow(loop, reduced); // the lab page's numbers are read at the draw, so a lab cell changes no piece
       return [{ at: [G.sway[0] * now.x * W, G.sway[1] * now.y * W, 0], radiusM: G.radius * W, amount: G.amount * now.level * share, along: [G.half * W, 0, 0] }];
     } } };
