@@ -1312,11 +1312,12 @@ export const CLOUD = {
   // 110; this 222 and 114; without the lower floor 221 and 135. Tried and left: `rim` 5 with `rimThin` 0.75 (a white band by day, 154 at 10 PM), a glint of 600 at a tightness of 40 (nothing seen).
   // Sitting 20 (the lead's D1973, Dec 14, 2026, 11:55 PM MT: 19's rim "a broad white-cream rolled band like a porcelain tube, opaque"; "start from sitting 18's thinner double line, not from 19's tube"):
   // 19's four numbers are given back (`rim` 4 to 2.5, `rimThin` 1 to 1.5, `wallShare` 0.6 to 1, `facingFloor` 0.15 to 0.3).
+  // Sitting 21 (D1973: "its light is graded, never a filled band"): the outline's light falls further on the side turned from the sun (`facingFloor` 0.3 to 0.12), so the line is bright over the crown and dim at the foot.
   // "the smoke as two or three twisting strands that trail right with soft edges, no blocks": the wisps drawn out sideways (`wisps.flow` out, the cut's last number 1.0 to 0.2, its ends 0.35, 0.65 to 0.3, 0.7), on a
   // smaller tile (`wisps.tileTimes` 1.13 to 0.565), the smoke seen through (`cover`: the vessel's own, 0.75 for `milk.smokeCover` 0.97). LAB cells U, W, X (Desktop F300): soft layers, no blocks, but they lie flat and
   // are the same left and right (the glass's `out` reads the noise from the middle both ways): NOT strands that trail right; asked of the world as a third way to draw the noise out. The storm's own light wider
   // (`STORM_GLOW.radius` 0.025 to 0.1 and 0.16) filled the wall lilac at 10 PM and left the knot dark: not taken. The knot's darkest hundredth at 10 PM 0.0 to 2.9 beside a sky of 29.3: still near black.
-  vessel: { rim: 2.5, rimThin: 1.5, facingFloor: 0.3, wallShare: 1, lineWideTimes: 1.5, depthTimes: 3, wall: { rimTint: [1, 0.6, 0.35] as readonly [number, number, number], rimFar: { rgb: [1, 0.6, 0.35] as readonly [number, number, number], share: 1 } }, smokeShare: 0.64, smokeIn: 0.7, cover: 0.75, lineTimes: 1.12, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 0, wisps: { tileTimes: 0.565, noise: 1.68, thinBright: 2, flow: 'out' as const, cut: [1.0, 0.3, 0.7, 0.2] as readonly [number, number, number, number] } },
+  vessel: { rim: 2.5, rimThin: 1.5, facingFloor: 0.12, wallShare: 1, lineWideTimes: 1.5, depthTimes: 3, wall: { rimTint: [1, 0.6, 0.35] as readonly [number, number, number], rimFar: { rgb: [1, 0.6, 0.35] as readonly [number, number, number], share: 1 } }, smokeShare: 0.64, smokeIn: 0.7, cover: 0.75, lineTimes: 1.12, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 0, wisps: { tileTimes: 0.565, noise: 1.68, thinBright: 2, flow: 'out' as const, cut: [1.0, 0.3, 0.7, 0.2] as readonly [number, number, number, number] } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
@@ -1614,7 +1615,11 @@ export const BOLT = {
  * faint (`radius` 0.04 to 0.025, `ringHalf` 0.9 to 0.6, `amount` 0.2 to 0.06) and the foot's is gone (`footShare` 0.3 to 0): on the guest with the Moon the cloud's 99th percentile of luma is 141
  * where the crescent's face has a mean of 151 (MEASURED on the built head, Desktop, Now at 10 PM, F300; at sitting 13 they were 181 and 153). STILL WRONG: a faint lilac line, not light in glass; the smoke itself takes none of it (the glass's to give: a body's light under its vapour). NOT BUILT: the events (`lightning.glow`, `lightning.strike` on the screen's one timetable).
  */
-export const STORM_GLOW = { rgbTimes: 2.5, at: [0, 0] as readonly [number, number], sway: [0.12, 0.03] as readonly [number, number], radius: 0.025, half: 0.1, amount: 0.06, day: 0.1, breath: 0.05, most: 64, ring: 0.72, ringHalf: 0.6, run: 0.3, footUp: 0.045, footHalf: 0.32, footShare: 0 } as const;
+// Sitting 21 (the lead's D1973 item 4, "by night the knot not black"; his eye on every sheet since 14, "the flat lilac band"): the world's lab option `inner.under` (agent/world-inner-under-lab d9df88001: a body's
+// own lights hidden by its own vapour) lets the light stand in the cloud's middle again, UNDER the smoke: one soft bell (`ring` 0.72 to 0, `radius` 0.025 to 0.12, `half` 0.1 to 0.15, `amount` 0.06 to 0.1,
+// `under` 1). LAB cells B (Desktop F300, Now at 10 PM): the band on the outer lobes is gone, a soft light stands round and between the smoke's layers; the cloud's darkest hundredth 2.9 to 14.0 beside a sky
+// of 29.3; its brightest hundredth 107 to 115. At `amount` 0.5 and 1 a pale fog. By day (`day` 0.1) no change seen.
+export const STORM_GLOW = { rgbTimes: 2.5, at: [0, 0] as readonly [number, number], sway: [0.12, 0.03] as readonly [number, number], radius: 0.12, half: 0.15, amount: 0.1, day: 0.1, breath: 0.05, most: 64, ring: 0, ringHalf: 0.6, run: 0.3, footUp: 0.045, footHalf: 0.32, footShare: 0, under: 1 } as const;
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */

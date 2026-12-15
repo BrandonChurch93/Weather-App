@@ -49,7 +49,7 @@ export interface IconPiece {
   /** A bolt's own light (settings: BOLT.pulse): the bell at a place on the bolt (0 its top to 1 its tip; null: its middle, wide) at a level and the hour's share, in the piece's own space. In a dress that has a light within already (I19's crescent) it takes that light's colour. */
   pulse?: { own: readonly [number, number, number]; lights: (at: number | null, level: number, share: number) => GlassInnerLight[]; most: number };
   /** A light that runs inside the body (settings: SMOKE.climb, RIBBON_RUN): its colour where it has one of its own (else the body's sun of light()), its lights in the piece's own space at a share of the loop, at the hour's share of a fitted own amount and by the frame's wind (given anew for each draw), and the most times that amount. */
-  climb?: { own?: readonly [number, number, number]; lights: (loop: number, reduced: boolean, share: number, windMph?: number | null) => GlassInnerLight[]; most: number };
+  climb?: { own?: readonly [number, number, number]; /** LAB (I17 sitting 21): the share by which the body's own vapour hides these lights (the glass's `inner.under`). */ under?: number; lights: (loop: number, reduced: boolean, share: number, windMph?: number | null) => GlassInnerLight[]; most: number };
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
   /** The glass's `seenWide` (the world's): a ball holds a small upright picture of a wide field. The Moon screen's ball. */
@@ -216,7 +216,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const lit = (body: IconPiece, W: number): IconPiece => {
     if (scale !== 'medium') return body;
     const rgb = LIGHTNING.rgb, T = STORM_GLOW.rgbTimes;
-    return { ...body, climb: { own: [rgb[0] * T, rgb[1] * T, rgb[2] * T], most: STORM_GLOW.most, lights: (loop, reduced, share): GlassInnerLight[] => {
+    return { ...body, climb: { own: [rgb[0] * T, rgb[1] * T, rgb[2] * T], under: STORM_GLOW.under, most: STORM_GLOW.most, lights: (loop, reduced, share): GlassInnerLight[] => {
       const G = { ...STORM_GLOW, ...(labI17().storm ?? {}) } as typeof STORM_GLOW, now = stormGlow(loop, reduced); // the lab page's numbers are read at the draw, so a lab cell changes no piece
       if (!(G.ring > 0)) return [{ at: [(G.at[0] + G.sway[0] * now.x) * W, (G.at[1] + G.sway[1] * now.y) * W, 0], radiusM: G.radius * W, amount: G.amount * now.level * share, along: [G.half * W, 0, 0] }];
       // THE LIT WALL: the glass lays a body's own light over its vapour (the glass's text, shaders.ts: "the body's own lights, after its milk"), so a bell in the cloud's middle stood as a pale fog
@@ -319,7 +319,7 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   if (piece.tube !== undefined) solid.tube = piece.tube;
   if (piece.inner !== undefined) solid.inner = { own: piece.inner.own };
   else if (piece.pulse !== undefined) solid.inner = { own: piece.pulse.own };
-  else if (piece.climb !== undefined) solid.inner = piece.climb.own ? { own: piece.climb.own } : {};
+  else if (piece.climb !== undefined) solid.inner = piece.climb.own ? { own: piece.climb.own, ...(piece.climb.under ? { under: piece.climb.under } : {}) } : {};
   if (piece.parts !== undefined) solid.pieceLook = true;
   if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow * fire * led.glow, SUN.glow * fire * led.glow, SUN.glow * fire * led.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach * led.glowReach, root: SUN.rayLight * led.rayLight, rootReach: SUN.rayLightReach * led.rayLightReach, rootPale: SUN.rayPale, rootEdge: SUN.rayEdge, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, mirror: SUN.ballMirror, under: SUN.glowUnder, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: SUN.swirl };
   // The ball's seed bubbles: cast in the glass at shares of the ball's radius, drawn by the glass's own `bubbles`.
