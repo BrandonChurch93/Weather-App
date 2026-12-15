@@ -50,14 +50,14 @@ describe('the Warning sheet: the top block keeps its room at every text size', (
     }
   });
 
-  it('the sheet draws by the grown places and the Storm page\'s heading stays the layout\'s own', () => {
+  it('the sheet draws by the grown places, and the Storm page\'s heading grows the same way (tests/storm-head-room.test.ts)', () => {
     const sheet = readFileSync(new URL('../src/ui/screens/group3/sheet.tsx', import.meta.url), 'utf8');
     expect(sheet).not.toMatch(/px\(at\.rows\[/);
     expect(sheet).not.toMatch(/px\(at\.rule - lift\)/);
     expect(sheet).toMatch(/px\(head\.rule - lift\)/);
     expect(sheet).toMatch(/<Heading words=\{words\} layout=\{layout\} px=\{px\} grow=\{f\} /);
     const page = readFileSync(new URL('../src/ui/screens/storm.tsx', import.meta.url), 'utf8');
-    expect(page).toMatch(/<Heading words=\{words\} layout=\{layout\} px=\{px\} \/>/);
+    expect(page).toMatch(/<Heading words=\{words\} layout=\{layout\} px=\{px\} grow=\{f\} \/>/);
   });
 });
 
