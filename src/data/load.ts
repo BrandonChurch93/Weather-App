@@ -11,6 +11,10 @@ import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, stepHourMs, type WindAt } from
 import { FAR_ROUND_CALLS } from './farPressure';
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
+import { linesIn } from '../ui/screens/group3/chipRoom';
+import { MAP_PLACES } from '../ui/screens/group3/mapPlaces';
+import { TYPE_ROLES } from '../ui/type';
+import { typeWidth } from '../ui/type/width';
 import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
 import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import { rainSeatsOf, regionOfState, regionWords, type RainSeat } from './regions';
@@ -319,12 +323,19 @@ export function headlineCityOf(w: Warning, cities: readonly StormCity[], places:
 }
 
 /**
- * D1883: the most characters a storm headline that names a city may have, the full stop counted. On Desktop the
- * headline is one row of 28 px type from 50 px to the time bar at 540 px, 490 px of room. MEASURED Dec 14, 2026, in
- * the page's own type over every name of the place list: at 34 characters the widest is 481.1 px ("Storms over
- * Paramount-Long Meadow.") and 467.7 px with "Hurricane over"; at 35 the widest is 490.7 px and lies on the bar.
+ * D1883: whether the page can set a storm headline that names a city, by the page's own type widths and its own
+ * places. On a phone the headline breaks into lines 200 px wide and has room for two: MEASURED Dec 14, 2026, at 320 by
+ * 640, "Storms over Gardnerville Ranchos." took three and the line under it stood on the legend. On Desktop and iPad
+ * it is one row from its left to the time bar: a wider one would lie on the bar. A name that does not fit is not
+ * named: the region is.
  */
-export const HEADLINE_LETTERS = 34;
+const HEADLINE_WEIGHT = 600;
+export function headlineFits(text: string): boolean {
+  const { desktop, ipad, iphone } = MAP_PLACES;
+  const size = TYPE_ROLES.headline.size;
+  const room = Math.min(desktop.bar.left - desktop.headline.left, ipad.bar.left - ipad.headline.left);
+  return linesIn(text, size.iphone, HEADLINE_WEIGHT, iphone.headline.measure ?? room) <= 2 && typeWidth(text, size.desktop, HEADLINE_WEIGHT) <= room;
+}
 /** The id of the city a rain headline names, by the words it was written into. A headline that names a region has none. */
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
 /**
@@ -340,8 +351,8 @@ export function mapRainWords(w: Warning, storm: Record<string, Written>, cities:
   const found = headlineCityOf(w, cities, places) ?? (town !== undefined ? town : typeof own?.raw === 'string' ? { id: own.raw, name: own.text } : null);
   // A hurricane is named for what it is, in the source's own word: "Hurricane over Miami."
   const lead = `${w.event === HURRICANE_WARNING ? w.event.replace(/ Warning$/, '') : copy.thunderstorms.short} over `;
-  // A name that would not fit the headline's one row is not named: the region is (`HEADLINE_LETTERS`).
-  const over = found?.name && lead.length + found.name.length < HEADLINE_LETTERS ? found : null;
+  // A name the page cannot set is not named: the region is (`headlineFits`).
+  const over = found?.name && headlineFits(`${lead}${found.name}.`) ? found : null;
   // The region by the storm's own state (`storm.state`: with no place, the state of the warning's first county).
   // A state no region lists (Alaska, Hawaii, Puerto Rico) is named itself: "Storms over Alaska."
   const state = storm['storm.state'];
