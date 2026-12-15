@@ -603,7 +603,7 @@ export const RAIN = {
   // which it is gone: under a high sun the sea turned over is pale and the dark body read as a grey pebble on the day sky.
   // `even`: the share by which a near thread's part keeps its width from end to end (far off a part rounds in at
   // its low end and thins to its top, `lead.parts.shape`; made wider that read as spindles, the picture has even rods).
-  nigh: { px: [810, 900], lead: 0.78, len: 3.0, sun: 2.2, wide: 1.6, rim: [0.93, 1.0], low: [0.35, 0.6], even: 1.0 },
+  nigh: { px: [810, 900], lead: 0.85, len: 3.0, sun: 2.2, wide: 1.6, rim: [0.93, 1.0], low: [0.35, 0.6], even: 1.0 },
   // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
