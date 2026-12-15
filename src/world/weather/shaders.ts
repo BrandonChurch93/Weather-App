@@ -143,7 +143,6 @@ void main(){
   float apart = step(fract(aSlot2.y * 13.7 + aSlot2.z * 5.3), uBeadOwn);
   float mm = aSlot.w; if (boxed && uBoxOwn.y > 0.0) mm = aSlot.w * openBy + uBoxOwn.y * boxedBy; // a boxed miniature's drops are of one size (RAIN.box.drops)
   float bead = step(uBead.x, mm) * apart;
-  if (boxed && uBoxOwn.y > 0.0) { float sizeOwn = mix(${f(RAIN.box.sizeVary[0])}, ${f(RAIN.box.sizeVary[1])}, fract(aSlot2.z * ${f(RAIN.box.sizeBy[0])} + ${f(RAIN.box.sizeBy[1])})); mm *= 1.0 + (sizeOwn - 1.0) * boxedBy * bead; } // a miniature's drops are not all one drop: each is this share of the one size, by its own seed, and its dashes are left as they are (RAIN.box.sizeVary, sizeBy; LAB, row 625)
   // The leading mark: a heavier drop draws a long bright streak of water behind it, and the heavier the longer.
   float lead = smoothstep(uLead.x, uLead.y, mm) * (1.0 - apart);
   // A lone drop is drawn larger than its size, and the heavier the more: most are fine sparks and a few are large
@@ -218,7 +217,6 @@ void main(){
   float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (mm - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
   if (boxed) streak = max(streak, uBoxOwn.x * boxedBy); // the longer runs of a high box (RAIN.box.run)
   float jarVary = mix(1.0, lenBy, uBoxLay.w * (1.0 - bead)); float jarLen = 1.0; if (boxed && uBoxOwn.y > 0.0) jarLen = 1.0 - (1.0 - uBoxForm.y * jarVary) * boxedBy; // a boxed miniature's streak is this share of its length, by layout, and a dash varies by the seed the open streaks vary by (RAIN.box.layoutStreak, layoutVary; LAB, row 625)
-  if (boxed && uBoxOwn.y > 0.0) { float topBy = mix(${f(RAIN.box.longTop)}, 1.0, smoothstep(${f(RAIN.box.longAt[0])}, ${f(RAIN.box.longAt[1])}, drop / max(y0, 1e-4))); jarLen *= 1.0 + (topBy - 1.0) * uBoxLay.w * (1.0 - bead) * boxedBy; } // a miniature's dash is long close under its cloud and shortens as it falls, on the layouts whose dashes vary (RAIN.box.longTop, longAt, layoutVary; LAB, row 625)
   streak *= jarLen * jarEnd;
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   taper *= mix(jarLen * jarEnd, 1.0, bead); // a miniature's dash is cut at its shutter's floor too; a drop keeps its own point
@@ -558,7 +556,7 @@ void main(){
     float wHalf = max(uDropWedge.z * (1.0 - uDropWedgeB.y * clamp(wy, 0.0, 1.0)), 1e-3);
     float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropEdge.w, wy) * smoothstep(1.0, 1.0 - uDropEdge.w, wy) * uDropWedgeB.z;
     wedge = mix(wedge, smoothstep(uJarRim.x, uJarRim.y, bodyAt / max(r, 1e-3)) * (1.0 - max(dropRim, dropGlint)) * inBall * vKind.x, uJarRim.z); // a miniature's bead has its dark along its whole outline, the drawn-out point too, and not in its middle, but on the sun's side (RAIN.box.rim; LAB, row 625)
-    wedge *= mix(1.0, smoothstep(${f(RAIN.box.rim.far[0])}, ${f(RAIN.box.rim.far[1])}, length(dq - uBeadGlint.xy)), uJarRim.z); // a miniature's dark sits on the side far from its glint, and near the glint only this share of it stands (RAIN.box.rim.far, farLow; LAB, row 625)
+    wedge *= mix(1.0, smoothstep(${f(RAIN.box.rim.far[0])}, ${f(RAIN.box.rim.far[1])}, length(dq - uBeadGlint.xy)), uJarRim.z); // a miniature's dark sits on the side far from its glint (RAIN.box.rim.far; LAB, row 625)
     float wedgeHid = wedge; wedge = mix(wedge, min(wedge * ${f(RAIN.box.rim.whole)}, 1.0), uJarRim.z); // a miniature's dark is whole in colour from where it begins and only hides less toward its middle (RAIN.box.rim.whole; LAB, row 625)
     float dropLit = mix(uDropWedgeB.w, 1.0, max(dropRim, dropGlint * uJarRim.z)) + dropGlint * uJarRim.z * ${f(RAIN.box.rim.glintSky)}; // the body's light falls from the sun's side to the far side; a miniature's one glint holds this much more of the sky's light too (RAIN.box.rim.glintSky; LAB, row 625)
     vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
