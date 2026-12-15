@@ -5,7 +5,6 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
-import { NoWebGL2Error } from '../core/renderer';
 import type { Drawn, DrawnInfo, Face, FaceInstant, FaceSize, Runtime } from '../capture/drawn';
 import { minutesOfLocalDay, parseInstant } from '../core/time';
 import { browserOptions } from '../data/browser';
@@ -30,7 +29,6 @@ import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, warmOf
 import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
-import { runLevelProbe } from './levelProbe';
 import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, paceCap, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
@@ -61,9 +59,9 @@ import { openingView } from '../ui/frame/opening';
 
 // LAB TRIAL (D1935, road A): the world (the runtime, the scenes it draws and the renderer's library) is a late part,
 // asked for at the page's first line and waited on where the canvas is taken.
-type WorldPart = typeof import('../capture/drawn');
+type WorldPart = typeof import('../capture/drawn') & Pick<typeof import('./levelProbe'), 'runLevelProbe'>;
 let worldIn: WorldPart | null = null;
-const worldPart: Promise<WorldPart> = import('../capture/drawn').then((part) => (worldIn = part));
+const worldPart: Promise<WorldPart> = Promise.all([import('../capture/drawn'), import('./levelProbe')]).then(([part, probe]) => (worldIn = { ...part, runLevelProbe: probe.runLevelProbe }));
 const faceLayoutOf = (size: FaceSize): LayoutName => size.own ?? size.layout;
 
 /**
@@ -841,7 +839,7 @@ function start(): void {
     } catch (error) {
       // No WebGL2: the page says so where the picture would stand, in its own type (Frame's `noPicture`); the plain
       // block is for any other fault and for the probe's report.
-      if (error instanceof NoWebGL2Error) noPicture = 'This browser cannot draw the picture.';
+      if ((error as Error | null)?.name === 'NoWebGL2Error') noPicture = 'This browser cannot draw the picture.';
       else note = String((error as Error).message);
       canvasGlass = false;
       rejectReady(error);
@@ -1262,7 +1260,7 @@ function start(): void {
       let hidden = document.visibilityState !== 'visible';
       const seen = () => { if (document.visibilityState !== 'visible') hidden = true; };
       document.addEventListener('visibilitychange', seen);
-      const found = await runLevelProbe(live.renderer, config.tiers.probeFrames, floors, () => liveClock!.seconds(), (step) => requestAnimationFrame(step), () => {
+      const found = await worldIn!.runLevelProbe(live.renderer, config.tiers.probeFrames, floors, () => liveClock!.seconds(), (step) => requestAnimationFrame(step), () => {
         const was = hidden;
         hidden = false;
         return was;
