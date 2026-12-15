@@ -127,8 +127,8 @@ void main(){
   // A lighter drop's thread shows when the eye is near (RAIN.nigh; D1926): the size a thread begins at falls by the
   // px a metre fills at the drop's birth place, read from the eye and the lens. Far off and in a box it is 0.
   float nigh = smoothstep(${f(RAIN.nigh.px[0])}, ${f(RAIN.nigh.px[1])}, uFocal / max(length(cameraPosition - vec3(born.x + uPlace.x, y0, born.y + uPlace.y)), 1e-4)) * openBy;
-  float leadMm = mix(1.0, ${f(RAIN.nigh.lead)}, nigh);
-  float lead = smoothstep(uLead.x * leadMm, uLead.y * leadMm, mm) * (1.0 - apart);
+  float lead = smoothstep(uLead.x, uLead.y, mm) * (1.0 - apart);
+  lead = mix(lead, smoothstep(uLead.x * ${f(RAIN.nigh.lead)}, uLead.y * ${f(RAIN.nigh.lead)}, mm) * (1.0 - apart), nigh);
   // A lone drop is drawn larger than its size, and the heavier the more: most are fine sparks and a few are large
   // drops (the lead's order of Dec 6, 5:14 AM MT), from the small draw at the first size to the full draw at the last.
   // A gust by height (RAIN.gust.lagBeats; uLeanTop): the wind reaches the belly first and the water last, so a drop

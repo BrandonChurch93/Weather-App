@@ -1,0 +1,51 @@
+// The eye near (the lead's D1926 and D1940 of Dec 14, 2026): on the close view a lighter drop's thread shows too, and
+// is longer, by the px a metre fills at the drop's birth place. One law by the eye's nearness: no page, layout or kind
+// is read in it; in a box it is nothing; it has no uniform of its own, no lamp, no tint, and the lean is not in it.
+import { describe, expect, it } from 'vitest';
+import { RAIN } from '../src/world/weather/settings';
+import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
+
+const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+const line = (word: string) => RAIN_VERT.split('\n').filter((row) => row.includes(word) && !row.trim().startsWith('//'));
+
+describe('the rain with the eye near', () => {
+  it('names its numbers: a range of px per metre that rises, a share under 1 and a gain over 1', () => {
+    const { px, lead, len } = RAIN.nigh;
+    expect(px[0]).toBeGreaterThan(0);
+    expect(px[1]).toBeGreaterThan(px[0]);
+    expect(lead).toBeGreaterThan(0);
+    expect(lead).toBeLessThan(1);
+    expect(len).toBeGreaterThan(1);
+  });
+
+  it('reads the eye, the lens and the drop\'s birth place alone, by a smooth step, and nothing in a box', () => {
+    const rows = line('float nigh =');
+    expect(rows).toHaveLength(1);
+    const row = rows[0]!;
+    expect(row).toContain(`smoothstep(${f(RAIN.nigh.px[0])}, ${f(RAIN.nigh.px[1])}, uFocal / `);
+    expect(row).toContain('cameraPosition');
+    expect(row).toContain('born');
+    expect(row).toContain('uPlace');
+    expect(row.trim().endsWith('* openBy;')).toBe(true);
+    // one law: no page, layout or kind and no clock in it
+    for (const word of ['uLayout', 'uKind', 'uPage', 'uTime', 'uLean', 'uWind']) expect(row).not.toContain(word);
+  });
+
+  it('lowers the size a thread begins at and lengthens the thread, each by the one reading', () => {
+    expect(line('float lead =')).toEqual(['  float lead = smoothstep(uLead.x, uLead.y, mm) * (1.0 - apart);']);
+    const k = f(RAIN.nigh.lead);
+    expect(line('lead = mix(lead, ')).toEqual([`  lead = mix(lead, smoothstep(uLead.x * ${k}, uLead.y * ${k}, mm) * (1.0 - apart), nigh);`]);
+    const streak = line('float streak =');
+    expect(streak).toHaveLength(1);
+    expect(streak[0]).toContain(`lenBy * mix(1.0, ${f(RAIN.nigh.len)}, nigh) * `);
+    // nowhere else: three readings of it after it is made, none in the fragment
+    const code = (text: string) => text.split('\n').filter((row) => !row.trim().startsWith('//')).join('\n');
+    expect(code(RAIN_VERT).match(/\bnigh\b/g)).toHaveLength(3);
+    expect(code(RAIN_FRAG).match(/\bnigh\b/g)).toBeNull();
+  });
+
+  it('has no uniform of its own', () => {
+    expect(RAIN_VERT).not.toMatch(/uniform[^;]*\bnigh\b/i);
+    expect(RAIN_VERT).not.toMatch(/\buNigh\b/);
+  });
+});
