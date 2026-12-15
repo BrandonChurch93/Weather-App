@@ -108,7 +108,7 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, g
  * half of the land on a phone at the low level's ratio 1, a white band for a third of the move to the Map (MEASURED:
  * brightest row 228 of 255, 42 of 852 rows over 200); at 2.4 (5.65 texels) it is gone there and at ratio 1.5 (162, none).
  */
-export const TOP_PICTURE = { size: [2048, 1206], bellTexels: 2.4, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [2.4, 2.2, 2.3], lineShare: 0.5, linePx: [0.45, 1.0], normalSpread: 8 } as const;
+export const TOP_PICTURE = { size: [2048, 1206], bellTexels: 2.4, shoreAtTexels: 0.5, tilt: [0.2, 0.5], lineColour: [2.4, 2.2, 2.3], lineShare: 0.5, linePx: [0.45, 1.0], normalSpread: 8 } as const;
 
 /**
  * THE EDGE OF NIGHT (kit/03-METHOD.md part 13; kit/sheets/map.md 4.6; src/world/land/night.ts): the share of its own colour
@@ -170,7 +170,10 @@ export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
  * LAND_GLASS (`slabLine`) were never drawn on it. `radiusM`: the wall's own radius; `top`, `foot`: the upward part of the
  * normal at the wall's top and at its foot, so the tilt runs from one to the other down the wall.
  */
-export const WALL_ROLL = { radiusM: 0.035, top: 0.8, foot: -0.8 } as const;
+// LAB (the wall's face, Dec 15, 2026, 4:08 PM MT; with the slab 0.14 m thick, the stage seat's number carried for a lab): with the tilt running
+// from 0.8 to -0.8 the wall's upper half stood dark and its lower half bright blue (Desktop Map Rain at NOW, the Gulf coast), where approved 09
+// has one even face of dim glass under a thin bright line. The tilt now runs from 0.5 to -0.3: the face is nearer upright and takes one light.
+export const WALL_ROLL = { radiusM: 0.035, top: 0.5, foot: -0.3 } as const;
 
 /**
  * THE WALL BY THE SUN'S HEIGHT (the glass's `slabTop.light.wallDay`, src/world/glass/shaders.ts SLAB_WALL_DAY). The rolled
@@ -214,15 +217,20 @@ export const FLAT_RADIUS_M = 100;
  * the glints are 10 and 2 of the sky; by day the wall goes by WALL_DAY above.
  */
 export const LAND_GLASS = {
-  body: 'solid', grade: 'full',
+  // LAB (the wall's dress, Dec 15, 2026, 4:08 PM MT; beside approved Desktop 09, the Gulf coast's wall, its face's middle light 18, 73, 95 of 255):
+  // the glass takes more red on its path (`absorbPerM`; the family's own figure is 1.2, 0.6, 0.4), so the night side's wall is teal and not slate;
+  // the edge's light is the zenith's with a dark band over the face (`slabEdge`), so the wall is dim glass and the glints stand on it; the rim's
+  // line is less than half as bright (`slabLine`) and the shore's line stands at the edge (TOP_PICTURE), so the two read as one thin line.
+  // MEASURED there: 21, 47, 76 before (dark over bright blue), 34, 69, 93 now. The West's box on iPad lost 4 of red by the path (179 to 175).
+  body: 'solid', grade: 'full', absorbPerM: [10, 0.6, 0.4],
   slabMirror: 0.4, slabFill: [0.6, 0.7, 0], slabDew: 0.2,
   // LAB (the relief's gloss, D1257 cell b; Dec 13, 2026): `crest`, a light on a face by its own turn to the sun (not by the eye's mirror), so a crest that
   // faces the sun carries a narrow light and the lit side keeps its own. Two trials, MEASURED and not committed: the one lobe made narrow (14 and 36)
   // took the lit side's light (lit over shaded 2.02, 2.00, 1.44 where the base reads 2.33, 2.67, 2.06); a second mirrored lobe (10 and 48) was a faint lift.
   glint: { gain: 6, tight: 10, crest: { gain: 1.4, tight: 2 } },
-  slabEdge: { share: 0.3, footShare: 0.2, times: 1.5, fill: [11, 0.8, 0] },
+  slabEdge: { share: 0.18, footShare: 0.8, times: 1.5, fill: [12, 0.3, 0], band: { share: 0.55, tilt: 0.1, width: 0.5 } },
   slabSparkle: { amount: 10, sky: 2, cellM: 0.01, share: 0.6, size: 0.22, depthM: 0.01, least: 0.2, tall: 5, top: { cells: 1, times: 0 } },
-  slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
+  slabLine: { share: 1.2, tilt: 0.45, width: 0.1, footTilt: -0.28, warm: 0.5 },
 } as const;
 
 /**
