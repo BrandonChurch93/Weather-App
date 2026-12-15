@@ -124,6 +124,31 @@ export const TAB_PILL_HALF_GROWS = 56;
 export function pillRoom(pillX: number, f: number): number {
   return pillX - TAB_PILL_HALF - TAB_PILL_HALF_GROWS * (f - 1) - EDIT_CLEAR;
 }
+/**
+ * The lines under the headline, each in its room at the text size 1, reference px: `first` for the line at the
+ * height of the control on its right (the search button on a phone, the tab pill on Desktop and iPad), `rest` for
+ * the lines under it. A line wider than its room is broken in two at a space: the first part in the room, the two
+ * as near in width as that leaves. A line with no such space stands whole. FOUND Dec 15, 2026 at the text size 1
+ * with a long place name: "Rain ends in Rancho Santa Margarita by 10 PM. Quiet elsewhere." ran 24.9 px under the
+ * tab pill at 1194 x 834, and its first sentence 3.9 px under the search button at 393 x 852.
+ */
+export function linesInRoom(lines: readonly string[], first: number, rest: number, layout: ScreenProps['frame']['layout']): string[] {
+  const wide = (line: string): number => roleWide(line, 'body', layout);
+  const out: string[] = [];
+  for (const line of lines) {
+    const room = out.length === 0 ? first : rest;
+    let best: [string, string] | null = null;
+    if (wide(line) > room) {
+      for (let i = line.indexOf(' '); i > 0; i = line.indexOf(' ', i + 1)) {
+        const cut: [string, string] = [line.slice(0, i), line.slice(i + 1)];
+        if (wide(cut[0]) > room) break;
+        if (best === null || Math.max(wide(cut[0]), wide(cut[1])) <= Math.max(wide(best[0]), wide(best[1]))) best = cut;
+      }
+    }
+    out.push(...(best ?? [line]));
+  }
+  return out;
+}
 /** iPhone: the clear room between the word's right edge and the search button, reference px (the button's left edge at 329, the word's right edge at 313). */
 const EDIT_BEFORE_BUTTON = 16;
 /** The remove button of R35: 44 px wide and round, its middle this far inside the cell's right edge and over its top, reference px. START for the place over the top. */
@@ -531,20 +556,25 @@ function parts(props: ScreenProps): ScreenPart[] {
   const headline = state.slot === 'headline' && said.length > 0 ? null : state.bare ? undefined : values.get('places.headline');
   const written = said.length > 0 || state.bare ? undefined : values.get('places.line');
   const stated = state.slot === 'headline' ? said : [];
+  // The control at the first line's height on its right, and the room before it at the text size 1 (`linesInRoom`).
+  const button = layout === 'iphone' ? controlPlaces(frame, 'places', false).searchButton : null;
+  const pill = layout === 'desktop' || layout === 'ipad' ? controlPlaces(frame, 'places', false).tabPill : null;
+  const firstRoom = button ? (button.x - frame.area.x) / s - head.x - EDIT_CLEAR : pill ? pillRoom((pill.x - frame.area.x) / s - head.x, 1) : Infinity;
+  const restRoom = button || pill ? frame.area.width / s - 2 * head.x : Infinity;
+  const inRoom = (all: readonly string[]): string[] => linesInRoom(all, firstRoom, restRoom, layout);
   const under = state.slot === 'line' ? said : stated.slice(1);
-  const lines = written ? (size === 'iphone' ? sentences(written.text) : [written.text]) : [];
+  // Desktop and iPad: one line where it ends before the tab pill, else a sentence to a line as on a phone.
+  const lines = written ? inRoom(size === 'iphone' || roleWide(written.text, 'body', layout) > firstRoom ? sentences(written.text) : [written.text]) : [];
   const storms = values.count('storm') > 0 && state.name !== 'no-storm' ? values.ids('storm') : [];
   const unit = inFrame ? s : 1;
   // The word "Edit", its right edge from the headline block's left edge, reference px. On an iPhone frame narrower than the
   // reference it keeps the reference's 16 px before the search button (MEASURED Dec 11, 2026, at 360 x 640: the word under the button).
-  const button = layout === 'iphone' ? controlPlaces(frame, 'places', false).searchButton : null;
   const editX = button ? Math.min(EDIT.iphone.x, (button.x - frame.area.x) / s - EDIT_BEFORE_BUTTON - head.x) : EDIT[size].x;
   // The cells: the saved places in saved order, a page at a time (R33).
   const ids = state.bare ? [] : values.ids('place');
   // R44: on a phone the headline keeps before the word "Edit", which stands wherever a place is saved (`headlineGrow`).
   const f = textSizeNow();
   // On Desktop and iPad the headline keeps before the word too, and a line under it before the tab pill (`pillRoom`); each takes its own size.
-  const pill = layout === 'desktop' || layout === 'ipad' ? controlPlaces(frame, 'places', false).tabPill : null;
   const titleAlone = (button || pill) && ids.length > 0 ? headlineGrow(headline?.text ?? stated[0], address.editing ? copy.action.done : copy.action.edit, editX, layout, f) : f;
   const titleGrow = button ? headGrow(titleAlone, [...under, ...lines], (button.x - frame.area.x) / s - head.x - EDIT_CLEAR, layout, f) : titleAlone;
   const lineGrow = pill ? headGrow(f, [...under, ...lines], pillRoom((pill.x - frame.area.x) / s - head.x, f), layout, f) : titleGrow;
