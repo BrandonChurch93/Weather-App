@@ -240,11 +240,20 @@ describe('what stands inside the jars of Places', () => {
         const of: Air = airOfKind(kind, config.kinds) ?? { ...A.mist, ...A.kinds.fog, top: 0.45 }, mesh = airMesh(widthM, heightM, of), at = (v: number) => [mesh.position[v * 3]!, mesh.position[v * 3 + 1]!, mesh.position[v * 3 + 2]!] as const;
         // A body with `back` (the fog's) goes on round the far side by its outer wall: as many columns more, the outer wall's alone.
         const far = of.back ? n : 0, outer = perWall + far * (rows + 1);
-        expect(mesh.index.length / 3, kind).toBe((A.rings.length * n + far) * rows * 2);
-        expect(mesh.across.length, kind).toBe(A.rings.length * perWall + far * (rows + 1));
+        // A body with a floor (the fog's, LAB Dec 14, 2026): a level round on the plate after the walls, a middle and two rounds of 2n points, three faces a step.
+        const walls = A.rings.length * perWall + far * (rows + 1), floor = of.floor ? 1 + 4 * n : 0;
+        expect(mesh.index.length / 3, kind).toBe((A.rings.length * n + far) * rows * 2 + (of.floor ? 6 * n : 0));
+        expect(mesh.across.length, kind).toBe(walls + floor);
+        for (let v = walls; v < walls + floor; v++) {
+          const [x, y, z] = at(v), outerRound = v > walls + 2 * n;
+          expect(y, `${kind} floor ${v}`).toBeCloseTo((of.floorAt ?? 0) * of.top * heightM, 6);
+          expect(Math.hypot(x, z), `${kind} floor ${v}`).toBeLessThanOrEqual(A.rings[0]! * R + 1e-6);
+          // Whole to its inner round, nothing at the glass.
+          if (outerRound) expect(mesh.across[v]!, `${kind} floor ${v}`).toBe(1); else expect((1 - mesh.across[v]! ** 2) ** 2, `${kind} floor ${v}`).toBeCloseTo(of.floor!, 5);
+        }
         expect(Math.max(...mesh.index), kind).toBe(mesh.across.length - 1);
         let highest = 0;
-        for (let v = 0; v < mesh.across.length; v++) {
+        for (let v = 0; v < walls; v++) {
           const [x, y, z] = at(v), wall = v < outer ? 0 : 1 + Math.floor((v - outer) / perWall), row = v % (rows + 1);
           // Inside the jar: on its own ring, on the eye's side of the body (the outer wall's far columns on the far side), from the plate up to the straight wall's top at most.
           expect(Math.hypot(x, z), `${kind} ${v}`).toBeCloseTo(A.rings[wall]! * R, 6);
