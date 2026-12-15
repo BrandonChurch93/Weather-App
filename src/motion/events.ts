@@ -7,8 +7,10 @@
 import type { MotionBars } from '../core/time';
 import { barsOfBeats, beatsOfBars, eventSchedule, eventsAt, type Beats, type EventInstant, type EventLine, type EventName, type EventState, type Share } from './clock';
 import { EVENT_FORMS, KIND_EVENT_LINES, SCREEN_EVENT_LINES, eventForm } from './eventLines';
+import { ease } from './ease';
 import { bowLaunchBeat, type MoveSpec } from './moves';
 import { BOW_FADE_BEATS, MOVE_MEMORY_BARS, OLD_GOES, REDUCED_COUNT_SHARE, REDUCED_STRENGTH } from './settings';
+import { cloudedOverWay } from './travellers';
 
 export { EVENT_FORMS, KIND_EVENT_LINES, SCREEN_EVENT_LINES, eventForm };
 
@@ -192,10 +194,32 @@ export function bowShootAt(move: EventMove, motionBars: MotionBars): RunningEven
   const kindOut = oldGoes !== undefined && move.fromKind === 'rainbow' && move.toKind !== 'rainbow';
   if (outOfNow || kindOut) {
     if (move.fromKind !== 'rainbow' || move.reduced || motionBars < move.startBars || motionBars >= move.endBars) return null;
+    // LAB (the stage seat's cell, by the keeper's word of 6:21 PM MT, Dec 14, 2026; lands nowhere): where the showcase changes hands under vapour on its way
+    // (travellers.ts, `CARRIED_UNDER_VAPOUR`) the bow has thinned away by the way at which the old glass is clouded over, the traveller's own way as the mover reckons it.
+    const carried = outOfNow ? move.spec.travels.find((one) => cloudedOverWay(one.name) !== null) : undefined;
+    if (carried) {
+      const beat = ((motionBars - move.startBars) / (move.endBars - move.startBars)) * move.spec.lengthBeats, span = carried.toBeat - carried.fromBeat;
+      const local = span <= 0 ? (beat >= carried.toBeat ? 1 : 0) : Math.min(Math.max((beat - carried.fromBeat) / span, 0), 1);
+      const way = carried.word === 'form' || carried.word === 'unform' ? local : ease(carried.word, local);
+      return { name: 'bow.shoot', share: Math.min(way / cloudedOverWay(carried.name)!, 1), startBars: move.startBars, strength: 1, by: 'move', fade: false, on: 'rainbow', leaving: true };
+    }
     const share: Share = Math.min((motionBars - move.startBars) / barsOfBeats(kindOut ? oldGoes.toBeat : leadBeats), 1);
     return { name: 'bow.shoot', share, startBars: move.startBars, strength: 1, by: 'move', fade: false, on: 'rainbow', leaving: true };
   }
   if (move.toKind !== 'rainbow' || (move.fromKind === 'rainbow' && !intoNow)) return null;
+  // LAB (the stage seat's cell; lands nowhere): the mirror of the leaving above (9.4: "The same move run the other way"). Into Now by a traveller that changes
+  // hands under vapour, the bow waits while the showcase's glass is still clouded over and grows from there to the move's end, by the traveller's own way.
+  const comes = intoNow && !move.reduced ? move.spec.travels.find((one) => cloudedOverWay(one.name) !== null) : undefined;
+  if (comes) {
+    if (motionBars < move.startBars || motionBars >= move.endBars) return null;
+    const beat = ((motionBars - move.startBars) / (move.endBars - move.startBars)) * move.spec.lengthBeats, span = comes.toBeat - comes.fromBeat;
+    const local = span <= 0 ? (beat >= comes.toBeat ? 1 : 0) : Math.min(Math.max((beat - comes.fromBeat) / span, 0), 1);
+    const way = comes.word === 'form' || comes.word === 'unform' ? 1 - local : ease(comes.word, 1 - local);
+    const share: Share = 1 - Math.min(way / cloudedOverWay(comes.name)!, 1);
+    const launchBars = move.endBars - barsOfBeats(leadBeats);
+    return share > 0 ? { name: 'bow.shoot', share, startBars: launchBars, strength: 1, by: 'move', fade: false, on: 'rainbow' }
+      : { name: 'bow.shoot', share: 0, startBars: launchBars, strength: 1, by: 'move', fade: false, on: 'rainbow', waiting: true };
+  }
   const lengthBeats = move.reduced ? BOW_FADE_BEATS : leadBeats;
   const startBars = move.reduced ? move.endBars : move.endBars - barsOfBeats(lengthBeats);
   const share: Share = (motionBars - startBars) / barsOfBeats(lengthBeats);
