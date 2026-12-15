@@ -116,8 +116,11 @@ function wrongs(frame: FrameLayout, values: Values): string[] {
  * 56" beside it. By fault row 606 the forecast's feels like is shown only beside a reading the forecast agrees with,
  * so at 12 AM the hero has no second line, its box is 141 px wide and not 228.4, and it ends left of the type at
  * twelve. Nothing moved: the type at twelve and the hero's foot stand where they stood (MEASURED on both trees).
+ * RESTATED, Dec 14, 2026 (was 5 on the two short phones): on a phone whose ring band is shorter than the picture's
+ * the top hour's chance of rain stands beside its temperature (row 529), two lines, so its first line stands lower
+ * by the third line's height and no first hour is tight at twelve.
  */
-const TIGHT_AT_TWELVE: Readonly<Record<string, number>> = { '393 x 852': 0, '393 x 760': 0, '393 x 700': 5, '375 x 667': 5 };
+const TIGHT_AT_TWELVE: Readonly<Record<string, number>> = { '393 x 852': 0, '393 x 760': 0, '393 x 700': 0, '375 x 667': 0 };
 const TIGHT_MOST = 0.5;
 
 describe('the hours named on iPhone stand clear and inside the margins at every first hour', () => {
