@@ -1281,6 +1281,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const arrivalWhole = arrival === null || (arrival.glass >= 1 && arrival.opacity >= 1);
     arrivalU.uArrival.value.set(arrival?.glass ?? 1, arrival?.opacity ?? 1, GLASS.arrival.spread);
     for (const m of [glassMat, glassMirrorMat]) { m.blending = arrivalWhole ? THREE.NormalBlending : THREE.CustomBlending; m.transparent = !arrivalWhole; }
+    // LAB (D1879, Dec 14, 2026): a large body leaving under thinning vapour went on writing its depth to its last frame, so what stood behind it was cut
+    // whole out of the frame in its outline and came back whole in the one frame it left. Once its vapour has begun to thin (WorldArrival.vapour under 1
+    // on the way `cloud`: a change of hands; a change of kind keeps its vapour at 1 and is not this) the body is vapour alone and writes no depth: what is
+    // drawn after it stands over it by its own share. A frame with no such arrival writes its depth as before.
+    glassMat.depthWrite = !(arrival !== null && arrival.way === 'cloud' && arrival.vapour < 1);
     const airBetween = frame.air as { kindFrom?: string | null; kindTo?: string | null; kindShare?: number }; // the vapour's builder's line, Dec 11, 2026: the vapour's row glides between the move's two kinds (./vapour/index.ts, BETWEEN TWO KINDS)
     const vapourFrame = { kind: frame.air.kind ?? undefined, kinds: [airBetween.kindFrom ?? undefined, airBetween.kindTo ?? undefined], between: { from: airBetween.kindFrom, to: airBetween.kindTo, share: airBetween.kindShare }, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity }, sunBall: sunBallOf(frame.objects, SHOULDER_SUNS, glass, cloudStood((((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1)) /* the sun's ball beside the cloud (Partly Cloudy, Showers), for the vapour's lamp: ./light/sun-ball.ts; null in every other frame */ };
     updateVapourUniforms(vapOwn, vapourFrame);
