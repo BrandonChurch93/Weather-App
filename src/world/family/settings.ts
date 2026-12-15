@@ -1281,7 +1281,11 @@ export const CLOUD = {
   // the sky stands between the outline and the inner line; at 0.08 it was still milky) and the smoke stands in masses with clear gaps between them (`wisps.cut`: the glass's own `milk.wisp` on a vapour held
   // still, the whole of the cover cut between the noise's 0.35 and 0.65, as wide along as across; `tileTimes` 0.9 to 1.62: at 0.9 the gaps were a speckle, drawn out to 0.3 along they were upright streaks as a rain,
   // sideways they were level bands). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 24 lab stills.
-  vessel: { bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 2, wisps: { tileTimes: 1.62, noise: 1.2, thinBright: 2, cut: [1.0, 0.35, 0.65, 1.0] as readonly [number, number, number, number] } },
+  // Sitting 12 (my eye on sitting 11: "the inner line stands far inside the outline, so the cloud reads as a cloud inside a cloud; the smoke fills all of it"): the wall's line stands near the outline
+  // (`wallShare` 0.6 of the wall's width: at 0.45 the two lines ran into one and the night's second line was gone; at 1 the cloud inside a cloud), the smoke's masses are smaller in the middle with
+  // clear glass round them (`smokeShare` 0.75: the line keeps the lobes it had, the glass's `tube.lobes`; at 0.65 with the line drawn in too the foot waved), and the line is brighter for 10 PM
+  // (`lineTimes` 1.6). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 27 lab stills.
+  vessel: { wallShare: 0.6, smokeShare: 0.75, lineTimes: 1.6, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 2, wisps: { tileTimes: 1.62, noise: 1.2, thinBright: 2, cut: [1.0, 0.35, 0.65, 1.0] as readonly [number, number, number, number] } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
