@@ -5,10 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { gridLatLon, gridPosition, parseFieldsMeta } from '../src/data/fields';
+import { HEADLINE_STORM_MILES, headlineCityOf, mapRainWords } from '../src/data/load';
 import { ANCHOR_CITIES, headlineCities, mapFieldWords, type CityRead, type MapContext } from '../src/data/mapWords';
-import { milesBetween, parsePlaces } from '../src/data/places';
+import { parseAlerts } from '../src/data/parse';
+import { STORM_PLACE_MILES, milesBetween, parsePlaces } from '../src/data/places';
 import { REGION_STATES, parseStateLines, regionAt, regionOfCity, regionOfState, regionWords, stateAt } from '../src/data/regions';
 import { createSource } from '../src/data/source';
+import type { Written } from '../src/data/values';
 import { fromDisk } from './dataSet';
 
 const ROOT = join(__dirname, '..');
@@ -274,5 +277,62 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
     expect(await read('temperature', { shippedBytes: null })).toEqual([undefined, undefined]);
     expect(await read('cloud', { stateLines: async () => null })).toEqual([undefined, undefined]);
     expect(await read('wind', { stateLines: async () => null })).toEqual(['Wind across the Plains.', 'South at 21 mph in Omaha. Gusts to 70 mph near Atlanta.']);
+  });
+});
+
+// The Map's storm headline names no city far from the storm (D1876, the lead's ruling of Dec 14, 2026, 6:05 PM MT).
+// SEEN on a Live Map that day, 5:50 PM MT: "Storms over Nashville. Tornado until 7 PM CST." for a tornado warning in
+// Jackson County, Alabama, 99 and 103 miles from Nashville, where the airport read Cloudy. The rule, in its order:
+// a headline city inside the warning or within 30 miles of the storm; else the storm's own place within 30 miles
+// (DATA 8.1); else the region of the storm's state, in the words of "Rain over {region}."; else the state's name.
+/** The warning as the source gave it at 5:51 PM MT, cut to what the words read: its place, its end, its motion. */
+const warningAt = (latitude: number, longitude: number, areaDesc: string) =>
+  parseAlerts({
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [[[longitude - 0.2, latitude - 0.1], [longitude + 0.2, latitude - 0.1], [longitude + 0.2, latitude + 0.1], [longitude - 0.2, latitude + 0.1], [longitude - 0.2, latitude - 0.1]]] },
+        properties: { id: 'made', event: 'Tornado Warning', areaDesc, ends: '2026-12-14T19:15:00-06:00', sent: '2026-12-14T18:40:00-06:00', messageType: 'Alert', parameters: { VTEC: ['/O.NEW.KHUN.TO.W.0042.261215T0040Z-261215T0115Z/'], eventMotionDescription: [`2026-12-15T00:54:00-00:00...storm...244DEG...27KT...${latitude.toFixed(2)},${longitude.toFixed(2)}`] } },
+      },
+    ],
+  }).warnings[0]!;
+const word = (text: string, raw: unknown = text): Written => ({ text, spoken: text, raw }) as Written;
+const until = { text: '7:15 PM CST', spoken: '7:15 PM Central', raw: '2026-12-14T19:15:00-06:00', short: '7:15 PM CST' } as Written;
+const NASHVILLE = { id: 'nashville-tn', name: 'Nashville', state: 'TN', latitude: 36.1627, longitude: -86.7816 };
+const CHATTANOOGA = { id: 'chattanooga-tn', name: 'Chattanooga', state: 'TN', latitude: 35.0456, longitude: -85.3097 };
+const JACKSON = warningAt(34.92, -85.86, 'Jackson, AL');
+
+describe('the Map\'s storm headline and the 30 miles (D1876)', () => {
+  it('the limit is the 30 miles of the storm place (8.1)', () => {
+    expect(HEADLINE_STORM_MILES).toBe(STORM_PLACE_MILES);
+    expect(HEADLINE_STORM_MILES).toBe(30);
+  });
+
+  it('Nashville, about 100 miles from the Jackson County storm, is not named: the storm\'s own place is, Scottsboro', () => {
+    expect(milesBetween(34.92, -85.86, NASHVILLE.latitude, NASHVILLE.longitude)).toBeGreaterThan(95);
+    expect(headlineCityOf(JACKSON, [NASHVILLE], [])).toBeNull();
+    const words = mapRainWords(JACKSON, { 'storm.city': word('Scottsboro', 'scottsboro-al'), 'storm.state': word('Alabama', 'AL'), 'storm.untilTime': until }, [NASHVILLE], [])!;
+    expect([words['map.headline']?.text, words['map.headline']?.raw, words['map.line']?.text]).toEqual(['Storms over Scottsboro.', 'Scottsboro', 'Tornado until 7:15 PM CST.']);
+  });
+
+  it('a headline city within 30 miles of the storm is named before the storm\'s own place', () => {
+    const near = warningAt(35.0, -85.6, 'Marion, TN');
+    expect(milesBetween(35.0, -85.6, CHATTANOOGA.latitude, CHATTANOOGA.longitude)).toBeLessThan(30);
+    expect(headlineCityOf(near, [NASHVILLE, CHATTANOOGA], [])?.id).toBe('chattanooga-tn');
+    const words = mapRainWords(near, { 'storm.city': word('Jasper', 'jasper-tn'), 'storm.state': word('Tennessee', 'TN'), 'storm.untilTime': until }, [NASHVILLE, CHATTANOOGA], [])!;
+    expect(words['map.headline']?.text).toBe('Storms over Chattanooga.');
+  });
+
+  it('with no place within 30 miles the region is named, in the words of the Rain headline; Texas splits at its line', () => {
+    const none = { 'storm.state': word('Alabama', 'AL'), 'storm.untilTime': until };
+    expect(mapRainWords(JACKSON, none, [NASHVILLE], [])!['map.headline']).toMatchObject({ text: 'Storms over the South.', raw: 'South' });
+    expect(mapRainWords(warningAt(31.0, -97.5, 'Bell, TX'), { 'storm.state': word('Texas', 'TX') }, [], [])!['map.headline']?.text).toBe('Storms over Texas.');
+    expect(mapRainWords(warningAt(31.8, -106.2, 'El Paso, TX'), { 'storm.state': word('Texas', 'TX') }, [], [])!['map.headline']?.text).toBe('Storms over the Southwest.');
+  });
+
+  it('a state no region lists is named itself, so the headline stands; a warning that names no state has none', () => {
+    expect(mapRainWords(warningAt(64.8, -147.7, 'Fairbanks North Star, AK'), { 'storm.state': word('Alaska', 'AK') }, [NASHVILLE], [])!['map.headline']).toMatchObject({ text: 'Storms over Alaska.', raw: 'Alaska' });
+    expect(mapRainWords(JACKSON, {}, [NASHVILLE], [])).toBeNull();
   });
 });
