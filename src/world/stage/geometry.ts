@@ -4,7 +4,7 @@ import type { GlassMesh } from '../glass/dress';
 import type { WorldObject } from '../../core/frame';
 import { ringMesh } from '../family/geometry';
 import { taperTube } from '../small/geometry';
-import { ARCH, DROP, RIBBON, RING, ROD, STAR } from './settings';
+import { ARCH, ARROW, DROP, RIBBON, RING, ROD, STAR } from './settings';
 
 const TURN = 2 * Math.PI;
 const QUARTER = Math.PI / 2;
@@ -458,4 +458,60 @@ export function dropTrim(drops: readonly WorldObject[]): GlassMesh {
 /** THE SHELL of the drop (turn 6: the WHOLE drop, floor to cap): ONE mesh about the box's middle. */
 export function dropAir(drops: readonly WorldObject[]): GlassMesh {
   return leaned(turned(dropProfile(drops[0].box), DROP.sides, drops[0].box[0] / 2), drops[0].box);
+}
+
+/**
+ * A FLAT BARBED BLADE in one plane as ONE closed mesh about the middle of its box `[wide, long, deep]` (LAB, rows 277 and 204; the
+ * head of Wind's arrow and the barb at its tail): the tip at the top, a barb at each lower corner, a notch between them `notch` of
+ * the length up, and a ridge from the notch to the tip, `deep` thick at the notch, before and behind. Six flat pieces, each with
+ * corners of its own. A piece's normals are not its plane's: at the outline they turn out of the plane (`graze`), so the glass's rim
+ * lights the outline as a line; at the ridge they lean off it (`ridge`), so the ridge reads as a soft line.
+ */
+export function bladeMesh(wide: number, long: number, deep: number, notch: number = ARROW.head.notch): GlassMesh {
+  const tip = [0, long / 2, 0], ny = long * notch - long / 2;
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  const unit = (x: number, y: number, z: number): number[] => { const length = Math.hypot(x, y, z) || 1; return [x / length, y / length, z / length]; };
+  const piece = (a: readonly number[], b: readonly number[], c: readonly number[], n: readonly (readonly number[])[]): void => {
+    const base = positions.length / 3;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const own = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    // Wound so the piece's own plane faces the way its first normal does.
+    const turned = own[0] * n[0][0] + own[1] * n[0][1] + own[2] * n[0][2] < 0;
+    for (const [point, normal] of turned ? [[a, n[0]], [c, n[2]], [b, n[1]]] : [[a, n[0]], [b, n[1]], [c, n[2]]]) { positions.push(point[0], point[1], point[2]); normals.push(normal[0], normal[1], normal[2]); }
+    indices.push(base, base + 1, base + 2);
+  };
+  for (const hand of [1, -1]) {
+    const barb = [(hand * wide) / 2, -long / 2, 0];
+    // Out of the outline's edge (barb to tip) in the blade's plane, and out of the notch's wall (toward the tail and the middle line).
+    const out = unit(hand * long, wide / 2, 0), wall = unit(-hand * (ny + long / 2), -wide / 2, 0);
+    for (const side of [1, -1]) {
+      const ridge = [0, ny, (side * deep) / 2];
+      piece(ridge, barb, tip, [unit(hand * ARROW.head.ridge, 0, side), unit(out[0], out[1], side * ARROW.head.graze), unit(out[0], out[1], side * ARROW.head.graze)]);
+    }
+    piece([0, ny, deep / 2], [0, ny, -deep / 2], barb, [wall, wall, wall]);
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: deep / 2 };
+}
+
+/**
+ * WIND'S ARROW'S TWO BODIES (LAB, rows 277 and 204; ./settings.ts, `ARROW`), each ONE mesh about the middle of its staged box. The
+ * head (the box with a tip): the barbed blade as wide and as long as the box, with a stub of the shaft from its foot into its
+ * notch. The shaft (the other): a rod that narrows from its tail to the head, a round boss at the hub (`hubAt`: its height as a
+ * share of the shaft's, from the tail; a lens, its axis toward the eye) and one small blade at the tail.
+ */
+export function arrowBody(box: readonly [number, number, number], head: boolean, hubAt: number, sides: number): GlassMesh {
+  const [wide, long, deep] = box;
+  if (head) {
+    const stub = long * ARROW.head.notch;
+    return joined([[bladeMesh(wide, long, deep), [0, 0]], [taperMesh((deep / 2) * ARROW.shaft.tip, stub, 1, sides), [0, stub / 2 - long / 2]]]);
+  }
+  const S = ARROW.shaft, B = ARROW.boss, T = ARROW.tail, half = (wide * B.deep) / 2, radius = (wide * B.wide) / 2;
+  const profile: ProfilePoint[] = [[0, -half]];
+  for (let k = 1; k < B.steps; k += 1) { const t = (Math.PI * k) / B.steps; profile.push([radius * Math.sin(t), -half * Math.cos(t)]); }
+  profile.push([0, half]);
+  const boss = turned(profile, B.sides, half);
+  // The lens's axis from upright to toward the eye: a quarter turn about the east.
+  for (const list of [boss.positions, boss.normals]) for (let v = 0; v < list.length; v += 3) { const y = list[v + 1]; list[v + 1] = -list[v + 2]; list[v + 2] = y; }
+  const barb = wide * T.long;
+  return joined([[taperMesh((wide / 2) * S.foot, long, S.tip / S.foot, sides), [0, 0]], [boss, [0, long * (hubAt - 0.5)]], [bladeMesh(wide * T.wide, barb, wide * T.deep), [0, barb / 2 - long / 2 + wide * T.at]]]);
 }

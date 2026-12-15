@@ -80,6 +80,28 @@ export const ROD = {
 } as const;
 
 /**
+ * WIND'S ARROW AS GLASS, LAB (kit/FAULTS.md rows 277 and 204; approved 04 Wind, READ on Desktop 04 at full size, 2816 px wide: a clear
+ * glass arrow with a warm lit outline; a flat barbed head about 125 px long and 85 wide with a ridge down its middle, the shaft running
+ * into its notch; the shaft about 14 px thick at the tail and 9 at the head; a round glass boss about 60 px across at the hub; one small
+ * barb about 40 px long at the tail). The staged boxes stay as they are (src/scenes/wind/index.ts: the shaft and the head); the drawer of
+ * rods makes this part's two bodies by `arrowBody` (./geometry.ts) and dresses them by `dress` over the rod's own. Starting numbers, by eye.
+ * `shaft`: its radius at the tail and at the head as shares of the box's. `head`: the notch's depth as a share of the head's length, how
+ * far the ridge's faces lean (`ridge`) and how far the outline's normals turn out of the plane (`graze`). `boss`: its width and its
+ * thickness in shaft thicknesses, and how finely it is made. `tail`: the barb's length and width in shaft thicknesses.
+ * `dress`: words of the glass's own dress (src/world/glass/dress.ts), no shader text of the stage's: never darker than what stands behind
+ * it (`clear`, the arch's word), a little of the sky's soft light in the body (`blur`), and the pillars' warm line (`ROD.domed`'s numbers).
+ */
+export const ARROW = {
+  part: 'wind-arrow',
+  hubValue: 'hub',
+  shaft: { foot: 1.2, tip: 0.75 },
+  head: { notch: 0.3, ridge: 0.5, graze: 0.25 },
+  boss: { wide: 5, deep: 1.6, steps: 6, sides: 24 },
+  tail: { long: 3.5, wide: 3, deep: 0.8, at: 1.2 },
+  dress: { clear: true, blur: 0.2, reachM: 0.3, rim: 3, rimThin: 3, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 } },
+} as const;
+
+/**
  * A BODY THAT RIDES THE SEA BY ITS ARRIVAL (./ride.ts): the Map's slab (`slabPart`), never in a frame that holds the
  * Storm's slab (`notWithPart`). `underM`: how far under the sea its highest ground stands at the far end of its way,
  * metres: 2 mm, so the last peak is under in the last frame of the leaving and stands out in the frames before it.

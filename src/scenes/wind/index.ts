@@ -63,7 +63,7 @@ export default defineScene({
     const drawnDeg = (towardDeg ?? 0) + swingDeg;
     const toward = (drawnDeg * Math.PI) / HALF_TURN_DEG;
     const along = (m: number): [number, number, number] => [middle[0] + Math.sin(toward) * m, middle[1] + Math.cos(toward) * m, middle[2]];
-    objects.push(box(UNIT, 'wind.arrow', 'wind-arrow', along(-head / 2), [thick, length - head, thick], { towardDeg, fromDeg: typeof from === 'number' ? from : null, swingDeg }, [0, 0, -drawnDeg]));
+    objects.push(box(UNIT, 'wind.arrow', 'wind-arrow', along(-head / 2), [thick, length - head, thick], { towardDeg, fromDeg: typeof from === 'number' ? from : null, swingDeg, hub: length / (2 * (length - head)) }, [0, 0, -drawnDeg]));
     objects.push(box(UNIT, 'wind.arrow.head', 'wind-arrow', along((length - head) / 2), [ring.widthM * ARROW_HEAD_WIDTH_SHARE, head, thick], { towardDeg, tip: ARROW_HEAD_TIP_SHARE }, [0, 0, -drawnDeg]));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
