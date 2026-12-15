@@ -65,7 +65,7 @@ describe('a row\'s share at the sun\'s line', () => {
     const row = DECK_WALL.byKind.hot!;
     // Its approved hour stands 11.91 degrees up, over the row's last height.
     expect(row.line!.deg[3]).toBeLessThan(11.91);
-    const own = sky('hot', 11.91, 'desktop'), at = sky('hot', 0.22, 'desktop');
+    const own = sky('hot', 11.91, 'desktop', true), at = sky('hot', 0.22, 'desktop', true);
     expect(own.uWallMid.value).toEqual([...row.mid]);
     for (const name of ['uWallDark', 'uWallMid', 'uWallLight'] as const) (at[name].value as number[]).forEach((v, i) => expect(v).toBeCloseTo((own[name].value as number[])[i]! * row.line!.least, 12));
   });
