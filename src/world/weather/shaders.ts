@@ -531,7 +531,7 @@ void main(){
     float wHalf = max(uDropWedge.z * (1.0 - uDropWedgeB.y * clamp(wy, 0.0, 1.0)), 1e-3);
     float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropEdge.w, wy) * smoothstep(1.0, 1.0 - uDropEdge.w, wy) * uDropWedgeB.z;
     float dropLit = mix(uDropWedgeB.w, 1.0, dropRim); // the body's light falls from the sun's side to the far side
-    vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit * mix(1.0, ${f(RAIN.nigh.bead)}, vNigh), sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * nighSun * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
+    vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit * mix(1.0, ${f(RAIN.nigh.bead)}, vNigh), sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint) * nighSun;
     dropCol += vNear * ${f(RAIN.near.body)}; // the body by the same small lights, by its own named share
     // Its outline is soft, and broken: the far side hides only a share of the ground, so the outline is lost there.
     float dropIn = max(inBall, inSwell);

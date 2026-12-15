@@ -49,14 +49,22 @@ describe('the rain with the eye near', () => {
     expect(code(RAIN_FRAG).match(/\bnigh\b/g)).toBeNull();
   });
 
-  it('takes more of the sun\'s own light on a thread, through light() and by no tint', () => {
+  it('takes more of the sun\'s own light on a thread and on the drop at its foot, through light() and by no tint', () => {
     expect(RAIN.nigh.sun).toBeGreaterThan(1);
+    expect(RAIN.nigh.bead).toBeGreaterThan(0);
+    expect(RAIN.nigh.bead).toBeLessThan(1);
     const code = RAIN_FRAG.split('\n').filter((row) => !row.trim().startsWith('//'));
-    const rows = code.filter((row) => row.includes('vNigh') && !row.includes('varying'));
-    expect(rows).toHaveLength(1);
-    // the sun's term alone: the light is light()'s sun, times a share; no colour is named
-    expect(rows[0]!.trim().startsWith(`col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x * mix(1.0, ${f(RAIN.nigh.sun)}, vNigh), vLead.x)`)).toBe(true);
-    expect(rows[0]).not.toMatch(/vec3\(\s*[0-9]/);
+    // one reading of the nearness for the sun, made once and read twice: the thread and the drop's body
+    expect(code.filter((row) => row.includes('float nighSun ='))).toEqual([`  float nighSun = mix(1.0, ${f(RAIN.nigh.sun)}, vNigh);`]);
+    const sun = code.filter((row) => row.includes('nighSun') && !row.includes('float nighSun ='));
+    expect(sun).toHaveLength(2);
+    expect(sun[0]!.trim().startsWith('col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x * nighSun, vLead.x)')).toBe(true);
+    expect(sun[1]).toContain('+ sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint) * nighSun;');
+    // the drop's body keeps a share of the horizon's pale light: light()'s own light, times a share
+    expect(sun[1]).toContain(`sunLight.horizon * uDrop.x * dropLit * mix(1.0, ${f(RAIN.nigh.bead)}, vNigh)`);
+    // nowhere else, and no colour is named
+    expect(code.filter((row) => row.includes('vNigh') && !row.includes('varying'))).toHaveLength(2);
+    for (const row of sun) expect(row).not.toMatch(/nighSun \* vec3|vec3\(\s*[0-9][^)]*\) \* nighSun/);
   });
 
   it('has no uniform of its own', () => {
