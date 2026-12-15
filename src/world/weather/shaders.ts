@@ -531,8 +531,9 @@ void main(){
     float wHalf = max(uDropWedge.z * (1.0 - uDropWedgeB.y * clamp(wy, 0.0, 1.0)), 1e-3);
     float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropEdge.w, wy) * smoothstep(1.0, 1.0 - uDropEdge.w, wy) * uDropWedgeB.z;
     float dropLit = mix(uDropWedgeB.w, 1.0, dropRim); // the body's light falls from the sun's side to the far side
-    vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit * mix(1.0, ${f(RAIN.nigh.bead)}, vNigh), sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint) * nighSun;
-    dropCol *= mix(1.0, mix(${f(RAIN.nigh.glass)}, 1.0, max(smoothstep(${f(RAIN.nigh.rim[0])}, ${f(RAIN.nigh.rim[1])}, dropRim), dropGlint)), vNigh * sunLight.sunShare.x); // near and in the sun, dark glass away from its rim and glint
+    // Near and in the sun the drop is glass: its rim is drawn thin, and away from the rim and the glint its body takes the wedge's dark.
+    float glassy = vNigh * sunLight.sunShare.x; dropRim = mix(dropRim, smoothstep(${f(RAIN.nigh.rim[0])}, ${f(RAIN.nigh.rim[1])}, dropRim), glassy); wedge = max(wedge, glassy * (1.0 - max(dropRim, dropGlint)));
+    vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint) * nighSun;
     dropCol += vNear * ${f(RAIN.near.body)}; // the body by the same small lights, by its own named share
     // Its outline is soft, and broken: the far side hides only a share of the ground, so the outline is lost there.
     float dropIn = max(inBall, inSwell);
