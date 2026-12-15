@@ -94,14 +94,17 @@ export function standWeek(objects: readonly StoodObject[]): boolean {
  * ripples), 0 on every other frame, where the sea is as it was to the bit. A foreign line of the small things' builder (Dec 11, 2026).
  *
  * IN A MOVE (the lead's ruling D1899, Dec 14, 2026; found by the stage's and the world's seats): it was a switch, 0 to 1 in the one frame
- * the last plate or sculpture left the frame's list, and the sea stepped. Now it arrives over frames: the most any hour or detail is here
- * as glass (`glassHere`), less by the most any plate or sculpture is still seen (its fade times the more of its vapour and its glass, as
- * `plateShares` reads a plate). At rest every share is 1 and the result is the same 1 or 0 as before.
+ * the last plate or sculpture left the frame's list, and the sea stepped. Now it arrives over frames: the most any hour or detail is seen
+ * (its fade times the more of its vapour and its glass, as `plateShares` reads a plate), less by the most any plate or sculpture is still
+ * seen, read the same way. By what is seen and not by glass alone: a thing standing as vapour is in the mirror too, and its image through
+ * a part share stood as the column's coarse stairs (the water's eye, 320 wide, cloudy, frames 195 and 210 of Now into Tonight). At rest
+ * every share is 1 and the result is the same 1 or 0 as before.
  */
 export function standTight(objects: readonly (StoodObject & { arrival?: { opacity: number; glass: number; vapour: number } })[]): number {
   const unit = (x: number) => Math.min(1, Math.max(0, x));
-  const here = Math.max(0, ...objects.filter((o) => o.part === STAND.hourPart || STAND.detailParts.includes(o.part)).map((o) => unit(glassHere(o))));
-  const over = Math.max(0, ...objects.filter((o) => o.part === STAND.bodyPart || STAND.plateParts.includes(o.part)).map((o) => (o.arrival ? unit(o.arrival.opacity) * unit(Math.max(o.arrival.vapour, o.arrival.glass)) : 1)));
+  const seen = (o: { arrival?: { opacity: number; glass: number; vapour: number } }) => (o.arrival ? unit(o.arrival.opacity) * unit(Math.max(o.arrival.vapour, o.arrival.glass)) : 1);
+  const here = Math.max(0, ...objects.filter((o) => o.part === STAND.hourPart || STAND.detailParts.includes(o.part)).map(seen));
+  const over = Math.max(0, ...objects.filter((o) => o.part === STAND.bodyPart || STAND.plateParts.includes(o.part)).map(seen));
   const alone = here * (1 - over);
   return Math.max(alone, ...objects.filter((o) => STAND.sinkParts.includes(o.part)).map(standsOver));
 }

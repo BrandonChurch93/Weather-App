@@ -26,13 +26,14 @@ describe('the tight image share arrives over frames (D1899)', () => {
     expect(standTight([])).toBe(0);
   });
 
-  it('in a move it goes by the hours\' glass, less by what is still seen of a plate or a sculpture', () => {
-    expect(standTight([thing(STAND.hourPart, { opacity: 1, glass: 0, vapour: 0.5 })])).toBe(0);
-    expect(standTight([thing(STAND.hourPart, { opacity: 1, glass: 0.25, vapour: 1 })])).toBe(0.25);
-    expect(standTight([thing(STAND.hourPart, { opacity: 0.5, glass: 0.5, vapour: 1 })])).toBe(0.25);
+  it('in a move it goes by what is seen of the hours (vapour or glass), less by what is still seen of a plate or a sculpture', () => {
+    expect(standTight([thing(STAND.hourPart, { opacity: 1, glass: 0, vapour: 0 })])).toBe(0);
+    expect(standTight([thing(STAND.hourPart, { opacity: 1, glass: 0, vapour: 0.5 })])).toBe(0.5);
+    expect(standTight([thing(STAND.hourPart, { opacity: 1, glass: 0.25, vapour: 1 })])).toBe(1);
+    expect(standTight([thing(STAND.hourPart, { opacity: 0.5, glass: 0.5, vapour: 0.25 })])).toBe(0.25);
     expect(standTight([thing(STAND.hourPart), thing(STAND.bodyPart, { opacity: 1, glass: 0, vapour: 0.25 })])).toBe(0.75);
     expect(standTight([thing(STAND.hourPart), thing(STAND.bodyPart, { opacity: 1, glass: 0, vapour: 0 })])).toBe(1);
-    expect(standTight([thing(STAND.hourPart, { opacity: 1, glass: 0.5, vapour: 1 }), thing(STAND.plateParts[0]!, { opacity: 1, glass: 0.5, vapour: 0 })])).toBe(0.25);
+    expect(standTight([thing(STAND.hourPart, { opacity: 1, glass: 0.5, vapour: 0 }), thing(STAND.plateParts[0]!, { opacity: 1, glass: 0.5, vapour: 0 })])).toBe(0.25);
   });
 
   it('in the staged moves between Now and Tonight it never steps, and ends at 1 on Tonight and 0 on Now', () => {
