@@ -13,7 +13,7 @@ import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar,
 import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, WorldRing, WorldShadeBlock, WorldWeek } from '../core/frame';
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
-  liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
+  liveSecondsOfBars, moveTold, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   mapStepAlone, moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, ringClock, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
@@ -24,7 +24,7 @@ import {
   type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
 import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
-import { changedHands } from '../motion';
+import { legHanded } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame, warmHome } from '../scenes';
@@ -435,7 +435,7 @@ export function ringInstantOf(mover: Mover, nowBars: number, worldMs: number, st
   let hand = mover.shown;
   for (const leg of mover.legs) {
     const state = legState(leg, nowBars);
-    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : changedHands(state))) hand = leg.to;
+    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : legHanded(leg, state, nowBars))) hand = leg.to;
   }
   return worldMs - startNow + startOf(hand);
 }
@@ -979,7 +979,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const tellEventsOfMoves = () => {
     for (const leg of mover.legs) {
       const state = legState(leg, motionBars);
-      const known = eventMoves.find((one) => one.startBars === leg.startedAtBars && one.spec === leg.move);
+      // Row 570: a move turned inside itself, any number of times, is one record (src/motion/events.ts, `moveTold`).
+      const known = moveTold(eventMoves, leg, motionBars, mover.legs.length === 1);
       if (known) known.endBars = state.endBars;
       else eventMoves.push({ startBars: leg.startedAtBars, endBars: state.endBars, spec: leg.move, fromKind: stageShown(leg.from).air.kind, toKind: stageShown(leg.to).air.kind, reduced: leg.move.name === 'reduced-fade' });
     }
