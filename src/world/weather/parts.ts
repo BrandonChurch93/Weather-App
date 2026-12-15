@@ -470,6 +470,16 @@ export function bubbleAt(slot: SlotAlone, pillar: number, loop: number, loopS: n
   return { x: box.x + r * across, y: box.top - highM + rise, z: box.z + r * deep, across, deep, wideM: mix(B.sizeM, own), light: mix(B.light, own) * smooth(u / B.ends) * smooth((1 - u) / B.ends) };
 }
 
+/**
+ * How far a pillar's crown stands out of the water (BUBBLES.out): its top over its own height, 0 at the water line and
+ * under it, 1 at rest (a pillar at rest stands on the water line). `born`, `light`: the shares of its specks that are
+ * there and of their light, both 1 at rest to the bit.
+ */
+export function crownOut(top: number, highM: number): { out: number; born: number; light: number } {
+  const out = Math.min(Math.max(top / Math.max(highM, 1e-9), 0), 1), by = (range: readonly [number, number]) => smooth((out - range[0]) / Math.max(range[1] - range[0], 1e-9));
+  return { out, born: by(BUBBLES.out.born), light: by(BUBBLES.out.light) };
+}
+
 /** The frame's pillars: the staged objects the specks stand in (the part named pillars: the stage's, read and never written). */
 const pillarsOf = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === 'pillars');
 
@@ -507,10 +517,12 @@ export function createBubblesDrawer(context: PartContext): PartDrawer {
       pillarsOf(frame).forEach((object, pillar) => {
         const box = snowBox(object), highM = object.box[1] * object.at.scale[1], here = object.arrival ? object.arrival.glass * object.arrival.opacity : 1;
         own.x = box.w * B.lift;
+        const crown = crownOut(box.top, highM); // LAB (D1625): fewer and fainter on a crown that is not yet out of the water
         for (let id = 0, count = Math.min(Math.round(B.perM * highM * k), slots.length); id < count && n < B.most; id++) {
+          if (!(((id * B.stride) % 1) < crown.born)) continue;
           const now = bubbleAt(slots[Math.floor((id * slots.length) / count)]!, pillar, loop, loopS, beatS, box, highM);
           if (!now || !(now.y > 0) || !(here > 0)) continue;
-          place.set([now.x, now.y, now.z], n * 3); bub.set([now.across, now.deep, now.wideM, now.light * here], n * 4); n += 1;
+          place.set([now.x, now.y, now.z], n * 3); bub.set([now.across, now.deep, now.wideM, now.light * here * crown.light], n * 4); n += 1;
         }
       });
       geometry.attributes.aAt!.needsUpdate = true; geometry.attributes.aBub!.needsUpdate = true; geometry.instanceCount = shown = n;
