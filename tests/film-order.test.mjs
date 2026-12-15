@@ -1,6 +1,6 @@
 // The order pin of the film tool, run for real (the lead's order of Dec 7, 2026, after Preview 05: nine shots' frames
 // were not the frames a fresh page draws, and the run ended with exit 0). A small partial recording of two shots
-// (the street alone, and one that shows the app; stand-in drawer, every 100th frame) must pin both and end clean; the
+// (the opening and shot 5; both show the app; stand-in drawer, every 100th frame) must pin both and end clean; the
 // same run again over a recorded frame that is not the fresh page's must stop with exit 1 and name the shot, the
 // frame and both hashes, in the log and in the pin's record.
 import assert from 'node:assert/strict';
@@ -72,8 +72,9 @@ test('the order pin passes a run whose frames are the fresh page\'s, and stops o
       assert.equal(pin.recorded, pin.fresh);
       assert.ok(said.includes(`order pin: shot ${pin.shot}, frame ${pin.frame}: byte for byte the frame a fresh page draws`), `the log names shot ${pin.shot}'s pin`);
     }
-    // Shot 1 is the street alone; shot 5 shows the app, and its pin is on a frame that does.
-    assert.equal(pins.pins[0].showsTheApp, false);
+    // Shot 1 is the app's own close view since the street was cut (Dec 14, 2026: D1815, D1900), so it shows the app
+    // as shot 5 does: each pin is on a frame that shows the app.
+    assert.equal(pins.pins[0].showsTheApp, true);
     assert.equal(pins.pins[1].showsTheApp, true);
     // The run's own record keeps the pins.
     const record = JSON.parse(readFileSync(join(PREVIEWS, mine().find((name) => name.endsWith('.json') && !name.endsWith(' - order pin.json'))), 'utf8'));
