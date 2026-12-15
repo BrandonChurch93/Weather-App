@@ -1,9 +1,11 @@
 // The Map's layers with nothing to tell in view (first forms, DATA, Dec 12, 2026). Before, Rain with no rain in view,
 // Wind with nothing at 20 mph and Cloud with no overcast each stood with no headline and no line, as Temperature did
 // under 95 degrees. Each now says so in one sentence, and only where its field was read: no field, no words.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { NO_OVERCAST_IN_VIEW, NO_RAIN_IN_VIEW, NO_STRONG_WIND_IN_VIEW, mapFieldNamed, mapFieldWords, type CityRead, type MapContext, type MapRead } from '../src/data/mapWords';
-import { REGION_CELLS_LEAST, type CellsMet } from '../src/data/regions';
+import { parseFieldsMeta, type Picture } from '../src/data/fields';
+import { NO_OVERCAST_IN_VIEW, NO_RAIN_IN_VIEW, NO_STRONG_WIND_IN_VIEW, SCATTERED_SNOW_IN_VIEW, SNOW_AT_OR_UNDER_F, SNOW_SHARE_OVER, mapFieldNamed, mapFieldWords, withRain, type CityRead, type MapContext, type MapRead } from '../src/data/mapWords';
+import { REGION_CELLS_LEAST, coldShareOf, type CellsMet } from '../src/data/regions';
 
 const QUIET: MapContext = { current: null, storm: null, underWarning: new Set() };
 const city = (name: string, state: string, latitude: number, longitude: number, read: Partial<CityRead> = {}): CityRead =>
@@ -84,5 +86,62 @@ describe('a layer with nothing to tell in view says so', () => {
     const line = (context: MapContext) => mapFieldWords(sky, context, { layout: 'iphone', ...WEST } as never).cloud?.['map.line']?.text;
     expect(line(QUIET)).toBe('Overcast southeast of Aurora.');
     expect(line(shown)).toBe('Overcast southeast of Denver.');
+  });
+});
+
+// LAB, Dec 15, 2026. Found on a Live page at 6:59 AM MT: "Rain over the Northwest." while 54 percent of the wet cells
+// there stood at 32 degrees or less in the pipeline's own temperature picture (MEASURED). The kit has the Rain form alone.
+describe('the rain layer says Snow where the wet cells stand at freezing or below', () => {
+  const meta = parseFieldsMeta(JSON.parse(readFileSync('data/showcase/day/fields/now/2026061902/meta.json', 'utf8')));
+  const layer = meta.layers.temp!;
+  const all = (): boolean => true;
+  /** A temperature picture of one value everywhere but east of a column, where it holds another. */
+  const picture = (westF: number, eastF = westF, fromColumn = layer.columns): Picture => {
+    const data = new Uint8Array(layer.columns * layer.rows);
+    for (let row = 0; row < layer.rows; row += 1) for (let column = 0; column < layer.columns; column += 1) data[row * layer.columns + column] = Math.round(((column < fromColumn ? westF : eastF) - layer.offset) / layer.step);
+    return { width: layer.columns, height: layer.rows, channels: 1, data };
+  };
+  const two = (a: CellsMet, b: CellsMet): CellsMet => ({ latitude: [...a.latitude, ...b.latitude], longitude: [...a.longitude, ...b.longitude], region: [...a.region, ...b.region], frontRange: [...a.frontRange, ...b.frontRange] });
+  const wet = (cells: CellsMet, temp: Picture | null): MapRead => withRain(read(temp ? { tempField: { meta, picture: temp } } : {}), { cells, older: null, betweenMs: 0 });
+  const headline = (whole: MapRead, view: object | null = null): string | undefined => mapFieldWords(whole, QUIET, view as never).rain?.['map.headline']?.text;
+  const IDAHO = many(REGION_CELLS_LEAST, 44.5, -114.5, 'Northwest');
+
+  it('the terms: freezing, and more than half', () => {
+    expect([SNOW_AT_OR_UNDER_F, SNOW_SHARE_OVER, SCATTERED_SNOW_IN_VIEW]).toEqual([32, 0.5, 'Scattered snow in view.']);
+  });
+
+  it('cold cells: "Snow over the Northwest."; the same cells at 40 degrees, or with no temperature read: "Rain over the Northwest."', () => {
+    expect(headline(wet(IDAHO, picture(20)))).toBe('Snow over the Northwest.');
+    expect(headline(wet(IDAHO, picture(40)))).toBe('Rain over the Northwest.');
+    expect(headline(wet(IDAHO, null))).toBe('Rain over the Northwest.');
+    // The picture steps by 0.75 degrees: 31.5 is snow, the next step, 32.25, is not.
+    expect(headline(wet(IDAHO, picture(31.5)))).toBe('Snow over the Northwest.');
+    expect(headline(wet(IDAHO, picture(32.25)))).toBe('Rain over the Northwest.');
+  });
+
+  it('more than half of the region\'s cells in view decides, and a cold region out of the count does not', () => {
+    // The picture is cold east of its middle column only. The Northwest's cells warm, the fewer cells in the east cold: the headline names the Northwest, and it is rain there.
+    const mixed = two(IDAHO, many(REGION_CELLS_LEAST - 1, 41, -85, 'Plains'));
+    const column = Math.round(layer.columns / 2);
+    const coldEast = wet(mixed, picture(45, 10, column));
+    expect(coldShareOf(coldEast.rain!.cells, all, 'Northwest')).toBe(0);
+    expect(coldShareOf(coldEast.rain!.cells, all, 'Plains')).toBe(1);
+    expect(headline(coldEast)).toBe('Rain over the Northwest.');
+    // Exactly half cold is not more than half.
+    const half = wet(two(many(REGION_CELLS_LEAST, 44.5, -114.5, 'Northwest'), many(REGION_CELLS_LEAST, 44.5, -85, 'Northwest')), picture(20, 45, column));
+    expect(coldShareOf(half.rain!.cells, all, 'Northwest')).toBe(0.5);
+    expect(headline(half)).toBe('Rain over the Northwest.');
+  });
+
+  it('scattered over regions: "Scattered snow in view." when cold, "Scattered rain in view." when not', () => {
+    const half = Math.ceil(REGION_CELLS_LEAST / 2);
+    const spread = two(many(half, 44.5, -114.5, 'Northwest'), many(half, 41, -100, 'Plains'));
+    expect(headline(wet(spread, picture(20)))).toBe('Scattered snow in view.');
+    expect(headline(wet(spread, picture(50)))).toBe('Scattered rain in view.');
+  });
+
+  it('the made day, June, has no cold wet cell: its words cannot change', () => {
+    const temp = { meta, picture: picture(64) };
+    expect(coldShareOf(wet(IDAHO, temp.picture).rain!.cells, all, null)).toBe(0);
   });
 });
