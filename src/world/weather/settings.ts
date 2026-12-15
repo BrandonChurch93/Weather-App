@@ -598,7 +598,7 @@ export const RAIN = {
   // its lit rim and its one glint (the lead's eye, D1968: the picture's beads are dark glass with one bright glint;
   // ours were flat gold pills). `rim`: the drop's rim light, from and to, that counts as its lit rim then: a thin
   // edge on the sun's side (the rim's own fall reaches across the whole body).
-  nigh: { px: [810, 900], lead: 0.63, len: 1.5, sun: 2.6, wide: 1.8, bead: 0.2, sky: 4.0, glass: 0.06, rim: [0.8, 0.98] },
+  nigh: { px: [810, 900], lead: 0.63, len: 1.5, sun: 3.0, wide: 1.8, bead: 0.2, sky: 2.8, glass: 0.06, rim: [0.8, 0.98] },
   // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
