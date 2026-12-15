@@ -17,8 +17,10 @@ describe('a band with sun heights and layout shares of its own', () => {
   const row = DECK_RELIEF.byKind.tornado!;
 
   it('is named by Tornado alone, with heights in order and shares from 0 to 1', () => {
-    const named = Object.entries(DECK_RELIEF.byKind).filter(([, r]) => r.bandSun || r.bandSunBy || r.bandLate || r.bandByLayout).map(([kind]) => kind);
+    // Restated Dec 15, 2026: Heavy rain names a share on iPhone too (its own test: sky-band-low.test.ts); the sun heights and the late gains stay Tornado's alone.
+    const named = Object.entries(DECK_RELIEF.byKind).filter(([, r]) => r.bandSun || r.bandSunBy || r.bandLate).map(([kind]) => kind);
     expect(named).toEqual(['tornado']);
+    expect(Object.entries(DECK_RELIEF.byKind).filter(([, r]) => r.bandByLayout).map(([kind]) => kind)).toEqual(['heavy_rain', 'tornado']);
     expect(row.bandSun![0]).toBeLessThan(row.bandSun![1]);
     for (const share of Object.values(row.bandByLayout!)) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
     expect(row.bandByLayout!.desktop).toBeUndefined();
@@ -59,7 +61,8 @@ describe('a band with sun heights and layout shares of its own', () => {
   });
 
   it('leaves every other kind\'s band as it is at every height and layout', () => {
-    for (const kind of Object.keys(showcase.kinds).filter((k) => k !== 'tornado')) for (const deg of [-6, 0, 3, 38]) {
+    // Restated Dec 15, 2026: every kind but the two that name a share (it read: every kind but Tornado).
+    for (const kind of Object.keys(showcase.kinds).filter((k) => k !== 'tornado' && k !== 'heavy_rain')) for (const deg of [-6, 0, 3, 38]) {
       const plain = band(kind, deg);
       for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(band(kind, deg, layout), `${kind} ${deg} ${layout}`).toEqual(plain);
     }
