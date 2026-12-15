@@ -37,6 +37,10 @@ export const TUBE = {
   lift: 1.0, // row 582 (D1169): the share of the way from the sea's dimmed image to the mirror's whole read of the tube that the image is lifted by at its middle; at 1 the image is the tube as a whole mirror shows it, never more
   warm: [0.1, 0.4] as [number, number], // LAB, row 582: the tint leaves the sea's light alone as its red stands over its blue by this share of its strongest channel
   graze: [0.3, 1.0] as [number, number], // the share mirrored looking straight down, and along the water
+  mirrorEdge: [1.2, 1.8] as readonly [number, number], // the mirror's own read of the tube: whole the tube's within this many radii of its middle, none of it past the second (its soft rim)
+  mirrorPower: 2, // the mirror's own read comes by the glass share to this power: at half its glass the tube is still white with vapour, and its
+  // image by the plain share stood pale white on the sea and grey in the tab pill (MEASURED, 320 wide, cloudy, frame 195: the pill
+  // 105,118,138 where the sea's blue is 95,121,150). 1: the plain share.
   endFade: 0.04, // the image fades over this share of the run at each end
 } as const;
 
@@ -75,6 +79,29 @@ uniform float uTubeY[${TUBE.knots}]; // its middle's height over the water, even
 
 // The colour: read after the sea's own colour is whole, before the horizon's row. `d` is the eye's ray, `n` the
 // sea's face, `p` the place on the water, `under` the share under a plate.
+/**
+ * The mirror's own read of the tube comes onto the sea with the tube's glass, by the same share (the lead's rulings D1952 (a) and
+ * D1981, Dec 15, 2026). The tint below followed that share already; the mirror did not: while the tube stood as vapour the mirror
+ * held it whole and white, and the sea showed white patches under a tube that had no glass yet (MEASURED on main a9d053c3 and on the
+ * lab, 320 wide, cloudy, Now into Tonight, frame 180: 16,686 and 15,882 px of the sea far brighter than their own row). Read at the
+ * mirror's own sample, wherever the waves moved it: the sample's ray from the eye meets the tube's plane in the mirrored world, and a
+ * sample within the tube's radius of the tube's middle there is the tube's. At rest (share 1) and with no tube nothing is read.
+ */
+export const TUBE_MIRROR_GLSL = /* glsl */ `
+    if(uTubeLook.x > 0.0 && uTube.w < 1.0){
+      vec4 eyeM = uInvProj * vec4(muv * 2.0 - 1.0, 0.0, 1.0); // the frame's own place: the mirror's grid (mo) moves the read, not the ray
+      vec3 dM = safeNormalize(mat3(uCamWorld) * (eyeM.xyz / eyeM.w));
+      float runM = (uTube.z - uCamPos.z) / (abs(dM.z) > 1e-5 ? dM.z : 1e-5);
+      float sM = (uCamPos.x + dM.x * runM - uTube.x) * uTube.y;
+      if(runM > 0.0 && sM > 0.0 && sM < 1.0){
+        float kM = sM * ${f(TUBE.knots - 1, 1)};
+        int iM = int(min(kM, ${f(TUBE.knots - 2, 1)}));
+        float offM = abs(uCamPos.y + dM.y * runM + mix(uTubeY[iM], uTubeY[iM + 1], kM - float(iM))) / uTubeLook.x;
+        m *= 1.0 - (1.0 - pow(uTube.w, ${f(TUBE.mirrorPower, 1)})) * (1.0 - smoothstep(${f(TUBE.mirrorEdge[0], 3)}, ${f(TUBE.mirrorEdge[1], 3)}, offM));
+      }
+    }
+`;
+
 export const TUBE_COLOUR_GLSL = /* glsl */ `
     if(uTube.w > 0.0){
       vec3 nT = safeNormalize(mix(vec3(0.0, 1.0, 0.0), n, ${f(TUBE.slope, 3)})); // the sea's face, at the share of its slope the image takes

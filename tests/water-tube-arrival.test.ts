@@ -9,7 +9,9 @@ import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { glassHere } from '../src/world/water/stand';
-import { TUBE, TUBE_COLOUR_GLSL, tubeLine } from '../src/world/water/tube';
+import { WATER } from '../src/world/water/settings';
+import { backgroundFrag } from '../src/world/water/shaders';
+import { TUBE, TUBE_COLOUR_GLSL, TUBE_MIRROR_GLSL, tubeLine } from '../src/world/water/tube';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -59,5 +61,26 @@ describe('Tonight\'s tube on the water: its image arrives and leaves with the tu
         expect(last, name).toBe(to === 'tonight' ? 1 : 0);
       }
     }
+  });
+
+  it('the mirror\'s own read of the tube comes with the tube\'s glass too (D1952 a, D1981): none of it under a tube that is vapour alone, all of it at rest', () => {
+    // Read once, right after the mirror's read and before the column and the tight image take it.
+    const src = backgroundFrag(WATER.trains);
+    expect(src.split(TUBE_MIRROR_GLSL).length - 1).toBe(1);
+    expect(src.indexOf('vec4 m = texture2D(uMirror, muv + mo);')).toBeLessThan(src.indexOf(TUBE_MIRROR_GLSL));
+    expect(src.indexOf(TUBE_MIRROR_GLSL)).toBeLessThan(src.indexOf('vec4 mTight = m;'));
+    // Nothing is read at rest (share 1) or with no tube (radius 0).
+    expect(TUBE_MIRROR_GLSL).toMatch(/if\(uTubeLook\.x > 0\.0 && uTube\.w < 1\.0\)\{/);
+    // The ray is the frame's own: the mirror's grid moves the read (mo), never the ray. With mo in the ray the band stood
+    // about 50 px under the image on the 320 wide phone at frame 180 and the patches stayed.
+    expect(TUBE_MIRROR_GLSL).toMatch(/uInvProj \* vec4\(muv \* 2\.0 - 1\.0, 0\.0, 1\.0\)/);
+    expect(TUBE_MIRROR_GLSL).not.toMatch(/uInvProj[^;]*mo\)/);
+    // By the glass share, as a share and never a switch: at share 0 the tube's own samples are put out whole, at 1 none of them.
+    // By its square (TUBE.mirrorPower): the tube at half its glass is still white with vapour, and the vapour has no image.
+    expect(TUBE_MIRROR_GLSL).toMatch(/m \*= 1\.0 - \(1\.0 - pow\(uTube\.w, 2\.0\)\) \* \(1\.0 - smoothstep\(/);
+    expect(TUBE.mirrorPower).toBeGreaterThanOrEqual(1);
+    expect(TUBE.mirrorPower).toBeLessThanOrEqual(3); // past 3 the last sixth of the arrival would bring over half the image
+    expect(TUBE.mirrorEdge[0]).toBeGreaterThanOrEqual(1);
+    expect(TUBE.mirrorEdge[1]).toBeGreaterThan(TUBE.mirrorEdge[0]);
   });
 });
