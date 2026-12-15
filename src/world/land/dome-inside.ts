@@ -276,6 +276,44 @@ export function heapsMesh(widthM: number, heightM: number, of: Air, shade = fals
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: Math.max(1, of.heaps ?? 1) };
 }
 
+/**
+ * THE HEAPS' WISPS (LAB, Dec 15, 2026, 4:16 AM MT; the lead's D1986: "then wisped heap edges"; SEEN at head 9d9d5127 beside approved 16: each heap a soft ball with a
+ * round outline, where the picture's fog has no ball in it). Each heap has JARS.air.heaps.wisps.count thin soft rounds lying across it, longer than high and tilted, each
+ * its own length, height, tilt and place by the heap's number alone (no chance in it), of a thinner cover than the heap: laid over the heaps they run one ball's edge into
+ * the next, so the top is one torn mass. Every point inside the glass's upright wall, on or over the plate, through the roll's whole ring. They ride with their heap's set.
+ */
+export function wispsMesh(widthM: number, heightM: number, of: Air, half?: number): ValleyRibbons {
+  const H = JARS.air.heaps, W = H.wisps, R = widthM / 2, top = of.top * heightM, position: number[] = [], across: number[] = [], index: number[] = [];
+  const middle = Math.sqrt(1 - Math.sqrt(H.cover * W.cover)), most = heightM - R - H.roll.rise * heightM, of2 = (pair: readonly number[], t: number): number => pair[0]! + (pair[1]! - pair[0]!) * t;
+  for (let i = 0; i < (of.heaps ?? 0); i++) {
+    if (half !== undefined && i % 2 !== half) continue;
+    // The heap's own size and place, as heapsMesh has them.
+    const size = R * (H.sizeR[0] + (H.sizeR[1] - H.sizeR[0]) * told(i, 5)), high = size * H.tall;
+    const z = R * H.deep * (2 * told(i, 6) - 1), reach = Math.max(0, JARS.air.rings[0]! * Math.sqrt(R * R - z * z) - size - H.roll.slide * widthM);
+    const x = reach * (2 * ((i + told(i, 7)) / (of.heaps ?? 1)) - 1), y = Math.max(high + H.roll.rise * heightM, top * (H.at[0] + (H.at[1] - H.at[0]) * told(i, 8)));
+    for (let w = 0; w < W.count; w++) {
+      const bound = reach + size, a = Math.min(bound, size * of2(W.wide, told(i, 11 + w))), b = size * of2(W.tall, told(i, 13 + w)), tilt = W.tiltRad * (2 * told(i, 15 + w) - 1);
+      const cx = Math.max(a - bound, Math.min(bound - a, x + (w - (W.count - 1) / 2) * size * of2(W.side, told(i, 17 + w)))), cy = Math.min(most, y + high * of2(W.up, told(i, 19 + w))), first = position.length / 3;
+      position.push(cx, cy, z);
+      across.push(middle);
+      for (let k = 0; k < H.corners; k++) {
+        const t = (2 * Math.PI * k) / H.corners, u = a * Math.cos(t), v = b * Math.sin(t);
+        position.push(cx + u * Math.cos(tilt) - v * Math.sin(tilt), Math.max(H.roll.rise * heightM, Math.min(most, cy + u * Math.sin(tilt) + v * Math.cos(tilt))), z);
+        across.push(1);
+        index.push(first, first + 1 + k, first + 1 + ((k + 1) % H.corners));
+      }
+    }
+  }
+  const at = new Float32Array(position);
+  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: Math.max(1, of.heaps ?? 1) };
+}
+
+/** Two bodies as one, the second's points after the first's: one draw for both. */
+function joined(one: ValleyRibbons, two: ValleyRibbons): ValleyRibbons {
+  const at = new Float32Array([...one.position, ...two.position]), n = one.position.length / 3;
+  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array([...one.across, ...two.across]), index: new Uint32Array([...one.index, ...Array.from(two.index, (v) => v + n)]), pieces: one.pieces };
+}
+
 /** A number from 0 to 1 told by a drop's number and a second one alone: the same every time (no chance in it). */
 const told = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -332,11 +370,11 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     if (of?.under && !under) airs.set(key, (under = drawValleys(context.renderer, underMesh(jar.box[0], of), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.air.under, gain: 1, leastPx: 1, dark: true, through: true })));
     return under;
   };
-  /** The heaps in a jar's pool (heapsMesh): one body a kind and a jar's size, made where the kind's air has `heaps`. */
+  /** The heaps in a jar's pool with their wisps (heapsMesh, wispsMesh): one body a kind and a jar's size, made where the kind's air has `heaps`. */
   const heapsOf = (jar: WorldObject, objects: readonly WorldObject[], half: number): ValleysDrawn | undefined => {
     const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'heaps ' + String(kind) + ' ' + jar.box[1] + ' ' + half;
     let heaps = airs.get(key);
-    if (of?.heaps && !heaps) airs.set(key, (heaps = drawValleys(context.renderer, heapsMesh(jar.box[0], jar.box[1], of, false, half), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true, tint: JARS.air.tint })));
+    if (of?.heaps && !heaps) airs.set(key, (heaps = drawValleys(context.renderer, joined(heapsMesh(jar.box[0], jar.box[1], of, false, half), wispsMesh(jar.box[0], jar.box[1], of, half)), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true, tint: JARS.air.tint })));
     return heaps;
   };
   /** The heaps' shades (heapsMesh with `shade`): a dark body under the heaps, one a kind and a jar's size, made where the kind's air has `heaps`. */

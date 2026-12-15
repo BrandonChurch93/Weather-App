@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, heapsMesh, underMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, heapsMesh, wispsMesh, underMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -306,6 +306,25 @@ describe('what stands inside the jars of Places', () => {
             expect(y, `${kind} rolled heap ${v}`).toBeGreaterThanOrEqual(-1e-6);
             expect(Math.hypot(x, z), `${kind} rolled heap ${v}`).toBeLessThanOrEqual(Math.sqrt(Math.max(0, R * R - over * over)) + 1e-6);
           }
+          // The heaps' wisps (LAB, Dec 15, 2026; the lead's D1986: "then wisped heap edges"): H.wisps.count thin rounds a heap, each longer than high, thinner in cover than a
+          // heap, whole at its middle and nothing at its rim; through the roll's whole ring every point is under the glass's round top, inside its wall and on or over the plate.
+          const W = H.wisps, wisps = wispsMesh(widthM, heightM, of);
+          expect(wisps.across.length, kind).toBe(of.heaps * W.count * per);
+          expect(wisps.index.length / 3, kind).toBe(of.heaps * W.count * H.corners);
+          expect(Math.max(...wisps.index), kind).toBe(wisps.across.length - 1);
+          expect(W.cover, kind).toBeLessThan(1);
+          expect(W.tall[1], kind).toBeLessThan(W.wide[0]);
+          for (let v = 0; v < wisps.across.length; v++) {
+            if (v % per) expect(wisps.across[v]!, `${kind} wisp ${v}`).toBe(1); else expect((1 - wisps.across[v]! ** 2) ** 2, `${kind} wisp ${v}`).toBeCloseTo(H.cover * W.cover, 5);
+            for (const way of [-1, 1]) {
+              const x = wisps.position[v * 3]! + way * H.roll.slide * widthM, y = wisps.position[v * 3 + 1]! + way * H.roll.rise * heightM, z = wisps.position[v * 3 + 2]!;
+              expect(y, `${kind} rolled wisp ${v}`).toBeGreaterThanOrEqual(-1e-6);
+              expect(y, `${kind} rolled wisp ${v}`).toBeLessThanOrEqual(heightM - R + 1e-6);
+              expect(Math.hypot(x, z), `${kind} rolled wisp ${v}`).toBeLessThanOrEqual(R + 1e-6);
+            }
+          }
+          const halves = [wispsMesh(widthM, heightM, of, 0), wispsMesh(widthM, heightM, of, 1)];
+          expect(halves[0]!.across.length + halves[1]!.across.length, kind).toBe(wisps.across.length);
         }
         let highest = 0;
         for (let v = 0; v < walls; v++) {
