@@ -1380,8 +1380,8 @@ export const DROPS = {
   // The first look's fault 67 ("the drops thin dark spikes", "two thin dark teardrops with long stems"; the approved has short clear glass drops): shorter and rounder (`heightShare` 0.38 to 0.3, `headShare` 0.0475 to 0.065, `neckShare` 0.011 to 0.014).
   // MEASURED on approved Desktop 01, TODAY: the longest drop about 0.28 of the cloud's width, ours stood at 0.43. By eye at the pairs' size.
   heightShare: 0.3, headShare: 0.065, neckShare: 0.014, intoCloudShare: 0.05,
-  /** A hanging drop's shape: how far over its widest the head's ball runs before it draws up (radians), where the neck is narrowest as a share of the height, the power of the draw, the share of the neck's width half way up the point its top draws to (LAB, D1471: until Dec 14, 2026 `joinTimes` 2.6, the neck widening into the cloud's foot, which a falling drop carried as an open mouth), and the draw's steps. */
-  headLean: 0.35, neckAtShare: 0.72, drawPower: 1.6, tipShare: 0.8, drawSteps: 5,
+  /** A hanging drop's shape: how far over its widest the head's ball runs before it draws up (radians), where the neck is narrowest as a share of the height, the power of the draw, the share of the neck's width half way up the point its top draws to, how many times the neck's width the join with the cloud is, the share of the fall by which that join has drawn back into the cloud's foot, and the draw's steps. LAB, D1471, Dec 14, 2026: until then the join was the drop's own mesh and a falling drop carried it as an open mouth; it is a body of its own at the cloud's foot now (geometry.ts, `dropCollarMesh`), in the drops' one draw, where the icon's lanes and their joins are no more than the glass's pieces (`GLASS.piecesMost`); an icon of more lanes has none. `joinGoneAt`: a starting number. */
+  headLean: 0.35, neckAtShare: 0.72, drawPower: 1.6, tipShare: 0.8, joinTimes: 2.6, joinGoneAt: 0.06, drawSteps: 5,
   /** At small size a drop is a plain tear: its widest radius as a share of its height. */
   radiusShare: 0.24,
   /**

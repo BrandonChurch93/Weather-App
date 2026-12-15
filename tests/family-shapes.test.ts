@@ -2,11 +2,11 @@
 // bodies; its faces turn outward; and every icon stays under the table's triangles and draws at its scale.
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
-import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, openEdges, plateMesh, plateTop, sunBallMesh, sunMesh, sunRaysMesh, sunReach, triangleCount, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
-import { dressOf, iconPieces, makeOf, plateSparkleAmount } from '../src/world/family';
+import { boltMesh, cloudMesh, dropCollarMesh, dropMesh, hangingDropMesh, openEdges, plateMesh, plateTop, sunBallMesh, sunMesh, sunRaysMesh, sunReach, triangleCount, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
+import { dressOf, dropJoins, iconPieces, makeOf, plateSparkleAmount } from '../src/world/family';
 import { glassFrag } from '../src/world/glass/shaders';
 import { GLASS } from '../src/world/glass/settings';
-import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, KIND_SUNS, PLATE, SMALL_GLASS, NO_CODE, ROW_DAYS, SUN } from '../src/world/family/settings';
+import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, KIND_SUNS, PLATE, RAINS, SMALL_GLASS, NO_CODE, ROW_DAYS, SUN } from '../src/world/family/settings';
 import { PLATE_THICK_SHARE } from '../src/scenes/now/settings';
 
 const config = loadConfig();
@@ -34,6 +34,7 @@ describe('family shapes: closed bodies for the one glass', () => {
   const shapes: [string, () => FamilyMesh][] = [['plate', () => plateMesh(width, width * PLATE_THICK_SHARE)], ['bolt', () => boltMesh(span * BOLT.heightShare)]];
   for (const scale of SCALES) shapes.push([`sun ${scale}`, () => sunMesh(span, scale)], [`sun ball ${scale}`, () => sunBallMesh(span, scale)], [`sun rays ${scale}`, () => sunRaysMesh(span, scale)], [`cloud ${scale}`, () => cloudMesh(span, scale)], [`drop ${scale}`, () => dropMesh(span * DROPS.heightShare, scale)]);
   for (const lane of DROPS.lanes) shapes.push([`hanging drop, reach ${lane.reach}`, () => hangingDropMesh(span * DROPS.heightShare * lane.reach, span * DROPS.headShare, span * DROPS.neckShare, 'medium')]);
+  for (const lane of DROPS.lanes) shapes.push([`a hanging drop's join with the cloud, reach ${lane.reach}`, () => dropCollarMesh(span * DROPS.heightShare * lane.reach, span * DROPS.headShare, span * DROPS.neckShare, 'medium')]);
   for (const [name, make] of shapes) {
     it(`${name}: every edge is shared by two triangles, once each way; the faces turn outward; no number is missing`, () => {
       const mesh = make();
@@ -58,7 +59,23 @@ describe('family shapes: closed bodies for the one glass', () => {
       expect(widest).toBeLessThanOrEqual(neck * (1 + 1e-5));
       expect(top).toBeCloseTo(height / 2, 7);
       expect(topR).toBeLessThan(1e-7);
+      // The widening is a body of its own at the cloud's foot: its top is its origin, it is the neck's width where the neck is narrowest and `joinTimes` that at its widest.
+      const J = dropCollarMesh(height, span * DROPS.headShare, neck, 'medium').positions;
+      let high = -Infinity, most = 0;
+      for (let v = 0; v < J.length; v += 3) { high = Math.max(high, J[v + 1]); most = Math.max(most, Math.hypot(J[v], J[v + 2])); }
+      expect(high).toBeCloseTo(0, 7);
+      expect(most / neck).toBeCloseTo(DROPS.joinTimes, 4);
     }
+  });
+  it('the joins are the last pieces of the drops\' one mesh, one for each lane, where the glass has pieces for them; an icon of more lanes, a small icon, flakes and beads have none', () => {
+    const last = (code: 'I12' | 'I13' | 'I20' | 'I23', scale: 'medium' | 'small') => { const of = iconPieces(code, span, scale, 'one').find((piece) => piece.place === 'drop')!.mesh.piece!; return of[of.length - 1]; };
+    expect(dropJoins('I12', 'medium')).toBe(true);
+    expect(last('I12', 'medium')).toBe(2 * DROPS.lanes.length - 1);
+    expect(last('I12', 'small')).toBe(DROPS.lanes.length - 1);
+    expect(dropJoins('I13', 'medium')).toBe(false);
+    expect(last('I13', 'medium')).toBe(RAINS.I13.lanes.length - 1);
+    expect(dropJoins('I20', 'medium')).toBe(false);
+    expect(dropJoins('I23', 'medium')).toBe(false);
   });
 
   it('the plate is as wide and as thick as the object it is drawn for, and its rim is round', () => {

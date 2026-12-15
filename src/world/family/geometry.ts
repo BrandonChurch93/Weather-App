@@ -242,11 +242,22 @@ export function hangingDropMesh(heightM: number, headM: number, neckM: number, s
   // The draw: from there up to the neck's narrowest, steep at first and then nearly straight.
   const r1 = headM * Math.cos(lean), y1 = c + headM * Math.sin(lean), y2 = Math.max(foot + heightM * DROPS.neckAtShare, y1 + neckM);
   for (let k = 1; k <= DROPS.drawSteps; k++) { const u = k / DROPS.drawSteps, r = neckM + (r1 - neckM) * Math.pow(1 - u, DROPS.drawPower); profile.push([r, y1 + (y2 - y1) * u, Math.max(r, neckM)]); }
-  // The top: the neck draws to a point (LAB, the lead's D1471, Dec 14, 2026: the neck widened into the cloud's foot (`joinTimes` 2.6), and a drop let go fell with that mouth open on its top, as a flask;
-  // the point stands inside the cloud's foot while the drop hangs (`DROPS.intoCloudShare`) and is a teardrop's own as it falls).
+  // The top: the neck draws to a point (LAB, the lead's D1471, Dec 14, 2026: the neck widened into the cloud's foot (`joinTimes` 2.6), and a drop let go fell with that mouth open on its top, as a flask).
+  // The widening is the cloud's own now (`dropCollarMesh`): it stays at the foot and draws back as the drop goes; the point stands inside it while the drop hangs and is a teardrop's own as it falls.
   const top = heightM / 2;
   profile.push([neckM * DROPS.tipShare, y2 + (top - y2) * 0.5, neckM], [0, top, neckM]);
   return lathe(profile, DROPS.steps[scale]);
+}
+
+/**
+ * The join of a hanging drop with the cloud's foot, as icons/platform I12 shows it: the neck widening into the foot (`DROPS.joinTimes` the neck's width). A closed body of its own, its TOP the origin
+ * (so it draws back into the foot as it is made smaller); it begins as a point inside the drop's neck, is the neck's width at the neck's narrowest and widens from there up.
+ * `heightM`, `headM`, `neckM`: the drop's own (`hangingDropMesh`), so the two meet at the neck's narrowest.
+ */
+export function dropCollarMesh(heightM: number, headM: number, neckM: number, scale: Scale): FamilyMesh {
+  const foot = -heightM / 2, y1 = foot + headM + headM * Math.sin(DROPS.headLean), y2 = Math.max(foot + heightM * DROPS.neckAtShare, y1 + neckM);
+  const long = heightM / 2 - y2, wide = neckM * DROPS.joinTimes;
+  return lathe([[0, -long - neckM * 0.5, neckM], [neckM, -long, neckM], [neckM + (wide - neckM) * 0.3, -long * 0.4, neckM * 1.5], [wide, -neckM * 0.5, wide], [0, 0, wide]], DROPS.steps[scale]);
 }
 
 /** A drop: round below, drawn to a point above. Its middle is the origin. */

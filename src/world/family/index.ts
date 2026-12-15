@@ -19,7 +19,7 @@ import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
 import { ICE_PLATE } from '../water/ice';
-import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoLiquid, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonLine, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
+import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoLiquid, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonLine, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, dropCollarMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { MOTION } from '../shared/motion';
 import { barSlide, measuredLine, ribbonPasses, ribbonRun, strandClimb, curtainPass, armPoint, bowGleam, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
@@ -75,6 +75,11 @@ export interface IconPiece {
  * `pearlFine`: the Moon screen's lit part cut this many times finer than I06's, where the drawer names its level's own (`pearlFines`); left out, the whole (`MOON_BALL.screen.pearlFine`), as before.
  * `cloudDetail`: how fine the icon's cloud is cut, where a caller wants its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud); left out, the scale's own (`CLOUD.detail`), as before.
  * `sunShape`: the sun's own shape where a caller has one (the drawer hands a shape to an icon that stands over a plate, Now's row, and to no other: `SUN.rowAlone`, its layout's, to the lone sun, and to a sun behind a cloud the row's spike, `SUN.rowBehind`, over `SUN.rowSmall`, the longer rays, where the icon is small; the lead's rules of Dec 8, 2026, 8:18 PM MT and of Dec 10, 2026, 11:05 and 11:38 PM MT, D450 (4) and D452); left out, the icon's, as before. */
+/** Whether an icon's hanging drops have their joins with the cloud's foot (settings: DROPS, `joinTimes`): hanging drops alone (not the small scale's, not flakes, not beads), and where the lanes and their joins are no more than the glass's pieces. */
+export function dropJoins(code: string, scale: Scale): boolean {
+  const rain = RAINS[code];
+  return scale !== 'small' && !rain?.flake && !rain?.bead && 2 * (rain?.lanes ?? DROPS.lanes).length <= GLASS.piecesMost;
+}
 export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
@@ -122,7 +127,9 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
       return now.size > 0 ? [{ at: [BOW.at[0] * spanM + Math.cos(a) * R, BOW.at[1] * spanM + Math.sin(a) * R, 0], radiusM: G.radius * spanM, amount: G.amount * now.size, along: [-Math.sin(a) * G.half * spanM, Math.cos(a) * G.half * spanM, 0] }] : [];
     } });
     const bow = code !== 'I16' ? [] : BOW.takes.map((takes, n) => piece(`bow${n}`, 'bow', 'solid', null, bowBandMesh(spanM, scale, n), { ...(scale === 'medium' ? { climb: gleam(n) } : {}), takes, acrossM: spanM * BOW.bandShare, reachM: SMALL_GLASS.fingerReachM, rim: BOLT.rim, milk: { ...paleBody(spanM * BOW.radiusShare, [BOW.at[0] * spanM, BOW.at[1] * spanM, 0]), cover: BOLT.body.cover * BOW.cover } }));
-    if (drops === 'one') return [...bow, ...behind, over, piece('drops', 'drop', 'solid', tint, pieced(lanes.map(drop)), worn)];
+    // The joins with the cloud's foot (`dropCollarMesh`; `dropJoins`): a piece each after the lanes' own, in the same mesh and draw; a lane of flakes has a join no bigger than nothing (the draw hides it).
+    const joins = dropJoins(code, scale) ? lanes.map((lane) => dropCollarMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale)) : [];
+    if (drops === 'one') return [...bow, ...behind, over, piece('drops', 'drop', 'solid', tint, pieced([...lanes.map(drop), ...joins]), worn)];
     return [...bow, ...behind, over, ...lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', tint, drop(lane), { lane: n, ...worn }))];
   }
   // The bolt's own light (settings: BOLT.pulse; motion.ts, `boltLight`): one bell on the bolt's middle line, in the lightning's colour.
@@ -717,7 +724,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
   const clothes = wardrobe(context);
   // The door's other wears (see the walk): the pieces cut for them and the first dress met of each shape, for one door.
   const wears = new Map<string, IconPiece[]>(), shapes = new Map<string, string>();
-  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()], barPlaces = Array.from({ length: Math.max(FOG.bars.length, HAZE.bars.length) }, () => new Matrix4()), beadPlaces = FREEZE.icicles.map(() => new Matrix4()), flakePlaces = BLIZZARD.flakes.map(() => new Matrix4());
+  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: 2 * Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()], barPlaces = Array.from({ length: Math.max(FOG.bars.length, HAZE.bars.length) }, () => new Matrix4()), beadPlaces = FREEZE.icicles.map(() => new Matrix4()), flakePlaces = BLIZZARD.flakes.map(() => new Matrix4());
   const moons = new Map<string, NightMoon>(), seats = new Map<string, { key: string; cuts: Map<number, IconPiece[]>; ahead?: string; rest?: string }>();
   // THE RUNGS KEPT (the week row alone; see the walk): the pieces cut for each key a seat of the row has worn or will wear, and which of the door's rungs each pass has met.
   const keeps = part === 'small-icons', rungs = new Map<string, Map<number, IconPiece[]>>(), met = new Set<string>();
@@ -887,7 +894,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
             if (!cloud) continue;
             let out = 0;
-            const rain = RAINS[code], lanes = rain?.lanes ?? DROPS.lanes, bursts = BURSTS.codes.includes(code) && !frame.reducedMotion;
+            const rain = RAINS[code], lanes = rain?.lanes ?? DROPS.lanes, bursts = BURSTS.codes.includes(code) && !frame.reducedMotion, of = piece.mesh.piece, joined = !!of && of[of.length - 1] >= lanes.length; // the mesh itself says whether it holds the joins (they are its last pieces)
             // One lane's drop put in its place (the lane's number, the lane whose drop it is, where across the span it falls, how far it has come).
             const lay = (n: number, lane: (typeof lanes)[number], across: number, state: { fall: number; size: number }) => {
               const dx = across * span, cloudFoot = y + (places.cloud[1] + (rain?.bead ? DROPS.beadInto : DROPS.intoCloudShare)) * span - cloud.heightM / 2;
@@ -895,11 +902,17 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
               const off = y0 - span * grow, onPlate = floats ? floats.topY + dx * grow * Math.tan(floats.tipDeg * RAD) : off, top = y + (onPlate + (off - onPlate) * carry - y) / grow;
               // A bead is as tall as it is wide; a leaning drop (`leanDeg`) is turned about its own middle.
               lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * (rain?.flake ?? (rain?.bead ? 2 * rain.bead : DROPS.heightShare * lane.reach))), 0).multiply(turn.makeRotationZ((rain?.leanDeg ?? 0) * -RAD)).multiply(turn.makeScale(state.size, state.size, state.size));
+              // The lane's join with the cloud's foot (`dropJoins`): where the hanging drop's top is, as big as the drop while it hangs, drawn back into the foot by `joinGoneAt` of the fall.
+              if (joined) {
+                const gone = Math.min(1, state.fall / DROPS.joinGoneAt), k = (lane as { flake?: number }).flake ? 0 : state.size * (1 - gone * gone * (3 - 2 * gone)), half = (span * DROPS.heightShare * lane.reach * state.size) / 2, lean = (rain?.leanDeg ?? 0) * -RAD;
+                lanePlaces[lanes.length + n].makeTranslation(dx - Math.sin(lean) * half, cloudFoot - half + Math.cos(lean) * half, 0).multiply(turn.makeRotationZ(lean)).multiply(turn.makeScale(k, k, k));
+              }
             };
+            const hide = (n: number) => { lanePlaces[n].makeScale(0, 0, 0); if (joined) lanePlaces[lanes.length + n].makeScale(0, 0, 0); };
             lanes.forEach((lane, n) => {
               const state = dropAt(n, loop, lanes);
               // A showers icon between its bursts: one lane rains (settings: BURSTS).
-              if (state.size <= 0 || (bursts && !laneRains(n, frame.motionBars, lanes))) { lanePlaces[n].makeScale(0, 0, 0); return; }
+              if (state.size <= 0 || (bursts && !laneRains(n, frame.motionBars, lanes))) { hide(n); return; }
               lay(n, lane, lane.x, state);
               out += 1;
             });
@@ -910,7 +923,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             if (cueBars !== null) for (let drop = 0; drop < DRIP_CUE.drops; drop += 1) {
               const state = cuedDrop((frame.motionBars - cueBars) * MOTION.beatsPerBar - drop * DRIP_CUE.everyBeats);
               if (!state || state.size <= 0) continue;
-              lanes.forEach((_, n) => lanePlaces[n].makeScale(0, 0, 0));
+              lanes.forEach((_, n) => hide(n));
               lay(0, lanes[0], cuedDropX(lanes, drop), state);
               model.makeTranslation(x, 0, z);
               if (put(one.dress, pass, grown(model), lanePlaces)) draws += 1;
