@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, heapsMesh, wispsMesh, sinkMesh, underMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, heapsMesh, wispsMesh, sinkMesh, sidesMesh, underMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -353,6 +353,38 @@ describe('what stands inside the jars of Places', () => {
           expect(S.shut, kind).toBeLessThan(1);
           expect(S.high, kind).toBeGreaterThan(0);
           for (const part of S.colour) { expect(part, kind).toBeGreaterThan(0); expect(part, kind).toBeLessThan(1); }
+          // The pool's lit sides (LAB, Dec 15, 2026): thin lit walls by the glass on each side of the eye's line, the rim's and the sun's. Every point on or over the
+          // plate, on its own side, on the near half of the air's outer ring and no higher than the jar's shoulder; the cover whole by the glass at its peak, nothing
+          // at the middle of the near face and nothing at the top; the rim the narrower; lights that cover, each tinted toward the sun's hue, the sun's the more.
+          const L = H.sides;
+          for (const which of ['rim', 'sun'] as const) for (const side of [1, -1] as const) {
+            const lit = sidesMesh(widthM, heightM, of, side, L[which]), name = `${kind} ${which} ${side}`;
+            let whole = 0, tall = 0;
+            for (let v = 0; v < lit.across.length; v++) tall = Math.max(tall, lit.position[v * 3 + 1]!);
+            for (let v = 0; v < lit.across.length; v++) {
+              const x = lit.position[v * 3]!, y = lit.position[v * 3 + 1]!, z = lit.position[v * 3 + 2]!, cover = (1 - lit.across[v]! ** 2) ** 2;
+              expect(y, `${name} ${v}`).toBeGreaterThanOrEqual(0);
+              expect(x * side, `${name} ${v}`).toBeGreaterThanOrEqual(-1e-6);
+              expect(z, `${name} ${v}`).toBeGreaterThanOrEqual(-1e-6);
+              expect(Math.hypot(x, z), `${name} ${v}`).toBeCloseTo(A.rings[0]! * R, 5);
+              if (Math.abs(x) < 1e-6 || y === tall) expect(cover, `${name} ${v}`).toBeCloseTo(0, 5);
+              whole = Math.max(whole, cover);
+            }
+            expect(whole, name).toBeCloseTo(Math.min(1, L[which].cover), 5);
+            expect(tall, name).toBeGreaterThan(0);
+            expect(tall, name).toBeLessThanOrEqual(Math.min(heightM - R, L.top * of.top * heightM) + 1e-6);
+            expect(lit.index.length, name).toBe((A.steps / 2) * A.rows * 6);
+            expect(L[which].tint, name).toBeGreaterThan(0);
+            expect(L[which].tint, name).toBeLessThanOrEqual(1);
+            expect(L[which].foot, name).toBeGreaterThanOrEqual(0);
+            expect(L[which].foot, name).toBeLessThan(1);
+          }
+          expect(L.rim.power, kind).toBeGreaterThan(L.sun.power);
+          expect(L.sun.tint, kind).toBeGreaterThan(L.rim.tint);
+          expect(L.most, kind).toBeGreaterThan(1);
+          expect(L.per, kind).toBeGreaterThan(0);
+          expect(L.peak, kind).toBeGreaterThan(0);
+          expect(L.peak, kind).toBeLessThan(1);
         }
         let highest = 0;
         for (let v = 0; v < walls; v++) {
