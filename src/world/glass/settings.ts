@@ -232,7 +232,9 @@ export const GLASS = {
   // grain, edgeFloor, disc (./dress.ts, `arrival`): the cover's lumps are OFF here and the outline's fade has no
   // floor, so a dress that names neither is drawn as it was; each seat names its own numbers on its own bodies.
   // disc: the share of a body left inside a ball behind it, and the share of the ball's radius it comes back from.
-  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
+  // night (LAB, Dec 13, 2026, the lead's D1351 item 3; joined onto the gather light lab Dec 14, 2026, the lead's D1911): a forming body with no fire by night: the gain of its vapour's light and the share it is paled
+  // toward its own brightness, both whole from the small bodies' night line down (../small/ownlight.ts byNight) and nought by day. Starting numbers, the eye's on one iPhone sheet.
+  smallArrival: { night: [3, 0.6] as readonly [number, number], spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
