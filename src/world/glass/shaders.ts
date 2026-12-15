@@ -910,7 +910,7 @@ const SEAM_MASS_WALL = /* glsl */ `
 // A BALL BEHIND THE BODY (uSmallDisc: its centre in the world and its radius, metres; .w 0: none; uSmallCover.xy):
 // inside the ball, across the sight, the body is thinned to a share, coming back from a share of the ball's radius
 // to its edge. The pixel's distance from the centre is taken across the sight in the world, so it needs no target.
-const SMALL_ARRIVAL_UNIFORMS = 'uniform vec4 uSmallArrival, uSmallArrivalLook, uSmallGrain, uSmallDisc; uniform vec3 uSmallArrivalFill; uniform vec3 uSmallCover;\n' + 'uniform float uSmallThin;\n' + 'uniform float uSmallShade;\n';
+const SMALL_ARRIVAL_UNIFORMS = 'uniform vec4 uSmallArrival, uSmallArrivalLook, uSmallGrain, uSmallDisc; uniform vec3 uSmallArrivalFill; uniform vec3 uSmallCover;\n' + 'uniform float uSmallThin;\n' + 'uniform float uSmallShade;\n' + 'uniform vec4 uSmallLevel;\n';
 const SMALL_ARRIVAL = /* glsl */ `
   float arrGlass = 1.0; vec4 arrMist = vec4(0.0);
   vec3 arrOff = uSmallDisc.xyz - vWp; arrOff -= V * dot(arrOff, V);
@@ -925,6 +925,8 @@ const SMALL_ARRIVAL = /* glsl */ `
     // MILK_MIST
     // LAB (D1887 (b)): the shade through a body of vapour, which a face has none of: the whole light by a share on the side turned from the sun (uSmallShade; 1: as it was, to the bit).
     arrLit *= 1.0 - (1.0 - uSmallShade) * (0.5 - 0.5 * dot(N, L.sunDir));
+    // LAB (D1906 (2)): one level by the sky's own light, between two named ends (uSmallLevel: under a dark sky, under a bright one, from where to where of the zenith's mean; 1, 1: as it was, to the bit).
+    arrLit *= uSmallLevel.x + (uSmallLevel.y - uSmallLevel.x) * smoothstep(uSmallLevel.z, uSmallLevel.w, dot(L.zenith, vec3(1.0 / 3.0)));
     if(uSmallGrain.w > 0.0){
       float grain = 0.5 + 0.5 * sin(arrAt.x + 1.5 * sin(arrAt.y + arrAt.z)) * sin(arrAt.y + 1.5 * sin(arrAt.z - arrAt.x));
       gather *= smoothstep(0.0, uSmallGrain.w, core * abs(dot(N, V)) - uSmallGrain.y * grain); arrLit *= 1.0 - uSmallGrain.z * grain;
