@@ -162,7 +162,7 @@ function jarLights(objects: readonly WorldObject[]): NearLight[] {
 export const jarLightsAsked = (objects: readonly WorldObject[]): number => jarLights(objects).length;
 
 /** A kind's air: its top as a share of the jar's height, its colour in the frame's horizon light, and its form (JARS.air.mist's words). */
-export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; pool?: number; billow?: number; floor?: number; floorAt?: number; under?: number };
+export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; pool?: number; billow?: number; floor?: number; floorAt?: number; under?: number; heaps?: number };
 
 /** The air a jar of this kind holds: the kind's own, or the wet one of a kind that rains; none for any other kind, and none where its top is 0. */
 export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undefined {
@@ -240,6 +240,34 @@ export function underMesh(widthM: number, of: Air): ValleyRibbons {
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: JARS.air.steps };
 }
 
+/**
+ * THE POOL'S HEAPS (LAB, Dec 14, 2026, late evening; the lead's order 1: "the pool's top billows: heaps of unlike heights with soft shoulders that move, no level line at
+ * any frame". SEEN at head a93efd08: the walls' own heads thinned upward, so the top read close to level; raised, they stood as points with straight sides, the mesh's own
+ * lines). A body with `heaps` has that many soft rounds standing in it, each a middle and JARS.air.heaps.corners round it, facing the eye (the drawer turns the body to
+ * the eye), whole at the middle and nothing at the rim: unlike in size, height and depth by the round's own number alone (no chance in it), every one inside the jar and
+ * on or over the plate. Rounds laid one over another read as a heaped top with round shoulders; turned a little about the upright, the near ones pass the far ones.
+ */
+export function heapsMesh(widthM: number, heightM: number, of: Air): ValleyRibbons {
+  const H = JARS.air.heaps, R = widthM / 2, top = of.top * heightM, position: number[] = [], across: number[] = [], index: number[] = [];
+  const middle = Math.sqrt(1 - Math.sqrt(H.cover));
+  for (let i = 0; i < (of.heaps ?? 0); i++) {
+    const size = R * (H.sizeR[0] + (H.sizeR[1] - H.sizeR[0]) * told(i, 5)), high = size * H.tall;
+    const z = R * H.deep * (2 * told(i, 6) - 1), reach = Math.max(0, JARS.air.rings[0]! * Math.sqrt(R * R - z * z) - size);
+    const x = reach * (2 * ((i + told(i, 7)) / (of.heaps ?? 1)) - 1), y = Math.max(high, top * (H.at[0] + (H.at[1] - H.at[0]) * told(i, 8)));
+    const first = position.length / 3;
+    position.push(x, y, z);
+    across.push(middle);
+    for (let k = 0; k < H.corners; k++) {
+      const a = (2 * Math.PI * k) / H.corners;
+      position.push(x + size * Math.sin(a), y - high * Math.cos(a), z);
+      across.push(1);
+      index.push(first, first + 1 + k, first + 1 + ((k + 1) % H.corners));
+    }
+  }
+  const at = new Float32Array(position);
+  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: Math.max(1, of.heaps ?? 1) };
+}
+
 /** A number from 0 to 1 told by a drop's number and a second one alone: the same every time (no chance in it). */
 const told = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -295,6 +323,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     let under = airs.get(key);
     if (of?.under && !under) airs.set(key, (under = drawValleys(context.renderer, underMesh(jar.box[0], of), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.air.under, gain: 1, leastPx: 1, dark: true, through: true })));
     return under;
+  };
+  /** The heaps in a jar's pool (heapsMesh): one body a kind and a jar's size, made where the kind's air has `heaps`. */
+  const heapsOf = (jar: WorldObject, objects: readonly WorldObject[]): ValleysDrawn | undefined => {
+    const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'heaps ' + String(kind) + ' ' + jar.box[1];
+    let heaps = airs.get(key);
+    if (of?.heaps && !heaps) airs.set(key, (heaps = drawValleys(context.renderer, heapsMesh(jar.box[0], jar.box[1], of), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true })));
+    return heaps;
   };
   /** The drops on a jar's glass: one body a count and a jar's size, made where there is none. With `rim`: the beads' dark (LAB, D1776 item 2), a body that leaves less of the frame under it. */
   const dropsOf = (jar: WorldObject, rim = false): ValleysDrawn => {
@@ -355,6 +390,9 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           if (air) { air.draw(pass.camera, model.makeRotationY(turn + sway).setPosition(x, floor, z), seen * (drifts ? D.share : 1), undefined, light); draws += 1; }
           const second = drifts ? airOf(jar, pass.frame.objects, true) : undefined;
           if (second) { second.draw(pass.camera, model.makeRotationY(turn - sway * D.counter).setPosition(x, floor, z), seen * D.share, undefined, light); draws += 1; }
+          // Its heaps over both, turned further than the bodies (JARS.air.heaps.sway of the first's), so they pass one another as it drifts.
+          const heaps = heapsOf(jar, pass.frame.objects);
+          if (heaps) { heaps.draw(pass.camera, model.makeRotationY(turn + sway * JARS.air.heaps.sway).setPosition(x, floor, z), seen, undefined, light); draws += 1; }
         }
         // Then the drops on each jar's glass, over its air and what stands inside.
         if (light) for (const jar of jars(pass.frame.objects)) {

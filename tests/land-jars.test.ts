@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, underMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, heapsMesh, underMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -263,6 +263,22 @@ describe('what stands inside the jars of Places', () => {
             if (v > 2 * n) { expect(reach, `${kind} under ${v}`).toBeCloseTo(A.rings[0]! * R, 6); expect(dark.across[v]!, `${kind} under ${v}`).toBe(1); }
             else { expect(reach, `${kind} under ${v}`).toBeLessThanOrEqual(A.underTo * R + 1e-6); expect((1 - dark.across[v]! ** 2) ** 2, `${kind} under ${v}`).toBeCloseTo(of.under, 5); }
           }
+        }
+        // A body with heaps (the fog's, LAB Dec 14, 2026): that many soft rounds, each a middle and its corners, whole at the middle and nothing at the rim, every point
+        // inside the jar's glass and on or over the plate, and no two rounds alike in size.
+        if (of.heaps) {
+          const H = A.heaps, heaps = heapsMesh(widthM, heightM, of), per = 1 + H.corners, sizes = new Set<string>();
+          expect(heaps.across.length, kind).toBe(of.heaps * per);
+          expect(heaps.index.length / 3, kind).toBe(of.heaps * H.corners);
+          expect(Math.max(...heaps.index), kind).toBe(heaps.across.length - 1);
+          for (let v = 0; v < heaps.across.length; v++) {
+            const x = heaps.position[v * 3]!, y = heaps.position[v * 3 + 1]!, z = heaps.position[v * 3 + 2]!, over = Math.max(0, y - (heightM - R));
+            expect(y, `${kind} heap ${v}`).toBeGreaterThanOrEqual(-1e-6);
+            expect(Math.hypot(x, z), `${kind} heap ${v}`).toBeLessThanOrEqual(Math.sqrt(Math.max(0, R * R - over * over)) + 1e-6);
+            if (v % per) expect(heaps.across[v]!, `${kind} heap ${v}`).toBe(1); else expect((1 - heaps.across[v]! ** 2) ** 2, `${kind} heap ${v}`).toBeCloseTo(H.cover, 5);
+            if (v % per === 1 + H.corners / 4) sizes.add((x - heaps.position[(v - 1 - H.corners / 4) * 3]!).toFixed(5));
+          }
+          expect(sizes.size, kind).toBe(of.heaps);
         }
         let highest = 0;
         for (let v = 0; v < walls; v++) {
