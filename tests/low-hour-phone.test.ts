@@ -43,6 +43,8 @@ function lowest(W: number, H: number, values: Values): { frame: FrameLayout; par
   })!;
   return { frame, part, html: renderToStaticMarkup(createElement(Fragment, null, part.content)) };
 }
+/** The height the part reserves, px of the window. */
+const high = (part: ScreenPart): number | undefined => (part.block ? part.block.height : undefined);
 /** The line the lowest hour ends over, px of the window, as the screen names it. */
 function line(frame: FrameLayout): number {
   const bands = frame.bands!;
@@ -68,7 +70,7 @@ describe('the lowest hour of a phone\'s ring over the week row', () => {
     const { part, html } = lowest(393, 852, rain);
     expect(html).not.toContain('data-beside');
     expect(html).not.toContain('data-held-f');
-    expect(part.block?.height).toBe(60);
+    expect(high(part)).toBe(60);
   });
 
   it('on a phone whose ring is smaller the chance of rain stands beside the temperature: two lines', () => {
@@ -76,7 +78,7 @@ describe('the lowest hour of a phone\'s ring over the week row', () => {
       const { frame, part, html } = lowest(W, H, rain);
       expect(frame.bands!.ringRadius, `${W} x ${H}`).toBeLessThan(120 * frame.s);
       expect(html, `${W} x ${H}`).toContain('data-beside="1"');
-      expect(part.block?.height, `${W} x ${H}`).toBe(41 * frame.s);
+      expect(high(part), `${W} x ${H}`).toBe(41 * frame.s);
     }
   });
 
@@ -120,7 +122,7 @@ describe('the lowest hour of a phone\'s ring over the week row', () => {
     for (const [W, H] of [...SMALL, [393, 852]] as [number, number][]) {
       const { part, html, frame } = lowest(W, H, dry);
       expect(html, `${W} x ${H}`).not.toContain('data-beside');
-      expect(part.block?.height, `${W} x ${H}`).toBe(41 * frame.s);
+      expect(high(part), `${W} x ${H}`).toBe(41 * frame.s);
     }
   });
 });
