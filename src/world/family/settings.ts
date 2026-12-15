@@ -1321,7 +1321,10 @@ export const CLOUD = {
   // main 6.7), its outline dimmer: sittings 7 to 19 had moved numbers the row size shares (`milk.smokeSoftShare` 0.5 to 0.62, `smokeDrawIn` 0.6 to 0.66, `smokeThinBright` 3 to 1, the smoke's own line
   // numbers and a facing floor). Those stand as main's again and the vessel carries the difference in its own (`smokeShare` 0.64 to 0.7936, `smokeIn` 0.7 to 0.77: the same products at the medium scale);
   // `tube.smokeRim`, `smokeSmallRim` and `smokeRimThin` are gone (the vessel has its own line; the row size takes the cloud's).
-  vessel: { rim: 2.5, rimThin: 1.5, facingFloor: 0.12, lineWideTimes: 1.5, depthTimes: 3, wall: { rimTint: [1, 0.6, 0.35] as readonly [number, number, number], rimFar: { rgb: [1, 0.6, 0.35] as readonly [number, number, number], share: 1 } }, smokeShare: 0.7936, smokeIn: 0.77, cover: 0.75, lineTimes: 1.12, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 0, wisps: { tileTimes: 0.565, noise: 1.68, thinBright: 2, flow: 'out' as const, cut: [1.0, 0.3, 0.7, 0.2] as readonly [number, number, number, number] } },
+  // LAB (I17 sitting 24): THE VESSEL'S NUMBERS ARE ITS OWN, no longer shares of the smoke cloud's (which only the row size reads now, as on main): `softShare` 0.3968 (was `smokeSoftShare` 0.5 times
+  // `smokeShare` 0.7936), `drawIn` 0.462 (0.6 times 0.77), `amount` 1.5792 (`tube.smokeAmount` 1.41 times `lineTimes` 1.12), `wideShare` 0.048 (0.032 times 1.5), `depthAcross` 12 (4 times 3),
+  // `wisps.tileShare` 0.19775 (0.35 times 0.565), `thinWall` (was `tube.smokeThinWall`). The same numbers by another road: no picture moves.
+  vessel: { rim: 2.5, rimThin: 1.5, facingFloor: 0.12, wideShare: 0.048, depthAcross: 12, thinWall: { sharp: 2, at: 0.5, wide: 0.12, share: 0.4 }, wall: { rimTint: [1, 0.6, 0.35] as readonly [number, number, number], rimFar: { rgb: [1, 0.6, 0.35] as readonly [number, number, number], share: 1 } }, softShare: 0.3968, drawIn: 0.462, cover: 0.75, amount: 1.5792, bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 0, wisps: { tileShare: 0.19775, noise: 1.68, thinBright: 2, flow: 'out' as const, cut: [1.0, 0.3, 0.7, 0.2] as readonly [number, number, number, number] } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
@@ -1418,7 +1421,7 @@ export const CLOUD = {
   // LAB (I17 sitting 8, D1751 item 3, "the line inside it is still a hard white line by day, where the picture has fine dark and light lines"; "the cloud's outline at 10 PM is dim"): the dark cloud's inner line weaker and
   // finer (`smokeAmount` 1.26 to 0.88, `smokeWideShare` 0.032 for the white cloud's 0.04), a second fine line as a wall's inner face (`smokeThinWall`, the glass's `thinWall`, which thins the outline's line too), and the
   // bright lines 24 to 100 so the thinned outline still shows at night (`smokeRim`; the small scale keeps 24, `smokeSmallRim`, and takes no second line). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300.
-  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.0717, smokeAmount: 1.41, smokeWideShare: 0.032, smokeThinWall: { sharp: 2, at: 0.5, wide: 0.12, share: 0.4 }, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
+  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.0717, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
   /** The wall's colour (U4): the picture's cream by the three settings the glass already has. `rimTint`: the bright lines' colour; `rimFacing`: the share of the rim that follows the
    * face's turn and its floor; `rimFar`: the far wall in the same cream, whole. Named as the glass names them: the dress takes the row as it is. The cloud's alone: the glass's own, and the big cloud's, are not moved. */
   wall: { rimTint: [1, 0.86, 0.7], rimFacing: { share: 0.4, floor: 0.6 }, rimFar: { rgb: [1, 0.86, 0.7], share: 1 } },
@@ -1569,7 +1572,7 @@ export const BOLT = {
   // edge carries them too at 0.45 of the right's.
   /** LAB (I17 sitting 20): the left edge, top left to the wing, in to the notch, down to the tip (the outline's own corners), for the left side's still bands (`edge.leftShare` of the right's). */
   edgeLeft: [[-0.1, 0.5], [-0.3, -0.06], [-0.04, -0.06], [-0.24, -0.5]],
-  pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, radius: 0.1, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
+  pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
   blur: 0.15, rim: 16,
@@ -1623,7 +1626,7 @@ export const BOLT = {
 // own lights hidden by its own vapour) lets the light stand in the cloud's middle again, UNDER the smoke: one soft bell (`ring` 0.72 to 0, `radius` 0.025 to 0.12, `half` 0.1 to 0.15, `amount` 0.06 to 0.1,
 // `under` 1). LAB cells B (Desktop F300, Now at 10 PM): the band on the outer lobes is gone, a soft light stands round and between the smoke's layers; the cloud's darkest hundredth 2.9 to 14.0 beside a sky
 // of 29.3; its brightest hundredth 107 to 115. At `amount` 0.5 and 1 a pale fog. By day (`day` 0.1) no change seen.
-export const STORM_GLOW = { rgbTimes: 2.5, at: [0, 0] as readonly [number, number], sway: [0.12, 0.03] as readonly [number, number], radius: 0.12, half: 0.15, amount: 0.1, day: 0.1, breath: 0.05, most: 64, under: 1 } as const; // sitting 23: the lit wall's numbers (`ring`, `ringHalf`, `run`, `footUp`, `footHalf`, `footShare`) and its path are gone; nothing read them since sitting 21
+export const STORM_GLOW = { rgbTimes: 2.5, sway: [0.12, 0.03] as readonly [number, number], radius: 0.12, half: 0.15, amount: 0.1, day: 0.1, breath: 0.05, most: 64, under: 1 } as const; // sitting 23: the lit wall's numbers (`ring`, `ringHalf`, `run`, `footUp`, `footHalf`, `footShare`) and its path are gone; nothing read them since sitting 21
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
