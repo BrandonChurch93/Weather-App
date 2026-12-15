@@ -1509,7 +1509,7 @@ export const LOW_GLOW = {
   // and gone by 0.3; half as bright 25 px of 1584 over the line); light, its light by channel in the sky's own
   // measure. sunDeg: the sun's heights between which it comes in and between which it goes again, so the strip is a
   // thing of the dawn and the dusk and no other hour has it.
-  ownByKind: { snow: { reachDeg: 15, heightDeg: 0.45, light: [1.9, 0.72, 0.1], wide: [0.0888, 0.1313, 0.209], sunDeg: [-8, -4, 0, 3] } } as Readonly<Record<string, { reachDeg: number; heightDeg: number; light: readonly [number, number, number]; wide: readonly [number, number, number]; sunDeg: readonly [number, number, number, number] }>>,
+  ownByKind: { snow: { reachDeg: 15, heightDeg: 0.45, light: [1.9, 0.72, 0.1], wide: [0.0551, 0.0867, 0.1881], sunDeg: [-8, -4, 0, 3] } } as Readonly<Record<string, { reachDeg: number; heightDeg: number; light: readonly [number, number, number]; wide: readonly [number, number, number]; sunDeg: readonly [number, number, number, number] }>>,
   // The own glow's form (the lead's ruling of 12:57 AM MT, Dec 7, 2026): a LEVEL STREAK, the same height along its
   // length, not the fall above (whose foot lies past the frame's edge, so it stood as a wedge that widened to the
   // edge). ownLiftDeg: how far its middle stands over the line, so the dark far air shows under it (the picture's
@@ -1522,6 +1522,15 @@ export const LOW_GLOW = {
   // wide and wideDeg again, Dec 14, 2026 (the lead's D1790 (5), LAB): FITTED with Snow's twilight row at 7:10 AM
   // against the approved picture (DECK_SHEET.duskByKind, where the figures stand). They were 0.125, 0.12, 0.135 and
   // 15, 9, 13, 22. wideDeg is read by the wide glow alone, and only Snow has one.
+  // wide once more, Dec 14, 2026 (the lead's order of 8:12 PM MT, the type the limit, LAB): the kit's judge read the
+  // hero's second line on Desktop at 7:10 AM ("Feels like 20° · High 30° · Low 24°", ink 0.88, limit 0.141) on 0.173
+  // with the fitted row (0.0888, 0.1313, 0.209) and on 0.168 on main (a9d053c3); with no wide glow it reads 0.031,
+  // so the glow is nearly all of that ground. The light is cut by channel to 0.62, 0.66 and 0.9 of itself, so the
+  // box keeps its blue: 0.136 by the kit's judge in the lab build. Drawn and dropped: the bell made wider along the
+  // horizon with the ring's mean kept (31 degrees: the evening's right third rose 3 to 9 levels from 5:10 to 5:37
+  // PM), and lower bells with the ring's mean kept (the box grew lighter). Cost to the picture: the plain rms of
+  // the sky's 24 boxes 8.4 became 10.5 (main 15.9). The ring's mean falls with the light, so at 0.71 of the light
+  // on every channel the frames from 5:10 to 5:37 PM fell 0.3 to 0.8 levels (MEASURED, Desktop, text off).
   // ownEnd, ownThin and ownFall, Dec 11, 2026 (a visitor's sweep of 3:41 PM MT read the streak on Desktop as "a pale
   // flat bar at the left edge on the horizon, cut square at its right end"; a bar is a missing part by order 278): the
   // end was 0.6 to 1.05 of the reach at one height to its last pixel, and its height fell by the low glow's own power
