@@ -227,7 +227,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     const cover = small.slice(small.indexOf('  if(uEdgeCover > 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(cover).toContain('fwidth'); expect(cover.length).toBeLessThan(400);
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(cover, '').replace(lean, '').replace('uniform float uTubeSun; uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n', '').replace(/\/\/ The glint of a small body[^\n]*\nfloat smallGlint[^\n]*\n/, '')).toBe(cut(large));
+    expect(cut(small).replace(cover, '').replace(lean, '').replace('uniform float uTubeSun; uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec4 uSmallGlint; uniform mat4 modelMatrix;\n', '').replace(/\/\/ The glint of a small body[^\n]*\nfloat smallGlint[^\n]*\n/, '')).toBe(cut(large)); // restated Dec 15, 2026 by the world seat (LAB, the land seat's crest word): uSmallGlint was a vec2
     expect(large).not.toContain('uEdgeCover');
     // Seed bubbles (the lead's seventh order, item 3; agreed with the world's builder): their uniforms, their function and their one line stand only in the text of a dress that names them; every other text is the same to the letter.
     const bubbled = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, bubbles: true });
@@ -235,7 +235,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(bubbled).toContain('uniform vec4 uSmallBubble[4]; uniform vec4 uSmallBubbleLook;');
     const line = '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\n';
     expect(bubbled.split(line).length).toBe(2);
-    expect(bubbled.indexOf(line)).toBe(bubbled.indexOf('  refl += sunNow * smallGlint(rdSmall, L.sunDir);\n') + '  refl += sunNow * smallGlint(rdSmall, L.sunDir);\n'.length);
+    expect(bubbled.indexOf(line)).toBe(bubbled.indexOf('  refl += sunNow * smallGlint(rdSmall, L.sunDir, N);\n') + '  refl += sunNow * smallGlint(rdSmall, L.sunDir, N);\n'.length); // restated Dec 15, 2026 by the world seat (LAB, the land seat's crest word): the call was smallGlint(rdSmall, L.sunDir)
     const own = bubbled.slice(bubbled.indexOf('uniform vec4 uSmallBubble[4]'), bubbled.indexOf('\n}\n', bubbled.indexOf('float smallBubbles(')) + 3);
     expect(bubbled.replace(own, '').replace(line, '')).toBe(small);
     expect(own).not.toContain('uBehind'); expect(own).not.toContain('texture2D');
