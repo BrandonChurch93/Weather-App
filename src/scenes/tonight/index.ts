@@ -9,7 +9,7 @@
 import { defineScene, iconCodeOf, type WorldObject } from '../contract';
 import { cameraConfig, fitFraming, metresPerPx, restCamera, screenRest, shortFraming } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, RUN_PAST_LEAST_PX, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX } from './settings';
+import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, PAST_LEVEL_SHARE, RUN_PAST_LEAST_PX, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX } from './settings';
 import { tubeLine, tubeTempNames } from './line';
 import { hourIn } from './window';
 
@@ -44,12 +44,25 @@ export default defineScene({
     // one missing, and on the showcase night, they are the pictures' (`TUBE_ROWS`). An hour's label rides with its tube (`lift`).
     const rows = tubeLine(layout, tubeTempNames(layout).map((name) => { const raw = input.values?.get(name)?.raw; return typeof raw === 'number' ? raw : null; }));
     const width = config.sizes[layout].width;
+    // The framing is the one the camera is laid by (`restCamera`); what the window sees past the picture's side is read from it (below,
+    // CUT BY THE WINDOW'S OWN SIDES).
+    const framing = shortFraming(config, format, rest.box) ?? fitFraming(config, format);
+    const pastOf = (metres: number): number => (metres > RUN_PAST_LEAST_PX * mPerPx ? metres : 0);
+    const seenPast = { west: pastOf(xOf(0) - xOf((0 - framing.shiftX) / framing.scale)), east: pastOf(xOf((format.width - framing.shiftX) / framing.scale) - xOf(width)) };
     const knots: (readonly [number, number])[] = [[0, rows.left], ...points.slice(0, count).map(([column], index) => [column, rows.under[index]] as const), [width, rows.right]];
     // THE LINE IS SMOOTH (LAB, cell ribbon; the lead's order of Dec 10, 2026, 3:54 PM MT: the ribbon's true body). It was straight
     // between two knots, so it had a corner at every hour. It goes through every knot still, by a cubic whose slope at a knot is
     // its two neighbours' (the two ends: the one neighbour's), and level past the edges.
     const slopes = knots.map((_, at) => { const a = knots[Math.max(0, at - 1)], b = knots[Math.min(knots.length - 1, at + 1)]; return (b[1] - a[1]) / (b[0] - a[0]); });
+    // EASES LEVEL PAST A SEEN SIDE (LAB, Dec 15, 2026, the stage's builder; lab only, not passed): level from the picture's very side
+    // put a CORNER in the frame where a window sees past that side (SEEN on lab dacc6426a at 768 x 1024, both sides). Past a seen side
+    // the line keeps the slope it had at the side and loses it over `PAST_LEVEL_SHARE` of the picture's width, so it comes level with no corner; past a side
+    // the window does not see past it is level from the side, as it was, to the bit.
+    const levelOver = width * PAST_LEVEL_SHARE;
+    const pastRow = (edgeRow: number, slope: number, past: number): number => edgeRow + slope * Math.sign(past) * levelOver * (1 - Math.exp(-Math.abs(past) / levelOver));
     const rowAt = (column: number): number => {
+      if (column < 0 && seenPast.west > 0) return pastRow(knots[0][1], slopes[0], column);
+      if (column > width && seenPast.east > 0) return pastRow(knots[knots.length - 1][1], slopes[slopes.length - 1], column - width);
       const c = Math.min(width, Math.max(0, column));
       let at = 0;
       while (at < knots.length - 2 && c > knots[at + 1][0]) at += 1;
@@ -60,7 +73,7 @@ export default defineScene({
     };
     // The lowest row of the smooth line, read a px at a time: it may lie between two knots.
     let lowestRow = knots[0][1];
-    for (let column = 0; column <= width; column += 1) lowestRow = Math.max(lowestRow, rowAt(column));
+    for (let column = -Math.ceil(seenPast.west / mPerPx); column <= width + Math.ceil(seenPast.east / mPerPx); column += 1) lowestRow = Math.max(lowestRow, rowAt(column));
     const columnOf = (x: number) => rest.axisX + x / mPerPx;
     const tubeY = (x: number) => hover + tube / 2 + (lowestRow - rowAt(columnOf(x))) * mPerPx;
     // Each hour object stands on its label's column, clear of the tube and of its label: its middle is midway between the line under
@@ -68,7 +81,6 @@ export default defineScene({
     // WHOLE IN THE WINDOW (LAB, ./window.ts): on a window narrower than the pictures' the fitted picture is cut by both side edges, and
     // an outer hour's sculpture with it. An outer hour's column moves in by the least that keeps its drawn body in the window; 0 on every frame as
     // wide as the pictures, where the column is the label's own, to the bit. The framing is the one the camera is laid by (`restCamera`).
-    const framing = shortFraming(config, format, rest.box) ?? fitFraming(config, format);
     const hourWidePx = (hour / mPerPx) * framing.scale;
     // ONE PITCH (the lead's ruling D1821 (2), Dec 14, 2026, 12:25 PM MT: an even pitch across the hours at narrow widths): the hours
     // between take their share of the outer two's moves by their labels' own columns, so the row closes up as one and keeps the
@@ -97,10 +109,8 @@ export default defineScene({
     // picture stands with room either side and BOTH ENDS OF THE TUBE stood in the frame, in mid air (SEEN on main b29e9fffa at
     // 768 x 1024: the tube from 12% to 86% of the window's width; MOTION 12.6 has it cut by both edges). What the window sees past
     // the picture's side, metres at the tube's distance, is added to that side's run with the same share over; nothing on a window
-    // no wider than the picture, where the run is as it was, to the bit. The line past the picture's side is level, as it was.
+    // no wider than the picture, where the run is as it was, to the bit.
     // Under `RUN_PAST_LEAST_PX` of the picture it counts as nothing (a fitted frame's shift is a rounding's breadth off zero).
-    const pastOf = (metres: number): number => (metres > RUN_PAST_LEAST_PX * mPerPx ? metres : 0);
-    const seenPast = { west: pastOf(xOf(0) - xOf((0 - framing.shiftX) / framing.scale)), east: pastOf(xOf((format.width - framing.shiftX) / framing.scale) - xOf(width)) };
     const runWest = -runEnd - seenPast.west * OVERRUN_SHARE, runEast = runEnd + seenPast.east * OVERRUN_SHARE;
     const pieces: { from: number; to: number }[] = [];
     for (let from = runWest; ; ) {
