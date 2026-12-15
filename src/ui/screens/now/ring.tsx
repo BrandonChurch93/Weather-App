@@ -2,7 +2,7 @@
 // temperature outside each hour sculpture, and the word NOW by the lit mark.
 // The ring and its sculptures are the world's. The ring's band is a control
 // here (SCREENS.md, R50): a drag on it turns the hours, a tap opens Tonight.
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Press } from '../../controls/Press';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
@@ -14,7 +14,9 @@ import { hoursShown } from './hoursFrom';
 import { onTheHour } from '../shared/words';
 import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
+import { frameLayout } from '../../layout/layout';
 import { TYPE_ROLES } from '../../type/roles';
+import { TEXT_SIZE_VARIABLE } from '../../type/settings';
 
 export interface Ring {
   /** Centre and the reach of the type's centres, px of the frame. */
@@ -47,6 +49,11 @@ export interface Ring {
   markRadius?: number;
   /** The room between an hour's label and its temperature, px of the frame. The pictures set 5.5 px on iPad and 4 px on iPhone. */
   gap?: number;
+  /**
+   * iPhone, a ring's band shorter than the picture's (`lowHourGrow`): the lowest hour's chance of rain stands beside its
+   * temperature, as iPad's does, and its two lines end over `over`, px of the frame; `f` the text size in force.
+   */
+  low?: { over: number; f: number };
   /** Which hours carry type: 1 to 12 on iPad, every second one on iPhone. */
   hours: readonly number[];
   /**
@@ -68,6 +75,36 @@ export interface RingFit {
   /** How high an hour's type stands as set, px of the frame, from its hang point: two lines, and three with a chance of rain. */
   two: number;
   three: number;
+}
+
+/**
+ * The lowest hour of a phone's ring over the week row. The ring's band keeps 58 px under the ring for an hour's
+ * type and the lowest hour's three lines take more: on a phone whose ring's band is shorter than the picture's its chance
+ * of rain ended on the week row's icons, and at a raised text size on the day's name where the row has no icons.
+ * FOUND on live stills of main 4ea4271f at 360 x 740 at the text sizes 1, 1.15 and 1.3 and at 320 x 640 at 1.3,
+ * Dec 14, 2026 (the frame seat's walk). There the chance of rain stands beside the temperature, two lines, and the
+ * two grow by the text size only as far as the temperature's ink ends over the line the screen names.
+ *
+ * MEASURED on those stills, px of the reference frame from the part's top: the temperature's ink ends 27 px down at
+ * the text size 1 (`foot`) and 25 px further for each 1 of growth at the most (`grows`).
+ */
+export const LOW_HOUR = { foot: 27, grows: 25 } as const;
+/**
+ * The least ring band that keeps the lowest hour's stack of three, px of the reference frame. The picture's band is
+ * 396 px (852 less the bands over and under it, layout.ts, `phoneBands`): its ring is at its most and the band holds
+ * 20 px more under the ring's type than a shorter band does. MEASURED there on a live still at the text size 1.3:
+ * the three lines end 7.7 px over the week row's icons. Under a 20 px status bar the same phone's band is 390 px,
+ * 3 px less under the ring, and the three lines still stand; under that the room is gone, whatever the ring's size.
+ */
+export const RING_BAND_ROOM = 390;
+/** Whether the phone's layout on this frame has a ring band without that room: the form a move from or to the phone goes between. */
+export function phoneBandShort(frame: ScreenProps['frame']): boolean {
+  const phone = frame.layout === 'iphone' ? frame : frameLayout(frame.W, frame.H, frame.insets, null, 'iphone');
+  return phone.bands !== null && phone.bands.ringHeight < RING_BAND_ROOM * phone.s;
+}
+/** The growth the lowest hour's two lines have: `f` where they end over the line, less where they would not, never under 1. `room`: from the part's top to the line, px of the reference frame. */
+export function lowHourGrow(f: number, room: number): number {
+  return Math.max(1, Math.min(f, 1 + (room - LOW_HOUR.foot) / LOW_HOUR.grows));
 }
 
 /** How far out, at most, an hour's type is moved to stand clear, and the step it is tried in, px of the frame. */
@@ -354,6 +391,11 @@ function labelWide(text: string, frame: ScreenProps['frame']): number {
   return frame.px(lineWide(text.toUpperCase(), size) + (TYPE_ROLES.label.tracking ?? 0) * size * text.length);
 }
 
+/** An hour's words at a text size of their own inside a move: a box that is no box, as `Sized` is. `f` null: the children alone. */
+function HeldSize({ f, children }: { f: number | null; children: ReactNode }) {
+  return f === null ? <>{children}</> : <span data-held-f="" style={{ display: 'contents', [TEXT_SIZE_VARIABLE]: Math.floor(f * 10000 + 0.5) / 10000 } as CSSProperties}>{children}</span>;
+}
+
 export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
   const { frame, values } = props;
   const out: ScreenPart[] = [];
@@ -378,7 +420,11 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     // The box of the label's type, for the scene's shade (`block`, contract.ts): as wide as its widest line, hung as
     // the part is (centred on its point), from 2 px over its top (the label's line box) down its two or three lines.
     // The lowest hour of a ring that stands close over the week row has its chance of rain beside its temperature (hourWords.tsx, `CHANCE_BESIDE`; fault 449): two lines, and the box reaches as far left as right.
-    const beside = pop !== undefined && chanceBeside(frame.layout, label.text);
+    // Inside a move between two layouts (hourWords.tsx): the stack on its way from a row of Desktop's list, or from the other ring's stack.
+    const flow = flowOf(props, `hour:${k}`);
+    // A phone's ring band shorter than the picture's: the lowest hour's chance of rain beside its temperature too (`lowHourGrow`), at rest and where a move ends in it.
+    const low = ring.low !== undefined && face === 6 && pop !== undefined ? ring.low : null;
+    const beside = pop !== undefined && (low !== null || chanceBeside(frame.layout, label.text));
     const tempWide = frame.px(lineWide(temp.text, roleSize('value', frame.layout)));
     const popWide = pop ? frame.px(lineWide(pop.text, roleSize('chanceOfRain', frame.layout))) : 0;
     const wide = Math.max(labelWide(label.text, frame), tempWide, beside ? tempWide + 2 * (frame.px(CHANCE_BESIDE_GAP * roleSize('value', frame.layout)) + popWide) : popWide);
@@ -387,8 +433,11 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const reachX = ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX;
     const reachY = ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY;
     const seat = ring.fit ? ringSeat(ring, ring.fit, face, reachX, reachY, wide, three ? ring.fit.three : ring.fit.two) : { x: reachX, y: reachY };
-    // Inside a move between two layouts (hourWords.tsx): the stack on its way from a row of Desktop's list, or from the other ring's stack.
-    const flow = flowOf(props, `hour:${k}`);
+    const lowGrow = low ? lowHourGrow(low.f, (low.over - seat.y) / frame.px(1)) : null;
+    // The size the two lines wear: the held one at rest; inside a move that ends here, from the device's own to the held one.
+    const held = lowGrow !== null && low !== null && lowGrow < low.f ? (flow ? low.f + (lowGrow - low.f) * flow.arrange : lowGrow) : null;
+    // A move from a phone whose band had no room (`phoneBandShort`): the lowest hour's percent stood beside its degrees there.
+    const besideWas = flow && flow.from === 'iphone' && face === 6 && pop !== undefined && phoneBandShort(frame) ? true : undefined;
     // In a move to or from This Week the hours under the ring's lower third go first and come last (shared/move.tsx, `footHoursShown`; fault 372):
     // the part's box wears the screen's own share (`inMove`), so the words wear what is left of theirs over it.
     // In a move to or from any other screen every hour's words do, sooner: the ring's own icons travel over them (`nowWordsShown`).
@@ -402,9 +451,9 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
       block: { y: -frame.px(2), width: wide, height: high, limit: limitUnder('label', 'value', pop ? 'chanceOfRain' : null) },
       at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },
       content: flow ? (
-        <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} seen={props.reflow?.seen?.(`hour:${k}`) ?? 1} marks={rows.includes(k) ? { dots, row: rows.indexOf(k), under: under(rows.indexOf(k)) } : null} />
+        <HeldSize f={held}><HourStackWords flow={flow} label={label} value={temp} chance={pop} besideHere={beside} besideWas={besideWas} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} seen={props.reflow?.seen?.(`hour:${k}`) ?? 1} marks={rows.includes(k) ? { dots, row: rows.indexOf(k), under: under(rows.indexOf(k)) } : null} /></HeldSize>
       ) : (
-        <span data-foot={foot} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4), opacity: foot }}>
+        <span data-foot={foot} data-held-f={held !== null ? '' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4), opacity: foot, ...(held !== null ? ({ [TEXT_SIZE_VARIABLE]: held } as CSSProperties) : null) }}>
           <T role="label" style={RING_NEAR}>{label.text}</T>
           {pop && beside ? (
             <span style={{ position: 'relative', display: 'flex' }}>
