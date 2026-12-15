@@ -354,12 +354,20 @@ export function nightShare(sunAltitudeDeg: number): number {
   return 1 - t * t * (3 - 2 * t);
 }
 
-/** The dusk's share at a sun height (DUSK): 0 over riseDeg[0] and from fallDeg[1] down. */
-export function duskShare(sunAltitudeDeg: number): number {
+/**
+ * The dusk's share at a sun height (DUSK): 0 over riseDeg[0] and from fallDeg[1] down. LAB (cell 6, DUSK.early): for
+ * a kind named there its early share comes in from the horizon down to early.deg[1] and the rest over the rise, so it
+ * is 0 by day, whole from riseDeg[1] down as every kind's is, and no kind unnamed is moved.
+ */
+export function duskShare(sunAltitudeDeg: number, kind?: string | null): number {
   const step = (from: number, to: number): number => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (to - from))); return t * t * (3 - 2 * t); };
   // Over the hold the share is entered over the exposure's rise from there, so the ground is shown as at the hold.
   const lift = sunAltitudeDeg > DUSK.holdDeg ? exposureOf(DUSK.holdDeg) / exposureOf(sunAltitudeDeg) : 1;
-  return DUSK.most * step(DUSK.riseDeg[0], DUSK.riseDeg[1]) * lift * (1 - step(DUSK.fallDeg[0], DUSK.fallDeg[1]));
+  const early = (kind ? DUSK.early.byKind[kind] : undefined) ?? 0;
+  // The early share: fast first and slower after, 0 at and over deg[0], whole from deg[1] down.
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - DUSK.early.deg[0]) / (DUSK.early.deg[1] - DUSK.early.deg[0])));
+  const rise = early > 0 ? early * (1 - Math.pow(1 - t, DUSK.early.ease)) + (1 - early) * step(DUSK.riseDeg[0], DUSK.riseDeg[1]) : step(DUSK.riseDeg[0], DUSK.riseDeg[1]);
+  return DUSK.most * rise * lift * (1 - step(DUSK.fallDeg[0], DUSK.fallDeg[1]));
 }
 
 /** LAB (NIGHT_KEPT): whether a kind's night is kept at the night pictures' level: every named kind but those whose own picture stands deeper. */

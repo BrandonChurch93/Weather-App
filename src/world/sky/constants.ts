@@ -238,6 +238,19 @@ export const DUSK = {
   // frame does not fall through a hole on the way to the dusk. From holdDeg down it is as it was. A first form
   // FITTED on the page; no measurement of a real twilight is behind the two heights.
   riseDeg: [-1.8, -5] as readonly [number, number], holdDeg: -8,
+  // LAB (cell 6), early: under a thick sheet the day's light goes out with the sun, and with the ground coming in
+  // only from riseDeg[0] the frame fell through a hole right after sunset and climbed out of it again (MEASURED on
+  // Now, Desktop, text off, whole frame mean, the lab build of c9ae3ba0, which equals main be15c75e over riseDeg[0]:
+  // Thunderstorm 38.55 at 8:30 PM, 21.66 at 8:42 PM, 39.50 at 9:00 PM, its settled night 26.29; Heavy rain 39.18,
+  // 25.76, 37.05; Tornado 42.01, 21.78, 30.88; Rain 66.14, 53.80 at 8:46 PM, 56.83 at 8:55 PM; Cloudy 77.98, 64.34
+  // at 8:46 PM, 65.80 at 8:55 PM; Blizzard 77.61 at 5:00 PM, 59.22 at 5:12 PM, 61.86 at 5:22 PM). For a kind named
+  // here this share of the ground comes in between deg[0] (just under the horizon, where the frame's fall begins:
+  // from the horizon itself the storm's frame stepped up 1.00 at sunset; nothing of it by day) and deg[1], fast first and slower after
+  // (1 - (1 - t)^ease, as the day's light under a sheet falls fastest right at sunset), and the rest over the rise
+  // as before. deg[1], ease and the shares are FITTED on the page to the frame's own means by the minute, so the
+  // frame goes from sunset to the dusk with no lowest minute between; no measurement of a real dusk is behind them.
+  // A kind not named (Snow and Ice at 1.78 under among them) stands to the bit.
+  early: { deg: [-0.1, -2.4] as readonly [number, number], ease: 1.5, byKind: { thunderstorm: 0.9, heavy_rain: 0.9, tornado: 0.9, rain: 0.56, cloudy: 0.4, blizzard: 0.7 } as Readonly<Record<string, number>> },
   fallDeg: [-10, -13.4] as readonly [number, number],
   most: 1,
   tint: [0.8, 0.95, 1.05] as readonly [number, number, number],
