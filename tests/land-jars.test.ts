@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, underMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -252,6 +252,18 @@ describe('what stands inside the jars of Places', () => {
           if (outerRound) expect(mesh.across[v]!, `${kind} floor ${v}`).toBe(1); else expect((1 - mesh.across[v]! ** 2) ** 2, `${kind} floor ${v}`).toBeCloseTo(of.floor!, 5);
         }
         expect(Math.max(...mesh.index), kind).toBe(mesh.across.length - 1);
+        // A body with a dark under its floor (the fog's, LAB Dec 14, 2026): one level round on the plate, whole to JARS.air.underTo of the jar and nothing at the air's outer wall.
+        if (of.under) {
+          const dark = underMesh(widthM, of);
+          expect(dark.across.length, kind).toBe(1 + 4 * n);
+          expect(dark.index.length / 3, kind).toBe(6 * n);
+          for (let v = 0; v < dark.across.length; v++) {
+            const reach = Math.hypot(dark.position[v * 3]!, dark.position[v * 3 + 2]!);
+            expect(dark.position[v * 3 + 1]!, `${kind} under ${v}`).toBe(0);
+            if (v > 2 * n) { expect(reach, `${kind} under ${v}`).toBeCloseTo(A.rings[0]! * R, 6); expect(dark.across[v]!, `${kind} under ${v}`).toBe(1); }
+            else { expect(reach, `${kind} under ${v}`).toBeLessThanOrEqual(A.underTo * R + 1e-6); expect((1 - dark.across[v]! ** 2) ** 2, `${kind} under ${v}`).toBeCloseTo(of.under, 5); }
+          }
+        }
         let highest = 0;
         for (let v = 0; v < walls; v++) {
           const [x, y, z] = at(v), wall = v < outer ? 0 : 1 + Math.floor((v - outer) / perWall), row = v % (rows + 1);

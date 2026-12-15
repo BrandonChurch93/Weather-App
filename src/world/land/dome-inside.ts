@@ -95,7 +95,7 @@ export function jarSeat(jar: WorldObject, objects: readonly WorldObject[]): read
   const foot = jar.at.position[1] - jar.box[1] / 2, plate = objects.find((one) => one.part === DOME_PLATES && one.values.index === jar.values.index);
   if (!plate) return [1, foot];
   const floor = plate.at.position[1] + plate.box[1] / 2, t = Math.min(1, Math.max(0, foot - floor) / (JARS.air.seat * jar.box[1]));
-  return [(1 - t) ** 2, Math.min(foot, floor)];
+  return [(1 - t) ** JARS.air.seatEase, Math.min(foot, floor)];
 }
 /** A jar's own thing forms out of the body kept in its jar: it is seen at 1 less the kept share, so the seat holds one body and not two. The same object where nothing is kept. */
 export function formedOutOfKept(one: WorldObject): WorldObject {
@@ -162,7 +162,7 @@ function jarLights(objects: readonly WorldObject[]): NearLight[] {
 export const jarLightsAsked = (objects: readonly WorldObject[]): number => jarLights(objects).length;
 
 /** A kind's air: its top as a share of the jar's height, its colour in the frame's horizon light, and its form (JARS.air.mist's words). */
-export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; pool?: number; billow?: number; floor?: number; floorAt?: number };
+export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[]; back?: number; pool?: number; billow?: number; floor?: number; floorAt?: number; under?: number };
 
 /** The air a jar of this kind holds: the kind's own, or the wet one of a kind that rains; none for any other kind, and none where its top is 0. */
 export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undefined {
@@ -211,17 +211,33 @@ export function airMesh(widthM: number, heightM: number, of: Air, apart = 0): Va
   // LAB (Dec 14, 2026, evening; the lead's order 4: "iPhone's floor takes the pool's tone, no white disc"): a body with a floor has a level round of that cover lying
   // floorAt of its top over the plate, nothing at the glass, facing up: seen from above (iPhone) the walls stood round a bare pale plate with a hard edge. Seen from the
   // side it is edge on. Not laid in the second body (apart): one floor a jar.
-  if (of.floor && !apart) {
-    const y = (of.floorAt ?? 0) * of.top * heightM, centre = position.length / 3, m = 2 * n, rounds = [0.6, A.rings[0]!], whole = Math.sqrt(1 - Math.sqrt(of.floor));
-    position.push(0, y, 0); across.push(whole);
-    rounds.forEach((ring, k) => { for (let i = 0; i < m; i++) { const t = (2 * Math.PI * i) / m; position.push(ring * R * Math.cos(t), y, ring * R * Math.sin(t)); across.push(k ? 1 : whole); } });
-    for (let i = 0; i < m; i++) {
-      const a = centre + 1 + i, b = centre + 1 + ((i + 1) % m), c = a + m, d = b + m;
-      index.push(centre, b, a, a, b, d, a, d, c);
-    }
-  }
+  if (of.floor && !apart) layRound(position, across, index, R, (of.floorAt ?? 0) * of.top * heightM, of.floor);
   const at = new Float32Array(position);
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: n };
+}
+
+/** A level round facing up, laid into a body's lists: a middle and two rounds of 2n points, its cover whole to the inner round (`inner` of the jar's) and nothing at the outer (the air's outer wall). */
+function layRound(position: number[], across: number[], index: number[], R: number, y: number, cover: number, inner = 0.6): void {
+  const A = JARS.air, centre = position.length / 3, m = 2 * A.steps, rounds = [inner, A.rings[0]!], whole = Math.sqrt(1 - Math.sqrt(cover));
+  position.push(0, y, 0); across.push(whole);
+  rounds.forEach((ring, k) => { for (let i = 0; i < m; i++) { const t = (2 * Math.PI * i) / m; position.push(ring * R * Math.cos(t), y, ring * R * Math.sin(t)); across.push(k ? 1 : whole); } });
+  for (let i = 0; i < m; i++) {
+    const a = centre + 1 + i, b = centre + 1 + ((i + 1) % m), c = a + m, d = b + m;
+    index.push(centre, b, a, a, b, d, a, d, c);
+  }
+}
+
+/**
+ * THE DARK UNDER A FLOOR (LAB, Dec 14, 2026, late evening; the lead's order 4 again: SEEN on iPhone at head 431242e0, the fog's floor lay on the plate's pale top and
+ * stood paler than the pool, a white disc with a hard edge. The fog's own tone is bright; its pool reads grey by its thin cover over a dark sea, and a cover laid over a
+ * pale plate can only stay pale). A body with `under` has a second round of that cover on the plate, drawn first as a dark (./valleys.ts: it leaves less of the frame
+ * under it), so the thin floor over it reads as the pool does. Edge on from the side.
+ */
+export function underMesh(widthM: number, of: Air): ValleyRibbons {
+  const position: number[] = [], across: number[] = [], index: number[] = [];
+  layRound(position, across, index, widthM / 2, 0, of.under ?? 0, JARS.air.underTo);
+  const at = new Float32Array(position);
+  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: JARS.air.steps };
 }
 
 /** A number from 0 to 1 told by a drop's number and a second one alone: the same every time (no chance in it). */
@@ -273,6 +289,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     if (of && !air) airs.set(key, (air = drawValleys(context.renderer, airMesh(jar.box[0], jar.box[1], of, second ? JARS.air.drift.apart : 0), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true, most: of.most, through: true })));
     return air;
   };
+  /** The dark under a jar's floor (underMesh): one body a kind and a jar's width, made where the kind's air has `under`. */
+  const underOf = (jar: WorldObject, objects: readonly WorldObject[]): ValleysDrawn | undefined => {
+    const kind = shownKind(jar.values.kind, jar.values.index, objects), of = airOfKind(kind, context.config.kinds), key = 'under ' + String(kind) + ' ' + jar.box[0];
+    let under = airs.get(key);
+    if (of?.under && !under) airs.set(key, (under = drawValleys(context.renderer, underMesh(jar.box[0], of), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.air.under, gain: 1, leastPx: 1, dark: true, through: true })));
+    return under;
+  };
   /** The drops on a jar's glass: one body a count and a jar's size, made where there is none. With `rim`: the beads' dark (LAB, D1776 item 2), a body that leaves less of the frame under it. */
   const dropsOf = (jar: WorldObject, rim = false): ValleysDrawn => {
     const count = dropsOfKind(jar.values.kind, context.config.kinds), key = (rim ? 'rims ' : 'drops ') + count + ' ' + jar.box[0] + ' ' + jar.box[1];
@@ -322,9 +345,16 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
           // lumps and heads, each at JARS.air.drift.share, swaying apart about the jar's upright by the frame's own bars (motionBars; no clock read here); still under reduced motion.
           const drifts = airOfKind(shownKind(jar.values.kind, jar.values.index, pass.frame.objects), context.config.kinds)?.billow !== undefined, D = JARS.air.drift;
           const sway = drifts && !pass.frame.reducedMotion ? D.swayRad * Math.sin((2 * Math.PI * pass.frame.motionBars) / D.periodBars) : 0;
-          if (air) { air.draw(pass.camera, model.makeRotationY(turn + sway).setPosition(x, floor, z), there * (drifts ? D.share : 1), undefined, light); draws += 1; }
+          const under = underOf(jar, pass.frame.objects);
+          // SEEN FROM ABOVE (LAB, Dec 14, 2026, late evening; MEASURED on iPhone at head 431242e0 by the dark alone: the pale round on the jar's floor is the pool's own foot,
+          // seen down through its near walls where they are thickest): a body with a dark under it is thinner to an eye over it, by JARS.air.above times the sine of the
+          // eye's height over the jar's floor. An eye level with the floor (iPad's, nearly): as it was.
+          const high = under ? Math.max(0, eye.y - floor) / Math.hypot(eye.x - x, eye.y - floor, eye.z - z) : 0, seen = there * (1 - JARS.air.above * high);
+          // The dark itself comes in with the eye's height (whole from 1 over JARS.air.underBy): edge on it stood as a thin dark line round the plate (SEEN on iPad, Fog at 1 PM).
+          if (under) { under.draw(pass.camera, model.makeRotationY(turn).setPosition(x, floor, z), there * Math.min(1, high * JARS.air.underBy)); draws += 1; }
+          if (air) { air.draw(pass.camera, model.makeRotationY(turn + sway).setPosition(x, floor, z), seen * (drifts ? D.share : 1), undefined, light); draws += 1; }
           const second = drifts ? airOf(jar, pass.frame.objects, true) : undefined;
-          if (second) { second.draw(pass.camera, model.makeRotationY(turn - sway * D.counter).setPosition(x, floor, z), there * D.share, undefined, light); draws += 1; }
+          if (second) { second.draw(pass.camera, model.makeRotationY(turn - sway * D.counter).setPosition(x, floor, z), seen * D.share, undefined, light); draws += 1; }
         }
         // Then the drops on each jar's glass, over its air and what stands inside.
         if (light) for (const jar of jars(pass.frame.objects)) {

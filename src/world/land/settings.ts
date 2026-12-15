@@ -774,6 +774,12 @@ export const JARS = {
     // `seat` (LAB, Dec 14, 2026, evening; ./dome-inside.ts, jarSeat): the air is whole with its jar's foot on the plate and none with the foot this share of the jar's height over it.
     // Dec 14, 2026, later: 0.5 to 0.9, so a quarter of it stands on the plate at frame 196 of Now to Places on iPad (the foot 0.45 of the jar up), with the kept tuft.
     seat: 0.9,
+    // `seatEase` (LAB, Dec 14, 2026, late evening): the power of that way. 2 to 1: at frame 196 the air stood at a quarter and was not seen before about frame 208 (the lead's order 2).
+    seatEase: 1,
+    // `under` (./dome-inside.ts, underMesh): what the dark under a floor leaves of the plate's light where it is whole. By eye.
+    under: [0, 0, 0], underTo: 0.85, underBy: 2.5,
+    // `above` (./dome-inside.ts): how much thinner a body with a dark under it stands to an eye straight over it. By eye.
+    above: 1,
     // THE DRIFT (LAB, Dec 14, 2026, evening; ./dome-inside.ts): a body with billow is two bodies, the second's lumps and heads apart (radians) from the first's, each drawn
     // at share, swaying swayRad each way about the jar's upright once in periodBars of the frame's bars, the second the other way at counter of it. By eye.
     drift: { apart: 2.2, share: 0.62, swayRad: 0.3, periodBars: 4, counter: 0.7 },
@@ -802,7 +808,7 @@ export const JARS = {
       // fall 1.5, lift 0.1, round 0.1, edge 0.15, back 0.6. New: lower and thinner, soft to the glass at its two sides (edge 1.6), a little softer the higher it stands (pool,
       // ./dome-inside.ts, airMesh), thicker a way up than at the plate (rise), lumped (billow), its top in two heaps a body (bumps 1.5, lift 0.25), the inner walls low (tops),
       // and a floor of its own tone on the plate (floor, floorAt). Drawn twice, drifting (JARS.air.drift). By eye.
-      fog: { top: 0.47, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.9, bumps: 1.5, cover: [0.26, 0.22, 0.18], fall: 1.2, lift: 0.25, lump: 2, round: 0.1, rise: 1.5, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.6, floorAt: 0.02 },
+      fog: { top: 0.47, tops: [1, 0.75, 0.6], colour: [32, 32.5, 34], most: 1.9, bumps: 1.5, cover: [0.26, 0.22, 0.18], fall: 1.2, lift: 0.25, lump: 2, round: 0.1, rise: 1.5, edge: 1.6, back: 0.5, pool: 0.15, billow: 0.6, floor: 0.06, floorAt: 0.02, under: 0.92 },
       thunderstorm: { top: 0.36, colour: [3.5, 2.5, 6] },
       clear_night: { top: 0.42, colour: [0.25, 0.75, 1.75] },
       sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },
