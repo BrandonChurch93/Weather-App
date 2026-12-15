@@ -384,6 +384,8 @@ describe('the floor of the storm headline (D1883)', () => {
     expect(headlineFits('Hurricane over Fort Lauderdale.')).toBe(true);
     // MEASURED on a page at 320 by 640, Dec 14, 2026: three lines, and the line under them stood on the legend.
     expect(headlineFits('Storms over Gardnerville Ranchos.')).toBe(false);
+    // One word wider than a phone line.
+    expect(headlineFits('Storms over Security-Widefield.')).toBe(false);
     // MEASURED on a Desktop page in the page's own type: 686 px wide in 490 px of room, 196 px onto the time bar.
     expect(headlineFits('Storms over The University of Virginia\'s College at Wise.')).toBe(false);
     const douglas = warningAt(38.9, -119.75, 'Douglas, NV');
@@ -405,14 +407,15 @@ describe('the floor of the storm headline (D1883)', () => {
         if (!headlineFits(text)) continue;
         named += 1;
         // The phone's own breaking (map.tsx: 22 px type, the 200 px measure) and the Desktop row (28 px type, 490 px to the bar).
-        if (balancedLines(text, 22, 600, 200).length > 2 || typeWidth(text, 28, 600) > 490) expect.fail(text);
+        const lines = balancedLines(text, 22, 600, 200);
+        if (lines.length > 2 || lines.some((line) => typeWidth(line, 22, 600) > 202) || typeWidth(text, 28, 600) > 490) expect.fail(text);
       }
       for (const place of [...Object.keys(REGION_STATES).map(regionWords), 'Alaska', 'Hawaii', 'Puerto Rico']) expect(headlineFits(`${lead}${place}.`), `${lead}${place}.`).toBe(true);
     }
     expect(named).toBeGreaterThan(30_000);
     // The places of 10,000 people or more a storm headline does not name for their length.
     const long = gazetteer.name.filter((name, i) => (gazetteer.population[i] ?? 0) >= STORM_KNOWN_PEOPLE && !headlineFits(`Storms over ${name}.`));
-    expect(long.length).toBe(66);
+    expect(long.length).toBe(68);
   });
 
   it('with no place list the saved place the polygon holds stands, whatever its size', () => {
