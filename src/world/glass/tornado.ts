@@ -66,7 +66,7 @@ export const TORNADO = {
     // LAB 11 (Dec 15, 2026, the lead's ruling D1993 item 2, "the hard cut of the dark body against the upper left lobe"; the other way from lab 10). MEASURED by knock-out on lab 10, Desktop close view at the strike: the arc is not
     // a depth cut (with the depth test at always no pixel moved more than 3 levels), the card's `inside` passes over the whole silhouette of the cloud, and with no card inside the cloud the same arc still stands: it is the
     // outline of the glass cloud's own front ball. So the smoke no longer ends before it: the body is wide (`body` 0.9 and 0.7 of the radius, were 0.29 and 0.27; `veil` 0.8, was 0.28), the whole cloud holds smoke as the picture's
-    // does, and it is thinner and paler so the glass's rims stand through it (`arms.cover` 0.85, was 0.99; `arms.bright` 0.4, was 0.25). Picked by eye on Desktop close, iPhone and iPad.
+    // does, and it is thinner so the glass's rims stand through it (`arms.cover` 0.85, was 0.99) and a little darker (`arms.bright` 0.2, was 0.25: a paler one, 0.4, put the three boxes of D1970 A term 2 at 10 to 26 levels over the picture's). Picked by eye on Desktop close and iPhone.
     veil: 0.8, threads: { sharp: 2, floor: 0.05, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.35, 1.5, 0.6], smoke: [0.3, 0.45, 0.7], ring: [15, 30], roll: [5, 2.36], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
@@ -114,7 +114,7 @@ export const TORNADO = {
   // 08267f0e 53, 65, 76).
   // LAB 10 (Dec 15, 2026, the ruling D1993 item 2: the edge steps toward 68 and 47, iPhone's width toward 0.077 W). The funnel's lit left side stood pale (on iPhone paler than the sea behind it), so the ruler found a short step there and, on iPhone, the dark side alone: `bright` 0.03, was 0.15. MEASURED by trial on the Desktop close view, frame 1020: the left step 53 at 0.15, 57 at 0.1, 66 at 0.06, 77 at 0.04, 84 at 0.03; the sun's share (0.7 to 0.3) moved it by 0 to 1.
   air: { sigmaPerM: 1000, tileM: 0.02, noise: 0.3, cover: 0.985, bright: 0.03, sun: 0.7, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3, grey: 0.85, tint: [0.82, 1, 0.9] },
-  arms: { sigmaPerM: 30, tileM: 0.03, noise: 0, cover: 0.85, bright: 0.4, sun: 0.1, sunEven: 1, fill: [1.5, 1.5, 0], thinBright: 0, tint: [0.9, 1, 0.72], litPerM: 30 },
+  arms: { sigmaPerM: 30, tileM: 0.03, noise: 0, cover: 0.85, bright: 0.2, sun: 0.1, sunEven: 1, fill: [1.5, 1.5, 0], thinBright: 0, tint: [0.9, 1, 0.72], litPerM: 30 },
 } as const;
 
 /**
