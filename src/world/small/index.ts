@@ -782,7 +782,7 @@ function workshop(context: PartContext) {
     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
     /** Draws one small thing whose middle and facing are `base`. */
-    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number], half = false, gather?: number, lumpStands = false): Readout {
+    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number], half = false, gather = false, lumpStands = false): Readout {
       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
@@ -804,7 +804,7 @@ function workshop(context: PartContext) {
       // with the cloud's own cover (D1885 (1)) and no fade at the outline (settings: TONIGHT_GATHER.falls; not a cure of the drops yet, see there). A dress a step; none: the dress as it was, with its key.
       // THE LEVEL AND THE SHADE (LAB; the lead's ruling D1895, Dec 14, 2026, 8:33 PM MT; settings: TONIGHT_GATHER.light): that light whole, its level the dress's own by the sky's light (`arrival.levelBy`, four named numbers: D1906 (2), D1943 (3)), with the sun's floor and the shade the glass's forming takes (../glass/dress.ts, `arrival.sunFloor` and `arrival.shade`,
       // the world seat's two terms), the falling things' the same, so a drop is lit as its cloud is.
-      const mist = form ? mistDress(spanM / 2).arrival : undefined, lump = gather !== undefined ? lumpLight(pass.frame.air.kind, pass.shared.light?.sunDirection, pass.camera.matrixWorld.elements) : null, lit = TONIGHT_GATHER.light, levelBy = { dark: lit.dark, bright: lit.bright, from: lit.from, to: lit.to }, forms = mist && lump ? { ...mist, sun: lump.sun, fill: lump.fill, sunFloor: lit.sunFloor, shade: lit.shade, levelBy } : mist;
+      const mist = form ? mistDress(spanM / 2).arrival : undefined, lump = gather ? lumpLight(pass.frame.air.kind, pass.shared.light?.sunDirection, pass.camera.matrixWorld.elements) : null, lit = TONIGHT_GATHER.light, levelBy = { dark: lit.dark, bright: lit.bright, from: lit.from, to: lit.to }, forms = mist && lump ? { ...mist, sun: lump.sun, fill: lump.fill, sunFloor: lit.sunFloor, shade: lit.shade, levelBy } : mist;
       const laneForms = forms && lump ? { cover: forms.cover, sun: forms.sun, fill: forms.fill, spread: forms.spread, edgeFloor: TONIGHT_GATHER.falls.edgeFloor, sunFloor: lit.sunFloor, shade: lit.shade, levelBy } : undefined, worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, form || fading ? WHOLE : grade, spanM, held, forms, fading, laneForms), dressed = worn.map((one) => wear(`${sized}|${one.key}${fading ? '|fd' : form ? (lump ? `|f|g${pass.frame.air.kind}|${lump.sun}` : '|f') : gradeKey(grade)}`, one.mesh, one.dress));
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
@@ -1312,8 +1312,6 @@ export function fallTravel(poses: readonly (Pose | null)[], fromY: number, vapou
     return t >= 1 ? pose : t <= 0 ? null : { ...pose, y: fromY + (pose.y - fromY) * eased, size: pose.size * (F.least + (1 - F.least) * eased) };
   });
 }
-/** The gathering hour's light by night (settings: TONIGHT_GATHER.night): what its vapour's light of light() is times, in whole steps of the night (byNight: 1 from the horizon up, `times` from NIGHT_LINE.fullDeg down). */
-export const gatherTimes = (sunDeg: unknown): number => 1 + ((TONIGHT_GATHER.night.times - 1) * Math.round(byNight(sunDeg) * TONIGHT_GATHER.night.steps)) / TONIGHT_GATHER.night.steps;
 export function createDomeWeatherDrawer(context: PartContext, part: string, arrives = false, share = 1): PartDrawer {
   const shop = workshop(context), base = new Matrix4(), glintAt = new Matrix4(), glintSize = new Matrix4();
   let last: Readout[] = [];
@@ -1361,7 +1359,7 @@ export function createDomeWeatherDrawer(context: PartContext, part: string, arri
     const now = Number(body.values.index) === TONIGHT_NOW.index, lift = arrives && typeof body.values.phase === 'number' ? tonightHover(pass.frame.motionBars, body.values.phase, spanM, now, TONIGHT_NOW.others, px <= SMALL_PX, pass.frame.reducedMotion) * rest : 0;
     const readout = hand
       ? shop.draw(pass, base.makeTranslation(x + ox, y + oy + lift, z + oz), body.id, String(body.values.code), spanM, px, 'ring', false, grade, hand.joined, hand.rays, hand.form && seen < 1 ? [hand.form[0], hand.form[1], hand.form[2] * seen] : hand.form, undefined, !hand.asRing && !now)
-      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, gathering ? [gathering.glass, gathering.vapour, gathering.opacity] : undefined, undefined, arrives && !now, gathering ? gatherTimes(pass.shared.light?.sunAltitudeDeg) : undefined, lumpLeft > 0);
+      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, gathering ? [gathering.glass, gathering.vapour, gathering.opacity] : undefined, undefined, arrives && !now, gathering !== undefined, lumpLeft > 0);
     // THE GLINT (settings: TONIGHT_GLINT; MOTION 7.3): a small star of light at the hour's foot as the tube's light passes under it, once a loop; only an hour that stands whole catches it.
     if (arrives && readout.drawn && isWhole(grade) && !gathering && typeof body.values.phase === 'number') {
       // Under the film's cue (settings: TONIGHT_CUE) the stars go by the cue, one hour each half beat from now, and the loop's own glint is off.
