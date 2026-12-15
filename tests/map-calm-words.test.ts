@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseFieldsMeta, type Picture } from '../src/data/fields';
-import { NO_OVERCAST_IN_VIEW, NO_RAIN_IN_VIEW, NO_STRONG_WIND_IN_VIEW, SCATTERED_SNOW_IN_VIEW, SNOW_AT_OR_UNDER_F, SNOW_SHARE_OVER, mapFieldNamed, mapFieldWords, withRain, type CityRead, type MapContext, type MapRead } from '../src/data/mapWords';
+import { NO_OVERCAST_IN_VIEW, NO_RAIN_IN_VIEW, NO_STRONG_WIND_IN_VIEW, MIXED_ON_PHONE, MIXED_SHARE_FROM, SCATTERED_MIXED_IN_VIEW, SCATTERED_SNOW_IN_VIEW, SNOW_AT_OR_UNDER_F, SNOW_SHARE_OVER, fallOf, mapFieldNamed, mapFieldWords, withRain, type CityRead, type MapContext, type MapRead } from '../src/data/mapWords';
 import { REGION_CELLS_LEAST, coldShareOf, type CellsMet } from '../src/data/regions';
 
 const QUIET: MapContext = { current: null, storm: null, underWarning: new Set() };
@@ -90,7 +90,8 @@ describe('a layer with nothing to tell in view says so', () => {
 });
 
 // LAB, Dec 15, 2026. Found on a Live page at 6:59 AM MT: "Rain over the Northwest." while 54 percent of the wet cells
-// there stood at 32 degrees or less in the pipeline's own temperature picture (MEASURED). The kit has the Rain form alone.
+// there stood at 32 degrees or less in the pipeline's own temperature picture (MEASURED), and the stations in its valleys
+// read rain (Boise 41 degrees, Light Rain). The kit has the Rain form alone.
 describe('the rain layer says Snow where the wet cells stand at freezing or below', () => {
   const meta = parseFieldsMeta(JSON.parse(readFileSync('data/showcase/day/fields/now/2026061902/meta.json', 'utf8')));
   const layer = meta.layers.temp!;
@@ -106,8 +107,9 @@ describe('the rain layer says Snow where the wet cells stand at freezing or belo
   const headline = (whole: MapRead, view: object | null = null): string | undefined => mapFieldWords(whole, QUIET, view as never).rain?.['map.headline']?.text;
   const IDAHO = many(REGION_CELLS_LEAST, 44.5, -114.5, 'Northwest');
 
-  it('the terms: freezing, and more than half', () => {
-    expect([SNOW_AT_OR_UNDER_F, SNOW_SHARE_OVER, SCATTERED_SNOW_IN_VIEW]).toEqual([32, 0.5, 'Scattered snow in view.']);
+  it('the terms: freezing; snow over three quarters, rain and snow from one quarter', () => {
+    expect([SNOW_AT_OR_UNDER_F, SNOW_SHARE_OVER, MIXED_SHARE_FROM, SCATTERED_SNOW_IN_VIEW, SCATTERED_MIXED_IN_VIEW]).toEqual([32, 0.75, 0.25, 'Scattered snow in view.', 'Scattered rain and snow.']);
+    expect([null, 0, 0.24, 0.25, 0.5, 0.75, 0.76, 1].map(fallOf)).toEqual([0, 0, 0, 1, 1, 1, 2, 2]);
   });
 
   it('cold cells: "Snow over the Northwest."; the same cells at 40 degrees, or with no temperature read: "Rain over the Northwest."', () => {
@@ -119,7 +121,7 @@ describe('the rain layer says Snow where the wet cells stand at freezing or belo
     expect(headline(wet(IDAHO, picture(32.25)))).toBe('Rain over the Northwest.');
   });
 
-  it('more than half of the region\'s cells in view decides, and a cold region out of the count does not', () => {
+  it('the share of the region\'s cells in view decides, and a cold region out of the count does not', () => {
     // The picture is cold east of its middle column only. The Northwest's cells warm, the fewer cells in the east cold: the headline names the Northwest, and it is rain there.
     const mixed = two(IDAHO, many(REGION_CELLS_LEAST - 1, 41, -85, 'Plains'));
     const column = Math.round(layer.columns / 2);
@@ -127,16 +129,23 @@ describe('the rain layer says Snow where the wet cells stand at freezing or belo
     expect(coldShareOf(coldEast.rain!.cells, all, 'Northwest')).toBe(0);
     expect(coldShareOf(coldEast.rain!.cells, all, 'Plains')).toBe(1);
     expect(headline(coldEast)).toBe('Rain over the Northwest.');
-    // Exactly half cold is not more than half.
-    const half = wet(two(many(REGION_CELLS_LEAST, 44.5, -114.5, 'Northwest'), many(REGION_CELLS_LEAST, 44.5, -85, 'Northwest')), picture(20, 45, column));
-    expect(coldShareOf(half.rain!.cells, all, 'Northwest')).toBe(0.5);
-    expect(headline(half)).toBe('Rain over the Northwest.');
+    // Seen Dec 15, 2026: mountains cold, valleys wet and warm. Half cold: "Rain and snow over the Northwest."
+    const west = (count: number): CellsMet => many(count, 44.5, -114.5, 'Northwest'), east = (count: number): CellsMet => many(count, 44.5, -85, 'Northwest');
+    const share = (cold: number, warm: number): MapRead => wet(two(west(cold), east(warm)), picture(20, 45, column));
+    expect(coldShareOf(share(200, 200).rain!.cells, all, 'Northwest')).toBe(0.5);
+    expect(headline(share(200, 200))).toBe('Rain and snow over the Northwest.');
+    // On iPhone the mix leaves the region out: with it the headline took three lines (SEEN Dec 15, 2026).
+    expect([MIXED_ON_PHONE, headline(share(200, 200), { layout: 'iphone', west: -125, south: 24, east: -66, north: 50 })]).toEqual(['Rain and snow in view.', 'Rain and snow in view.']);
+    expect(headline(share(301, 99), { layout: 'iphone', west: -125, south: 24, east: -66, north: 50 })).toBe('Snow over the Northwest.');
+    // One quarter and three quarters are still the mix; under one quarter is rain, over three quarters is snow.
+    expect([share(100, 300), share(300, 100), share(99, 301), share(301, 99)].map((whole) => headline(whole))).toEqual(['Rain and snow over the Northwest.', 'Rain and snow over the Northwest.', 'Rain over the Northwest.', 'Snow over the Northwest.']);
   });
 
-  it('scattered over regions: "Scattered snow in view." when cold, "Scattered rain in view." when not', () => {
+  it('scattered over regions: snow when cold, rain and snow when half is, rain when not', () => {
     const half = Math.ceil(REGION_CELLS_LEAST / 2);
-    const spread = two(many(half, 44.5, -114.5, 'Northwest'), many(half, 41, -100, 'Plains'));
+    const spread = two(many(half, 44.5, -114.5, 'Northwest'), many(half, 41, -85, 'Plains'));
     expect(headline(wet(spread, picture(20)))).toBe('Scattered snow in view.');
+    expect(headline(wet(spread, picture(20, 50, Math.round(layer.columns / 2))))).toBe('Scattered rain and snow.');
     expect(headline(wet(spread, picture(50)))).toBe('Scattered rain in view.');
   });
 
