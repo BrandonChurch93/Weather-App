@@ -125,6 +125,8 @@ uniform float uDeckGrey;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
 uniform float uDusk;
+// LAB (NIGHT_KEPT, air.ts nightHeld, nightKept): the ground's least share before the night pictures' hour (0.0: none), and what the ground is multiplied by after it (1.0 to that hour).
+uniform float uNightHeld, uNightKept;
 // What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
 uniform vec3 uClearDay, uClearDayLow, uHeaps;
 // How much of the high cloud's streaks the kind has now (CIRRUS).
@@ -192,7 +194,7 @@ float skyTwilight(){
 // by day and deep in the night, and the greater of a share and 0 is the share itself). The stars come out by the
 // night's own share alone: the dusk's ground is the air's light, which hides them.
 float skyNightOwn(){ return 1.0 - smoothstep(${f(NIGHT.full)}, ${f(NIGHT.from)}, uSunDir.y); }
-float skyNightShare(){ return max(skyNightOwn(), uDusk); }
+float skyNightShare(){ return max(max(skyNightOwn(), uDusk), uNightHeld); }
 vec3 skyNight(vec3 up){
   float share = skyNightShare();
   float h = max(up.y, 0.0);
@@ -817,6 +819,8 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
     night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), min(uDusk * ${f(1 / DUSK.most)}, 1.0)) * (1.0 + ${f(DUSK.low)} * min(uDusk * ${f(DUSK.lowOut)} + step(skyNightOwn(), 0.0), 1.0) * exp(-low / ${f(DUSK.lowUp)}) * exp(-${f(DUSK.lowTight)} * (1.0 - toward)));
     night += uDusk * vec3(${DUSK.rose.map(f).join(', ')}) * exp(-low / ${f(DUSK.roseUp)}) * exp(-${f(DUSK.roseTight)} * (1.0 - toward));
   }
+  // LAB (NIGHT_KEPT): after its pictures' hour the ground is shown as at that hour.
+  night *= uNightKept;
   // The northern lights stand behind the sky's cloud; the dark shore stands before everything (AURORA, SHORE).
   if(uAurora.x > 0.0) night += skyAurora(up) * (1.0 - cloud.a * uNightCloud.x);
   if(uAurora.y > 0.0){ float shore = skyShore(up); foot *= shore; night *= shore; }

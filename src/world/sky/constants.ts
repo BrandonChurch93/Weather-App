@@ -1036,6 +1036,31 @@ export const DECK = {
   curve: 0.0109,
 };
 
+/**
+ * LAB (cell 3): the night kept at the level of its approved pictures.
+ * The approved night pictures (Clear Night, Partly Cloudy Night, Thunderstorm) are fitted at their kinds' hour,
+ * 10:00 PM of June 18 at the Showcase place, the sun 13.46 under (config/showcase.json kinds.clear_night.testTime,
+ * 2026-06-19T04:00:00Z). The exposure goes on rising from there to 18 under and the night's share with it, so the
+ * same sky was shown lighter every minute after its own picture's hour (MEASURED on main be15c75e, Desktop, text off,
+ * the whole frame's mean: Thunderstorm 26.29 at 10:00 PM, 33.60 at 10:13 PM, 41.93 at 11:30 PM; Clear Night 17.18,
+ * 21.94, 27.66; Partly Cloudy Night 18.75, 24.48, 31.45).
+ * fromDeg: from this sun height down the night's ground and the fills' night floor are SHOWN as they are shown at
+ * it. The exposure's curve is not touched: the ground and the floor are entered over the exposure's rise from
+ * there, as the dusk's share is over its hold (DUSK.holdDeg). The stars, the Milky Way, the Moon and the northern
+ * lights are not in it.
+ * holdDeg: from DUSK.fallDeg[0] down to this height the ground is never shown under its level at this height
+ * (air.ts nightHeld): on main the frame fell under its night there and rose again (Rainbow 18.85 at 9:48 PM, 20.66
+ * at 10:00 PM).
+ * The two stand a hundredth of a degree over and under the pictures' hour: between them nothing is held or kept, so
+ * that hour's frame is as it was to the bit, and the ground's own rise across the gap (0.4 of a hundredth of its
+ * level) joins the one level to the other.
+ * deeper: the kinds whose own picture's hour stands deeper than fromDeg (config/showcase.json kinds.<kind>.testTime:
+ * Stars at 1:00 AM, the sun 26 under; Full Moon at 11:00 PM of June 30, 20 under; Northern Lights at 10:00 PM of
+ * January 18). Their pictures are fitted at the exposure's deep end, so they go on to it as before and nothing of
+ * this row moves them. With no kind named nothing is kept either.
+ */
+export const NIGHT_KEPT = { holdDeg: -13.45, fromDeg: -13.47, deeper: ['stars', 'full_moon', 'northern_lights'] as readonly string[] } as const;
+
 /** The fill lights' sources. */
 export const FILL = {
   // The sea throws back this share of what falls on it. STATED: https://en.wikipedia.org/wiki/Albedo (open ocean 0.06).
