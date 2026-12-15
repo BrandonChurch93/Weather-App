@@ -82,8 +82,10 @@ describe('Tonight\'s tube on the water: one light at every hour, with no dial by
     expect(Object.keys(tubeModule)).not.toContain('tubeShare');
     expect(Object.keys(TUBE)).not.toContain('tuned');
   });
-  it('the sea reads the tube\'s share only as there or not there', () => {
-    expect(TUBE_COLOUR_GLSL.split('uTube.w').length - 1).toBe(1);
+  it('the sea reads the tube\'s share as there or not there, and once more as the tube\'s own arrival (D1905): never a dial by the exposure', () => {
+    expect(TUBE_COLOUR_GLSL.split('uTube.w').length - 1).toBe(2); // restated Dec 14, 2026 (was 1): the lead's ruling D1905 gives the image the tube's own glass share (tests/water-tube-arrival.test.ts)
+    expect(TUBE_COLOUR_GLSL).toMatch(/float tintT = min\([^;]*, 1\.0\) \* uTube\.w;/);
+    expect(tubeLine.length).toBe(1); // the share is found from the frame's things alone: no exposure, no hour
     expect(TUBE_COLOUR_GLSL).toContain('if(uTube.w > 0.0){');
   });
   it('the pipeline hands the share once, with the line, and nothing changes it by the exposure after', () => {
