@@ -42,7 +42,10 @@ describe('the rain with the eye near', () => {
     const code = (text: string) => text.split('\n').filter((row) => !row.trim().startsWith('//')).join('\n');
     // nowhere else in the vertex but the one varying that hands it on
     expect(line('vNigh =')).toEqual(['  vNigh = nigh;']);
-    expect(code(RAIN_VERT).match(/\bnigh\b/g)).toHaveLength(4);
+    // the line's width by one ratio, and no drop's own size in it
+    expect(RAIN.nigh.wide).toBeGreaterThan(1);
+    expect(line('lineW *=')).toEqual([`  lineW *= mix(1.0, ${f(RAIN.nigh.wide)}, nigh * lead);`]);
+    expect(code(RAIN_VERT).match(/\bnigh\b/g)).toHaveLength(5);
     expect(code(RAIN_FRAG).match(/\bnigh\b/g)).toBeNull();
   });
 
