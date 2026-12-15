@@ -135,7 +135,10 @@ describe('iPhone Now inside a warning: the page', () => {
     expect(held.markup).toContain('data-held-f');
     expect(held.top - (230 - 48 + 29.67 * 1.3 + 20)).toBeCloseTo(254.75 - (held.top + 14), 6);
   });
-  it('390 x 844 at 1.3: the room is less than the label\'s line and holds its capitals; the label is set in its middle', () => {
+  // RESTATED, Dec 14, 2026 (row 529): this phone's ring band is shorter than the picture's, so the top hour's chance
+  // of rain stands beside its temperature and its first line stands lower. The room was less than the label's line
+  // (10.4 px) and the label stood in its middle at the text size 1; now the room holds the label at 1.3 with its gap.
+  it('390 x 844 at 1.3: the top hour is two lines, and the room holds the label at the device\'s size under the feels line', () => {
     const frame = frameLayout(390, 844);
     atTextSize(null);
     const one = read(frame, warned(EVENTS[0]!));
@@ -143,10 +146,9 @@ describe('iPhone Now inside a warning: the page', () => {
     atTextSize(1.3);
     const held = read(frame, warned(EVENTS[0]!));
     const room = held.ring - foot;
-    expect(room).toBeLessThan(lettersHigh(11 * frame.s));
-    expect(room).toBeGreaterThan(capitalsHigh(11 * frame.s));
-    expect(held.markup).toContain('data-held-f');
-    expect(held.top - foot).toBeCloseTo(held.ring - (held.top + lettersHigh(11 * frame.s)), 6);
+    expect(room).toBeGreaterThan(lettersHigh(11 * frame.s * 1.3));
+    expect(held.markup).not.toContain('data-held-f');
+    expect(held.top + lettersHigh(11 * frame.s * 1.3)).toBeLessThan(held.ring);
   });
   it('iPad and Desktop do not hold the warning\'s words', () => {
     atTextSize(1.3);
