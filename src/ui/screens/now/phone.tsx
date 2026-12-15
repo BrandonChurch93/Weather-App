@@ -28,6 +28,8 @@ export const WARNING_UNDER_FEELS = 20;
 
 /** R12 at a raised text size: the px a grown label keeps clear over the ring's top hour. */
 export const WARNING_CLEAR = 1;
+/** The top hour's name begins this far under the top of its words' box, at the least (MEASURED on a live page at 320 x 640: 1.05 px), px of the reference frame. */
+export const NAME_INK_UNDER = 1;
 /** The label's words start this far right of the line's left edge: the dot and its gap (`WARNING_BOX.dot` + 8), px of the reference frame. */
 const WARNING_LABEL_LEAD = 14;
 
@@ -208,11 +210,16 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   const heroRows = heroRowsOn('iphone', frame);
   // A ring's band without the picture's room: the lowest hour's type ends over the week row (`LOW_HOUR_OVER`).
   const lowOver = bands.ringHeight < RING_BAND_ROOM * s ? (bands.weekIcons ? bands.weekTop - LOW_HOUR_OVER.icons * s : bands.weekTop + bands.weekHeight - (59 + LOW_HOUR_OVER.words) * s) : null;
-  const ringParts = ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), ...(lowOver !== null ? { low: { over: lowOver, f: textSizeNow() } } : null), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } });
+  const ringOf = (bareTop: boolean): ScreenPart[] => ringType(props, { bareTop, cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), ...(lowOver !== null ? { low: { over: lowOver, f: textSizeNow() } } : null), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } });
+  const ringParts = ringOf(false);
   // The ring's top hour: the top of its words' box (ring.tsx: 2 px over the part's own place).
   const ringTop = ringParts.reduce((top, part) => (part.name.startsWith('hour:') && part.at ? Math.min(top, part.at.y) : top), Infinity);
   const f = textSizeNow();
   const seat = warningLabelSeat(f, s, bands.heroTop + (102 * fit + 28 + WARNING_UNDER_FEELS) * s, (heroRows.feels! - heroRows.condition) * s, ringTop, (WARNING_LABEL_LEAD + labelWide(props.values.get('place.warning')?.text, 'iphone')) * s, frame.W - 2 * frame.margin);
+  // R12: one label line under the feels line, which it follows at a raised text size (`warningLabelSeat`).
+  const warning = warningPart(props, { x: frame.margin, y: seat.y, space: 'frame' }, 'label', seat.grow < f ? seat.grow : undefined);
+  // Row 529: where the label's capitals reach down into the top hour's name, the name gives its line to the label (ring.tsx, `bareTop`).
+  const label = roleSize('label', 'iphone') * s;
   return [
     ...placePart(props),
     // The feels line 29.67 px under the condition's top (the lead's word, Dec 7, 2026, 6:11 AM MT). MEASURED on rainbow's
@@ -222,10 +229,9 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
     // condition's top; MEASURED 7.3 px under the line's ink): no reader of that box moves (the lead's ruling, 6:35 AM MT).
     // The numeral ends NUMERAL_ROOM px before the readings' column (it stands `inset` left of the margin).
     ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { ...heroRows, most: (frame.W - 2 * frame.margin) / s - WIDTH - NUMERAL_ROOM + (heroRows.inset ?? 0) }),
-    // R12: one label line under the feels line, which it follows at a raised text size (`warningLabelSeat`).
-    ...warningPart(props, { x: frame.margin, y: seat.y, space: 'frame' }, 'label', seat.grow < f ? seat.grow : undefined),
+    ...warning,
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
-    ...ringParts,
+    ...(warning.length > 0 && seat.y + (lettersHigh(label) + capitalsHigh(label)) / 2 > ringTop + NAME_INK_UNDER * s ? ringOf(true) : ringParts),
     // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.
     ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, ...DAY_ON_NOW.iphone, inFrame: true, grow: weekGrow(props.values, weekStep, typeScale('iphone', s)) }),
   ];

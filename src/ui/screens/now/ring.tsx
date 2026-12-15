@@ -55,6 +55,11 @@ export interface Ring {
    * The top hour's stands beside its temperature there too, so its first line stands clear under the hero's type.
    */
   low?: { over: number; f: number };
+  /**
+   * iPhone inside a warning (row 529): the warning's label has no room over the top hour, so the top hour's name gives
+   * its line to it. The line keeps its room and is still read out; its letters are not drawn.
+   */
+  bareTop?: boolean;
   /** Which hours carry type: 1 to 12 on iPad, every second one on iPhone. */
   hours: readonly number[];
   /**
@@ -386,6 +391,9 @@ function RingControl({ props, ring }: { props: ScreenProps; ring: Ring }) {
   );
 }
 
+/** The top hour's name where it gives its line to a warning's label (`bareTop`): in its place, read out, not drawn. */
+const NAME_YIELDS: CSSProperties = { ...RING_NEAR, opacity: 0 };
+
 /** The most a line of the label role takes, CSS px: small capitals, its letters spread by the role's tracking. */
 function labelWide(text: string, frame: ScreenProps['frame']): number {
   const size = roleSize('label', frame.layout);
@@ -458,7 +466,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
         <HeldSize f={held}><HourStackWords flow={flow} label={label} value={temp} chance={pop} besideHere={beside} besideWas={besideWas} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} seen={props.reflow?.seen?.(`hour:${k}`) ?? 1} marks={rows.includes(k) ? { dots, row: rows.indexOf(k), under: under(rows.indexOf(k)) } : null} /></HeldSize>
       ) : (
         <span data-foot={foot} data-held-f={held !== null ? '' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4), opacity: foot, ...(held !== null ? ({ [TEXT_SIZE_VARIABLE]: held } as CSSProperties) : null) }}>
-          <T role="label" style={RING_NEAR}>{label.text}</T>
+          <T role="label" style={ring.bareTop && face === 0 ? NAME_YIELDS : RING_NEAR}>{label.text}</T>
           {pop && beside ? (
             <span style={{ position: 'relative', display: 'flex' }}>
               <T role="value" style={RING_NEAR}>{temp.text}</T>
