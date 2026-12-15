@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ALERTS_ADDRESS, ALLOWED_HOSTS, RETRY_WAITS_MS, courteous, liveSet, pointAddress, recordedFolder, screenValues, setValues, type RawSet, type SetValues } from '../src/data/load';
+import { saysRainAndSnow } from '../src/data/codes';
 import { AuthoredError } from '../src/data/parse';
 import type { Values } from '../src/ui/screens/contract';
 import { sky } from '../src/data/sky';
@@ -315,6 +316,17 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
     expect(text(d, 'hour[2].label')).toBe('1 AM');
     expect(d.values['hour[8].wind']).toBeDefined();
     expect(d.values['hour[9].wind']).toBeUndefined();
+  });
+  it('an hour drawn `snow` and worded rain and snow is rain and snow (LAB, Dec 15, 2026)', () => {
+    // READ in data/recorded/20261205T0639Z/hourly/denver-co.json: 11 AM to 1 PM "Chance Rain And Snow Showers", 2 PM to 4 PM
+    // "Rain And Snow Showers Likely", 5 PM "Rain And Snow Likely", each with the icon `snow`; 10 AM "Patchy Fog", the icon `snow` too.
+    const d = place('denver-co');
+    const at = (label: string): number => Array.from({ length: d.hourCount }, (_, i) => i).find((i) => text(d, `hour[${i}].label`) === label)!;
+    expect(['11 AM', '1 PM', '2 PM', '4 PM', '5 PM'].map((label) => text(d, `hour[${at(label)}].icon`))).toEqual(['I22', 'I22', 'I22', 'I22', 'I22']);
+    // Before: I20 at each of them. An hour worded otherwise keeps its icon's code.
+    expect(text(d, `hour[${at('10 AM')}].icon`)).toBe('I20');
+    expect(['Chance Rain And Snow Showers', 'Rain And Snow Likely', 'rain and snow'].map(saysRainAndSnow)).toEqual([true, true, true]);
+    expect(['Snow Showers', 'Chance Rain Showers', 'Patchy Fog', 'Snow And Freezing Rain', null].map(saysRainAndSnow)).toEqual([false, false, false, false, false]);
   });
   it('39: a place rain-free by an hour has no rain icon at that hour', () => {
     for (const p of day.places) {
