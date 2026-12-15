@@ -67,7 +67,8 @@ export const TORNADO = {
     // a depth cut (with the depth test at always no pixel moved more than 3 levels), the card's `inside` passes over the whole silhouette of the cloud, and with no card inside the cloud the same arc still stands: it is the
     // outline of the glass cloud's own front ball. So the smoke no longer ends before it: the body is wide (`body` 0.9 and 0.7 of the radius, were 0.29 and 0.27; `veil` 0.8, was 0.28), the whole cloud holds smoke as the picture's
     // does, and it is thinner so the glass's rims stand through it (`arms.cover` 0.85, was 0.99) and a little darker (`arms.bright` 0.2, was 0.25: a paler one, 0.4, put the three boxes of D1970 A term 2 at 10 to 26 levels over the picture's). Picked by eye on Desktop close and iPhone.
-    veil: 0.8, threads: { sharp: 2, floor: 0.05, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.35, 1.5, 0.6], smoke: [0.3, 0.45, 0.7], ring: [15, 30], roll: [5, 2.36], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
+    // LAB 12 (Dec 15, 2026, D1993 item 2, the bands as rolled smoke): the noise goes round a smaller circle still (`torn`'s second number 0.25, was 0.35: broader bands) and the roll is stronger (`roll` 8, was 5: more gained on a band's lit side, more lost on its far side).
+    veil: 0.8, threads: { sharp: 2, floor: 0.05, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.25, 1.5, 0.6], smoke: [0.3, 0.45, 0.7], ring: [15, 30], roll: [8, 2.36], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
