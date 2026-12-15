@@ -22,7 +22,7 @@ const sky = (kind: string, deg: number) => {
 /** The fills as setSky has them before the grey: the day's with the sheet's late light. */
 const lit = (kind: string, deg: number) => {
   const cover = DECK.cover * deckShare(kind), vis = farVisibilityKm(kind, null);
-  const day = fills(deg, H, cover, vis, ownLightOf(kind), deckThrough(kind, Math.sin(deg * RAD)), deckDusk(kind, deg));
+  const day = fills(deg, H, cover, vis, ownLightOf(kind), deckThrough(kind, Math.sin(deg * RAD)), deckDusk(kind, deg), kind);
   return fillsWithLate(day, deckLateLight(kind, deg, H, vis, day.zenith), cover);
 };
 
