@@ -5,8 +5,8 @@
 // come down to the night's level after sunset and do not dip under it and rise again.
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
-import { DUSK, EXPOSURE_CURVE, NIGHT_KEPT } from '../src/world/sky/constants';
-import { duskShare, exposureOf, farVisibilityKm, fills, nightFloorKept, nightHeld, nightKept, nightOverhead, nightRing, nightSea, nightShare } from '../src/world/sky/air';
+import { DECK, DUSK, EXPOSURE_CURVE, NIGHT_KEPT } from '../src/world/sky/constants';
+import { deckDusk, deckLateLight, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, nightFloorKept, ownLightOf, nightHeld, nightKept, nightOverhead, nightRing, nightSea, nightShare } from '../src/world/sky/air';
 import { setSky, skyUniforms } from '../src/world/sky';
 import { sunPosition } from '../src/data/astro';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
@@ -127,6 +127,27 @@ describe('the night kept at the level of its pictures (NIGHT_KEPT, lab cell 3)',
     expect(bare.seaUp[2]! / kept.seaUp[2]!).toBeLessThan(0.62);
     // The deeper kinds and a sky with no kind keep the bare floor there.
     for (const kind of [...NIGHT_KEPT.deeper, null]) expect(at(-8, kind)).toEqual(at(-8, undefined as never));
+  });
+
+  it('takes nothing from the sheet\'s late light: it is measured over the light on the bare floor (cell 5)', () => {
+    // First drawn without this the storm's sheet stood about 3 levels of 255 darker at 9:20 PM (Desktop, text off):
+    // the lifted floor counted as light already overhead.
+    const RAD = Math.PI / 180, h = SHOWCASE_PLACE.heightM;
+    let lifted = 0;
+    for (const kind of ['thunderstorm', 'cloudy', 'rain', 'heavy_rain', 'tornado', 'blizzard']) for (const deg of [0, -1.78, -3, -5, -6, -7, -8.5, -10, -12, -13.4]) {
+      const cover = DECK.cover * deckShare(kind), vis = farVisibilityKm(kind, null);
+      const make = (k?: string) => fills(deg, h, cover, vis, ownLightOf(kind), deckThrough(kind, Math.sin(deg * RAD)), deckDusk(kind, deg), k);
+      const kept = make(kind), bare = make();
+      const late = deckLateLight(kind, deg, h, vis, kept.zenith), was = deckLateLight(kind, deg, h, vis, bare.zenith);
+      expect(late, `${kind} ${deg}`).toEqual(was);
+      // The fills take the lift alone on top: the late light stands in them as it did.
+      const lit = fillsWithLate(kept, late, cover), litWas = fillsWithLate(bare, was, cover);
+      for (let i = 0; i < 3; i++) expect(lit.zenith[i]! - litWas.zenith[i]!, `${kind} ${deg} ${i}`).toBeCloseTo(kept.zenith[i]! - bare.zenith[i]!, 15);
+      // A copy of the lifted light, which the sky never hands on, shows what it would have lost.
+      const lost = deckLateLight(kind, deg, h, vis, [...kept.zenith]);
+      if (lost.some((v, i) => v < was[i]!)) lifted++;
+    }
+    expect(lifted).toBeGreaterThan(6);
   });
 
   it('hands the two numbers to the shader, which reads them on the ground alone', () => {
