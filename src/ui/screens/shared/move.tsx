@@ -421,10 +421,9 @@ const MARKED: readonly Route[] = ['now', 'week'];
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
   // Place to place (D1819): the words that are the same at both places stand, drawn by one side alone; the rest of a part dips.
-  // The glance draws one side alone (src/ui/frame/Frame.tsx: no other side there), so there the words that are the same stand on the side drawn in every frame.
+  // LAB JOIN (D1971 (4)(c); the keeper's word of Dec 14, 2026, 11:53 PM MT, lab only): the glance draws both sides in this join (src/ui/frame/Frame.tsx), so it takes the plain dip as every layout does.
   const side = placeStands(move, props.address);
-  const glance = side !== null && props.frame?.layout === 'glance';
-  const stands = glance ? 1 : side;
+  const stands = side;
   return parts.map((part) => {
     const told = stands !== null && move ? placeEqual(move, props.address, part.name, props.values) : null;
     // A part some of whose words stand asks each word for its mark (`placeMarks`). Where the words are drawn with none (a move between two
@@ -432,10 +431,7 @@ export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
     // such a part dips whole, as before D1849.
     const unmarked = told === 'label' && placeWords(part.name) !== null && (props.reflow !== undefined || !MARKED.includes(props.address.route));
     const equal = unmarked && placeMarks(props, part.name).label === 'value' ? null : told;
-    // The glance in full motion: its one side goes out over the whole of the numbers' beat, as before D1819, and the side arrived at stands
-    // whole from the frame the words change hands, where that beat ends. The dip's half would leave the glance with no word from the beat's
-    // half to its end (MEASURED on d463f400b, 400 by 300, Denver to Nampa: no temperature on frames 115 to 152).
-    const dips = glance && !placeFades(move) ? partShown(move, props.address) : partShown(move, props.address, part.name);
+    const dips = partShown(move, props.address, part.name);
     const shown = equal === 'all' && stands !== null ? stands : dips;
     const same = stands === null ? partSame(move, props.address, part.name) : equal === 'label' || equal === 'date' ? (stands === dips ? null : { words: equal, shown: stands, turned: equal === 'date' }) : null;
     return { ...part, content: <Shown shown={shown} same={same} inControl={part.press !== undefined} near={part.bare ? undefined : nearOf(props, part.name)}>{part.content}</Shown> };
