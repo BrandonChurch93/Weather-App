@@ -300,10 +300,6 @@ export function headlineCityOf(w: Warning, cities: readonly StormCity[], places:
   return inside ?? (near && off(near) <= HEADLINE_STORM_MILES ? near : null);
 }
 
-/** The region a storm lies in, by the state of the first county of the warning's area ("Jackson, AL; Marion, TN"). */
-const stormRegionOf = (w: Warning): string | null =>
-  regionOfState(/,\s*([A-Z]{2})$/.exec((w.areaDesc ?? '').split(';')[0]!.trim())?.[1] ?? null, stormPosition(w)?.longitude ?? 0);
-
 /** The id of the city a rain headline names, by the words it was written into. A headline that names a region has none. */
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
 /**
@@ -311,12 +307,16 @@ const STORM_CITY = new WeakMap<Record<string, Written>, string>();
  * over {city}." and "{Kind word} until {end time, short form}." The city is the headline's city (`headlineCityOf`);
  * with none at the storm, the storm's own place (`storm.city`, 8.1), which has a chip already; with no place within
  * 30 miles either, the region the storm lies in, in the words of "Rain over {region}.": "Storms over the South."
+ * So a storm whose warning names a state always has its headline.
  */
 export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[]): Record<string, Written> | null {
   const own = storm['storm.city'];
   const over = headlineCityOf(w, cities, places) ?? (typeof own?.raw === 'string' ? { id: own.raw, name: own.text } : null);
-  const region = over?.name ? null : stormRegionOf(w);
-  const city = over?.name ?? (region ? regionWords(region) : null);
+  // The region by the storm's own state (`storm.state`: with no place, the state of the warning's first county).
+  // A state no region lists (Alaska, Hawaii, Puerto Rico) is named itself: "Storms over Alaska."
+  const state = storm['storm.state'];
+  const region = over?.name || typeof state?.raw !== 'string' ? null : regionOfState(state.raw, stormPosition(w)?.longitude ?? 0);
+  const city = over?.name ?? (region ? regionWords(region) : (state?.text ?? null));
   if (city === null) return null;
   const words: Record<string, Written> = {};
   // A hurricane is named for what it is, in the source's own word: "Hurricane over Miami."
