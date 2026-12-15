@@ -15,7 +15,7 @@ import { DAY_ON_NOW, NUMERAL_ROOM, desktopParts, heroRowsOn, heroPart, placePart
 import { hoursShown } from './hoursFrom';
 import { READING_WIDE, ReadingWords } from './readingWords';
 import { HOUR_BOX, ringType } from './ring';
-import { ringSeen } from './ringSeen';
+import { PHONE_RING, ringSeen } from './ringSeen';
 
 const ROW = 23.5;
 /** The ring's tube as the world draws it on iPhone, px (SCREENS screen 1). */
@@ -177,7 +177,7 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   const fit = bands.heroNumeral / (112 * s);
   const weekStep = (frame.W - 2 * frame.margin - 31.4 * s) / 6;
   const heroRows = heroRowsOn('iphone', frame);
-  const ringParts = ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } });
+  const ringParts = ringType(props, { cx: ring.x, cy: ring.y + PHONE_RING.aboveBandMiddle * s, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } });
   // The ring's top hour: the top of its words' box (ring.tsx: 2 px over the part's own place).
   const ringTop = ringParts.reduce((top, part) => (part.name.startsWith('hour:') && part.at ? Math.min(top, part.at.y) : top), Infinity);
   const f = textSizeNow();

@@ -19,8 +19,13 @@ export const IPAD_RING = { x: 598, y: 370, radius: 183 } as const;
  * iPhone: the ring stands in the ring's band of the frame (R02), its radius the band's own. Its centre is this
  * far left of the frame's middle and this far above the band's middle, px of the reference frame: (195, 456)
  * there, where the band's middle is y 462.
+ * LAB (the lead's D1946, road (a); lab only): `footOverWeek` is how far the ring's foot (its centre plus its radius)
+ * stands over the week band's top on the reference frame, px (650 - 456 - 120). Where the ring's band has slack (a tall
+ * window: the ring at its largest and the band taller than the ring needs), the ring keeps that distance over the week
+ * band and the slack sits between the hero words and the ring: the world's platforms hang from the ring, so they stay
+ * over the day words. With no slack the two places are one and nothing moves.
  */
-export const PHONE_RING = { leftOfMiddle: 1.5, aboveBandMiddle: 6 } as const;
+export const PHONE_RING = { leftOfMiddle: 1.5, aboveBandMiddle: 6, footOverWeek: 74 } as const;
 
 /** The ring of a laid-out frame, or null where the layout has no ring (Desktop, Short, Glance). */
 export function ringSeen(frame: FrameLayout): RingSeen | null {
@@ -29,7 +34,7 @@ export function ringSeen(frame: FrameLayout): RingSeen | null {
   if (frame.layout !== 'iphone' || bands === null) return null;
   return {
     x: frame.W / 2 - PHONE_RING.leftOfMiddle * frame.s,
-    y: bands.ringTop + bands.ringHeight / 2 - PHONE_RING.aboveBandMiddle * frame.s,
+    y: Math.max(bands.ringTop + bands.ringHeight / 2 - PHONE_RING.aboveBandMiddle * frame.s, bands.weekTop - bands.ringRadius - PHONE_RING.footOverWeek * frame.s),
     radiusPx: bands.ringRadius,
   };
 }
