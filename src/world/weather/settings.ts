@@ -609,9 +609,8 @@ export const RAIN = {
   // ball's radii above the ball's middle, so the bead's dark is a soft body drawn thin upward, not a dot.
   // `gap`: near, the gap between a thread's parts loses this share of the light it keeps far off, so the thread
   // stands as a string of dashes with the sky between them, as the picture's do.
-  // `crisp`: near, the soft ends of a thread's parts are this share as long, so a dash ends where it ends.
   // `glint`: near, the bead's one small glint stands at this point of its ball, in ball radii: toward the sun, and up.
-  nigh: { px: [745, 800], lead: 0.85, len: 3.0, sun: 2.2, wide: 1.5, rim: [0.93, 1.0], low: [0.35, 0.6], soft: 0.04, even: 1.0, tall: 7.0, glint: [0.45, 0.4], gap: 0.9, crisp: 0.5 },
+  nigh: { px: [745, 800], lead: 0.85, len: 3.0, sun: 2.2, wide: 1.7, rim: [0.93, 1.0], low: [0.35, 0.6], soft: 0.04, even: 1.0, tall: 7.0, glint: [0.45, 0.4], gap: 0.9 },
   // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
