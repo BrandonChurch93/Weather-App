@@ -1067,6 +1067,20 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     const at = VAPOUR_FRAG.indexOf('gl_FragColor *= clamp(uVArrival.z, 0.0, 1.0);'), open = VAPOUR_FRAG.lastIndexOf('#ifdef VAPOUR_FREE', at);
     expect(at).toBeGreaterThan(0); expect(open).toBeGreaterThan(0); expect(VAPOUR_FRAG.slice(open, at)).not.toContain('#endif');
   });
+  it("the kept Fog body takes more of its own light by night as its glass goes, by the sun's height, and none by day or in its glass (lab, the lead's order of 12:36 PM item 2, Dec 14, 2026)", () => {
+    expect(VAPOUR.kept.night).toBeGreaterThan(0);
+    expect(VAPOUR.kept.nightDeg[0]).toBeLessThan(VAPOUR.kept.nightDeg[1]);
+    expect(VAPOUR.kept.nightDeg[1]).toBeLessThanOrEqual(0); // none of it with the sun over the horizon: the day to the bit
+    const hand = readFileSync(new URL('../src/world/vapour/index.ts', import.meta.url), 'utf8');
+    expect(hand).toContain('VAPOUR.kept.night * (1 - clamp01(a.glass)) ** VAPOUR.kept.looseBy : 0');
+    expect(hand).toContain('uVNight: { value: 0 }');
+    const text = readFileSync(new URL('../src/world/glass/vapour.ts', import.meta.url), 'utf8');
+    expect(text).toContain('kind.w *= 1.0 + uVNight * (1.0 - smoothstep(');
+    expect(text).toContain('Lt.sunDir.y)');
+    // No line of it in WORLD's pipeline: the sun's height is read from the light the frame already hands.
+    expect(readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8')).not.toContain('uVNight');
+  });
+
   it("the Fog jar's puff takes more of its own light by night, by the glass's night share, and none by day (lab, the lead's order of 12:36 PM item 2, Dec 14, 2026)", () => {
     expect(VAPOUR.bodies['jar-puff']!.nightLit).toBeGreaterThan(0);
     expect(VAPOUR.bodies['jar-thunder']!.nightLit).toBeUndefined();
