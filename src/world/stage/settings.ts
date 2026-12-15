@@ -313,6 +313,15 @@ export const STAR = {
   part: 'moon-stars', points: 8, up: 1.31, down: 1.2, diagonal: 0.75, wide: 0.22, wideDiagonal: 0.143, deep: 0.7,
   dress: { edgeCoverPx: 1, reachM: 0.02, absorbPerM: [0, 0, 0], rimThin: 6, rimTint: [1.05, 1.2, 1.5], rimFar: { rgb: [1.3, 1.3, 1.35], share: 1 } },
   core: { rgb: [0.3, 0.32, 0.36], radius: 0.0075, amount: 30, swell: 0.15, sharp: 8 },
+  /**
+   * LAB (cell stars' own light, row 504; Dec 15, 2026; on the world's lab order that draws the ball before the picture behind is
+   * copied): the star's body holds one soft wide light of the heart's own colour, steady, beside the heart's bead: `radius` its
+   * soft radius as a share of the star's width, `amount` how many times `core.rgb` at the middle. With the ball in the picture
+   * behind, a clear star showed the ball's dark at 21 percent (darker than main) and the lit face at full moon (so pale it was
+   * lost); with this light it reads silver on the dark and white on the lit face. By eye on iPhone at frame 240, two trials
+   * (0.3 at 1.5; 0.45 at 0.8 with a soft body of 0.4): the first stands nearer approved iPhone 08's silver. It does not swell.
+   */
+  body: { radius: 0.3, amount: 1.5 },
   line: { edge: 0.2, ridge: 0.16, graze: 0.08, light: [-0.6, 0.8], turn: [0.3, 0] },
   face: { lit: [0.37, 0.45], shade: [0.45, 0.41] },
   heart: { share: 0.16, lift: 0.03 },

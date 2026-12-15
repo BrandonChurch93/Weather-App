@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { MOON_STAR_FIT_SHARE, MOON_STAR_SEEN_WIDTHS, MOON_STAR_SIZE_SHARE, MOON_STARS, MOON_STARS_NEARER_SHARE, MOON_STARS_PHONE } from '../src/scenes/instruments.settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { builtParts } from '../src/world';
-import { rodDress, starCore, starDress } from '../src/world/stage';
+import { rodDress, starBodyLight, starCore, starDress } from '../src/world/stage';
 import { starBody, triangles } from '../src/world/stage/geometry';
 import { ROD, STAR } from '../src/world/stage/settings';
 
@@ -166,6 +166,15 @@ describe('the Moon\'s stars: the dress and the heart', () => {
         expect(Math.abs(seen / was - 1), `${layout} star ${String(star.values.index)}: ${(seen / was).toFixed(4)}`).toBeLessThan(0.02);
       }
     }
+  });
+
+  it('LAB (row 504): the body holds one soft wide light, steady, far wider and far dimmer than the heart\'s bead, at the star\'s middle', () => {
+    const wide = 0.04, light = starBodyLight(wide);
+    expect(light).toEqual({ at: [0, 0, 0], radiusM: wide * STAR.body.radius, amount: STAR.body.amount });
+    expect([STAR.body.radius, STAR.body.amount]).toEqual([0.3, 1.5]);
+    expect(STAR.body.radius).toBeGreaterThan(10 * STAR.core.radius);
+    expect(STAR.body.amount).toBeLessThan(STAR.core.amount / 10);
+    expect(readFileSync(join(process.cwd(), 'src/world/stage/index.ts'), 'utf8')).toContain('starBodyLight(rod.box[0]), ...twinkleFlare(');
   });
 
   it('the heart is a small bead: half the radius it had, the amount kept (the lead\'s ruling of Dec 12, 2026, 5:28 PM MT)', () => {

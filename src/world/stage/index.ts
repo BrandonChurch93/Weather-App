@@ -90,6 +90,9 @@ export function starDress(halfWideM: number): GlassDressOptions {
   return { ...rodDress(halfWideM * STAR.wide * STAR.deep), ...ROD.domed, ...STAR.dress, arrival: { radiusM: halfWideM * Math.max(STAR.up, STAR.down, 1) }, inner: { own: STAR.core.rgb } };
 }
 
+/** LAB (row 504): the soft wide light a star's body holds, steady, for a star `wideM` wide (`STAR.body`). */
+export const starBodyLight = (wideM: number): { at: readonly [number, number, number]; radiusM: number; amount: number } => ({ at: [0, 0, 0], radiusM: wideM * STAR.body.radius, amount: STAR.body.amount });
+
 /** How bright a star's heart is at a place of the loop (0 to 1), times `STAR.core.amount`: each star brightens once a loop, at its own `phase` (kit/spec/MOTION.md 6.5). */
 export const starCore = (loop: number, phase: number): number => STAR.core.amount * (1 + STAR.core.swell * Math.max(0, Math.cos(2 * Math.PI * (loop - phase))) ** STAR.core.sharp);
 
@@ -196,7 +199,7 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         // AND TWINKLE, one at a time (the same line): the heart brighter and a soft light of the star's own round it, on the twinkle's beat.
         if (star) {
           const level = starTwinkle(pass.frame.motionBars, Number(rod.values.index ?? 0), Number(rod.values.of ?? 1), pass.frame.reducedMotion);
-          one.dress.inner([{ at: [0, 0, 0], radiusM: rod.box[0] * STAR.core.radius, amount: starCore(pass.frame.motionBars / MOTION.loopBars, Number(rod.values.phase ?? 0)) * (1 + (MOON_TWINKLE.core - 1) * level) }, ...twinkleFlare(rod.box[0], level)]);
+          one.dress.inner([{ at: [0, 0, 0], radiusM: rod.box[0] * STAR.core.radius, amount: starCore(pass.frame.motionBars / MOTION.loopBars, Number(rod.values.phase ?? 0)) * (1 + (MOON_TWINKLE.core - 1) * level) }, starBodyLight(rod.box[0]), ...twinkleFlare(rod.box[0], level)]);
         }
         if (part === null) one.dress.inner(rodLights(rod.box, marksOf(rod), pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg));
         // THE NEEDLE'S TIP WITH REDUCED MOTION (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings NEEDLE_TIP; MOTION 6.3, Reduced motion): its tip glows once a loop.
