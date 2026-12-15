@@ -335,7 +335,7 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register('storm-sculpture', createTowerDrawer);
   register(ROD.own, createRodDrawer);
   // The instrument ring (Wind's and Pressure's), the page's one body as the marks are: ./geometry.ts, `ringBody`, in the pillars' dress.
-  register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
+  register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed, ...RING.dress })));
   // Pressure's hub, the page's one body as the ring is: ./hub.ts, `hubBody`, in the ring's dress.
   // THE RINGS OF LIGHT ON ITS RIBS (a line of the small things' builder, Dec 12, 2026; ../small/hublights.ts, settings HUB_RINGS; MOTION 6.3, Supporting): a ring of
   // light of the hub's own travels outward when the pressure rises, inward when it falls, and stands and swells when it is steady (the stage's value `trend`).

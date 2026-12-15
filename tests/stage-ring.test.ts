@@ -162,10 +162,26 @@ describe('the instrument ring: its drawer', () => {
     expect(Array.from(one.mesh.positions.slice(0, 30))).toEqual(Array.from(body.positions.slice(0, 30)));
     // The dress: the rod's own words by the tube's radius, the pillars' words over them, and the forming's reach of the whole.
     const { arrival, ...words } = one.options as { arrival: { radiusM: number } };
-    expect(words).toEqual({ ...rodDress((ring.box[1] * RING.tubeShare) / 2), ...ROD.domed, arrival: undefined });
+    // LAB (row 491): the ring's own words stand over the pillars'; until this cell the line read `...ROD.domed` alone.
+    expect(words).toEqual({ ...rodDress((ring.box[1] * RING.tubeShare) / 2), ...ROD.domed, ...RING.dress, arrival: undefined });
     expect(arrival.radiusM).toBeCloseTo(ring.box[1] / 2 + ring.box[1] * RING.point.lengthShare - ((ring.box[1] * RING.tubeShare) / 2) * (1 - RING.point.seatShare), 6);
     expect(one.draws).toBe(2 * GLASS_PASSES.length);
     expect(drawer.info?.()).toEqual({ stage: 'marks', rods: 1, triangles: triangles(body), draws: GLASS_PASSES.length });
+  });
+
+  // LAB ONLY, NOT PASSED (kit/FAULTS.md row 491, the dark band low at both sides of the ring): the ring's words are its own
+  // and the pillars' stay as they stood; the hub and the wind's figure keep the pillars' dress.
+  it('LAB: wears a short reach, a tube\'s inner line and a sunward rim of its own, and moves no word of the pillars\'', () => {
+    expect(RING.dress).toEqual({
+      reachM: 0.05, rim: 5, rimThin: 1.9, blur: 0.08, rimTint: [1.35, 1.2, 1.25], rimFar: { rgb: [1.35, 1.2, 1.25], share: 1 },
+      tube: { inShare: 0.35, amount: 1.6, wideShare: 0.1 }, rimFacing: { share: 0.5, floor: 0.5 }, rimLit: 0.6,
+    });
+    expect(RING.dress.rimFar.rgb).toEqual(RING.dress.rimTint);
+    expect(RING.dress.reachM).toBeLessThan(ROD.domed.reachM);
+    expect(ROD.domed).toEqual({ reachM: 0.3, rim: 3, rimThin: 3, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 } });
+    const source = readFileSync(join(__dirname, '..', 'src', 'world', 'stage', 'index.ts'), 'utf8');
+    expect(source.split('...RING.dress').length - 1).toBe(1);
+    expect(source).toContain("...rodDress(hubs[0].box[2] / 2), ...ROD.domed, inner: { own: HUB_RINGS.rgb } }");
   });
 
   // THE BODY ASIDE OF ITS BOX (the lead's ruling of Dec 7, 2026, 10:47 PM MT; src/scenes/instruments.ts, `ringAsideM`): turned, the
