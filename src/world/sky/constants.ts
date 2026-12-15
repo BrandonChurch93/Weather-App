@@ -398,15 +398,22 @@ export const NIGHT_HELD = {
  * terms (a) to (d); LAB). lowHue, litHue: the grey that the band (low) and the lit fills (litGrey) go toward, by
  * channel, sum 3 so the level is the plain grey's: a little less green, so what is greyed keeps the hue of the
  * even fall. lit was 1, 1.02, 1.1, 1.1, 1.45, 2, 2.7, 3.3, 4.75 and litGrey 0, 0.05, 0.16, 0.28, 0.38, 0.42, 0.5,
- * 0.54, 0.58. FITTED on Desktop, interface off: the hero cloud's box stands over the even fall of its brightness
- * by 0.7, 0.7, 0.0 and 0.6 levels at +15, +30, +45 and +65 minutes (it was under by up to 7.8) and by 2.1 at +37,
- * its hue within 2 degrees and its saturation within 0.01 of the even fall; the band's hue within 2 degrees.
- * LACKS: from +75 to +78 the box is under by up to 2.9 (lit moves nothing there); lit rises to 5.5.
+ * 0.54, 0.58. lit has 18 numbers now, one every 4 minutes: with nine the hero cloud's box stood at one level
+ * from 5:28 to 5:35 PM, fell 12.4 levels in the next 7 minutes and stood again from 5:42 to 5:45 PM (MEASURED a
+ * minute apart, with 1, 1.14, 1.27, 1.35, 1.6, 2.58, 3.17, 4, 5.5: under the even fall of its brightness by 2.8
+ * at 5:26, over by 2.4 at 5:35, under by 5.0 at 5:42 PM), and no nine numbers on straight lines mend that without
+ * a rise (drawn: the fifth number on raised, the box rose 3.2 levels from 5:42 to 5:46 PM). The row dips at its
+ * sixth number, as FITTED: it is a stand-in that holds the box on the line, not a law of the light. Its seventh
+ * number (5:33 PM) is a trade: at 1.3 the box stood on its line (drawn) and the frame would go 0.18 under the
+ * even course from 5:32 to 5:34 PM (the fit's count: the share may not climb to make it up); 1.38 is DECIDED.
+ * LACKS: from +72 to +78 the box is under the even fall (lit moves little there); lit rises to 6.5.
  * at: two heights more, 5:57 and 5:58 PM (the frame stood 0.10 over the course there). keep, keepByLayout: FITTED
  * again with these rows in, text on, three sizes, to the even course with no bend; the course starts 0.11, 0.11
  * and 0.10 of a level lower (Desktop, iPad, iPhone: the streak's light, cut at LOW_GLOW, shows at 5:09 PM).
  * Written to three decimals (bytes), and where the course asks the share to stand or climb (5:31 to 5:34 PM,
- * see above) it goes down by the least step, in a fourth decimal.
+ * see above) it goes down by the least step, in a fourth decimal: there the frame runs under the course
+ * (MEASURED in the lab at 5:34 PM: Desktop 0.02, iPad 0.11, iPhone 0.14 of a level), and on iPad and iPhone the
+ * share comes back to the course over 5:35 and 5:36 PM, not in one minute, so that no minute rises.
  * The exposure curve, the stars and the Moon are not touched.
  */
 export const AIR_HELD = {
@@ -414,13 +421,13 @@ export const AIR_HELD = {
     snow: {
       deg: [-1.8, -14.65] as readonly [number, number],
       at: [-1.91, -2.09, -2.26, -2.44, -2.61, -2.79, -2.96, -3.14, -3.32, -3.49, -3.67, -3.85, -4.03, -4.2, -4.38, -4.56, -4.74, -4.92, -5.09, -5.27, -5.45, -5.63, -5.81, -5.99, -6.17, -6.35, -6.53, -6.71, -6.89, -7.07, -7.25, -7.43, -7.61, -7.79, -7.98, -8.16, -8.34, -8.52, -8.7, -8.89, -9.07, -9.25, -9.43, -9.62, -9.8, -9.98, -10.35, -10.53, -10.9, -11.83, -12.75, -13.68] as readonly number[],
-      keep: [0.993, 0.973, 0.949, 0.922, 0.896, 0.866, 0.844, 0.816, 0.785, 0.758, 0.722, 0.691, 0.661, 0.635, 0.613, 0.594, 0.58, 0.572, 0.57, 0.567, 0.565, 0.564, 0.5639, 0.563, 0.561, 0.55, 0.521, 0.492, 0.463, 0.434, 0.407, 0.378, 0.354, 0.333, 0.31, 0.288, 0.269, 0.249, 0.23, 0.211, 0.2, 0.192, 0.185, 0.177, 0.169, 0.162, 0.147, 0.14, 0.128, 0.103, 0.078, 0.052] as readonly number[],
+      keep: [0.993, 0.973, 0.948, 0.921, 0.895, 0.866, 0.844, 0.816, 0.785, 0.756, 0.718, 0.685, 0.653, 0.627, 0.604, 0.585, 0.57, 0.564, 0.563, 0.561, 0.56, 0.559, 0.5589, 0.5588, 0.5583, 0.55, 0.523, 0.495, 0.463, 0.427, 0.394, 0.361, 0.336, 0.316, 0.296, 0.276, 0.257, 0.237, 0.218, 0.198, 0.187, 0.179, 0.173, 0.165, 0.157, 0.149, 0.133, 0.127, 0.116, 0.093, 0.069, 0.046] as readonly number[],
       keepByLayout: {
-        ipad: [0.994, 0.974, 0.951, 0.925, 0.897, 0.868, 0.843, 0.817, 0.782, 0.751, 0.714, 0.68, 0.649, 0.621, 0.599, 0.579, 0.564, 0.556, 0.555, 0.553, 0.552, 0.5519, 0.5518, 0.5517, 0.5516, 0.543, 0.512, 0.48, 0.449, 0.419, 0.39, 0.358, 0.335, 0.316, 0.294, 0.271, 0.253, 0.234, 0.216, 0.197, 0.188, 0.182, 0.175, 0.167, 0.159, 0.152, 0.138, 0.133, 0.122, 0.101, 0.078, 0.052],
-        iphone: [0.994, 0.975, 0.952, 0.927, 0.9, 0.872, 0.847, 0.82, 0.787, 0.757, 0.721, 0.689, 0.657, 0.631, 0.608, 0.589, 0.574, 0.567, 0.565, 0.564, 0.563, 0.5629, 0.5628, 0.5627, 0.5626, 0.555, 0.524, 0.493, 0.463, 0.433, 0.405, 0.375, 0.351, 0.331, 0.309, 0.285, 0.266, 0.247, 0.228, 0.209, 0.198, 0.191, 0.185, 0.177, 0.17, 0.163, 0.15, 0.144, 0.132, 0.109, 0.084, 0.058],
+        ipad: [0.994, 0.973, 0.95, 0.924, 0.898, 0.869, 0.845, 0.818, 0.781, 0.749, 0.71, 0.675, 0.643, 0.614, 0.591, 0.57, 0.556, 0.55, 0.5499, 0.549, 0.5489, 0.5488, 0.5487, 0.5486, 0.5485, 0.5415, 0.5125, 0.483, 0.45, 0.415, 0.379, 0.344, 0.318, 0.302, 0.282, 0.261, 0.244, 0.225, 0.206, 0.186, 0.176, 0.169, 0.163, 0.156, 0.149, 0.142, 0.126, 0.122, 0.112, 0.092, 0.07, 0.047],
+        iphone: [0.994, 0.974, 0.951, 0.927, 0.9, 0.872, 0.848, 0.82, 0.785, 0.755, 0.717, 0.683, 0.65, 0.623, 0.598, 0.579, 0.565, 0.559, 0.5589, 0.5588, 0.5587, 0.5586, 0.5585, 0.5584, 0.5583, 0.5528, 0.5247, 0.4967, 0.464, 0.428, 0.392, 0.36, 0.332, 0.315, 0.295, 0.273, 0.256, 0.237, 0.217, 0.198, 0.186, 0.179, 0.173, 0.164, 0.157, 0.15, 0.136, 0.13, 0.12, 0.098, 0.075, 0.053],
       } as Readonly<Record<string, readonly number[]>>,
       low: [0, 0.03, 0.15, 0.28, 0.43, 0.6, 0.7, 0.74, 0.66] as readonly number[],
-      lit: [1, 1.14, 1.27, 1.35, 1.6, 2.58, 3.17, 4, 5.5] as readonly number[],
+      lit: [1, 1.07, 1.13, 1.27, 1.39, 1.36, 1.38, 1.43, 1.93, 2.36, 3.01, 3.36, 3.93, 4.39, 4.87, 5.58, 6.5, 6.5] as readonly number[],
       litGrey: [0, 0.05, 0.16, 0.28, 0.37, 0.4, 0.47, 0.52, 0.58] as readonly number[],
     },
   } as Readonly<Record<string, { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[]; readonly keepByLayout: Readonly<Record<string, readonly number[]>>; readonly low?: readonly number[]; readonly lit?: readonly number[]; readonly litGrey?: readonly number[] }>>,
