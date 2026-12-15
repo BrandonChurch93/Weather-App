@@ -27,7 +27,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
 import { arcTubeMesh, arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point, mistMesh } from './geometry';
 import { tonightGlint, tonightCuedGlint, tonightHover, swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { WIND_BUBBLES, TUBE_BUBBLES, TONIGHT_CUE, TONIGHT_NOW, RING_HAND, BOX_FADE, RING_ARC, RING_FORM, RING_SMOOTH, RING_MARK, RING_SUN_RAYS, MOON_LINE, NIGHT_HOUR, RING_NIGHT, LIST_NIGHT, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { WIND_BUBBLES, TUBE_BUBBLES, TONIGHT_CUE, TONIGHT_NOW, RING_HAND, TONIGHT_GATHER, BOX_FADE, RING_ARC, RING_FORM, RING_SMOOTH, RING_MARK, RING_SUN_RAYS, MOON_LINE, NIGHT_HOUR, RING_NIGHT, LIST_NIGHT, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -664,13 +664,14 @@ interface Readout { id: string; code: string; drawn: boolean; scale: Scale | nul
 
 /** What one thing wears, piece by piece: the mesh and the dress of each of its draws, made when asked. The drawer's own make and the door's (./door.ts) are this one. */
 interface Worn { key: string; mesh: () => FamilyMesh; dress: () => GlassDressOptions; /** Its mesh names pieces (the glass's `GlassMesh.piece`): a joined body's does, and a mesh of lanes. */ pieced: boolean }
-function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirrored: boolean, grade: Grade, spanM: number, held: number, forms?: GlassDressOptions['arrival'], fades = false): Worn[] {
+function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirrored: boolean, grade: Grade, spanM: number, held: number, forms?: GlassDressOptions['arrival'], fades = false, laneForms?: GlassDressOptions['arrival']): Worn[] {
   // LAB, road (ii): with `forms` the dress is the one at rest and names the glass's own forming; it is not clouded or thinned here.
   // `fades` (an icon box in a move, settings: BOX_FADE): the dress at rest with the glass's forming named (its own where it names one), so the whole body can be mixed over what is behind it by one share.
-  const fit = (worn: GlassDressOptions): GlassDressOptions => (fades ? fadingDress(mirrored ? mirrorDress(worn) : worn) : forms ? { ...(mirrored ? mirrorDress(worn) : worn), arrival: forms } : arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held));
+  // `laneForms` (LAB; settings: TONIGHT_GATHER): the forming a mesh of lanes names in place of `forms` (the falling things of a gathering hour).
+  const fit = (worn: GlassDressOptions, lanes = false): GlassDressOptions => (fades ? fadingDress(mirrored ? mirrorDress(worn) : worn) : forms ? { ...(mirrored ? mirrorDress(worn) : worn), arrival: lanes && laneForms ? laneForms : forms } : arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held));
   const group = pieces.filter((piece) => piece.join), joint = group[0]?.join;
   // Each piece that stands alone is a draw of its own, in its order; then ONE DRAW of all the pieces that are joined (./join.ts): one mesh, one dress.
-  const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
+  const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare), piece.lanes !== undefined), pieced: piece.lanes !== undefined }));
   return joint ? [...worn, { key: 'joined', mesh: () => { const whole = joinMeshes(group.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, dress: () => fit(heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }] : worn;
 }
 /** An icon box at the share the interface hands it (settings: BOX_FADE.cloud; kit/spec/MOTION.md 9.1 at the boxes' size): how far its glass is clear, how far its vapour stands in its outline, and its opacity. At rest all 1. Its opacity IS the share (the words beside it go by the same share, so icon and words go together); over the share's first part, 1 down to `split`, its glass clouds over into the vapour, which stands whole in its outline all the way; coming, the same back. */
@@ -781,7 +782,7 @@ function workshop(context: PartContext) {
     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
     /** Draws one small thing whose middle and facing are `base`. */
-    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number], half = false): Readout {
+    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number], half = false, gather?: number): Readout {
       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
@@ -797,7 +798,10 @@ function workshop(context: PartContext) {
       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
       // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
       // WAY B (LAB): `form` is the hour's glass, vapour and opacity as the stage hands them, unstepped; its dresses are the ones at rest with the glass's own forming named (`mistDress`), set before each draw.
-      const forms = form ? mistDress(spanM / 2).arrival : undefined, worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, form || fading ? WHOLE : grade, spanM, held, forms, fading), dressed = worn.map((one) => wear(`${sized}|${one.key}${fading ? '|fd' : form ? '|f' : gradeKey(grade)}`, one.mesh, one.dress));
+      // `gather` (LAB; settings: TONIGHT_GATHER): a gathering hour of Tonight. Its forming vapour's light of light() is times this (the sun's share and the fill's; `night`), and its falling things take the forming `plain`
+      // with their own cover and no fade at the outline (settings: TONIGHT_GATHER.falls; not a cure of the drops yet, see there). A dress a step; none: the dress as it was, with its key.
+      const mist = form ? mistDress(spanM / 2).arrival : undefined, forms = mist && gather !== undefined && gather !== 1 ? { ...mist, sun: (mist.sun ?? 0) * gather, fill: [(mist.fill?.[0] ?? 0) * gather, (mist.fill?.[1] ?? 0) * gather, (mist.fill?.[2] ?? 0) * gather] as const } : mist;
+      const laneForms = forms && gather !== undefined ? { cover: TONIGHT_GATHER.falls.cover, sun: forms.sun, fill: forms.fill, plain: true, edgeFloor: TONIGHT_GATHER.falls.edgeFloor } : undefined, worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, form || fading ? WHOLE : grade, spanM, held, forms, fading, laneForms), dressed = worn.map((one) => wear(`${sized}|${one.key}${fading ? '|fd' : form ? (gather !== undefined ? `|f|g${gather}` : '|f') : gradeKey(grade)}`, one.mesh, one.dress));
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
       const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
@@ -1274,6 +1278,8 @@ const NO_OFF = [0, 0, 0] as const;
  * The icon inside a jar of Places (the land's part, src/world/land/dome-inside.ts; MOTION 7.5: "the matching icon ... at medium size"): the icon of each
  * object's code at its box's width, as an hour of the ring is drawn. `part`: the name the land asks it by.
  */
+/** The gathering hour's light by night (settings: TONIGHT_GATHER.night): what its vapour's light of light() is times, in whole steps of the night (byNight: 1 from the horizon up, `times` from NIGHT_LINE.fullDeg down). */
+export const gatherTimes = (sunDeg: unknown): number => 1 + ((TONIGHT_GATHER.night.times - 1) * Math.round(byNight(sunDeg) * TONIGHT_GATHER.night.steps)) / TONIGHT_GATHER.night.steps;
 export function createDomeWeatherDrawer(context: PartContext, part: string, arrives = false, share = 1): PartDrawer {
   const shop = workshop(context), base = new Matrix4(), glintAt = new Matrix4(), glintSize = new Matrix4();
   let last: Readout[] = [];
@@ -1305,7 +1311,9 @@ export function createDomeWeatherDrawer(context: PartContext, part: string, arri
   // comes into those passes by that dress's opacity. What cannot be eased changes hands once, where the hour moves most (settings: RING_HAND.changeAt): its width's hold to SMALL_PX where the ring's is held, its joined form and its events' rate.
   // None handed: as before, the same call with the same words.
   const walk = (pass: PartPass): Readout[] => { let ringRead: ReturnType<typeof ringOfFrame> | undefined; return pass.objects.flatMap((body) => {
-    const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0] * share, grade = arrives ? gradeOf(body.arrival) : WHOLE;
+    // THE GATHERING HOUR (LAB; settings: TONIGHT_GATHER): an hour handed a clouding arrival is drawn by the glass's own forming, unstepped, as the ring's hours are in a move, and stands for as long as any of its vapour does.
+    const gathering = arrives && body.arrival !== undefined && TONIGHT_GATHER.ways.includes(body.arrival.way) && (body.arrival.glass < 1 || body.arrival.vapour < 1 || body.arrival.opacity < 1) && LAB_ROAD() !== 'none' ? body.arrival : null;
+    const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0] * share, grade = gathering ? (gathering.vapour * gathering.opacity > 0 ? WHOLE : null) : arrives ? gradeOf(body.arrival) : WHOLE;
     if (grade === null) return [];
     const ringShare = arrives && typeof body.values.ring === 'number' ? Math.min(1, Math.max(0, body.values.ring)) : 0, asRing = ringShare > 0 && pass.frame.format.layout !== 'desktop';
     const hand = asRing ? ringHand(pass, body, spanM, ringShare, ringRead === undefined ? (ringRead = ringOfFrame(pass.frame)) : ringRead) : null, [ox, oy, oz] = hand ? hand.off : NO_OFF, rest = hand ? hand.rest : 1;
@@ -1317,9 +1325,9 @@ export function createDomeWeatherDrawer(context: PartContext, part: string, arri
     const now = Number(body.values.index) === TONIGHT_NOW.index, lift = arrives && typeof body.values.phase === 'number' ? tonightHover(pass.frame.motionBars, body.values.phase, spanM, now, TONIGHT_NOW.others, px <= SMALL_PX, pass.frame.reducedMotion) * rest : 0;
     const readout = hand
       ? shop.draw(pass, base.makeTranslation(x + ox, y + oy + lift, z + oz), body.id, String(body.values.code), spanM, px, 'ring', false, grade, hand.joined, hand.rays, hand.form && seen < 1 ? [hand.form[0], hand.form[1], hand.form[2] * seen] : hand.form, undefined, !hand.asRing && !now)
-      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, undefined, undefined, arrives && !now);
+      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, gathering ? [gathering.glass, gathering.vapour, gathering.opacity] : undefined, undefined, arrives && !now, gathering ? gatherTimes(pass.shared.light?.sunAltitudeDeg) : undefined);
     // THE GLINT (settings: TONIGHT_GLINT; MOTION 7.3): a small star of light at the hour's foot as the tube's light passes under it, once a loop; only an hour that stands whole catches it.
-    if (arrives && readout.drawn && isWhole(grade) && typeof body.values.phase === 'number') {
+    if (arrives && readout.drawn && isWhole(grade) && !gathering && typeof body.values.phase === 'number') {
       // Under the film's cue (settings: TONIGHT_CUE) the stars go by the cue, one hour each half beat from now, and the loop's own glint is off.
       const cued = (pass.frame.events ?? []).find((event) => event.name === TONIGHT_CUE.name && event.by === 'cue' && (event as { on?: unknown }).on === TONIGHT_CUE.on && !event.waiting); // `on`: the runtime's own field (RunningEvent, src/motion/events.ts), not yet in WorldEvent.
       const on = (cued
