@@ -24,7 +24,7 @@ import { MOTION } from '../shared/motion';
 import { barSlide, measuredLine, ribbonPasses, ribbonRun, strandClimb, curtainPass, armPoint, bowGleam, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, kindMoonHere, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, PLATE_THIN_RIM, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, kindMoonHere, THERMO_TREMBLE, ARCH_SUN, ARRIVAL_WEEK, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, PLATE_THIN_RIM, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -278,6 +278,12 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
  * (`sized`; at rest the scale is 1 and the dress is as made, to the bit). A piece drawn nearer the eye (`nearerM`) has a scale of its own at rest and keeps its dress as it was.
  */
 const carried = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => (piece.nearerM ? dress : { ...dress, sized: true });
+/** The week row's forming dress (ARRIVAL_WEEK): a soft edge on every body's vapour, a cloud's vapour white, a sun's a soft ball lit by its own fire. */
+const gathers = (piece: IconPiece, scale: Scale, fire?: number, mirror?: boolean): GlassDressOptions => {
+  const W = ARRIVAL_WEEK, S = W.sun, dress = dressOf(piece, scale, fire, mirror);
+  if (dress.arrival) dress.arrival = { ...dress.arrival, grain: [1, 0, 0, W.soft], ...(piece.milk ? { sun: W.cloud } : piece.fire && piece.acrossM ? { radiusM: piece.acrossM * S[0], fill: [S[1], S[2], 0], sun: S[3], fire: W.fire } : {}) };
+  return dress;
+};
 
 /** The week row's sun in its own dress (`SUN.row`, where the numbers and their measure stand): the icon's dress with the row's numbers laid over it. The plates' drawer alone asks it, for a sun over a plate. */
 const rowSunDress = (dress: GlassDressOptions): GlassDressOptions => {
@@ -715,6 +721,8 @@ function doorway(context: PartContext, onLink?: (dress: GlassDress) => void) {
 
 export function createIconsDrawer(context: PartContext, part = 'small-icons'): PartDrawer {
   const clothes = wardrobe(context);
+  // Every dress this drawer makes is the week row's forming one (`gathers`): the calls below read as before.
+  const dressOf = gathers;
   // The door's other wears (see the walk): the pieces cut for them and the first dress met of each shape, for one door.
   const wears = new Map<string, IconPiece[]>(), shapes = new Map<string, string>();
   const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()], barPlaces = Array.from({ length: Math.max(FOG.bars.length, HAZE.bars.length) }, () => new Matrix4()), beadPlaces = FREEZE.icicles.map(() => new Matrix4()), flakePlaces = BLIZZARD.flakes.map(() => new Matrix4());
@@ -876,7 +884,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
-          if (piece.fire) one.dress.fireLight(fire * glassHere(icon));
+          if (piece.fire) one.dress.fireLight(fire * (ARRIVAL_WEEK.sun[4] + (1 - ARRIVAL_WEEK.sun[4]) * glassHere(icon)));
           // Told anew for each draw (one dress may draw several): a sun, a moon and a bolt keep their own line.
           one.dress.rimTimes(piece.fire || piece.inner || piece.pulse ? 1 : nightLine);
           triangles += one.triangles;

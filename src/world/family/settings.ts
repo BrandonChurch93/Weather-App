@@ -57,6 +57,12 @@ export const ARRIVAL = { cover: 0.28, fill: [12, 0.2, 0] as readonly [number, nu
  *  for four to six frames at spread 2: frames 5875, 5879, 5881, 5883 of the first fitted strip), and a sharper front, so the rim turns to glass while the top is still vapour. */
 // Dec 6, 2026, 8:45 AM MT: with the icons at spread 0 a plate at 1 was still vapour two frames after its icon was glass (frames 5881 and 5882 of SAT); at 0 the two clear in step.
 export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
+/** The week row's forming icons (LAB, the lead's D2079 (4) and D2150: one form for the sun as it gathers, no flat grey husk of the outline): every body's vapour ends on a soft edge
+ *  (`soft`, the glass's `grain` fourth); a cloud's vapour takes light()'s sun whole (`cloud`), so it gathers white; a sun's vapour is a ball of `sun[0]` of the ball's width, lit
+ *  by the sky at `sun[1]`, `sun[2]` and by the sun at `sun[3]`, and by its own fire (the glass's `arrival.fire`, `fire`), which is told at least `sun[4]` of its level while the
+ *  glass is not here yet (at 0 the fire's vapour stood as a dark ball, MEASURED on the lab's stills f140 to f180, Desktop). The clouding stays at spread 0: at 1 the ball
+ *  gathered as a ring with the sky through its middle (f145 to f155). */
+export const ARRIVAL_WEEK = { soft: 0.5, cloud: 1, sun: [0.833, 8, 0.13, 0.35, 0.25], fire: [1, 0.5, 0, 3, 1.6, 0.45, 2.5, 0.4, 0.6, 0.95] } as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
