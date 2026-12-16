@@ -65,6 +65,22 @@ const ALIASES = {
   'GA|Georgetown-Quitman County unified government': 'Georgetown-Quitman County',
   'GA|Webster County unified government': 'Webster County',
   'KS|Greeley County unified government (balance)': 'Greeley County',
+  // Thirteen cities of Massachusetts that the gazetteer writes "Weymouth Town city": cities by their form of government
+  // that kept "Town of" in their legal name. Taking off "city" left "Weymouth Town", a name nobody says. MEASURED in
+  // the list Dec 16, 2026: 426,356 people in the thirteen, and no other row of Massachusetts has their plain name. Old Town ME, New Town ND and Charles Town WV are named so and stay.
+  'MA|Agawam Town city': 'Agawam',
+  'MA|Amherst Town city': 'Amherst',
+  'MA|Barnstable Town city': 'Barnstable',
+  'MA|Braintree Town city': 'Braintree',
+  'MA|Bridgewater Town city': 'Bridgewater',
+  'MA|Franklin Town city': 'Franklin',
+  'MA|North Attleborough Town city': 'North Attleborough',
+  'MA|Palmer Town city': 'Palmer',
+  'MA|Randolph Town city': 'Randolph',
+  'MA|Southbridge Town city': 'Southbridge',
+  'MA|West Springfield Town city': 'West Springfield',
+  'MA|Weymouth Town city': 'Weymouth',
+  'MA|Winthrop Town city': 'Winthrop',
 };
 // Names that hold "County" as a word of their own and are right as they stand.
 const PLAIN = ['AL|County Line town', 'VA|County Center CDP'];
