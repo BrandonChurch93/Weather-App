@@ -10,7 +10,7 @@ import { FULLSCREEN_VERT, COPY_FRAG } from './shared/glsl';
 import { MOTION } from './shared/motion';
 import { buildNoise } from './shared/noise';
 import { STAND_INS, NOT_BUILT } from './shared/standins';
-import { GLASS, HERO_LOBES } from './glass/settings';
+import { GLASS, CLOUD_LOBES, HERO_LOBES } from './glass/settings';
 import { VAPOUR, vapourUniforms, updateVapourUniforms, setVapourProgram } from './vapour';
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
@@ -409,8 +409,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const rungsHeld = [...new Set(levelsHeld.flatMap((at) => [...rungsAt(at)]))].sort((a, b) => a - b);
   const detailOf = (rung: number) => Math.round(GLASS.meshDetail * GLASS.meshRungs[rung]);
   const detail = detailOf(rungsHeld[0]);
-  let lobes = stretchLobes(fitLobes(HERO_LOBES as Lobe[], GLASS.smoothK, W, LOW), heightM);
-  let cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
   // The box is a seen box (MOTION 12.2): the mesh is measured as the rest camera sees it, and the lobes are set again
   // until its top and its low point stand on the box's rows. Depth matters: a lobe behind the axis is seen lower.
   const refFocal = config.camera.focalPx[layout], mPerPx = camCfg.distanceM / refFocal;
@@ -419,16 +417,25 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     for (let n = 0; n < at.count; n++) { const row = camCfg.horizonY - (refFocal * (at.getY(n) - camCfg.heightM)) / (camCfg.distanceM - at.getZ(n)); top = Math.min(top, row); low = Math.max(low, row); }
     return [top, low];
   };
-  let tall = heightM;
-  for (let pass = 0; pass < GLASS.fitPasses; pass++) {
-    const [top, low] = seenRows(cloud.geometry);
-    const lowOff = (low - seen.y1) * mPerPx, topOff = (top - seen.y0) * mPerPx;
-    if (Math.abs(lowOff) < GLASS.fitToleranceM && Math.abs(topOff) < GLASS.fitToleranceM) break;
-    cloud.geometry.dispose();
-    tall += topOff - lowOff;
-    lobes = stretchLobes(lobes.map((L) => [L[0], L[1] + lowOff, L[2], L[3]] as Lobe), tall);
-    cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
-  }
+  const fitted = (list: Lobe[]) => {
+    let lobes = stretchLobes(fitLobes(list, GLASS.smoothK, W, LOW), heightM);
+    let cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
+    let tall = heightM;
+    for (let pass = 0; pass < GLASS.fitPasses; pass++) {
+      const [top, low] = seenRows(cloud.geometry);
+      const lowOff = (low - seen.y1) * mPerPx, topOff = (top - seen.y0) * mPerPx;
+      if (Math.abs(lowOff) < GLASS.fitToleranceM && Math.abs(topOff) < GLASS.fitToleranceM) break;
+      cloud.geometry.dispose();
+      tall += topOff - lowOff;
+      lobes = stretchLobes(lobes.map((L) => [L[0], L[1] + lowOff, L[2], L[3]] as Lobe), tall);
+      cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
+    }
+    return { lobes, cloud };
+  };
+  const { lobes, cloud } = fitted(HERO_LOBES as Lobe[]);
+  // The rain is born off the shared list (a LOOK, D2290): the hero has a list of its own, and the rain under the Map
+  // cloud, in the jar of Places and on the Storm page stays where the shared list puts it.
+  const shared = fitted(CLOUD_LOBES as Lobe[]); shared.cloud.geometry.dispose();
   const cloudH = cloud.yMax - cloud.yMin, cloudCy = (cloud.yMax + cloud.yMin) / 2;
   const cloudBy = new Map(rungsHeld.map((rung, n) => [rung, n === 0 ? cloud : buildCloudGeometry(lobes, GLASS.smoothK, detailOf(rung))]));
   const meshAt = (at: Level) => ({ outline: cloudBy.get(rungsAt(at)[0])!, mirror: cloudBy.get(rungsAt(at)[1])!, others: cloudBy.get(rungsAt(at)[2])! });
@@ -446,7 +453,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
     return { list: Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)), inUse: Math.round(RAIN.bornPerShownSecond * loopSec * countK) }; // a layout may hold more than the table's (the phone's curtain)
   };
-  const slotsBy = new Map([...new Set(levelsHeld.map((at) => countAt(at).list))].map((count) => [count, buildSlots(seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH)]));
+  const slotsBy = new Map([...new Set(levelsHeld.map((at) => countAt(at).list))].map((count) => [count, buildSlots(seed, count, shared.lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH)]));
   type Slots = ReturnType<typeof buildSlots>;
   let slotCount = countAt(level).list, slots: Slots = slotsBy.get(slotCount)!;
   let slotsInUse = countAt(level).inUse;
@@ -692,7 +699,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let left: { births: THREE.Vector4; rain: THREE.Scene; mirror: THREE.Scene; crown: THREE.Scene; geos: THREE.BufferGeometry[]; mats: THREE.Material[]; from: Layout } | null = null;
   const leftOf = (from: Layout) => {
     const k = RAIN.layoutCount[from] * RAIN.levelCount[level], count = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, k)), inUse = Math.round(RAIN.bornPerShownSecond * loopSec * k);
-    if (!slotsBy.has(count)) slotsBy.set(count, buildSlots(seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH));
+    if (!slotsBy.has(count)) slotsBy.set(count, buildSlots(seed, count, shared.lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH));
     if (!listOf.has(inUse)) listOf.set(inUse, count);
     const births = new THREE.Vector4(), own = { uBirths: { value: births }, uCount: { value: inUse } };
     const rainM = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...rainMat.uniforms, ...own } });
