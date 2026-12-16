@@ -38,7 +38,7 @@ function cloudSeat(input: SceneInput): { middle: [number, number, number]; width
   // LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): the showcase itself is whole at its one real size, and its under face is its own box's.
   const whole = showcaseStays(input);
   const size = whole ? 1 : cloudSizeAt(mapHourTold(input.values)) ?? 1;
-  const middle: [number, number, number] = [0, whole ? SLAB_THICK_M + MAP_SHOWCASE.underOverLandM + (widthM * MAP_SHOWCASE.heightShare) / 2 : SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M];
+  const middle: [number, number, number] = [0, whole ? SLAB_THICK_M + MAP_SHOWCASE.underOverLandM[mapStagingOf(input.format, input.config)] + (widthM * MAP_SHOWCASE.heightShare) / 2 : SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M];
   return { middle, widthM: widthM * size, under: [middle[0], middle[1] - (widthM * size * (whole ? MAP_SHOWCASE.heightShare : CLOUD_HEIGHT_SHARE)) / 2, middle[2]] };
 }
 /** LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): whether the showcase itself stays as Denver's cloud on this address. */
