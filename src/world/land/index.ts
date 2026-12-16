@@ -250,7 +250,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     let sun: NightPicture | null = null;
     /** A side's dress, and the top's picture for the glass: a body's and its holder's by the same words, so by the same programs. */
     const fieldGlow = new Vector3(); // LAB: the light inside the body (the glass's `slabTop.light.glow`), set where a field is laid
-    const dressOf = (wallM: number): GlassDressOptions => ({ ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...(given.uncut ? {} : { waterCut: WATER_CUT }), ...given.dress });
+    const dressOf = (wallM: number): GlassDressOptions => ({ ...LAND_GLASS, glowBed: 'own', slabM: wallM + FOOT_UNDER_M, ...(given.uncut ? {} : { waterCut: WATER_CUT }), ...given.dress });
     const topOf = (normal: DataTexture, lines: DataTexture, size: readonly [number, number], uv: Matrix3, most?: number): NonNullable<GlassDressOptions['slabTop']> => ({
       normal, lines, size, uv, tilt: TOP_PICTURE.tilt, bellTexels: given.trial?.lines?.bellTexels ?? TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!],
       ...(most === undefined ? {} : { light: { picture: nightShown, most, lineLeast: nightSet.lineLeast, glow: fieldGlow, wallDay: WALL_DAY } }),
