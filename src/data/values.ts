@@ -419,7 +419,14 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const gridFeelsF = ((): number | null => {
     const ahead = fahrenheit(layerAt(grid, 'temperature', instantMs));
     if (!temp || ahead === null || Math.abs(u.roundTemp(ahead) - u.roundTemp(temp.value)) > FEELS_GRID_WITHIN_F) return null;
-    return fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
+    const felt = fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
+    // A FORECAST WITH NO CHILL AND NO HEAT SAYS NOTHING OF HOW IT FEELS. SEEN from the sources, Dec 15, 2026, 6:22 PM
+    // MT, 8 of 61 places: Culver City 70° with "Feels like 68°" in a light wind, Baraboo 21° with "Feels like 22°" in
+    // a calm, Port Royal 53° with 54°. In each the grid's feels like was the grid's own temperature for the hour: the
+    // number shown was the temperature the forecast expected, not a feeling. Where the two are one number and it is
+    // not the reading's, the words and the number are hidden together. It is never moved (D1208).
+    if (felt !== null && u.roundTemp(felt) === u.roundTemp(ahead) && u.roundTemp(felt) !== u.roundTemp(temp.value)) return null;
+    return felt;
   })();
   const feelsF = feelsReading?.value ?? gridFeelsF;
 

@@ -29,8 +29,8 @@ type List = { features: Reply[] };
 const copyOf = <T>(x: unknown): T => JSON.parse(JSON.stringify(x)) as T;
 const celsius = (f: number): number => ((f - 32) * 5) / 9;
 /** Denver on the recorded day, its stations reading `tempF` (null: no temperature) and sending a wind chill of `chillF` or none. */
-const denver = (tempF: number | null, chillF: number | null = null): PlaceValues => {
-  const files = { ...raw.files };
+const denver = (tempF: number | null, chillF: number | null = null): PlaceValues => denverOf({ ...raw.files }, tempF, chillF);
+const denverOf = (files: RawSet['files'], tempF: number | null, chillF: number | null = null): PlaceValues => {
   const set = (p: Reply['properties']): void => {
     if (p.temperature) p.temperature.value = tempF === null ? null : celsius(tempF);
     // A record with no temperature is read from its raw text (the airport's own message): that is taken away too.
@@ -61,10 +61,16 @@ describe('the forecast\'s feels like beside a reading', () => {
     expect(d.values['now.feels']?.text).toBe(u.writeTemp(gridTempF + 7));
   });
   it('no index from the station and a reading within 2 degrees of the grid\'s temperature: the grid\'s feels like, unchanged', () => {
+    // The recorded hour's own grid has no chill (35° felt as 35°): this one is given a chill of 3 °C to carry.
+    const grid = copyOf<{ properties: Record<string, { values: { value: number }[] }> }>(raw.files['grid/denver-co.json']);
+    for (const row of grid.properties.apparentTemperature!.values) row.value -= 3;
+    const instant = Date.parse((raw.manifest as { instant: string }).instant);
+    const chilledF = u.roundTemp(u.toFahrenheit(layerAt(parseGrid(grid), 'apparentTemperature', instant)!)!);
+    expect(chilledF).toBeLessThan(gridTempF);
     for (const off of [-2, -1, 0, 1, 2]) {
-      const d = denver(gridTempF + off);
+      const d = denverOf({ ...raw.files, 'grid/denver-co.json': grid }, gridTempF + off);
       expect(d.values['now.temp']?.text, `${off}`).toBe(u.writeTemp(gridTempF + off));
-      expect(d.values['now.feels']?.text, `${off}`).toBe(u.writeTemp(gridFeelsF));
+      expect(d.values['now.feels']?.text, `${off}`).toBe(u.writeTemp(chilledF));
     }
   });
   it('no index from the station and a reading 3 degrees or more from the grid\'s temperature: feels like is hidden, the temperature stays', () => {
@@ -79,9 +85,26 @@ describe('the forecast\'s feels like beside a reading', () => {
     expect(d.values['now.temp']).toBeUndefined();
     expect(d.values['now.feels']).toBeUndefined();
   });
-  it('hidden on the recorded day 20261205T0639Z: New York (55° beside a forecast of feels like 58°); Denver, Nampa, Seattle and Atlanta keep theirs', () => {
+  it('a grid whose feels like only repeats its own temperature says nothing of how it feels: hidden beside a reading that differs, shown where the three are one number', () => {
+    // SEEN from the sources, Dec 15, 2026, 6:22 PM MT: Culver City 70° with "Feels like 68°", Baraboo 21° with 22° in a calm.
+    const grid = copyOf<{ properties: Record<string, { values: unknown[] }> }>(raw.files['grid/denver-co.json']);
+    grid.properties.apparentTemperature!.values = copyOf(grid.properties.temperature!.values);
+    const flat = (off: number): PlaceValues => {
+      const files = { ...raw.files, 'grid/denver-co.json': grid };
+      return denverOf(files, gridTempF + off);
+    };
+    for (const off of [-2, -1, 1, 2]) {
+      const d = flat(off);
+      expect(d.values['now.temp']?.text, `${off}`).toBe(u.writeTemp(gridTempF + off));
+      expect(d.values['now.feels'], `${off}`).toBeUndefined();
+    }
+    expect(flat(0).values['now.feels']?.text).toBe(u.writeTemp(gridTempF));
+    // A station's own wind chill is still shown as it stands.
+    expect(denverOf({ ...raw.files, 'grid/denver-co.json': grid }, gridTempF + 1, gridTempF - 6).values['now.feels']?.text).toBe(u.writeTemp(gridTempF - 6));
+  });
+  it('hidden on the recorded day 20261205T0639Z: New York (55° beside a forecast of feels like 58°) and Atlanta (66° beside a forecast of 67° that felt like 67°); Denver, Nampa and Seattle keep theirs', () => {
     const day = setValues(raw, 'recorded');
-    expect(day.places.map((p) => `${p.id} ${p.values['now.temp']?.text} ${p.values['now.feels']?.text}`)).toEqual(['denver-co 36° 32°', 'nampa-id 37° 28°', 'seattle-wa 48° 47°', 'atlanta-ga 66° 67°', 'new-york-ny 55° undefined']);
+    expect(day.places.map((p) => `${p.id} ${p.values['now.temp']?.text} ${p.values['now.feels']?.text}`)).toEqual(['denver-co 36° 32°', 'nampa-id 37° 28°', 'seattle-wa 48° 47°', 'atlanta-ga 66° undefined', 'new-york-ny 55° undefined']);
   });
   it('hidden on the recorded night 20261206T0001Z: Seattle (50°, the forecast said feels like 47°) and New York (64°, the forecast said 61°)', async () => {
     const night = setValues(await diskSet(join(RECORDED, '..', '20261206T0001Z')), 'recorded');
