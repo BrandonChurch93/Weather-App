@@ -718,7 +718,8 @@ export const DECK_SHEET = {
  * under), 0.169 at 5:30 PM, 0.112 at 5:50 PM; 9 of 63 words over at 4:55 PM and 7 at 5:10 PM. With the band out
  * (a lab build, never on a branch) the same word read 0.03 and no word was over. So the band is whole from 4 degrees
  * up (4:35 PM and every hour before it is as it was to the bit) and two tenths of itself, by channel alike, from
- * the horizon down. FITTED on the type, not on a picture (no approved picture of this kind exists at dusk): at three
+ * 1 degree down (from the horizon down the same judge still read "in" on 0.113 at 4:50 PM, the sun 1.25 degrees
+ * up: MEASURED, a trial of this branch, 70157bbc). FITTED on the type, not on a picture (no approved picture of this kind exists at dusk): at three
  * tenths the kit judge still read "in" on 0.116 and "PM" on 0.111 of 0.109 at 4:55 PM (MEASURED, a trial of
  * this branch, b6768e2c), and main's worst minute is 5:00 PM (0.251), not 4:55 PM.
  * LACKS: the night's band is two tenths too, so the hours after sunset are not as they were to the bit.
@@ -760,7 +761,7 @@ export const DECK_RELIEF = {
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
-    blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8, bandSun: [0, 4], bandLate: [4.4, 1.9, 1.26] },
+    blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8, bandSun: [1, 4], bandLate: [4.4, 1.9, 1.26] },
   } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
