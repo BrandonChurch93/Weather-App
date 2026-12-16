@@ -77,6 +77,14 @@ export const ROD = {
    * Now to This Week under rain: no pillar at frame 60 of 240, seven whole at 61 with their tops 7 to 20 mm under).
    */
   inSea: { waterCut: { levelM: 0, softPx: 1 } },
+  /**
+   * LOOK only (the lead's D2329, Dec 16, 2026, 8:15 AM MT; the world's line, agreed by the stage): the sky's fill a forming pillar's
+   * vapour is lit by, the zenith's, the horizon's and the sea's shares of light(): 0.3 of the glass's own for a small body
+   * (63, 0.0105, 0.084: src/world/glass/settings.ts, milkFill times smallArrival.fill). MEASURED by knock-out on dfd3d719, Desktop,
+   * Tonight to This Week, frame 150, a 20 px box under a pillar's top: at 1 PM 245,245,246 and a bloom at the whole fill, 224 and
+   * no bloom at 0.3; at 10 PM 104,115,150 at the whole, 53,63,93 at 0.3 (the sky beside it 8,14,30).
+   */
+  formFill: [18.9, 0.00315, 0.0252],
 } as const;
 
 /**

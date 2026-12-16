@@ -955,7 +955,9 @@ const FIRE_MIST = /* glsl */ `
 // the fire told times the glass's share, is a black body (MEASURED Dec 16, 2026, main ca95d560, Desktop 1408 by 792, Tonight to This Week, 1 PM, Sunday's ball, the mean R, G, B of a disc 11 px
 // in radius at frames 150, 170, 190: main 121, 128, 139; 165, 166, 171; 170, 169, 172 (the grey cover); the fire told whole alone the same at 150 and 170; the cover out alone 60, 49, 39; 53, 33, 8;
 // 158, 100, 41; both 138, 96, 57; 188, 128, 65; 222, 168, 110). Compiled only where a dress names both a fire and `arrival.lit`; a whole body (glass 1, opacity 1) never runs it.
-const BODY_LIT = '    arrGlass = mix(arrGlass, 1.0, bodyIn);\n';
+const BODY_LIT = '    arrGlass = mix(arrGlass, 1.0, bodyIn * uSmallArrival.y * uFireLit);\n';
+// With BODY_LIT the vapour takes the fire's HUE at the cover's OWN brightness, by the share told (uFireLit): so it is never brighter than the cover it stands in, and it is the cover itself by night.
+const LIT_MIST = ['arrLit = mix(arrLit, uFire.rgb * exp(-uAbsorb * (uFireMore.x * uFire.w * uSmallFireLit.y)) * uSmallFireLit.x, fmk * ', 'vec3 fml = uFire.rgb * exp(-uAbsorb * (uFireMore.x * uFire.w * uSmallFireLit.y)) * uSmallFireLit.x; arrLit = mix(arrLit, fml * (dot(arrLit, LUMA) / max(dot(fml, LUMA), 1e-6)), uFireLit * fmk * '] as const;
 const SMALL_ARRIVAL_MIRROR = /* glsl */ `
   if(uEdgeCover < 0.0){
     float mq = dot(N, V); mq *= mq; float arrAll = arrGlass + arrMist.a * (1.0 - arrGlass);
@@ -1007,7 +1009,7 @@ uniform vec4 uSkyLine, uLineWall, uLineFirst, uWallLayers; uniform vec3 uCurve, 
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec3 uFaceClear; uniform float uWallBehind; uniform vec2 uHollowEdge; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-${smallUniforms(own)}${own.small && own.smallArrival ? SMALL_ARRIVAL_UNIFORMS + (own.fireMist ? 'uniform vec4 uSmallFireMist; uniform vec3 uSmallFireLit, uSmallFireRing;\n' : '') : ''}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
+${smallUniforms(own)}${own.small && own.smallArrival ? SMALL_ARRIVAL_UNIFORMS + (own.fireMist ? 'uniform vec4 uSmallFireMist; uniform vec3 uSmallFireLit, uSmallFireRing;\n' : '') + (own.bodyLit ? 'uniform float uFireLit;\n' : '') : ''}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
 // its strength of the instant as light() gives them; nothing here gives light when that body gives none. What the
 // sky's cover takes from the sun belongs in light() itself, so the vapour, the rain and these lines dim as one.
 ${own.clear && route === 0 ? LAB_CLEAR_MAX : ''}vec3 bodyLight(Light L){ return L.sun; }
@@ -1771,7 +1773,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1).replace('    // FIRE_MIST\n', (own.bodyLit ? BODY_LIT : '') + (own.fireMist ? FIRE_MIST.slice(1) : '')) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
+${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1).replace('    // FIRE_MIST\n', (own.bodyLit ? BODY_LIT : '') + (own.fireMist ? (own.bodyLit ? FIRE_MIST.slice(1).replace(LIT_MIST[0], LIT_MIST[1]) : FIRE_MIST.slice(1)) : '')) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
 ${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + (own.slabWallDay ? SLAB_WALL_DAY : '') + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif

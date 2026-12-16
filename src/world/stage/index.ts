@@ -130,7 +130,7 @@ export function createRodDrawer(context: PartContext, part: string | null = null
       // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`domedDress`), cut at the water it rises out of.
       // THE STORM'S OWN ROD'S LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings ROD_LIGHT; MOTION 8.3, Ambient): the rod with no
       // part named carries a light of its own inside, given anew each draw: a point that climbs its marks once a loop, and its top mark lit.
-      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? domedDress() : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : part === NEEDLE_TIP.part ? { inner: { own: NEEDLE_TIP.rgb } } : {}) }), triangles: triangles(mesh), of: layout ? new Set([layout]) : 'all' };
+      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? { ...domedDress(), arrival: { radiusM: rod.box[0] / 2, fill: ROD.formFill } } : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : part === NEEDLE_TIP.part ? { inner: { own: NEEDLE_TIP.rgb } } : {}) }), triangles: triangles(mesh), of: layout ? new Set([layout]) : 'all' };
       kept.set(key, one);
     }
     return one;

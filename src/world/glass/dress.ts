@@ -350,7 +350,7 @@ export interface GlassDress {
    * `arrival` takes no disc.
    */
   disc(x: number, y: number, z: number, radiusM: number): void;
-  fireLight(share: number): void;
+  fireLight(share: number, lit?: number): void;
   /**
    * THE DRESS'S DOOR BEHIND THE PRELOADER (for a part's own `PartDrawer.warmBuffers`; the lead's order of Dec 6, 2026,
    * 9:38 PM MT): makes what this dress's first draws would make in a frame the visitor sees, without a frame. A call
@@ -593,6 +593,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSmallDisc = { value: new THREE.Vector4() };
     own.uSmallCover = { value: new THREE.Vector3(...(opts.arrival?.disc ?? GLASS.smallArrival.disc), opts.arrival?.edgeFloor ?? GLASS.smallArrival.edgeFloor) };
     own.uSmallThin = { value: opts.arrival?.thin ?? 0 };
+    if (bodied && opts.fire && opts.arrival?.lit) own.uFireLit = { value: 0 };
     if (bodied && opts.fire && opts.arrival?.fire) {
       const f = opts.arrival.fire; own.uSmallFireMist = { value: new THREE.Vector4(f[0], f[1], f[2], f[3]) }; own.uSmallFireLit = { value: new THREE.Vector3(f[4], f[5], f[6]) }; own.uSmallFireRing = { value: new THREE.Vector3(f[7], f[8], f[9]) };
     }
@@ -793,8 +794,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   function milkClimb(tiles: number): void {
     if (own.uMilkClimb) own.uMilkClimb.value = tiles;
   }
-  function fireLight(share: number): void {
+  function fireLight(share: number, lit = 0): void {
     if (!opts.fire) return;
+    if (own.uFireLit) own.uFireLit.value = lit;
     const to = own.uFire!.value as THREE.Vector4, rgb = opts.fire.rgb; to.x = rgb[0] * share; to.y = rgb[1] * share; to.z = rgb[2] * share;
   }
   return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, disc, milkLight, milkClimb, fireLight, warmBuffers };
