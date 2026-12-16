@@ -115,7 +115,14 @@ float lostAt(float lost[NL], float lod){
   int i = int(floor(lod)); int j = i + 1 < NL ? i + 1 : NL - 1;
   return mix(lost[i], lost[j], fract(lod));
 }
-${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
+${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}// LOOK (not ruled): the sea's own light under a word. Where a block of type stands on the sea, a light crest is held to the level the
+// frame's shade is fit to (the need's second texel, as the scene's field reads it); the sea's body under that level is not touched.
+float seaHeld(vec2 p, float l){
+  float n = texelFetch(uSoftShadeNeed, ivec2(1, 0), 0).r, b = 0.0;
+  for(int i = 0; i < SHADE_BLOCKS_MOST; i++){ if(i >= uSoftShadeBlockCount) break; b = max(b, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), 16.0)); }
+  return b * (1.0 - min(1.0, (1.0 - n) / max(n * l, 1e-6)));
+}
+void main(){
   // The pixel's ray from the camera's own matrices: any pitch and yaw, the horizon wherever it falls.
   vec4 eye = uInvProj * vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
   vec3 d = safeNormalize(mat3(uCamWorld) * (eye.xyz / eye.w));
@@ -508,6 +515,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9); // the frame's height is 2 * uInvProj[1][1] in the ray's rise over run
     if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * skyFoot, col, smoothstep(0.0, 1.0, safePow(joinAt, uHorizonCurve)));
     ${shadeSceneLine('col')}
+    ${shadeSceneLine('col').replace('softShadeScene(', 'seaHeld(')}
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }
