@@ -210,7 +210,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // LAB (I17 sitting 9): I19's bolt is I17's own bolt piece, a third draw as I18 has (it was one mesh with the crescent under the crescent's dress, where the lab's rounded bolt stood dark: Now at 10 PM, Desktop, F300;
   // main's one bell put back moved 0 px, so the cause was the mesh in that dress, not the light). The two storm icons now carry one bolt: its clear body, its warm lines and the light along its right edge.
   // AT ROW SIZE (D1973 term 5, seen on iPhone at 10 PM: a pale outline round a dark middle) the bolt keeps main's pale body and line; the clear body is the medium's.
-  const bolt = (boltM: number): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, ...(scale === 'small' ? { rim: BOLT.rim, milk: paleBody(boltM) } : { rim: 0, wall: BOLT.edge.wall, milk: { ...paleBody(boltM), cover: BOLT.edge.cover } }), pulse: glow(boltM) });
+  const bolt = (boltM: number, at?: readonly [number, number, number]): IconPiece => piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, ...(scale === 'small' ? { rim: BOLT.rim, milk: paleBody(boltM, at) } : { rim: 0, wall: BOLT.edge.wall, milk: { ...paleBody(boltM, at), cover: BOLT.edge.cover } }), pulse: glow(boltM) });
   // LAB (I17 sitting 13; settings: STORM_GLOW): the storm cloud's own slow light within (kit/spec/MOTION.md 2.2: "An object whose turn has not come keeps its slow inner light"; the icons' table,
   // I19: "A storm lit from inside at night"), one soft bell in the lightning's own colour that wanders inside the cloud once a loop. The medium scale alone (the small's row: "Bolt glow swells").
   const lit = (body: IconPiece, W: number): IconPiece => {
@@ -222,7 +222,12 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
       return [{ at: [G.sway[0] * now.x * W, G.sway[1] * now.y * W + body.up! * CLOUD.milk.smokeDrawIn, 0], radiusM: G.radius * W, amount: G.amount * now.level * share, along: [G.half * W, 0, 0] }];
     } } };
   };
-  if (code === 'I19') return [moonPiece(spanM * THUNDER_NIGHT.moonShare, scale, NIGHT_CLOUD.moon[scale], { ...NIGHT_CLOUD.glass, ...THUNDER_NIGHT.moon }), lit(cloud(THUNDER_NIGHT.cloudShare, true), spanM * THUNDER_NIGHT.cloudShare), bolt(spanM * THUNDER_NIGHT.boltShare)];
+  // LAB (I17 sitting 61, D2028 item 3): I19's bolt is folded back into the crescent's draw, as main has it (one mesh of two pieces under the crescent's dress, `THUNDER_NIGHT`), so the icon is two draws again.
+  // MEASURED on the live page in the iPhone layout, thunderstorm at 10 PM, low: main 94 draws, the lab's three-draw I19 96 (high 118 and 120; Desktop low 128 and 134). D1863: over main, so folded.
+  if (code === 'I19') {
+    const moon = moonPiece(spanM * THUNDER_NIGHT.moonShare, scale, NIGHT_CLOUD.moon[scale], { ...NIGHT_CLOUD.glass, ...THUNDER_NIGHT.moon }), at = PLACES.I19.bolt, own = bolt(spanM * THUNDER_NIGHT.boltShare, [at[0] * spanM, at[1] * spanM, at[2] * spanM]);
+    return [{ ...moon, name: 'moon-bolt', mesh: pieced([moon.mesh, own.mesh]), parts: (['moon', 'bolt'] as const).map((place) => ({ place, look: THUNDER_NIGHT.looks[place] })), milk: own.milk, pulse: own.pulse }, lit(cloud(THUNDER_NIGHT.cloudShare, true), spanM * THUNDER_NIGHT.cloudShare)];
+  }
   return [...behind, lit(cloud(wide, true, false, undefined, cut), spanM * wide), bolt(spanM * BOLT.heightShare)];
 }
 
