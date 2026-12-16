@@ -186,14 +186,14 @@ export const WALL_ROLL = { radiusM: 0.035, top: 0.5, foot: -0.3 } as const;
  * THE WALL BY THE LIGHT OF ITS PLACE (`lit`, the glass's SLAB_WALL_LIT, the world seat's lab line of Dec 15, 2026). The wall
  * takes the light of its place as the top does, so on the Map's dusk side it stood lavender where approved Desktop 09 holds
  * it a light grey (MEASURED Dec 15, 2026, 4:54 PM MT on the wall's face at column 330, rows 530 to 536 of 1408x792: the
- * picture 131,132,132 to 132,144,155; ours 113,115,141 at row 536 with blue keeping 0.8 of itself).
+ * picture 131,132,132 to 132,144,155; ours 113,115,141 at row 536 with blue keeping 0.8 of itself, 107,112,131 with 0.65).
  * Where the place's light stands over `lit.to` the wall keeps `lit.keep` of its three colours, under `lit.from` all of
  * them, so the night side's wall is as it was. A dark `keep` (0.2, 0.3, 0.3 and 0.4, 0.42, 0.26 were tried) made the dusk
  * side's wall half as light as the picture's. Less blue turns the wall brown under a full day's pink light, so `share`
  * above went from 0.8 to 0.9 with it: by day the wall is a dark quiet edge. No approved picture shows the wall by day.
  * A START. LAB ONLY.
  */
-export const WALL_DAY = { share: 0.9, from: 0.15, to: 0.3, lit: { keep: [1, 1, 0.8], from: 0.1, to: 0.5 } } as const;
+export const WALL_DAY = { share: 0.9, from: 0.15, to: 0.3, lit: { keep: [1, 1, 0.65], from: 0.1, to: 0.5 } } as const;
 
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
@@ -244,8 +244,13 @@ export const LAND_GLASS = {
   // line stood a third of the way down the thicker wall as a second pale line under the shore's (SEEN on Desktop and iPad Map Rain at NOW), and the
   // foot's warm line as an orange line on the sea at the south-west foot (the stage seat's look): both are off (`share` and `warm` 0), and the
   // top's own shore line is the wall's one bright line, as the picture's.
-  slabSparkle: { amount: 10, sky: 2, cellM: 0.014, share: 0.4, size: 0.3, depthM: 0.01, least: 0.2, tall: 9, top: { cells: 1, times: 0 } },
-  slabLine: { share: 0, tilt: 0.45, width: 0.1, footTilt: -0.28, warm: 0 },
+  // LAB (the wall's two lines and the glints' hue, Dec 15, 2026, 5:20 PM MT): approved 09 has a bright line at the wall's top and one at its
+  // foot, and its strokes are pale, not yellow. The rim's line is on again, narrow and at the very top of the roll (`tilt` is the roll's own top,
+  // WALL_ROLL), so it stands under the shore's line and not a third down; the foot's line stands half way round the foot's roll (`footTilt`), since
+  // the roll's own end lies under the water and was never seen. The glints take half the sun and 30 times the zenith they took (5 and 60), so
+  // they are pale blue on the night side and pale warm on the dusk side (SEEN on Desktop Map Rain at NOW; the foot's warm line stays off).
+  slabSparkle: { amount: 5, sky: 60, cellM: 0.014, share: 0.4, size: 0.3, depthM: 0.01, least: 0.2, tall: 9, top: { cells: 1, times: 0 } },
+  slabLine: { share: 1, tilt: 0.5, width: 0.08, footTilt: -0.15, warm: 0 },
 } as const;
 
 /**
