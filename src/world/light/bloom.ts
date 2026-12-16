@@ -32,6 +32,9 @@ export function bloomWidth(radiusShare: number): number {
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
 // What is brighter than the threshold, taken down to the first soft copy: 16 reads spread over the copy's texel.
+// LAB (the world's builder, Dec 15, 2026, the lead's D1997, look only): how bright a place is, is its luma (the eye's
+// weights of display white), not its brightest channel: a lit thing with one strong channel (the Map's ground at
+// dusk) is not a light; a white light is cut as before.
 export const BLOOM_CUT_FRAG = /* glsl */ `
 ${GUARD}
 varying vec2 vUv; uniform sampler2D uTex; uniform vec2 uStep; uniform vec2 uCut;
@@ -41,7 +44,7 @@ void main(){
     vec3 c = texture2D(uTex, vUv + (vec2(float(i), float(j)) + 0.5) * 0.25 * uStep - 0.5 * uStep).rgb * uCut.x;
     if(!(c.r == c.r && c.g == c.g && c.b == c.b)) c = vec3(0.0);
     c = max(c, vec3(0.0));
-    float l = max(c.r, max(c.g, c.b));
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     sum += c * (max(l - uCut.y, 0.0) / max(l, 1e-6));
   }
   gl_FragColor = vec4(sum / 16.0, 1.0);
