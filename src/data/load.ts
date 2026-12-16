@@ -921,6 +921,14 @@ export interface Kept {
 /** POINT and STATIONS are kept on the device for 7 days per place (2.4, 3.1). */
 export const POINT_KEPT_MS = 7 * 24 * 3600 * 1000;
 const KEPT_REPLY = 'reply:';
+/**
+ * AN EMPTY STATION LIST IS A CALL THAT FAILED (the lead's D2392). MEASURED Dec 16, 2026, 9:40 to 10:03 AM MT: the
+ * weather service answered STATIONS with status 200 and `"features": []` for 14 of 23 places of one draw, and for the
+ * same grids again by hand a quarter of an hour on. The device kept that answer for 7 days (`takeKept`), so Now had
+ * no reading of any station in that time, and no note. Such a list is asked again as a failed call is (2.4), is not
+ * kept, and one the device already keeps is not read: the place is asked again.
+ */
+export const emptyList = (reply: unknown): boolean => isObject(reply) && Array.isArray(reply.features) && reply.features.length === 0;
 export const KEPT_PLACES = 'places';
 /** 9.4: the saved places sit under one key with a version number. */
 export const KEPT_PLACES_VERSION = 1;
@@ -1034,6 +1042,8 @@ export function withVisitSaved(manifest: unknown, saved: readonly string[]): unk
 /** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
 export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait, options: LiveOptions = {}): Promise<RawSet> {
   const ask = courteous(readJson, wait, options.leftAlone, options.back);
+  /** STATIONS: an empty list is no reply (`emptyList`), so it has the two retries of 2.4. */
+  const askList = courteous((address) => readJson(address).then((reply) => (emptyList(reply) ? null : reply)), wait, options.leftAlone, options.back);
   const files: Record<string, unknown> = {};
   const set: RawSet = { manifest: liveManifest(places), files };
   /** The places whose round still takes the window's reply (`past3Window`): one that lands later is left out. */
@@ -1052,24 +1062,35 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     files[file] = await ask(address);
     options.onReply?.(set);
   };
-  /** A reply the device keeps for 7 days: asked only when none is kept or the kept one is older. */
-  const takeKept = async (file: string, address: string): Promise<void> => {
+  /**
+   * A reply the device keeps for 7 days: asked only when none is kept or the kept one is older. `list`: STATIONS. An
+   * empty list is then no reply (`emptyList`): a kept one is not read, a new one is not kept, and where the call gives
+   * none the last list with a station the device holds, of any age, is used and left as it was kept.
+   */
+  const takeKept = async (file: string, address: string, list = false): Promise<void> => {
     const kept = options.kept ?? null;
     const now = options.nowMs ?? null;
+    let last: unknown = null;
     if (kept !== null && now !== null) {
       try {
         const held: unknown = JSON.parse(kept.get(KEPT_REPLY + address) ?? 'null');
-        if (isObject(held) && typeof held.atMs === 'number' && now - held.atMs >= 0 && now - held.atMs < POINT_KEPT_MS && held.reply !== null && held.reply !== undefined) {
-          files[file] = held.reply;
-          options.onReply?.(set);
-          return;
+        if (isObject(held) && typeof held.atMs === 'number' && held.reply !== null && held.reply !== undefined && !(list && emptyList(held.reply))) {
+          if (now - held.atMs >= 0 && now - held.atMs < POINT_KEPT_MS) {
+            files[file] = held.reply;
+            options.onReply?.(set);
+            return;
+          }
+          if (list) last = held.reply;
         }
       } catch {
         // Text that does not read as a kept reply is asked again.
       }
     }
-    await take(file, address);
-    if (kept !== null && now !== null && files[file] !== null && files[file] !== undefined) {
+    if (list) {
+      files[file] = (await askList(address)) ?? last;
+      options.onReply?.(set);
+    } else await take(file, address);
+    if (kept !== null && now !== null && files[file] !== null && files[file] !== undefined && files[file] !== last) {
       try {
         kept.set(KEPT_REPLY + address, JSON.stringify({ atMs: now, reply: files[file] }));
       } catch {
@@ -1089,7 +1110,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
         await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude));
         const point = read(files, path.point(place.id), parsePoint);
         if (point === null) return;
-        await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`);
+        await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`, true);
         // The values walk the ladder for each thing on its own (3.2), so the sky may be said by one station and the
         // temperature by another: the walk ends at the first station that says both, and the sky counts from any.
         // THE ROW WALKS IN THE ORDER NOW WALKS (row 607; values.ts, `ladderOrder`). A row asks no forecast, so it has no
@@ -1128,7 +1149,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
       // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
       const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
-        await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`);
+        await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`, true);
         const ladder = askedStations(read(files, path.stations(place.id), parseStations));
         await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
         // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
