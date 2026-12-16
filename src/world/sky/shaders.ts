@@ -921,7 +921,8 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
   float less = uDiscLess * stars, dim = max(less * ${f(1 / (1 - SUN_BALL.cross))} - ${f(SUN_BALL.cross / (1 - SUN_BALL.cross))}, 0.0);
   vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, mix(${f(AIR.discCos[1])}, ${f(2 - AIR.discCos[0])}, dim), mu) * (1.0 - soft);
   skySunOff = min(less * ${f(1 / SUN_BALL.cross)}, 1.0) * exp(-${f(-Math.log(SUN_BALL.floor))} * dim) * disc * pass;
-  skySunAura = uSunSeen * (${f(SUN_BALL.glow)} * dim * exp(-${f(SUN_BALL.glowFall)} * sqrt(max(2.0 - 2.0 * mu, 0.0))) * (1.0 - soft)) * pass;
+  float end = dim * max(1.0 - ${f(SUN_BALL.glowFall)} * sqrt(max(2.0 - 2.0 * mu, 0.0)), 0.0);
+  skySunAura = uSunSeen * (${f(SUN_BALL.glow)} * end * end * (1.0 - soft)) * pass;
   vec3 col = body.rgb + disc * pass * max(1.0 - less * ${f(1 / SUN_BALL.cross)}, 0.0);
   // The stars stand behind everything: 0 while the night's share is 0, hidden by the sky's cloud as the night's
   // ground is, and by the haze over a clear night's on the sight line, as the ground's own veil is (their light is
@@ -1030,13 +1031,13 @@ vec3 skySharp(vec3 d){
   ${shadeSceneLine('col')}
   // The sun's ball where the row takes the disc (SUN_BALL): laid on after the field. Nothing where no
   // disc is taken.
-  // The ball's own glow (SUN_BALL glow): after the field too, shut where the type's blocks stand.
+  // The ball's own glow (SUN_BALL glow): after the field too, held down softly toward the type's blocks.
   float by = 0.0;
   if(uDiscLess > 0.0){
     vec2 p = ${FRAME_AT};
     for (int i = 0; i < SHADE_BLOCKS_MOST; i++) { if (i >= uSoftShadeBlockCount) break; by = max(by, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), ${f(SUN_BALL.glowOff)})); }
   }
-  return mix(col, bare, open) + skySunOff + skySunAura * (1.0 - by);
+  return mix(col, bare, open) + skySunOff + skySunAura * (1.0 - ${f(1 - SUN_BALL.glowKeep)} * by);
 }
 `;
 

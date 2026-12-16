@@ -382,16 +382,25 @@ export const SUN_GLOW = {
  * - `floor` 0.2: the ball at its floor is 12 of the direct light at the rim's foot and 6 at its middle, white, where
  *   0.0067 was 0.4, cream. MEASURED by the kit judge, Desktop, one build: 0 over at 7:28 to 7:46 AM, date line
  *   0.106 of 0.115 at its nearest (7:33) and name 0.141 of 0.183 (7:46);
- * - `glow`, `glowFall`, `glowOff`: a glow of the ball's own, laid on after the field with the ball and growing as the
- *   ball's own brightness (and so the frame's bloom of it) falls. `glow` of the direct light at the ball's middle,
- *   falling by e each 1 / `glowFall` radians from it (0.38 degrees, 6.4 px on Desktop); shut where the type's own
- *   blocks stand and whole `glowOff` CSS px from them. WHY SHUT: the same glow inside the sky's light was not held by
- *   the type's field (date line 0.146 of 0.115 at 7:35 AM, name 0.207 of 0.183 at 7:40, MEASURED, kit judge), and
- *   the date line stands 0.018 under its limit on the bare sky, so no glow an eye can see fits behind it.
+ * - `glow`, `glowFall`, `glowOff`, `glowKeep`: a glow of the ball's own, laid on after the field with the ball and
+ *   growing as the ball's own brightness (and so the frame's bloom of it) falls. RESTATED ON D2138 (the lead's of Dec
+ *   16, 2026: a glow that "ends on a straight line along the type block's left edge" is refused, and so is "a glow
+ *   patch standing apart" from the ball; wanted is "the glow dimmed by a soft fall with distance into the type's
+ *   ground (a width, not the block's edge), ball and glow one body at every minute, no straight line anywhere").
+ *   `glow` of the direct light at the ball's middle, by the ball's dimming twice, so it is a quarter at the half-way
+ *   of the ball's return and not wider than the whole ball's own bloom there. It has an end: it falls as the square of
+ *   what is left of 1 / `glowFall` radians from the ball's middle (0.9 degrees, 16 px on Desktop), so nothing of it
+ *   lies farther out. Toward the type it is held down by the blocks' own nearness over `glowOff` CSS px (a width
+ *   wider than the glow's reach, so it has no edge) to the share `glowKeep`, which stays where type stands.
+ *   MEASURED by the kit judge, Desktop, lab builds, date line of 0.115 at 7:33 and 7:34 AM and name of 0.183 at
+ *   7:39 AM: with nothing kept 0.106, 0.110 and 0.145; with 0.22 kept 0.121, 0.128 and 0.182; with 0.4 kept the
+ *   date line 0.132 at 7:33 and the name 0.196 at 7:40. So the date line is over its limit for the minutes the ball
+ *   passes its left end with any share an eye can see; 0.2 is kept by eye, and the date line's minutes are named
+ *   with the look. An older glow with no end (e-fold 6.4 px), kept at 0.35, read 0.147 on the date line at 7:33.
  *   AUTHORED by eye on a strip of one frame each two minutes; no approved picture exists at a morning hour.
  */
 export const SUN_BALL = {
-  floor: 0.2, cross: 0.25, glow: 0.45, glowFall: 150, glowOff: 16,
+  floor: 0.2, cross: 0.25, glow: 0.45, glowFall: 64, glowOff: 40, glowKeep: 0.2,
   byKind: { hot: { deg: [13.8, 15.8, 20.1, 24.5], least: 1, layouts: ['desktop'], before: { deg: [17.1, 17.85, 20.5, 22], least: 0 } } } as Readonly<Record<string, { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }>>,
 } as const;
 
