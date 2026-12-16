@@ -326,7 +326,8 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
   const named = input.named ?? [];
   if (named.length === 0) return plain;
   // A city the words name that has a point in the frame and no chip: it is taken first and the placing worked again.
-  // What stands is kept only where it costs no chip of the place in view or of a storm, and names more cities than before.
+  // What stands is kept only where it costs no chip of the place in view or of a storm, nor a letter of a name cut to
+  // its room (`NAME_CUT`), and names more cities than before.
   const stands = new Set(plain.map((chip) => chip.id));
   const seen = new Set(input.points.filter((point) => point.inFrame).map((point) => point.id));
   const missing = named.filter((id) => seen.has(id) && !stands.has(id));
@@ -334,7 +335,8 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
   const again = placeInOrder({ ...input, first: [...missing, ...(input.first ?? plain.map((chip) => chip.id))] });
   const has = new Set(again.map((chip) => chip.id));
   const count = (set: Set<string>): number => named.filter((id) => set.has(id)).length;
-  return plain.every((chip) => chip.kind === 'plain' || has.has(chip.id)) && count(has) > count(stands) ? again : plain;
+  const whole = (chip: PlacedChip): boolean => again.some((one) => one.id === chip.id && one.words.name.length >= chip.words.name.length);
+  return plain.every((chip) => chip.kind === 'plain' || whole(chip)) && count(has) > count(stands) ? again : plain;
 }
 
 function placeInOrder(input: ChipsInput): PlacedChip[] {

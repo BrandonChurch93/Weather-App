@@ -5,6 +5,11 @@
 // "Rancho Santa Margarita 64°" is wider than the room on either side of the dot even with no note, and the placing
 // left such a chip out with its dot. The place in view now takes its name cut to the longest that stands, with an
 // ellipsis; every other chip is placed as before, and a name that stands whole is never cut.
+//
+// FOUND Dec 16, 2026 on this branch at 320 x 640 on Wind: the chip read "Ra… 9 mph". A town the words name and that
+// has no chip is taken first and the placing worked again (R24), and that second placing was kept because the place
+// in view still had a chip, though only two letters of its name were left. Held here: the second placing is kept
+// only where the place in view loses no letter of its name, so a name is cut for its own room and never for a town.
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -115,5 +120,34 @@ describe('the chip of the place in view under a long name', () => {
     expect(held.map((chip) => chip.words.name)).toEqual(chips.map((chip) => chip.words.name));
     expect(held[0]!.label.width).toBeCloseTo(chips[0]!.label.width, 9);
     expect(held[0]!.words.spoken).toBe(`${LONG}, 64 degrees`);
+  });
+});
+
+describe('a town the words name beside the place in view', () => {
+  /** A Map with the place in view at `x`, `y` and a town the words name at `tx`, `ty`, on Wind (a value and its unit). */
+  const windOf = (W: number, H: number, x: number, y: number, tx: number, ty: number, name: string): ChipsInput => {
+    const frame = frameLayout(W, H, { top: 54, right: 0, bottom: 22, left: 0 });
+    const kind = (id: string): ChipKind => (id === 'here' ? 'selected' : 'plain');
+    const wind = (of: string, value: string): ChipWords => ({ ...wordsOf(of), value, unit: 'mph' });
+    const words = (id: string): ChipWords => (id === 'here' ? wind(name, '9') : wind('Omaha', '21'));
+    return { layout: 'iphone', scale: Math.max(1, frame.s), points: [{ id: 'here', x, y, inFrame: true }, { id: 'omaha', x: tx, y: ty, inFrame: true }], words, kind, named: ['here', 'omaha'], ...chipRoom(frame, { ...BLOCK, title: 'United States' }) };
+  };
+  const said = (input: ChipsInput): string[] => placeChips(input).map((chip) => `${chip.id} ${chip.words.name} ${chip.side}`);
+
+  it('320 x 640, the town in the way of the place: the long name keeps the cut its own room gives it and the town is left out', () => {
+    const input = windOf(320, 640, 120, 364, 166, 358, LONG);
+    const alone = placeChips({ ...input, named: undefined });
+    expect(alone.map((chip) => chip.id)).toEqual(['here']);
+    expect(alone[0]!.words.name.length - 1).toBeGreaterThanOrEqual(12);
+    expect(said(input)).toEqual([`here ${alone[0]!.words.name} right`]);
+  });
+
+  it('320 x 640, the same town beside Denver: Denver stands whole, as it does on main, and is not cut for the town', () => {
+    expect(said(windOf(320, 640, 120, 364, 166, 358, 'Denver'))).toEqual(['here Denver right']);
+  });
+
+  it('393 x 852, a town that costs the place nothing still takes its chip: beside the cut name, and beside Denver turned to its left', () => {
+    expect(said(windOf(393, 852, 202.8, 439.8, 250, 436, LONG)).map((line) => line.split(' ')[0])).toEqual(['here', 'omaha']);
+    expect(said(windOf(393, 852, 202.8, 439.8, 250, 436, 'Denver'))).toEqual(['omaha Omaha right', 'here Denver left']);
   });
 });
