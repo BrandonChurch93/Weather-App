@@ -7,8 +7,8 @@ import type { CSSProperties, RefObject } from 'react';
 import { CONTROL, FIELD_PLACES, fieldLift, type RowFit } from './places';
 import { arrowKeys, Press } from './Press';
 import { ringNow, watchActs } from './ring';
-import { typeClass } from '../type';
-import { TEXT_SIZE_VARIABLE, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../type/settings';
+import { nearClass, typeClass } from '../type';
+import { TEXT_SIZE_VARIABLE, TYPE_WHITE_VARIABLE } from '../type/settings';
 import { FLAT } from './standIn';
 import styles from './controls.module.css';
 
@@ -58,15 +58,11 @@ export interface TabPillProps<T extends string> {
 
 /** The white under the word stood on, and of the outline round the three, while the canvas's glass has not arrived (D756): the flat fill's own two numbers (standIn.ts, `FLAT.glassLit` and `FLAT.edge`). START. */
 const FLAT_LIT = 0.3;
-// LOOK, lab only (fault row 650, the lead's D2087): the lit word's own near shadow, over the type's one soft shadow
-// (TYPE_SHADOW, restated whole: a text-shadow is not added to, it is replaced). The lit fill and the pill stay as they
-// are. MEASURED by the type judge on Desktop at 9:00 AM Hot (the ground under "Now", limit 0.183): none 0.215, two of
-// 4 px at 0.5 0.190, three of 6 px at 0.45 0.171, two of 8 px at 0.8 0.145.
-const LIT_NEAR = { blurPx: 6, share: 0.45, times: 3 } as const;
-const SHADE = `rgb(${TYPE_SHADOW.rgb.join(' ')} / `;
-const litNear = (s: number): CSSProperties => ({
-  textShadow: `0 calc(${TYPE_SHADOW.downPx}px * var(--type-s) * var(--type-shade, 1)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s) * var(--type-shade, 1)) ${SHADE}calc(${TYPE_SHADOW.share} * var(--type-shade-gain, 1)))${`, 0 0 ${LIT_NEAR.blurPx * s}px ${SHADE}${LIT_NEAR.share})`.repeat(LIT_NEAR.times)}`,
-});
+// LOOK, lab only (fault row 650, the lead's D2087): the lit word wears the type's own near ground under every kind,
+// the one every word of Now wears under Fog (src/ui/type, `NEAR_SHADOW`: three wide weak layers by the word's own
+// size over the one soft shadow). No figure of the shadow is restated here; the lit fill and the pill stay as they
+// are. Under Fog the frame's box already wears it, so nothing changes there.
+const LIT_NEAR = nearClass('now', 'fog');
 const FLAT_EDGE = 0.3;
 
 export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken, fills = null, litWord = lit, flatLit = 0 }: TabPillProps<T>) {
@@ -91,7 +87,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
           onPress={() => onTab(tab.id)}
           current={tab.id === lit}
           stop={tab.id === lit}
-          className={styles.word}
+          className={tab.id === litWord ? `${styles.word} ${LIT_NEAR}` : styles.word}
           style={{
             height: inner,
             padding: `0 ${CONTROL.innerPillPadding * s}px`,
@@ -99,7 +95,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
             background: tab.id === litWord && flatLit > 0 ? `rgba(255, 255, 255, ${(FLAT_LIT * flatLit).toFixed(3)})` : tab.id === litWord && !fills ? PAGE.glassLit : 'none',
           }}
         >
-          <span className={typeClass('tabWord', { lit: tab.id === litWord })} style={tab.id === litWord ? litNear(s) : undefined}>{tab.word}</span>
+          <span className={typeClass('tabWord', { lit: tab.id === litWord })}>{tab.word}</span>
         </Press>
       ))}
     </nav>
