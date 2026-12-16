@@ -389,7 +389,8 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
       expect(screenValues(day, p.id).get('now.feels')?.text).toBe(feels.text);
     }
     // Row 606: New York's station sent no index, and the forecast's feels like (58°) stood on a temperature 3° over the reading (55°): hidden.
-    expect(day.places.map((p) => text(p, 'now.feels'))).toEqual(['32°', '28°', '47°', '67°', undefined]);
+    // Atlanta's forecast for the hour was 67° that felt like 67°, beside a reading of 66°: no feeling is said (it was '67°').
+    expect(day.places.map((p) => text(p, 'now.feels'))).toEqual(['32°', '28°', '47°', undefined, undefined]);
   });
   it('5: every day high and low, days 1 to 6, is one value per day, written from its own number', () => {
     for (const p of day.places) {

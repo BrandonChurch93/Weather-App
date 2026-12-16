@@ -64,7 +64,8 @@ describe('a gust belongs to its own speed', () => {
     const d = denver({ KBJC: [0, null, null], KBKF: [16.1, null, -30], KAPA: [16.1, null, -30], KEIK: [16.1, null, -30] });
     expect(d.values['now.temp']?.station).toBe('KBJC');
     expect(d.values['now.feels']?.text).not.toBe('-22°');
-    // The forecast's own figure for the hour stands near the 36° shown.
-    expect(Math.abs(Number(d.values['now.feels']?.raw) - 36)).toBeLessThan(15);
+    // The forecast for the hour has no chill of its own (35° felt as 35°) beside the 36° shown: it says nothing of
+    // how it feels, and nothing is shown (tests/feels-grid.test.ts). It was the forecast's 35° before.
+    expect(d.values['now.feels']).toBeUndefined();
   });
 });
