@@ -57,13 +57,11 @@ export const ARRIVAL = { cover: 0.28, fill: [12, 0.2, 0] as readonly [number, nu
  *  for four to six frames at spread 2: frames 5875, 5879, 5881, 5883 of the first fitted strip), and a sharper front, so the rim turns to glass while the top is still vapour. */
 // Dec 6, 2026, 8:45 AM MT: with the icons at spread 0 a plate at 1 was still vapour two frames after its icon was glass (frames 5881 and 5882 of SAT); at 0 the two clear in step.
 export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
-/** LAB ONLY (the lead's D2063): a kind's sun's vapour in lumps (the glass's `arrival.radiusM` and `arrival.grain`): the body's radius as a share of the sun's width, lumps across the width,
- *  how far a lump eats the cover in from the outline, how far it leads the cover's light down, the cover's soft edge. MEASURED on main b29e9fff, Showers, Now to Tonight, 320x640, f60 to
- *  f120 of 240: with no lumps the sun left as a flat pale disc with hard rays. By trial on those frames (0.4, 3, 0.3, 0.3, 0.35 left a thin arc at the puff's upper right and a puff
- *  smaller than the ball). The lead's D2079, D2080 (Dec 15, 2026): the puff at the ball's own width on the first frame without glass, and the rays in the vapour too. MEASURED on iPhone at f60,
- *  ball 60.7 px wide: 0.4, 3, 0.15, 0.3, 0.6 a puff of 36.0 px; 0.46, 3, 0.1, 0.7, 0.2 one of 56.7 px with the rays as pale wedges with hard sides (the fault itself: the lead's D2090);
- *  these 57.0 px and no ray in the vapour (the radius ends inside the rays' feet), so the arriving rays come as bright lines: softer ray vapour is the glass's text to give. */
-export const ARRIVAL_SUN = [0.34, 3, 0.05, 0.7, 0.1] as const;
+/** LAB ONLY (the lead's D2099; the lumps of D2063 are dropped, they collided with the world's lit vapour of 91c11687): a kind's sun's vapour on main 5300c185. The body's radius as a
+ *  share of the sun's width (the ball's is 0.3: it ends inside the rays' feet, so no ray stands in the vapour), the cover's soft edge, and the fire's gain in the vapour (the world's is 7).
+ *  MEASURED on iPhone, Showers, Now to Tonight, the mean of the ball's box (0 to 255): at rest 181.0; main 5300c185 219.7 at f60 of 240 (the sun grew brighter and flatter as it left);
+ *  at gain 1 180.2 at f52 after 178.6 at f40 (a rise); at 0.7 176.6, 176.5, 176.2 at f40, f48, f52 (none). At radius 0.33 and 0.34 thin dashes of the rays' feet stood round the ball. */
+export const ARRIVAL_SUN = [0.32, 0.03, 0.7] as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;

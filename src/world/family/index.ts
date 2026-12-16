@@ -1040,9 +1040,10 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
           const box = object.box[0] * object.at.scale[0], widthM = box * K.widthShare;
           // The stage's line (Dec 12, 2026): a row that names `waterCut` (the Sun page's sun, `ARCH_SUN`) wears the kind's dress cut at the water; every other row's dress is as before.
           const one = clothes.get(`${kind}|${size(widthM)}${led ? '|mirror' : ''}`, () => { const made = kindSunDress(kind, widthM, 1, led);
-            // LAB ONLY (the lead's D2063, Dec 15, 2026; kit/spec/MOTION.md line 1109: "the glass clouds over into vapour ... the vapour thins away"): a kind's sun's vapour by the glass's own lumps
-            // (`arrival.grain`), so the leaving sun is a soft puff the ball's size and not a flat pale disc with hard rays (settings: ARRIVAL_SUN). This drawer's suns alone.
-            made.dress.arrival = { ...made.dress.arrival, radiusM: widthM * ARRIVAL_SUN[0], grain: [(2 * Math.PI * ARRIVAL_SUN[1]) / widthM, ARRIVAL_SUN[2], ARRIVAL_SUN[3], ARRIVAL_SUN[4]] };
+            // LAB ONLY (the lead's D2099, Dec 15, 2026; kit/spec/MOTION.md line 1109: "the glass clouds over into vapour ... the vapour thins away"): the world's lit ball is kept whole and
+            // unlumped, but its vapour ends inside the rays' feet (the glass's `arrival.radiusM` and the soft edge of `arrival.grain`), so no hard ray stands in the vapour, and the fire's gain
+            // in the vapour is this drawer's, so the ball's light does not rise as it leaves (settings: ARRIVAL_SUN). This drawer's suns alone.
+            made.dress.arrival = { ...made.dress.arrival, radiusM: widthM * ARRIVAL_SUN[0], grain: [1, 0, 0, ARRIVAL_SUN[1]], fire: made.dress.arrival?.fire?.map((x, at) => (at === 4 ? ARRIVAL_SUN[2] : x)) as never };
             return own?.waterCut ? { ...made, dress: { ...made.dress, waterCut: { ...own.waterCut } } } : made; });
           // Sunny's core breathes (MOTION 3.1, Ambient): the fire's level 4% either way, one cycle a loop, no dress made by it; none under reduced motion. Hot's glare the same way, 6% (MOTION 3.17; settings: KIND_BREATH).
           // Smoke's core by its events (MOTION 3.14): brighter in a `flare`, a dull coal in a `gust` (`coreLevel`, src/world/smoke).
