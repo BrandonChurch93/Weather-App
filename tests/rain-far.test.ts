@@ -1,6 +1,6 @@
 // The high box seen from far, by layout (the lead's D2096, Dec 15, 2026: the Map's fine rain toward approved 09, short
 // dense bright streaks and no ruled long hairs; LAB, A LOOK). Three numbers a layout: the count, the run's share and
-// the floor's width (RAIN.box.far). The rule is pinned and not the sizes: iPhone stands as it was, no layout draws
+// the floor's width (RAIN.box.far.by). The rule is pinned and not the sizes: iPhone stands as it was, no layout draws
 // more than the pool holds, and a box no higher than RAIN.box.run says (the Storm's) is not reached.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -37,12 +37,13 @@ const drawn = (address: string, layout: Layout, by?: Layout) => {
 
 describe('the high box seen from far, by layout', () => {
   it('leaves iPhone as it was and keeps every number inside its bounds', () => {
-    const { count, run, floor, fine } = RAIN.box.far;
-    expect([count.iphone, run.iphone, floor.iphone]).toEqual([1, 1, 1]);
+    const { by, fine } = RAIN.box.far;
+    expect(by.iphone).toEqual([1, 1, 1]);
     for (const layout of LAYOUTS) {
-      expect(count[layout], layout).toBeGreaterThanOrEqual(1);
-      expect(run[layout], layout).toBeGreaterThan(0); expect(run[layout], layout).toBeLessThanOrEqual(1); // a run is never longer than the height it is reckoned from
-      expect(floor[layout], layout).toBeGreaterThanOrEqual(1); expect(fine * floor[layout], layout).toBeLessThan(1); // seen from far a mark is never wider than the floor
+      const [count, run, floor] = by[layout];
+      expect(count, layout).toBeGreaterThanOrEqual(1);
+      expect(run, layout).toBeGreaterThan(0); expect(run, layout).toBeLessThanOrEqual(1); // a run is never longer than the height it is reckoned from
+      expect(floor, layout).toBeGreaterThanOrEqual(1); expect(fine * floor, layout).toBeLessThan(1); // seen from far a mark is never wider than the floor
     }
   });
 
@@ -50,10 +51,10 @@ describe('the high box seen from far, by layout', () => {
     for (const layout of LAYOUTS) {
       const plain = drawn('/map?kind=rain', layout), far = drawn('/map?kind=rain', layout, layout);
       expect(plain.run, layout).toBeGreaterThan(0); expect(plain.share, layout).toBe(1);
-      expect(far.run, layout).toBeCloseTo(plain.run * RAIN.box.far.run[layout], 12);
-      expect(far.countK, layout).toBeCloseTo(Math.min(plain.countK * RAIN.box.far.count[layout], poolK()), 12);
+      expect(far.run, layout).toBeCloseTo(plain.run * RAIN.box.far.by[layout][1], 12);
+      expect(far.countK, layout).toBeCloseTo(Math.min(plain.countK * RAIN.box.far.by[layout][0], poolK()), 12);
       expect(far.countK, layout).toBeLessThanOrEqual(poolK());
-      expect(far.floor, layout).toBeCloseTo(RAIN.box.far.floor[layout], 12);
+      expect(far.floor, layout).toBeCloseTo(RAIN.box.far.by[layout][2], 12);
       expect(plain.floor, layout).toBe(1);
     }
     const phone = drawn('/map?kind=rain', 'iphone', 'iphone'), asItWas = drawn('/map?kind=rain', 'iphone');
