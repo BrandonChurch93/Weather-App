@@ -97,6 +97,13 @@ describe('Tonight\'s tube on the water: one light at every hour, with no dial by
     expect(at({ glass: 0.5, opacity: 0.5 })).toBe(0.25);
     expect(at({ glass: 0, opacity: 1 })).toBe(0);
   });
+  it('two tubes in one frame: the share is the greater of the two; one tube gives its own, as before', () => {
+    const tube = (x: number, glass: number) => [{ ...piece(x - 1, 0.1), arrival: { glass, opacity: 1 } }, { ...piece(x + 1, 0.3), arrival: { glass, opacity: 1 } }];
+    expect(tubeLine([...tube(0, 0.2), ...tube(0.5, 0.7)]).on).toBe(0.7);
+    expect(tubeLine([...tube(0.5, 0.7), ...tube(0, 0.2)]).on).toBe(0.7);
+    expect(tubeLine(tube(0, 0.2)).on).toBe(0.2);
+    expect(tubeLine(tube(0, 0.7)).on).toBe(0.7);
+  });
   it('the pipeline hands the share once, with the line, and nothing changes it by the exposure after', () => {
     expect(pipeline).toContain('tubeOn.z, tubeOn.on);');
     expect(pipeline).not.toContain('tubeShare');

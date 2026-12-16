@@ -45,7 +45,8 @@ export interface TubeLine { on: number; x0: number; x1: number; z: number; radiu
  * frame's pieces of the part `ribbon`. With fewer than two pieces `on` is 0 and the rest is nothing.
  */
 export function tubeLine(objects: readonly (StoodObject & { arrival?: { opacity: number; glass: number } })[], knots: number = TUBE.knots): TubeLine {
-  const pieces = objects.filter((o) => o.part === TUBE.part).map((o) => o.at.position).sort((a, b) => a[0] - b[0]);
+  const tube = objects.filter((o) => o.part === TUBE.part);
+  const pieces = tube.map((o) => o.at.position).sort((a, b) => a[0] - b[0]);
   const ys = new Array<number>(knots).fill(0);
   if (pieces.length < 2 || pieces[pieces.length - 1][0] - pieces[0][0] <= 0) return { on: 0, x0: 0, x1: 1, z: 0, radiusM: 0, gold: TUBE.goldNone, ys };
   const x0 = pieces[0][0], x1 = pieces[pieces.length - 1][0];
@@ -57,11 +58,11 @@ export function tubeLine(objects: readonly (StoodObject & { arrival?: { opacity:
     ys[k] = bx > ax ? ay + ((by - ay) * Math.min(1, Math.max(0, (x - ax) / (bx - ax)))) : ay;
   }
   const z = pieces.reduce((sum, p) => sum + p[2], 0) / pieces.length;
-  const piece = objects.find((o) => o.part === TUBE.part);
   const glow = objects.find((o) => o.part === TUBE.goldPart);
   const gold = glow ? Math.min(1, Math.max(0, (glow.at.position[0] - x0) / (x1 - x0))) : TUBE.goldNone;
-  // `on` is how far the tube is here as glass (./stand.ts, glassHere: 1 at rest): the image leaves and arrives with the tube's `unform` and `form`.
-  return { on: piece ? glassHere(piece) : 1, x0, x1, z, radiusM: (piece?.box?.[1] ?? 0) / 2, gold, ys };
+  // `on` is how far the tube is here as glass (./stand.ts, glassHere: 1 at rest), the greatest among its pieces (two tubes in one frame: the
+  // one most here): the image leaves and arrives with the tube's `unform` and `form`.
+  return { on: Math.max(...tube.map(glassHere)), x0, x1, z, radiusM: (tube[0]?.box?.[1] ?? 0) / 2, gold, ys };
 }
 
 export const TUBE_UNIFORMS_GLSL = /* glsl */ `
