@@ -1419,9 +1419,21 @@ export const LOW_GLOW = {
   // 2026). AUTHORED: 7.6 stands just over the kind's own hour, so that hour is as fitted, to the bit. With it, and
   // iPad's height at 1.725 (it was tried at 1.83), that line stands on 0.159 at 7:20 PM and 0.160 at 7:30 PM and the
   // ring's 8 PM on 0.111 and 0.119 (MEASURED in the lab of the look by the kit's judge).
+  // A LOOK of Desktop's (Dec 16, 2026, the lead's D2280 a): the glow carried on under the cloud and behind the rain's
+  // fall, thinning toward the readings, as approved Desktop 01 has it. It was foot -34, reach 18, height 2.3, gain
+  // 0.31, tint 1, 0.85, 6.3, wholly behind the cloud, leftReach 1, levelDeg 0. FITTED by 29 lab trials on one build of
+  // main and MEASURED at the kind's own hour, frame 600, the type off, medians at half the picture's size, picture /
+  // main / this: under the cloud (x 520 to 620, y 420 to 480) 129, 117, 141 / 82, 79, 109 / 137, 118, 144; right of
+  // the fall (x 700 to 800) 123, 116, 142 / 65, 74, 108 / 113, 103, 132; the readings (x 900 to 1000) 78, 83, 117 /
+  // 58, 61, 93 / 84, 77, 107. The type is the limit (kit judge, 0 of 61 words over): the summary's second line stands
+  // on 0.174 of its 0.183 (main 0.171); with the glow wholly before the streaks it stood on 0.202 and failed. NOT
+  // reached by one body: the far left is 13 levels of red under main's (145 for 158, the picture 161) and the left 10
+  // over (153 for 143, the picture 141), since one light cannot be brightest at the far left and tall under the cloud.
+  // levelDeg 7.6 as iPad's, so the taller light does not grow with the sun before the kind's own hour. leftReach is
+  // iPad's 2.5, the longest, so the root's share on the right is whole at rest (D190).
   underDownSky: 0.4,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0, levelDeg: 0 },
+    desktop: { atDeg: -6, reachDeg: 11, heightDeg: 3.3, gain: 0.225, tint: [0.88, 1.12, 9.3], behindCloud: 0.5, leftReach: 2.5, underDown: 0, levelDeg: 7.6 },
     ipad: { atDeg: -15, reachDeg: 7.75, heightDeg: 1.725, gain: 0.74, tint: [0.68, 0.792, 6.16], behindCloud: 0.4, leftReach: 2.5, underDown: 1, levelDeg: 7.6 },
     iphone: { atDeg: -13, reachDeg: 13.5, heightDeg: 2.88, gain: 0.253, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1, underDown: 0, levelDeg: 0 },
   } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number; levelDeg: number }>,
