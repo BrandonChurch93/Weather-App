@@ -1521,7 +1521,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // nothing is copied and the pass is drawn in its one order, as before.
     const inGlass = inPass('glass');
     const farZ = glass === undefined ? 0 : glass.at.position[2] - GLASS.behindShare * glass.box[0] * glass.at.scale[0];
-    const far = glass === undefined ? [] : inGlass.filter((d) => !d.standIn && d.part !== 'glass' && d.part !== 'snow-cap' && d.objects.length > 0 && d.objects.every((object) => object.at.position[2] <= farZ));
+    const far = glass === undefined ? [] : inGlass.filter((d) => !d.standIn && d.part !== 'glass' && d.part !== 'snow-cap' && d.objects.length > 0 && d.objects.every((object) => { const e = cam.matrixWorld.elements, p = object.at.position, g = glass.at.position; return p[2] <= farZ || -e[8] * (p[0] - g[0]) - e[9] * (p[1] - g[1]) - e[10] * (p[2] - farZ) >= (g[2] - farZ) * (1 - e[10]); }));
     if (far.length > 0) {
       call('glass', rtScene, false, far);
       r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);
