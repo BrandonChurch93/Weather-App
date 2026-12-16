@@ -810,7 +810,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // takes the first from its half up (none at the body's edge, whole a few pixels in: the copy is coarser than the frame, and a hard edge of it stood
   // as steps along the coast's wall, SEEN) and 2.5 times the second (whole to the body's edge, gone about two of the bell's sigmas out). This pipeline's
   // own two-line text, not one of three's materials (tests/world-three-chunks.test.mjs).
-  const bedMesh = new THREE.Mesh<THREE.BufferGeometry>(quad, mat({ vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.0);}', depthTest: false, depthWrite: false })), sBed = single(bedMesh);
+  const bedMesh = new THREE.Mesh<THREE.BufferGeometry>(quad, mat({ vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.0);}' })), sBed = single(bedMesh);
   let bedDay = 1; // the day's share of the frame (the sky's line's own measure, set where the frame reads it)
   // Draws the glow's soft copies from the finished scene; the post pass adds them.
   function drawGlow(r: THREE.WebGLRenderer) {
@@ -818,32 +818,32 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     cutMat.uniforms.uCut.value.x = postMat.uniforms.uExposure.value;
     cutMat.uniforms.uStep.value.set(1 / glowRT[0][0].width, 1 / glowRT[0][0].height);
     r.setRenderTarget(glowRT[0][0]); r.render(sCut, cam);
-    for (let i = 0; i < glowRT.length; i++) {
-      const [a, b] = glowRT[i];
-      // The bell keeps its share of the frame: a copy drawn narrower than its own width steps that much wider (1 at its own width).
-      const wide = glowOwn(i) / a.width;
-      // Across (reading the copy above where there is one, which also halves it), then down.
-      blurMat.uniforms.uTex.value = i === 0 ? a.texture : glowRT[i - 1][0].texture;
+    // One soft copy: across from `from` into `b`, then down into `a`, `wide` texels of `a` a step (the bed's copies go the same way).
+    const soften = (from: THREE.WebGLRenderTarget, a: THREE.WebGLRenderTarget, b: THREE.WebGLRenderTarget, wide: number) => {
+      blurMat.uniforms.uTex.value = from.texture;
       blurMat.uniforms.uStep.value.set(wide / a.width, 0); r.setRenderTarget(b); r.render(sBlur, cam);
       blurMat.uniforms.uTex.value = b.texture;
       blurMat.uniforms.uStep.value.set(0, wide / a.height); r.setRenderTarget(a); r.render(sBlur, cam);
+    };
+    // The bell keeps its share of the frame: a copy drawn narrower than its own width steps that much wider (1 at its own width).
+    // Across (reading the copy above where there is one, which also halves it), then down.
+    for (let i = 0; i < glowRT.length; i++) {
+      const [a, b] = glowRT[i];
+      const wide = glowOwn(i) / a.width;
+      soften(i === 0 ? a : glowRT[i - 1][0], a, b, wide);
     }
     // The bed's weight (D2036): how far its own body stands out of the sea, by its own model (the world top of its geometry over that top in the
     // body's own frame: none while it is all under, whole at its rest), times the day's share (the towns' halo at night is theirs). So no glow is
     // cut whole in one frame of a move that raises or sinks the land (MEASURED on 70a7a3c3: 135,778 px at frame 4 of Now to Map).
     let out = 0;
-    for (const one of GLOW_BED) if (!one.near) { const g = one.geometry, m = one.model.elements; if (!g.boundingBox) g.computeBoundingBox(); out = Math.max(out, Math.min(1, m[5]! + m[13]! / g.boundingBox!.max.y)); }
-    out *= bedDay; postMat.uniforms.uBed.value = out > 0 ? out : 0;
-    if (!(out > 0)) return;
+    for (const [g, at, , soft] of GLOW_BED) if (!soft) { const m = at.elements; if (!g.boundingBox) g.computeBoundingBox(); out = Math.max(out, Math.min(1, m[5]! + m[13]! / g.boundingBox!.max.y)); }
+    if (!(postMat.uniforms.uBed.value = (out *= bedDay) > 0 ? out : 0)) return;
     const own = glowRT[0][1], across = glowRT[1][1], near = glowRT[2][1];
     for (const soft of [false, true]) {
-      r.setRenderTarget(soft ? near : own); r.clear(true, false, false);
-      for (const one of GLOW_BED) if (one.near === soft) { bedMesh.geometry = one.geometry; bedMesh.matrix.copy(one.model); bedMesh.matrixWorld.copy(one.model); r.render(sBed, one.camera); }
+      r.setRenderTarget(soft ? near : own); r.clear();
+      for (const [g, at, camera, soft2] of GLOW_BED) if (soft2 === soft) { bedMesh.geometry = g; bedMesh.matrix.copy(at); bedMesh.matrixWorld.copy(at); r.render(sBed, camera); }
     }
-    for (const [bed, step] of [[near, 1], [own, 0.5]] as const) {
-      blurMat.uniforms.uTex.value = bed.texture; blurMat.uniforms.uStep.value.set(step / bed.width, 0); r.setRenderTarget(across); r.render(sBlur, cam);
-      blurMat.uniforms.uTex.value = across.texture; blurMat.uniforms.uStep.value.set(0, step / bed.height); r.setRenderTarget(bed); r.render(sBlur, cam);
-    }
+    soften(near, near, across, 1); soften(own, own, across, 0.5);
   }
 
   const momentMin = parseInstant(kind.testTime) / 60000;

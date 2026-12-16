@@ -29,7 +29,7 @@ export const GLASS_OVER_PASS = 'over-glass';
  * drawn with, and whether its bed reaches past it (`near`). The pipeline draws them white into small copies the post pass reads,
  * and empties the list.
  */
-export const GLOW_BED: { geometry: THREE.BufferGeometry; model: THREE.Matrix4; camera: THREE.Camera; near: boolean }[] = [];
+export const GLOW_BED: [THREE.BufferGeometry, THREE.Matrix4, THREE.Camera, boolean][] = [];
 
 export interface GlassMesh {
   /** Object space, metres. Closed, outward normals, counter-clockwise faces. */
@@ -708,7 +708,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       });
     }
     renderer.render(scene, pass.camera);
-    if (opts.glowBed && as === 'glass') GLOW_BED.push({ geometry: object.geometry, model: object.matrix.clone(), camera: pass.camera, near: opts.glowBed === 'near' });
+    if (opts.glowBed && as === 'glass') GLOW_BED.push([object.geometry, object.matrix.clone(), pass.camera, opts.glowBed === 'near']);
     if (ringPx > 0 && as === 'glass') {
       // A forming body's grown ring reaches as far as the body has formed (the lesser of its glass and its opacity):
       // none while the glass has not begun to clear, whole on the whole body, so the ring grows with the body and
