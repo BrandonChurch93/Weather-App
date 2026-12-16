@@ -341,6 +341,23 @@ export const SUN_GLOW = {
 } as const;
 
 /**
+ * THE SUN'S BALL BEHIND THE PLACE LINES (LAB ONLY, D2073 part 3, the lead's of Dec 15, 2026: "You may try the sun's
+ * own brightness as a look on the same lab branch, Desktop alone"). On Desktop Now, Hot, the model's sun climbs
+ * through the place block at the frame's upper left: MEASURED at 1 to 1 on main b29e9fff, it stands just left of the
+ * date line at 7:30 AM, on it at 7:35, behind "Denver" at 7:40 and above the block at 7:45; the kit's judge reads the
+ * date line on 0.196 of 0.115 at 7:35 and the place's name on 0.329 of 0.183 at 7:40 AM. A row of the line's form
+ * (air.ts lineNotch): what the disc's brightness over the direct light (AIR.discGain) is multiplied by, 1 with the
+ * sun behind the camera and on a layout the row does not name. The ball itself stays white (the direct light times
+ * what is left is still over 1); what goes is the glare the frame's bloom makes of it. Only the sharp sky's own draw
+ * takes it (the shader's stars flag), so every mirror and every glint keeps the whole disc. AUTHORED; the least FITTED on
+ * the kit's judge of the type, Desktop, one build each: 0.3 leaves the date line on 0.124 of 0.115 at 7:35 and the
+ * name on 0.190 of 0.183 at 7:40 AM, 0.1 on 0.100 and 0.114; the heights are the sun's at 7:16, 7:26, 7:40 and 7:48 AM.
+ */
+export const SUN_BALL = {
+  byKind: { hot: { deg: [15.5, 17.3, 20.4, 22.5], least: 1, layouts: ['desktop'], before: { deg: [15.5, 17.3, 20, 21.4], least: 0.16 } } } as Readonly<Record<string, { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }>>,
+} as const;
+
+/**
  * The deck that is shut all round. Only `rainbow`'s deck was fitted: its shower's field ends toward the sun
  * (DECK.fieldEdgeKm), the west being open at its hour, and its bank keeps gaps. A storm's deck has no open side:
  * in the kinds named here the field has no edge, the sheet is thick everywhere and stands to the horizon (fault 110:

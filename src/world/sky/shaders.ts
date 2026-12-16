@@ -133,6 +133,8 @@ uniform vec3 uClearDay, uClearDayLow, uHeaps;
 uniform vec3 uClearDaySide;
 // How much of the high cloud's streaks the kind has now (CIRRUS).
 uniform float uCirrus;
+// What the sun's disc loses of its brightness in the seen sky (SUN_BALL): 0 where it is not handed, so a mirror keeps the whole.
+uniform float uDiscLess;
 // How much of the night's broken cloud the kind has (NIGHT_BROKEN).
 uniform float uNightBroken;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
@@ -908,7 +910,7 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
   skyBreakSeen = 1.0 - stars;
   vec4 body = skyBody(up, soft, pass);
   float mu = max(dot(d, skySun()), 0.0);
-  vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
+  vec3 disc = uSunSeen * ${f(AIR.discGain)} * (1.0 - uDiscLess * stars) * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
   vec3 col = body.rgb + disc * pass;
   // The stars stand behind everything: 0 while the night's share is 0, hidden by the sky's cloud as the night's
   // ground is, and by the haze over a clear night's on the sight line, as the ground's own veil is (their light is
