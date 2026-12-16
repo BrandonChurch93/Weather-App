@@ -116,7 +116,9 @@ describe('a row\'s share at the sun\'s line', () => {
       }
     }
     // The share of the gains dims: between 0 and 1. The lean across is turned whole and no further.
-    expect(rise.before!.least).toBeGreaterThan(0); expect(rise.before!.least).toBeLessThan(1); expect(across.before!.least).toBe(-1);
+    // Restated on D2073 part 2 (old: 'expect(across.before!.least).toBe(-1)', the lean turned away from the sun): the
+    // lean stands toward the sun and the ground under the hero's type is held by the wall's own hold (DECK_WALL.hold).
+    expect(rise.before!.least).toBeGreaterThan(0); expect(rise.before!.least).toBeLessThan(1); expect(across.before!.least).toBe(1);
     // The frame: both shares stand in every gain of the amber, one times the other; the lean's first part alone takes the turn.
     for (const deg of [4, 5.4, 9, 12.5, 15.3]) {
       const both = lineNotch(wall.line, deg, 'desktop', dir(deg, -1)) * lineNotch(rise, deg, 'desktop', dir(deg, -1));
