@@ -279,8 +279,8 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
  */
 const carried = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => (piece.nearerM ? dress : { ...dress, sized: true });
 
-/** The world's line (LAB, the lead's D2287 of Dec 16, 2026): the icons' forming sun keeps its fire body clear of the cover (the glass's `arrival.lit`), its fire told whole (below). */
-const litBody = (piece: IconPiece, scale: Scale, fire?: number, mirror?: boolean): GlassDressOptions => { const dress = dressOf(piece, scale, fire, mirror); return piece.fire && dress.arrival ? { ...dress, arrival: { ...dress.arrival, lit: true } } : dress; };
+/** The world's line (LAB, the lead's D2287, D2303 and D2308 of Dec 16, 2026): the icons' forming sun keeps its fire body clear of the cover (the glass's `arrival.lit`) and its rays' vapour takes the fire's light (`arrival.fire`). */
+const litBody = (piece: IconPiece, scale: Scale, fire?: number, mirror?: boolean): GlassDressOptions => { const dress = dressOf(piece, scale, fire, mirror); return piece.fire && dress.arrival ? { ...dress, arrival: { ...dress.arrival, lit: true, fire: GLASS.smallArrival.litRays } } : dress; };
 /** The week row's sun in its own dress (`SUN.row`, where the numbers and their measure stand): the icon's dress with the row's numbers laid over it. The plates' drawer alone asks it, for a sun over a plate. */
 const rowSunDress = (dress: GlassDressOptions): GlassDressOptions => {
   const R = SUN.row, fire = dress.fire!, takes = dress.absorbPerM!;
@@ -879,8 +879,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
-          // The world's line (LAB, D2287): told whole, the body lit by it from its first opacity (the glass's `arrival.lit`); its light on its neighbours still comes with the glass (`sunLights`).
-          if (piece.fire) one.dress.fireLight(fire);
+          // The world's line (LAB, D2287, D2308): the comment above holds by night alone, from a low ember (GLASS.smallArrival.lit[1]); by day the fire is told whole (lit[0]), the body lit by it from its first opacity. Its light on its neighbours still comes with the glass (`sunLights`).
+          if (piece.fire) { const g = glassHere(icon), L = GLASS.smallArrival.lit, least = L[0] + (L[1] - L[0]) * bySun(pass, nightShare); one.dress.fireLight(fire * (least + (1 - least) * g)); }
           // Told anew for each draw (one dress may draw several): a sun, a moon and a bolt keep their own line.
           one.dress.rimTimes(piece.fire || piece.inner || piece.pulse ? 1 : nightLine);
           triangles += one.triangles;

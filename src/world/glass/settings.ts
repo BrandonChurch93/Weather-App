@@ -240,7 +240,10 @@ export const GLASS = {
   // The last three (Dec 14, 2026, the lead's D1840: lumps and no outline read as a fuzzy blob with no ring): the rim's share and its
   // width in the face's turn, and the radius the outside share begins at. So the body is a lit core in a dark shell with a lit rim
   // and lit rays, its outline whole: no lumps, no thinning of its own.
-  smallArrival: { fireMist: [1, 0.35, 0.7, 3, 7, 0.45, 2.5, 1, 0.6, 0.95] as readonly [number, number, number, number, number, number, number, number, number, number], spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
+  // lit, litRays (LAB, the lead's D2303 and D2308 of Dec 16, 2026, ONE try, by eye on lab strips, NOT fitted): for a forming body that asks `arrival.lit`. `lit`: the least share of its fire a drawer tells
+  // while its glass is not here, by day and by night (by night the fire comes with the glass from a low ember, so no lit ball stands on the dark sky). `litRays`: the `arrival.fire` numbers by which its
+  // rays' vapour takes the fire's light, as fireMist with a gain of 3 (at 7 the rays stood brighter than the ball they belong to, SEEN at frames 150 to 190, Desktop).
+  smallArrival: { lit: [1, 0.1] as readonly [number, number], litRays: [1, 0.35, 0.7, 3, 3, 0.45, 2.5, 1, 0.6, 0.95] as readonly [number, number, number, number, number, number, number, number, number, number], fireMist: [1, 0.35, 0.7, 3, 7, 0.45, 2.5, 1, 0.6, 0.95] as readonly [number, number, number, number, number, number, number, number, number, number], spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
