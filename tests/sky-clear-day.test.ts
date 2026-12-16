@@ -28,7 +28,7 @@ describe('sky-clear-day', () => {
   it('the shader draws a clear kind as the clear air alone, and every other kind as it was', () => {
     // The share seen is 0 in a clear kind by a plain branch (no power is worked), and in a kind of broken cloud the
     // kind's share through the gaps on the slant way (tests/sky-deck-sheet.test.ts).
-    expect(SKY).toMatch(/if\(uNightCloud\.z < 1\.0\)\{\s+float part = uNightCloud\.z > 0\.0 \? 1\.0 - safePow\(1\.0 - uNightCloud\.z, 1\.0 \/ max\(up\.y, [0-9.]+\)\) : 0\.0;\s+sky = mix\(skyAir\(up\) \* mix\(uClearDay, uClearDayLow, exp\(-max\(up\.y, 0\.0\) \/ [0-9.]+\)\), sky, part\); cloud\.a \*= part;\s+\}/);
+    expect(SKY).toMatch(/if\(uNightCloud\.z < 1\.0\)\{\s+float part = uNightCloud\.z > 0\.0 \? 1\.0 - safePow\(1\.0 - uNightCloud\.z, 1\.0 \/ max\(up\.y, [0-9.]+\)\) : 0\.0;\s+sky = mix\(skyAir\(up\) \* mix\(uClearDay, uClearDayLow, exp\(-max\(up\.y, 0\.0\) \/ [0-9.]+\)\) \* skyDaySide\(up\), sky, part\); cloud\.a \*= part;\s+\}/);
   });
 
   it('the sun reaches a clear kind\'s stage whole, and its fills are brighter than under the deck', () => {
