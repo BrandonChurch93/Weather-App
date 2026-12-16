@@ -61,8 +61,9 @@ export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
  *  how far a lump eats the cover in from the outline, how far it leads the cover's light down, the cover's soft edge. MEASURED on main b29e9fff, Showers, Now to Tonight, 320x640, f60 to
  *  f120 of 240: with no lumps the sun left as a flat pale disc with hard rays. By trial on those frames (0.4, 3, 0.3, 0.3, 0.35 left a thin arc at the puff's upper right and a puff
  *  smaller than the ball). The lead's D2079, D2080 (Dec 15, 2026): the puff at the ball's own width on the first frame without glass, and the rays in the vapour too. MEASURED on iPhone at f60,
- *  ball 60.7 px wide: 0.4, 3, 0.15, 0.3, 0.6 a puff of 36.0 px; these 56.7 px, the rays as pale wedges that thin to their tips (0.34, 3, 0.05, 0.7, 0.1: 57.0 px and no rays at all). */
-export const ARRIVAL_SUN = [0.46, 3, 0.1, 0.7, 0.2] as const;
+ *  ball 60.7 px wide: 0.4, 3, 0.15, 0.3, 0.6 a puff of 36.0 px; 0.46, 3, 0.1, 0.7, 0.2 one of 56.7 px with the rays as pale wedges with hard sides (the fault itself: the lead's D2090);
+ *  these 57.0 px and no ray in the vapour (the radius ends inside the rays' feet), so the arriving rays come as bright lines: softer ray vapour is the glass's text to give. */
+export const ARRIVAL_SUN = [0.34, 3, 0.05, 0.7, 0.1] as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
