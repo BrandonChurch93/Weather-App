@@ -441,9 +441,19 @@ ${FIRE_SWIRL_TEXT}    }
 // A tube that leans to the sight (the dress's `tube.along`; LAB LOOK, the lead's D2155, Dec 16, 2026; LOOK ONLY, NOT PASSED): the inner line is placed by the tube's own cross
 // measure, the face's turn from the eye in the plane across the tube's axis, so it holds along a tube's length where a ball's chord never reaches the middle. The axis is the face's own:
 // across the normal and the way the normal turns over the pixel. Compiled only where a dress names the word; every other body's text is as it was.
+// A SECOND TRY (LAB LOOK, the lead's D2161, Dec 16, 2026; LOOK ONLY, NOT PASSED): the line is the picture behind the place gathered by the tube (the sky's own panorama in the mirror's
+// route), by the tube's amount, falling off across the tube as a bell of its width, so it takes the colour and the strength of the sky it lies under; the glass's own inner line
+// is put out here (the line's place is set far outside it), and with it the band's share: a tube of this word has the one line.
 const ALONG = /* glsl */ `
   { vec3 tdx = dFdx(N), tdy = dFdy(N); vec3 tax = cross(N, dot(tdx, tdx) > dot(tdy, tdy) ? tdx : tdy); float tva = dot(V, tax);
-    rimS = 2.0 * R * min(abs(dot(N, V)) * inversesqrt(max(1.0 - tva * tva / max(dot(tax, tax), 1e-12), 1e-4)), 1.0) - tubeAt; tubeIn = rimS / max(uBodyTube.z * R, 1e-6); }
+    rimS = 2.0 * R * min(abs(dot(N, V)) * inversesqrt(max(1.0 - tva * tva / max(dot(tax, tax), 1e-12), 1e-4)), 1.0) - tubeAt; tubeIn = rimS / max(uBodyTube.z * R, 1e-6);
+    if(tubeIn < 0.0){
+#if ROUTE == 1
+      trans += env(V) * (uBodyTube.y * exp(tubeIn));
+#else
+      trans += texture2D(uBehind, gl_FragCoord.xy / uRT).rgb * (uBodyTube.y * exp(tubeIn));
+#endif
+      tubeIn = -9.0; } }
 `.slice(1);
 // A body with a tube (the dress's `tube`; the lead's D145: the cloud is a clear shell with a thick rim, not a solid lens)
 // is hollow inside its rim: past the tube's inner line the sight goes straight on, so the middle shows what is behind
