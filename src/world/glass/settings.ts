@@ -241,7 +241,7 @@ export const GLASS = {
   // width in the face's turn, and the radius the outside share begins at. So the body is a lit core in a dark shell with a lit rim
   // and lit rays, its outline whole: no lumps, no thinning of its own.
   // litRays (LAB, the lead's D2303, D2308 and D2324 of Dec 16, 2026, by eye on lab strips, NOT fitted): for a forming body that asks `arrival.lit`, the `arrival.fire` numbers by which its rays' vapour takes
-  // the fire's hue (shaders.ts, LIT_MIST: at the cover's own brightness, so the gain colours and does not brighten).
+  // the fire's hue (shaders.ts, LIT_MIX: at the cover's own brightness, so the gain colours and does not brighten).
   smallArrival: { litRays: [1, 0.35, 0.7, 3, 3, 0.45, 2.5, 1, 0.6, 0.95] as readonly [number, number, number, number, number, number, number, number, number, number], fireMist: [1, 0.35, 0.7, 3, 7, 0.45, 2.5, 1, 0.6, 0.95] as readonly [number, number, number, number, number, number, number, number, number, number], spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
