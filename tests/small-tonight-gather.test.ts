@@ -16,7 +16,9 @@ import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
 import { createDomeWeatherDrawer, fallTravel } from '../src/world/small';
 import { lumpLight } from '../src/world/small';
-import { tearAt } from '../src/world/small/motion';
+import { dropSince, lanePeriods, tearAt } from '../src/world/small/motion';
+import { dropAt } from '../src/world/family/motion';
+import { DROPS } from '../src/world/family/settings';
 import { MOTION } from '../src/world/shared/motion';
 import { TEAR, TONIGHT_GATHER, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
 import { readJson } from './helpers';
@@ -141,6 +143,36 @@ describe('LAB: an hour of Tonight that gathers under vapour', () => {
       for (let step = 0; step <= 400; step++) {
         const since = (over * step) / 400, now = lanes.map((lane) => tearAt(lane, loop + since / beats, false, TEAR, since));
         lanes.forEach((lane) => { if (left[lane] === Infinity && (now[lane]!.fall > rest[lane]! + 1e-9 || now[lane]!.size < 1)) left[lane] = since; if (left[lane] === Infinity) expect(now[lane]!.size).toBe(1); });
+      }
+      expect(left[0]).toBeLessThanOrEqual(left[1]!); expect(left[1]).toBeLessThanOrEqual(left[2]!);
+    }
+  });
+
+  it('LAB, look-only (D2027 (3)): at the medium scale the drops hang whole until the hour\'s glass begins to clear, let go in the lanes\' order, their clock never runs back or stops, and after the named beats it is the loop\'s own to the bit', () => {
+    const over = TEAR.born.over, beats = MOTION.loopBars * MOTION.beatsPerBar, lanes = [0, 1, 2], own = (lane: number, loop: number, reduced = false) => dropAt(lane, loop * (lanePeriods(reduced) / DROPS.cycles));
+    for (let k = 0; k < 40; k++) {
+      const loop = k / 40 + 0.0123;
+      for (const lane of lanes) {
+        for (const since of [-3, -0.01, 0]) expect(dropSince(lane, loop, false, since)).toEqual({ fall: 0, size: 1 });
+        for (const reduced of [false, true]) {
+          for (const since of [over, over + 0.5, 40]) expect(dropSince(lane, loop, reduced, since)).toEqual(own(lane, loop, reduced));
+          expect(dropSince(lane, loop, reduced)).toEqual(own(lane, loop, reduced));
+          const near = dropSince(lane, loop + (over - 1e-9) / beats, reduced, over - 1e-9), there = own(lane, loop + over / beats, reduced);
+          expect(near.fall).toBeCloseTo(there.fall, 5); expect(near.size).toBeCloseTo(there.size, 5);
+        }
+      }
+      // Along the hour's own clock: whole until its own turn, the lanes in their order, and no drop is ever seen to go back (a fall never shrinks but at the cycle's turn, a whole drop never swells again before it has fallen).
+      // How far round its cycle a drop is seen to be: swelling, whole under the cloud, falling, sinking; it never goes back but at the cycle's turn.
+      const round = (at: { fall: number; size: number }): number => (at.fall >= 1 ? 3 + (1 - at.size) : at.fall > 0 ? 2 + at.fall : at.size < 1 ? at.size : 1);
+      const left = [Infinity, Infinity, Infinity], was = [1, 1, 1];
+      for (let step = 0; step <= 800; step++) {
+        const since = (over * step) / 800, now = lanes.map((lane) => dropSince(lane, loop + since / beats, false, since));
+        lanes.forEach((lane) => {
+          const at = now[lane]!, seen = round(at);
+          if (left[lane] === Infinity && seen !== 1) left[lane] = since;
+          if (seen < was[lane]! - 1e-9) expect(was[lane]! - seen).toBeGreaterThan(2); // the turn alone: from the sinking to the next swelling
+          was[lane] = seen;
+        });
       }
       expect(left[0]).toBeLessThanOrEqual(left[1]!); expect(left[1]).toBeLessThanOrEqual(left[2]!);
     }

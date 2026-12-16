@@ -3,6 +3,7 @@
 import { hashName } from '../shared/seed';
 import { MOTION } from '../shared/motion';
 import { DROPS } from '../family/settings';
+import { dropAt } from '../family/motion';
 import { BOLT_GLOW, FINEST_PX, FOG, GAUGE, GLYPH_TRAVEL_MOST, RING, STARS, SUNSET, TEAR, WIND, REDUCED } from './settings';
 
 const TURN = 2 * Math.PI;
@@ -85,6 +86,20 @@ export function tearAt(lane: number, loop: number, reduced = false, lanes: { apa
   }
   const from = lanes.from ?? TEAR.from, x = Math.min(1, u / TEAR.appear), f = Math.max(lane ? 0 : lanes.rest ?? TEAR.rest, (u - from) / (1 - from));
   return { fall: f * f, size: x * x * (3 - 2 * x) };
+}
+
+/**
+ * LAB (the lead's D2027 (3), look-only; settings: TEAR.born): the medium scale's drop (the family's `dropAt`, its cycle and its shares untouched) on the hour's own clock, as `tearAt` is at the small scale.
+ * `since`: the beats since the hour's glass began to clear (the stage's `arrival.clearBeats`), under 0 before it. Until then every lane hangs whole under the cloud (the picture's pose); the first lane's hang begins
+ * as the glass does and each lane after it waits whole for its own turn (`DROPS.lanes[n].start`); the lanes' clock is eased onto the loop's own over `over` beats, never back and never stopped (it is slowed by no more
+ * than three quarters of its own pace and never so far that a lane's turn has not come by then; the rest of the way is made up ahead), and from there on, or with `since` unset, it is the loop's to the bit.
+ */
+export function dropSince(lane: number, loop: number, reduced = false, since?: number): { fall: number; size: number } {
+  const own = loop * (lanePeriods(reduced) / DROPS.cycles), over = TEAR.born.over;
+  if (since === undefined || since >= over) return dropAt(lane, own);
+  const start = DROPS.lanes[lane]!.start, hang = DROPS.swellShare, rate = lanePeriods(reduced) / (MOTION.loopBars * MOTION.beatsPerBar), run = Math.max(0, since) * rate, x = Math.max(0, since) / over;
+  const back = Math.max(0, Math.min(0.5, (rate * over) / 2, rate * over - Math.max(...DROPS.lanes.map((one) => one.start)))), ahead = fract(lanePeriods(reduced) * loop - since * rate - hang), raw = hang + run + (ahead > 1 - back ? ahead - 1 : ahead) * x * x * (3 - 2 * x) - start;
+  return raw < hang ? { fall: 0, size: 1 } : dropAt(lane, (fract(raw) + start) / DROPS.cycles);
 }
 
 /** The NOW mark's light against its rest: fullest on beat 1 of every bar and back to rest by the bar's middle (MOTION 7.1: its light swells on beat 1 of every bar, by `RING.mark.swell`). With the frame's reduced-motion word it swells once per loop (7.1, Reduced motion). */
