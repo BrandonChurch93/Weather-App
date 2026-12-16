@@ -3,6 +3,8 @@
 // are starting numbers, none measured.
 
 import type { Layout } from '../../core/config';
+import { SCULPTURE_DEPTH_SHARE } from '../now/settings';
+import { SCULPTURE_HEIGHT_SHARE as SHOWCASE_HEIGHT_SHARE } from '../rainbow/settings';
 
 /**
  * The land's rim: the far points of the lower 48 the stand-in slab's box is sized and placed by, degrees, east and north positive, to
@@ -95,7 +97,7 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
  * LAB ONLY, LOOK ONLY (the lead's D2081 item 2, "P3"; kit/spec/MOTION.md line 1146: "The showcase sculpture is seen smaller and
  * smaller and becomes the map's cloud over the place now on screen"; line 1450: "The glass cloud over Denver on the rain layer is
  * the showcase, 0.60 m wide"): THE SHOWCASE ITSELF STAYS AS THE MAP'S CLOUD. For the kinds named, Denver's cloud is staged as the
- * showcase's own part in the showcase's own box (its height and depth the kind's on Now: `SCULPTURE_HEIGHT_SHARE` of ../rainbow/settings and `SCULPTURE_DEPTH_SHARE` of ../now/settings, read by ./index.ts), whole at `world.sculptureWidthM` and
+ * showcase's own part in the showcase's own box (its height and depth the kind's on Now: `SHOWCASE_HEIGHT_SHARE` and `SHOWCASE_DEPTH_SHARE` under it, which are ../rainbow/settings' and ../now/settings' own), whole at `world.sculptureWidthM` and
  * not sized by the hour, so the pair carried (src/motion/travellers.ts, `showcase-to-map-cloud`) is one part at both ends and no
  * second body takes its place. `kinds`: the rainbow first; every other kind keeps the Map's own cloud. A first form.
  * `landReadsAs`: the part the land reads it as for the light and the rain's field it lays under Denver's cloud (./land.ts,
@@ -110,6 +112,7 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
  * stand 25 and 20 px strong and fade by 36; iPhone keeps 0.22, the picture tells no fall there). `layoutFirst`: the layout the land's reading takes before it has laid a frame. `lightWithinM`: how near its seat its middle is where the land's
  * light under it begins, metres (./land.ts, `landReads`): about what is left of its way on the frame the names change hands.
  */
+export { SHOWCASE_HEIGHT_SHARE, SCULPTURE_DEPTH_SHARE as SHOWCASE_DEPTH_SHARE };
 export const MAP_SHOWCASE = { kinds: ['rainbow'], part: 'glass', parts: ['glass', 'glass-cloud'], landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, fallShare: { desktop: 0.4, ipad: 0.39, iphone: 0.22 } as Readonly<Record<Layout, number>>, lightWithinM: 0.045, layoutFirst: 'desktop' as Layout } as const;
 export const CLOUD_MID_OVER_LAND_M = 0.55;
 export const CLOUD_TOWARD_EYE_M = 0.18;

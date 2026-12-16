@@ -13,14 +13,12 @@ import { cameraConfig, fitScale, onLayout } from '../camera';
 import { fallByCloud, fallUnderCloud, mapAir, mapFallHeard } from './fall';
 import { cloudSizeAt, fallsAt, mapHourTold } from './hour';
 import { mapCamera, mapGround, mapSeenBox, mapSlabStaged, mapStagingOf, mapViewAsked } from './chips';
-import { SCULPTURE_DEPTH_SHARE } from '../now/settings';
-import { SCULPTURE_HEIGHT_SHARE as SHOWCASE_HEIGHT_SHARE } from '../rainbow/settings';
 import { CAMERA_FAR_M, CAMERA_NEAR_M, SHOWCASE_KIND } from '../settings';
 import { airOf, box, worldOf } from '../shared';
 import { CELL_HANDED } from '../../motion/travellers';
 import { LAND_HIGH_SHARE } from '../../world/land/settings';
 import { STORM_BODY } from '../../world/stage/settings';
-import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CELL_MID_OVER_LAND_M, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_LAYERS, CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, HURRICANE, MAP_HEADING_DEG, MAP_SHOWCASE, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_PART, SLAB_THICK_M, STORM_PLACE_VALUES } from './settings';
+import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CELL_MID_OVER_LAND_M, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_LAYERS, CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, HURRICANE, MAP_HEADING_DEG, MAP_SHOWCASE, SHOWCASE_DEPTH_SHARE, SHOWCASE_HEIGHT_SHARE, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_PART, SLAB_THICK_M, STORM_PLACE_VALUES } from './settings';
 
 const UNIT = 'map';
 
@@ -81,7 +79,7 @@ export default defineScene({
     // A hurricane is its own body over its own place (a first form, Dec 11, 2026): the glass spiral of Now's hurricane laid flat over
     // the land, turning, with the kind's rain under it; Denver's cloud and the warned storms' cells are not staged beside it.
     if (hurricane && CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.hurricane', 'hurricane-spiral', seat.middle, [cloudWidth, cloudWidth * HURRICANE.heightShare, HURRICANE.thickM], { place: HURRICANE.place, phase: 0 }, HURRICANE.turnDeg));
-    else if (clouded && CLOUD_LAYERS.includes(address.layer) && showcaseStays(input)) objects.push(box(UNIT, MAP_SHOWCASE.id, MAP_SHOWCASE.part, seat.middle, [cloudWidth, cloudWidth * SHOWCASE_HEIGHT_SHARE, cloudWidth * SCULPTURE_DEPTH_SHARE], { place: address.place, phase: 0 }));
+    else if (clouded && CLOUD_LAYERS.includes(address.layer) && showcaseStays(input)) objects.push(box(UNIT, MAP_SHOWCASE.id, MAP_SHOWCASE.part, seat.middle, [cloudWidth, cloudWidth * SHOWCASE_HEIGHT_SHARE, cloudWidth * SHOWCASE_DEPTH_SHARE], { place: address.place, phase: 0 }));
     else if (clouded && CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', seat.middle, [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
     // The storm cells, named stand-ins, on the Rain layer alone: one for each warned storm of the values whose place they tell, over
