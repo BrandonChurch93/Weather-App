@@ -35,9 +35,11 @@ function cloudSeat(input: SceneInput): { middle: [number, number, number]; width
     return { middle: over, widthM: widthM * HURRICANE.widthShare, under: [over[0], over[1] - HURRICANE.thickM / 2, over[2]] };
   }
   // By the hour (./hour.ts): the cloud is as large as the share of sky the values tell, about the same middle; with no word, whole.
-  // LOOK ONLY (LAB, the lead's D1996 (1)): times the layout's own make (`CLOUD_MAKE` of ./settings.ts says what it breaks).
-  const size = (cloudSizeAt(mapHourTold(input.values)) ?? 1) * CLOUD_MAKE[input.format.layout];
-  const middle: [number, number, number] = [0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M];
+  // LOOK ONLY (LAB, the lead's D1996 (1)): times the layout's own make (`CLOUD_MAKE` of ./settings.ts says what it breaks). The
+  // make holds the whole box's UNDER face where it is (the pictures' foot rows and the rain's top, the ruling of Dec 7), so its
+  // middle stands higher or lower by half of what its height gains; the hour then sizes it about that middle, as before.
+  const make = CLOUD_MAKE[input.format.layout], size = (cloudSizeAt(mapHourTold(input.values)) ?? 1) * make;
+  const middle: [number, number, number] = [0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M + (widthM * CLOUD_HEIGHT_SHARE * (make - 1)) / 2, CLOUD_TOWARD_EYE_M];
   return { middle, widthM: widthM * size, under: [middle[0], middle[1] - (widthM * size * CLOUD_HEIGHT_SHARE) / 2, middle[2]] };
 }
 /** The Map's own staging of a falling part of the world: the rain in its own box under Denver's cloud (./fall.ts). */
