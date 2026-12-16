@@ -1278,6 +1278,103 @@ export const CLOUD = {
   slideShare: 0.02 / 0.6, slideCycles: 1,
   /** The thunder cloud (I17) at medium size: smoke-dark glass, by what its wall takes of the light that crosses it twice (a starting number; never paint). A solid body was tried and read as black balls (the still of the first shapes); the picture's dark inside is vapour, which is the vapour builder's. */
   smokeAcross: [1.0, 1.0, 0.9],
+  // LAB (I17 sitting 9): the dark cloud's own form at the medium scale: how roundly its lobes join (the white cloud's is `smoothShare`, 0.09): at 0.05 the lobes meet in creases, as approved I17's do. Set by builds: the lab page's `form` did not reach the mesh (0 px moved).
+  // (give back after sitting 59: `smokeForm` { smoothShare 0.05 } is the vessel's own `smooth` 0.05 now; the lab page's `form` never reached the mesh and is gone)
+  /**
+   * LAB (I17 sitting 9; the lead's D1837: "one thin white outline with a finer inner line round a soft dark blob" where approved I17 is "thick lobed clear glass with dark twisting smoke, glints and
+   * beads"): the dark cloud at the medium scale as a thick clear vessel. Its wall is 1.4 times as wide (`tube.smokeWidthShare` 0.0512 to 0.0717) and is carried round the foot (`footShare`, the white
+   * cloud's is 0.1), a faint pale band lies between its two lines (`bandShare`), its inner line is brighter so it shows at 10 PM (`tube.smokeAmount` 0.88 to 1.41) and joined more roundly
+   * (`joinTimes`: at 1.5 the inner line met the outline in the left crease, at 2 it no longer followed the lobes, at 3 it was gone); a small tight glint of light()'s sun stands on each lobe's top (`glint`; at tight 30 they were three pale blobs)
+   * and the dome's mirror image lies faintly on its face (`sheen`; at 4 the smoke was a busy mirror). `wisps`: the smoke's noise finer and deeper with a paler thin edge, so pale threads run through
+   * it (noise 2.5 at 0.4 of the tile: a speckle with blue pixels). Tried and left: the swollen lit rim (`rimLit` 1: the top blown white), `thinWall` at sharp 1.4 (a second line round every lobe).
+   * By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 30 lab stills. The beads are not drawn (grains are fenced).
+   * Sitting 33 (the lead's D1973 term 2: "no blocks"): the smoke climbs (`wisps.flow` 'out' to 'up') and its wisps are less drawn out (`wisps.cut` scale 0.2 to 0.5). Going out from the middle both ways it stood as flat stacked bars, the same
+   * left and right; climbing at 0.2 it was a curtain of upright streaks, going out at 0.5 or 1 a butterfly. Six lab cells a page, Desktop, F300. STILL WRONG: mottled patches, not two or three strands that trail right (the glass has no such way yet).
+   * Sitting 32: the wall's line colour paler (`wall.rimTint` and `wall.rimFar.rgb` [1, 0.6, 0.35] to [1, 0.75, 0.55]): under the tornado at 5 PM the low sun made the lines a tan wire (brightest twentieth of the icon 192, 176, 159; now 192, 183, 172);
+   * at the white cloud's own [1, 0.86, 0.7] the cream was gone at 1 PM. Six lab cells a page, Desktop, F300.
+   */
+  // Sitting 10 (my eye on sitting 9: "the wall is a pale even band between two white lines, not clear glass"; "the smoke is one dark mass with faint threads, not twisting wisps"): the wall is clear (`bandShare` 0.2 to 0:
+  // the sky stands between the outline and the inner line; at 0.08 it was still milky) and the smoke stands in masses with clear gaps between them (`wisps.cut`: the glass's own `milk.wisp` on a vapour held
+  // still, the whole of the cover cut between the noise's 0.35 and 0.65, as wide along as across; `tileTimes` 0.9 to 1.62: at 0.9 the gaps were a speckle, drawn out to 0.3 along they were upright streaks as a rain,
+  // sideways they were level bands). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 24 lab stills.
+  // Sitting 12 (my eye on sitting 11: "the inner line stands far inside the outline, so the cloud reads as a cloud inside a cloud; the smoke fills all of it"): the wall's line stands near the outline
+  // (`wallShare` 0.6 of the wall's width: at 0.45 the two lines ran into one and the night's second line was gone; at 1 the cloud inside a cloud), the smoke's masses are smaller in the middle with
+  // clear glass round them (`smokeShare` 0.75: the line keeps the lobes it had, the glass's `tube.lobes`; at 0.65 with the line drawn in too the foot waved), and the line is brighter for 10 PM
+  // (`lineTimes` 1.6). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 27 lab stills.
+  // Sitting 14 (the lead's eye on sitting 13: "None is near the approved thick clear lobed glass ... no stepped edge at 1 to 1"): the vessel's lit rim was one hard bright line a pixel wide at the outline
+  // (`tube.smokeRim` 100 thinned by the power `smokeRimThin` 8), and the steps seen at 1 to 1 were that line's. `rim`, `rimThin`: the vessel's own, a broad soft band (4, thinned by 1.5) that reads as the
+  // wall's thickness; `facingFloor`: the far side's share of it (0.4 to 0.3), so the band is graded round the body. Tried: 1.5 by 0.7 (milky), 2 by 1 (flat all round), 8 by 2.5 and 12 by 3.5 (a line again);
+  // `rimLit` 0.5 and 1 (a white cap on the top head); `edgeRingPx` 1.5 and `edgeCoverPx` 2.5 (no change seen at 1 to 1). By eye, Desktop, MON at 1 PM and Now at 10 PM, F300.
+  // Sitting 16 (the lead's eye on sitting 15: "a pale milky band round a soft dark blob ... for thick clear lobed glass with dark twisting smoke, beads and warm rim light"; under tornado at 5 PM "a bright
+  // cream ring"): the wall is a clear band between two lines and no longer one pale band. `wallShare` 0.6 to 1 (the inner line stands further in; at 1.3 the hollow broke into rings), `lineWideTimes`
+  // 0.6 (the inner line finer), `rim` 4 to 2.5 (the outer band dimmer, so the band between reads clear), `wall`: the vessel's own warm tint on both rims (the cloud's 1, 0.86, 0.7 read cream), and
+  // `depthTimes` 3: the smoke three times as dense along the eye's line, a dark middle by day. Tried: a facing floor of 0.05 (the 10 PM wall all but gone), the inner line twice as strong (a hard white
+  // line), a band share of 0.3 (the wall milky again). By eye, Desktop F300, the guests' build: MON at 1 PM, Now at 10 PM and the tornado page at 5 PM, 64 lab stills.
+  // Sitting 17 (my eye on sitting 16: "both wall lines are hairlines a pixel or two wide; the inner one reads as line art"): the inner line broad and soft, `lineWideTimes` 0.6 to 1.5 and
+  // `lineTimes` 1.6 to 1.12 (its light spread, not added). Tried with it: `rimLit` 0.3 and 0.5 (a white cap on the top head by day, the cream arc back at 5 PM), `sheen` 4, a band share of 0.12 (milky).
+  // Sitting 18 (the lead's eye on sitting 15 and mine on 17: "a soft dark blob" that fills the hollow to the inner line, where the picture has dark smoke in the middle and clear glass round it):
+  // the smoke's masses are smaller and drawn to the cloud's middle with the wall's line left where it stood (`smokeShare` 0.75 to 0.64, `smokeIn` 0.7: times `milk.smokeDrawIn`; the line's lobes
+  // are undone by the same shares, the glass's `tube.lobes`). LAB cells K, L, M (Desktop, MON at 1 PM and Now at 10 PM, F300): with the line drawn in too it was a cloud inside a cloud; at 0.7 of
+  // the size alone the masses stood apart as dots; with no inner line the body was a thin outline round a knot. `sheen` 2 to 0: the dome's mirror image lay on the smoke as pale threads.
+  // `wisps.tileTimes` 1.62 to 1.13, `wisps.noise` 1.2 to 1.68 (cells N): the knot's edge torn finer, so it is not one even soft blob and at 10 PM its middle is not one black hole.
+  // Sitting 19 (the lead's aim of 7:29 PM MT: "thick clear lobed glass with a graded warm rim light, no flat band, no stepped edge at 1 to 1, and a night wall dimmer than the Moon"; my eye on 18: "still two
+  // lines with clear glass between, not one rolled rim with graded light"): the outline's light is stronger and falls off more slowly inward (`rim` 2.5 to 4, `rimThin` 1.5 to 1), the inner line stands
+  // nearer the outline (`wallShare` 1 to 0.6), so the two read as one rolled rim, white at the outline and warm at its inner edge; the sides turned from the light keep half as much (`facingFloor` 0.3 to
+  // 0.15), so the wall at 10 PM is no brighter than it was. LAB cells P, R (Desktop, MON at 1 PM and Now at 10 PM, F300), the cloud's box, brightest hundredth by day and at 10 PM: sitting 18 202 and
+  // 110; this 222 and 114; without the lower floor 221 and 135. Tried and left: `rim` 5 with `rimThin` 0.75 (a white band by day, 154 at 10 PM), a glint of 600 at a tightness of 40 (nothing seen).
+  // Sitting 20 (the lead's D1973, Dec 14, 2026, 11:55 PM MT: 19's rim "a broad white-cream rolled band like a porcelain tube, opaque"; "start from sitting 18's thinner double line, not from 19's tube"):
+  // 19's four numbers are given back (`rim` 4 to 2.5, `rimThin` 1 to 1.5, `wallShare` 0.6 to 1, `facingFloor` 0.15 to 0.3).
+  // Sitting 21 (D1973: "its light is graded, never a filled band"): the outline's light falls further on the side turned from the sun (`facingFloor` 0.3 to 0.12), so the line is bright over the crown and dim at the foot.
+  // "the smoke as two or three twisting strands that trail right with soft edges, no blocks": the wisps drawn out sideways (`wisps.flow` out, the cut's last number 1.0 to 0.2, its ends 0.35, 0.65 to 0.3, 0.7), on a
+  // smaller tile (`wisps.tileTimes` 1.13 to 0.565), the smoke seen through (`cover`: the vessel's own, 0.75 for `milk.smokeCover` 0.97). LAB cells U, W, X (Desktop F300): soft layers, no blocks, but they lie flat and
+  // are the same left and right (the glass's `out` reads the noise from the middle both ways): NOT strands that trail right; asked of the world as a third way to draw the noise out. The storm's own light wider
+  // (`STORM_GLOW.radius` 0.025 to 0.1 and 0.16) filled the wall lilac at 10 PM and left the knot dark: not taken. The knot's darkest hundredth at 10 PM 0.0 to 2.9 beside a sky of 29.3: still near black.
+  // LAB (I17 sitting 22; D1973 term 5): AT ROW SIZE THE DARK CLOUD IS MAIN'S AGAIN. On iPhone at 10 PM the lab's cloud stood a black shape, darker than main's (its middle 1.0 against a sky of 18.8;
+  // main 6.7), its outline dimmer: sittings 7 to 19 had moved numbers the row size shares (`milk.smokeSoftShare` 0.5 to 0.62, `smokeDrawIn` 0.6 to 0.66, `smokeThinBright` 3 to 1, the smoke's own line
+  // numbers and a facing floor). Those stand as main's again and the vessel carries the difference in its own (`smokeShare` 0.64 to 0.7936, `smokeIn` 0.7 to 0.77: the same products at the medium scale);
+  // `tube.smokeRim`, `smokeSmallRim` and `smokeRimThin` are gone (the vessel has its own line; the row size takes the cloud's).
+  // LAB (I17 sitting 24): THE VESSEL'S NUMBERS ARE ITS OWN, no longer shares of the smoke cloud's (which only the row size reads now, as on main): `softShare` 0.3968 (was `smokeSoftShare` 0.5 times
+  // `smokeShare` 0.7936), `drawIn` 0.462 (0.6 times 0.77), `amount` 1.5792 (`tube.smokeAmount` 1.41 times `lineTimes` 1.12), `wideShare` 0.048 (0.032 times 1.5), `depthAcross` 12 (4 times 3),
+  // `wisps.tileShare` 0.19775 (0.35 times 0.565), `thinWall` (was `tube.smokeThinWall`). The same numbers by another road: no picture moves.
+  // Sitting 35 (D1973 term 2: "the smoke as two or three twisting strands that trail right with soft edges, no blocks"; lab only): the world seat's third word of `milk.flow`, 'trail' (113124b72): the noise drawn
+  // out along a line that leans right and down (`wisps.milk.trail`: the lean 0.35 rad, a wave half a tile across it, 2.5 turns a tile), `wisp`'s scale along the line 0.5 to 0.2 and the tile 1.6 times as large
+  // (`tileShare` 0.19775 to 0.3164), so three broad strands stand in the cloud for the many patches. Cells U, V, W (Desktop F300, 19 cells): no lean and no wave gave straight slanted hatching; a level line (lean
+  // -0.2 to 0.15) brush strokes; this cell the three curved strands. `wisps.milk` is handed to the glass as it stands (the names are the glass's own).
+  // Sitting 56 (lab only, a give back): the bolt's running band takes the still bands' radius (`BOLT.edge.radius` 0.02; its own `runRadius` stood at the same 0.02 since sitting 50 and is out).
+  // Give back 4 after sitting 59: the vessel's `softShare` 0.5 and `drawIn` 0.6 out: they were the smoke's own (`milk.smokeSoftShare`, `milk.smokeDrawIn`), which the cloud reads again. No pixel moves.
+  // Give back after sitting 59: `joinTimes` 1.2 out, the vessel's `tube.joinShare` is 0.054 (the cloud's 0.045 times 1.2); STORM_GLOW's `under` 1 out, the piece says 1. No pixel moves.
+  // Sitting 59 (lab only; at equal size approved's smoke rests on the cloud's foot, its middle about 0.62 of the cloud's height down, and the top lobe is clear; ours stood in the top lobe, about 0.45
+  // down): `sink` 0.2: the mesh is told about a middle 0.2 of the cloud's width under the cloud's own, so the smoke, drawn in by `drawIn` 0.6, stands 0.08 of the width lower; the outline does not move.
+  // Scratch builds sMA (0.125: 0.05 lower, half way) and sMB (0.2: this). The small icons' drawer places the same piece: it needs the piece's `up` taken off its y too (D1994: that seat's yes first).
+  // Sitting 55 (lab only): the vessel fades into what is behind it over 4 px at its outline (`wall.edgeCoverPx`, the small bodies' 1.5 before), so the outer line steps less at 2 to 1: MEASURED 99.9th
+  // percentile 1-px step by day 78.5 to 54.5, by night 53.8 to 44.3 (Desktop F300). At 7 px a dither line stood at a lobe's join (cell v2). Lab cell v1.
+  // Sitting 54 (lab only, a give back): the vessel's own `thinWall` word out (it was { sharp 2, at 0.5, wide 0.12, share 0.4 }): nothing read it, the frames are the same to the pixel (Desktop F300,
+  // week, Now, tornado). The lab hook's `thinWall` with share 0 (cell ga) does change the wall: that is the glass's own default thin wall going, another matter.
+  // Sitting 53 (lab only): the smoke's holes shallower (`milk.noise` 1.68 to 1), so the masses join into one wide mass and the pale flecks at the night's flash go. Lab cell a2.
+  // Sitting 52 (lab only; at equal size approved's smoke is a wide low mass about 0.7 of the cloud's width, ours a knot of about 0.4): the masses smaller and further out (`softShare` 0.62 to 0.5, `drawIn` 0.35 to
+  // 0.6), so the smoke spreads across the three lobes with soft edges; the wall's line keeps its place (`centreTimes`, `radiusTimes`). Scratch build sJA; 0.45 and 0.8 (sJB) broke it into balls.
+  // Sitting 42 (lab only): the smoke's masses bigger (`softShare` 0.516 to 0.62, the white cloud's own share), so the smoke fills the lobes to the wall's inner line. Scratch build sGC.
+  // Sitting 41 (lab only): the smoke's masses stand further out toward the lobes (`drawIn` 0.554 to 0.7), so the smoke reaches both side lobes; at 0.554 it filled the middle lobe alone. Scratch build sGB.
+  // Sitting 40 (lab only): the strands twice as wide (`tileShare` 0.3164 to 0.6328): at 0.3164 they stood as many fine hair lines; the lead's term is two or three strands with soft edges. LAB cell FB.
+  // Sitting 34 (DECIDED BY ME, lab only): the vessel's own bend, `wall.ior` 1.15 for the kit's 1.52 (the glass's option, as the tornado's card has one). By the kit's bend the sea's wave lines stood as stepped hatched
+  // rings in the wall at the lower lobes at 10 PM (a finer mesh left them: they are the bend, not the mesh); at 1.3 they ease, at 1.15 they are gone. `sheen` 0 now rides in `wall` too (the same dress, no pixel moved).
+  // Sitting 36 (lab only; the eye on sitting 35: "the strands pale, not dark as approved"): `cover` 0.75 to 0.88, the strands hide more of what is behind. LAB cells ZA to ZK (Desktop F300): the strands' darkest
+  // hundredth by day 47.5 to 31.1 beside a sky of 114.8, by night (10 PM) 20.5 to 8.8 beside 36.8, so about a quarter of the sky both times; at 0.97 the night's knot read 1.0, black (D1973 term 4).
+  // Sitting 37 (lab only): the vessel's smoke takes its own light, `wisps.milk.bright` 0.01 for the cloud's `milk.smokeBright` 0.03 (the row size keeps 0.03). LAB cells AA to AE (Desktop F300): the strands'
+  // darkest hundredth by day 31.1 to 24.6 beside a sky of 114.8 (0.21 of it), by night 8.8 to 8.3 beside 36.8 (0.23): the same share of the sky by day and by night. `noise` and `thinBright` moved into
+  // `wisps.milk` with it (the dress's own words, laid over the cloud's last), no pixel moved by that.
+  // Sitting 38 (lab only; approved's smoke is one wide mass that reaches both side lobes, ours stood in the middle lobe alone): the masses 1.3 times as big and 1.2 times as far out (`softShare` 0.3968 to
+  // 0.516, `drawIn` 0.462 to 0.554; the tube's lobes are the mesh's still), and half as dense (`depthAcross` 12 to 6) so the night's knot holds: MEASURED on Desktop F300, the strands' darkest hundredth
+  // by day 25.0 to 25.8, by night 6.8 to 6.5 (at the full density the night read 3.9). The lab's hooks `milk.lobesR` and `milk.lobesIn` move the tube's lobes too, so this was tried on a scratch build.
+  // Sitting 39 (lab only, bytes; no pixel moved): the same numbers grouped as the piece takes them, so the family's cloud lays each group over the cloud's own instead of asking `vessel ?` word by word:
+  // `own` (the piece's rim, thin wall and glint), `tube` (over `CLOUD.tube`), `wall` (over `CLOUD.wall`, with the facing floor as the glass's `rimFacing`), `milk` (over the smoke's, with its density and cover).
+  // Sitting 45 (lab only): the strands are gone. With the smoke drawn to the middle (sitting 44) the drawn-out noise read as an upright smudge; left whole and climbing (`flow` `up`,
+  // the word main has) it is one dark billowing mass with clear glass round it, as approved I17's. The world seat's `trail` word and `wisp` are no longer asked by this vessel.
+  // Sitting 49 (lab only): the smoke by the hour, `milk.night` 0.25 for `milk.bright` 0.01 from the horizon down to `NIGHT_RIM.fullDeg` under it. MEASURED on the icons plate at 11 PM (Desktop, the darkest
+  // hundredth): I33 0.7 to 7.0, I17 2.6 to 10.0, I19 3.7 to 11.3, the sea beside 17; at 0.5 and 1 black specks stand in the mass. By day nothing moves.
+  // Sitting 51 (lab only): the wall's two lines closer, `tube.smokeWidthShare` 0.0717 to 0.053775 (three quarters): approved's wall is a thin tube, its two lines about a twentieth of the cloud's width apart.
+  // Lab cells n1 to n4 (Desktop F300): at 0.55 the two lines are one band, at 0.4 one thin line. The head is cell n1.
+  vessel: { own: { rim: 2.5, rimThin: 1.5, glint: { gain: 1200, tight: 600 } }, tube: { amount: 1.5792, wideShare: 0.048, bandShare: 0, footShare: 0.7, joinShare: 0.054 }, wall: { rimTint: [1, 0.75, 0.55] as readonly [number, number, number], rimFar: { rgb: [1, 0.75, 0.55] as readonly [number, number, number], share: 1 }, sheen: 0, ior: 1.15, rimFacing: { share: 1, floor: 0.12 }, edgeCoverPx: 4 }, sink: 0.2, smooth: 0.05, tileShare: 0.6328, milk: { depthAcross: 6, cover: 0.93, noise: 1, thinBright: 2, bright: 0.01, night: 0.25 } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
@@ -1370,7 +1467,11 @@ export const CLOUD = {
   // U4 (the ruling above): the wall as wide on the left as on the right (`widthShare` 0.032 to 0.045, `sideLean` 0.3 to 0), thin under the foot (`footShare` 0.6 to 0.1), its line stronger and broader
   // with little left between the two lines (`amount` 0.6 to 1.5, `wideShare` 0.02 to 0.04, `bandShare` 0.45 to 0.1). The small scale's two are not moved.
   // `smokeWidthShare` (the ruling's term 1): the storm's dark cloud keeps the width its wall had (the picture's MON is 5 | 6 px, U4 drew it 12 | 10); the cream and the rest are the white cloud's.
-  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.032, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
+  // LAB (I17 sitting 7): the dark cloud's wall 0.032 to 0.0512 of its width, its inner line 1.5 to 1.26 (`smokeAmount`), its bright lines 12 to 24 (`smokeRim`) and thinned by 8 for 4 (`smokeRimThin`): a thick clear wall with one fine line inside.
+  // LAB (I17 sitting 8, D1751 item 3, "the line inside it is still a hard white line by day, where the picture has fine dark and light lines"; "the cloud's outline at 10 PM is dim"): the dark cloud's inner line weaker and
+  // finer (`smokeAmount` 1.26 to 0.88, `smokeWideShare` 0.032 for the white cloud's 0.04), a second fine line as a wall's inner face (`smokeThinWall`, the glass's `thinWall`, which thins the outline's line too), and the
+  // bright lines 24 to 100 so the thinned outline still shows at night (`smokeRim`; the small scale keeps 24, `smokeSmallRim`, and takes no second line). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300.
+  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.053775, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
   /** The wall's colour (U4): the picture's cream by the three settings the glass already has. `rimTint`: the bright lines' colour; `rimFacing`: the share of the rim that follows the
    * face's turn and its floor; `rimFar`: the far wall in the same cream, whole. Named as the glass names them: the dress takes the row as it is. The cloud's alone: the glass's own, and the big cloud's, are not moved. */
   wall: { rimTint: [1, 0.86, 0.7], rimFacing: { share: 0.4, floor: 0.6 }, rimFar: { rgb: [1, 0.86, 0.7], share: 1 } },
@@ -1477,7 +1578,9 @@ export const BOLT = {
   /** Its depth and its height as shares of its height and of the span. */
   depthShare: 0.16, heightShare: 0.44,
   /** How far the cap's edge leans outward: the share of the outline's direction in a cap vertex's normal. */
-  bevel: 1.5,
+  bevel: 3,
+  /** LAB (D1511 item 4), the rounded edge: the flat face stands this share of the height inside the outline (`rimShare`), no further than `rimMitre` times that at a sharp tip, and the outline lies `rimDrop` of the half depth behind the face. */
+  rimShare: 0.06, rimMitre: 5, rimDrop: 0.6,
   /** The narrowest arm of the outline, as a share of its height (the step at the middle). */
   narrowShare: 0.2,
   /** The pulse of light runs down the bolt this many times a loop (kit/spec/MOTION.md 4.4, `bolt`: "crawls from its top to its tip once per 2 beats", "4 crawls per loop"; it stood at 2, by METHOD part 11, while no pulse was drawn). */
@@ -1497,10 +1600,45 @@ export const BOLT = {
    * here, 0.014 at the worst (06:00, 19:42), 0.010 at 00:00, 0.013 at 22:00, 0.008 or less from 09:00 to 17:00. The pulse on the icon itself, its cloud and its plate is as it was: only its picture
    * in the water is held.
    */
-  pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, radius: 0.3, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
+  /** LAB (D1751, 2): the right edge the light runs, top right to the notch, out to the wing, down to the tip (shares of the height, the outline's own corners); `inset`: how far inside the edge the line lies; `radius`, `rest`: the still bands' radius and their share of the low light; `half`, `runRadius`: the running band's half length and radius; `rim`: the bolt's own lit line (`BOLT.rim`, 16, is the guests' too: the bow, the wind, the icicles, the flakes, the funnel, the spiral and the curtain read it, and at 40 the hurricane's spiral stood in a halo); `cover`: the bolt's own pale body cover, a tenth of the guests' (`body.cover` 0.3, which the fog's bars, the wind's ribbons and the other guests keep whole; sitting 30, bytes: the number itself, it was `bodyShare` 0.1 times `body.cover`). */
+  // Sitting 14 (the lead's eye: "the bolt is line art on all three"): the bolt's face was paler than the sky behind it, so only its lines were seen. `takesPerM`: the glass takes of the light that
+  // passes through it, a metre, the same of every colour (no tint): the body stands darker than what is behind, as the picture's, and the lines stand on it (60: hardly darker; 180 and 300: a dark
+  // navy blade; 1500: black). `wall.rimFar`: the line on the side turned from the sun leaves the sky's blue white for a warm one (the glass's line colour, D1863), as the picture's left edge. The
+  // mesh's edge wider and rounder (`rimShare` 0.06 to 0.09 and 0.1, `rimDrop` 0.6 to 0.8 and 0.9, `bevel` 3 to 1.5) was tried and left: thicker line art by night, a lost outline by day.
+  // LAB (I17 sitting 7, D1751 item 3): `legs`: the three still bands' shares, least at the top and most on the last leg to the tip, so the streak is not one even line.
+  // `tube`: the bolt's own inner line (the glass's `tube`), so both of its sides show as clear glass with a bright edge by day.
+  // LAB (I17 sitting 9, the lead's D1837: "flat pale line art" where approved has "a clear glass bolt with a bright warm rim"): the bolt's lines are warm (`wall.rimTint`, with `rim` 40 to 52 the same light as 1.3, 1, 0.7 at 40), brightest on the sides turned to light()'s sun and dim on the far ones (`wall.rimFacing`), a little wider (`rimThin` 3 to 2), and the dome's mirror image lies on its face (`sheen` 1 to 3). Tried and left: a brighter inner line with half the rim (a doubled white outline), three times the pale body (a flat grey face), blur 0.6 (nothing seen).
+  // LAB (I17 sitting 8, "its last leg to the tip is all white, no clear glass"; "the bolt's left side is two thin stair-stepped lines"): the still bands half as wide (`radius` 0.02 to 0.01) and the last leg's 1.2 to 0.8, so clear glass
+  // shows between the left line and the streak down to near the tip; the inner line nearer the outline and wider (`tube.inShare` 0.35 to 0.15, `wideShare` 0.15 to 0.25), so the two lines of the left side read as one.
+  // Sitting 11 (the guests' sheet of Dec 14, 4:41 PM MT: on the dark sea the lab's bolt was far harder to see than main's white blade): the lines on the sides turned from the sun keep 0.8 of their light
+  // (`wall.rimFacing.floor` 0.2 to 0.8), so the bolt is a whole bright outline on a dark sea; the middle stays clear and the right edge's streak is still its brightest light (D1751, 2). MEASURED on Desktop, F300,
+  // the bolt's box at 10 PM, brightest 5 in 100 and mean: 160 and 44 at 0.2; 171 and 46 at 0.6; 179 and 49 at 1. A stronger or wider line (`rim` 80, 120; `rimThin` 1.4) moved nearly nothing.
+  // Sitting 19 (the lead's eye on sitting 15: the bolt's "edges are still hairlines a pixel or two wide and stepped, for the picture's thick bright rim round a smooth body"): the still bands along the
+  // right edge twice as wide and a little further in (`radius` 0.01 to 0.02, `inset` 0.02 to 0.03): a broad soft bright band down the right edge to the tip, the middle clear (LAB cells Q; frames 240, 300
+  // and 360 seen by day and at 10 PM). At 0.03 the last leg was all white again; a wider inner line (`tube.wideShare` 0.5, `amount` 6) greyed the whole face. The left edge is still a fine line.
+  // LAB (I17 sitting 25; D1973 term 3): THE BOLT'S OUTER EDGE. MEASURED on Desktop MON at 1 PM, frame 300: across the outline the luma went sky 99 to 178 in one pixel (the still bands lay 0.02 of the
+  // height inside the outline, one radius, and the outline cut them at over half their height): the steps the lead saw. The bands lie 0.035 inside (`inset`), so they fall off before the outline.
+  // The body takes half as much (`takesPerM` 100 to 50: by day it stood a dark slate, 71 against a sky of 99; the picture's is clear), the left edge's bands are fainter (`leftShare` 0.45 to 0.3) and the
+  // right edge's brighter (`legs` 0.4, 0.7, 0.8 to 0.6, 1, 1.1). Lab cells E0 to E5, F1 to F3. Tried and left: inset 0.05 (the line stands off the outline, a double edge), radius 0.03 (a fat line), no take at all (a frosted body paler than the sky).
+  // LAB (I17 sitting 26; D1973 term 3): the bolt's inner line (`tube`, sittings 7 and 8) is out: it lay on the outline's first pixel and was the hard line there (MEASURED Desktop MON 1 PM, frame 300, row 640:
+  // sky 99 to 170 in one pixel on the left outline with it). The rim light is the still bands' alone, a little wider (`radius` 0.02 to 0.025) and on the left edge 0.6 of the right's (`leftShare` 0.3 to 0.6).
+  // Lab cells V1 to V6. Tried and left: the line further in (`inShare` 0.3: a grey face), the mesh's edge all round with no side wall (`rimDrop` 1, `bevel` 8: the outline as hard).
+  // The warm far line (`wall.rimFar.share` 1 to 0) was the stepped peach hairline on the left outline by day (lab cells G0 to G5, H1 to H5): the outline keeps the sky's own line there. A line of the bolt's own
+  // (`rim` 30 and 80, `rimThin` 1 and 0.5, cells J1 to J4) brought the hard stepped outline back and was left. STILL WRONG: the bolt's light is the lightning's own lilac white; the picture's right rim is warm.
+  // LAB (I17 sitting 28, bytes): with its own line at 0 and no inner line the bolt's wall colours (`wall`: rimTint, rimFacing, rimFar), `rim` and `rimThin` reached no pixel; they are out.
+  // LAB (I17 sitting 29, bytes): `wall`: the outline's cover in pixels (was `coverPx`), the mirror image on the face (`sheen`) and what the glass takes of the light a metre, the same of every colour (was `takesPerM` 50), handed to the dress as they are.
+  // Sitting 50 (lab only): the edge light graded, thin on the left and on the barb's top, bright down the right edge to the tip (D1751 item 2, D1973 term 3): `legs` 0.6, 1, 1.1 to 0.6, 0.15, 1.2,
+  // `leftShare` 0.6 to 0.15, `radius` 0.025 to 0.02, `runRadius` 0.03 to 0.02. Lab cells q1 to q8 (Desktop F300, week 1 PM and Now 10 PM); the head is cell q5.
+  edge: { inset: 0.035, radius: 0.02, legs: [0.6, 0.15, 1.2], leftShare: 0.15, rest: 2, half: 0.12, cover: 0.03, wall: { edgeCoverPx: 2.5, sheen: 3, absorbPerM: [50, 50, 50] as readonly [number, number, number] } },
+  // Sitting 20 (D1973 item 3: "the bolt's edges smooth at 3 to 1, its body clear, rim light on both edges and brighter on the right"): the outline's own bright line was the stepped hairline (`edge.rim` 52 to 0:
+  // the rim's light is the still bands' alone), the outline fades over more pixels (`edge.coverPx` 2.5 for the small bodies' 1.5), the bands lie nearer the outline (`edge.inset` 0.03 to 0.02) and the left
+  // edge carries them too at 0.45 of the right's.
+  // (was the word of `edgeLeft`) LAB (I17 sitting 20): the left edge, top left to the wing, in to the notch, down to the tip (the outline's own corners), for the left side's still bands (`edge.leftShare` of the right's).
+  // Give back (lab only, after sitting 59): `edge.path` and `edgeLeft` out: they were the outline's last four corners from the top down and its first four; the light reads `outline`. No pixel moves.
+  pulse: { mid: [0, 0.02], rgbTimes: 2.5, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
-  blur: 0.3, rim: 16,
+  blur: 0.15, rim: 16,
   /**
    * The bolt's own colour (the lead's piece 5, item 4: a body colour, no pulse yet): a pale body all through the
    * glass, lit by light() as the cloud's vapour is (the sky's fill, the sun on its own side), so it is no lamp. One
@@ -1531,6 +1669,28 @@ export const BOLT = {
 // stand at the same height by the same two numbers; four fifths of this cloud's height is 0.44); the crescent keeps its place (its top stands 0.15 of the span over the cloud's, a quarter of the
 // cloud's height) and its own `moon`: less of its light within and less of the sky's mirror on its face than I09's (`lightShare` 0.6 to 0.2, `sheen` 6 to 2; at 0.1 nothing more was seen).
 // The bolt's pale body at a half and at a quarter was tried: a darker blade, further from the picture's bright one, so it stays whole.
+/**
+ * LAB (I17 sitting 13, lands nowhere until a sheet passes): THE STORM CLOUD'S OWN SLOW LIGHT. kit/spec/MOTION.md 2.2: "An object whose turn has not come keeps its slow inner light"; the icons'
+ * table, I19: "A storm lit from inside at night"; `lightning.glow`: "A soft light moves inside the cloud and fades"; 3.8: "a faint purple light wanders inside the cloud at ±5% (1 cycle per
+ * loop), so the cloud is never dead between flashes". Until now the icon's cloud had no light within: at 10 PM it stood a near black body in a thin outline (my eye on sitting 12, wrong 1).
+ * One soft bell of the glass's own light within (`inner`), in the lightning's own colour (LIGHTNING.rgb times `rgbTimes`, as the bolt's), that wanders once a loop about `at` by `sway` (shares
+ * of the cloud's width about its middle), `radius` round and drawn out `half` to either side; `amount` at its middle level by night (from `NIGHT_RIM.fullDeg` under the horizon down), `day` its share from the horizon up, `breath` either side of it; `most` as the bolt's. Its picture in the
+ * sea keeps the bolt's share (`BOLT.pulse.image`, D1388).
+ * THE LIT WALL (`ring` over 0; the form that stands): the glass lays a body's own light OVER its vapour (shaders.ts, "the body's own lights, after its milk"), so the bell in the cloud's middle
+ * stood as a pale fog over the smoke at every strength (SEEN, Desktop, Now at 10 PM, F300: 1 a white blob, 0.03 to 0.2 a lilac smudge, a band a pink bar; by day a pink smudge). So the light lies
+ * along the inside of the wall, where the glass is clear: a band over the crown of each of the four outer masses (`ring`: how far out from the mass's middle, a share of its radius; `ringHalf`:
+ * the band's half length, the same share) and one along the foot (`footUp` over the lowest point, `footHalf` to either side, `footShare` of the others' amount: at 1 a hard bar, at 0.5 still a
+ * bar), the smoke dark between them; the brightest place goes round the wall once a loop (`run` either side of the level). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 31 lab stills
+ * a side. Sitting 14 (the lead's eye: "a broad flat lilac band with stepped edges and a pale bar along the lower lobe ... the cloud's lit wall outshines the crescent"): the bands are thin, short and
+ * faint (`radius` 0.04 to 0.025, `ringHalf` 0.9 to 0.6, `amount` 0.2 to 0.06) and the foot's is gone (`footShare` 0.3 to 0): on the guest with the Moon the cloud's 99th percentile of luma is 141
+ * where the crescent's face has a mean of 151 (MEASURED on the built head, Desktop, Now at 10 PM, F300; at sitting 13 they were 181 and 153). STILL WRONG: a faint lilac line, not light in glass; the smoke itself takes none of it (the glass's to give: a body's light under its vapour). NOT BUILT: the events (`lightning.glow`, `lightning.strike` on the screen's one timetable).
+ */
+// Sitting 21 (the lead's D1973 item 4, "by night the knot not black"; his eye on every sheet since 14, "the flat lilac band"): the world's lab option `inner.under` (agent/world-inner-under-lab d9df88001: a body's
+// own lights hidden by its own vapour) lets the light stand in the cloud's middle again, UNDER the smoke: one soft bell (`ring` 0.72 to 0, `radius` 0.025 to 0.12, `half` 0.1 to 0.15, `amount` 0.06 to 0.1,
+// `under` 1). LAB cells B (Desktop F300, Now at 10 PM): the band on the outer lobes is gone, a soft light stands round and between the smoke's layers; the cloud's darkest hundredth 2.9 to 14.0 beside a sky
+// of 29.3; its brightest hundredth 107 to 115. At `amount` 0.5 and 1 a pale fog. By day (`day` 0.1) no change seen.
+// Sitting 47 (lab only): the light kept inside the wall. At sway 0.12 and half 0.15 it stood past the inner line as a lilac haze on the clear glass (the smoke is in the middle since sitting 44); `amount` 0.1 to 0.14 keeps the knot's luma.
+export const STORM_GLOW = { sway: [0.04, 0.03] as readonly [number, number], radius: 0.12, half: 0.05, amount: 0.14, day: 0.1, breath: 0.05 } as const; // give back after sitting 59: `rgbTimes` 2.5 and `most` 64 out, they were the bolt's own (`BOLT.pulse`), which the cloud's light now reads; // sitting 23: the lit wall's numbers (`ring`, `ringHalf`, `run`, `footUp`, `footHalf`, `footShare`) and its path are gone; nothing read them since sitting 21
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
@@ -1682,6 +1842,8 @@ export const PLACES = {
   I14: { sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0] },
   I15: { moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0] },
   I18: { sun: [0.243, 0.203, -0.12], cloud: [-0.072, 0.117, 0], bolt: [-0.07, -0.28, 0] },
+  // LAB (I17 sittings 57 and 58): the cloud was tried lower (`cloud` 0.18 to 0.1) so the bolt's top stood behind the foot as on approved, and taken back: at row size the small bolt was mostly hidden (iPhone Now's
+  // ring and hour row, seen), the icon stood 12 px short and low in its cell on Desktop, and the reason first given (12 px of sky between cloud and bolt) was a wrong measure: the bolt's top stands at the foot's line.
   I17: { cloud: [0, 0.18, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },

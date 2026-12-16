@@ -453,26 +453,39 @@ export function iciclesMesh(widthM: number, heightM: number, depthM: number): Fa
 
 /** The bolt: its outline given depth, the caps' edges leaning outward. Its middle is the origin. */
 export function boltMesh(heightM: number): FamilyMesh {
+  // LAB (D1511 item 4): a rounded edge. Each cap is a flat face (the outline drawn in by `rimShare` of the height, its normals straight out of the cap) inside a band that falls back to the
+  // outline (`rimDrop` of the half depth) with the outline's outward lean, so the bolt is a thick solid with an edge that turns all round, not one pane whose whole face leans.
   const o = BOLT.outline, n = o.length, half = (heightM * BOLT.depthShare) / 2;
-  const mesh: FamilyMesh = { positions: new Float32Array(n * 6), normals: new Float32Array(n * 6), indices: new Uint32Array(0), radius: new Float32Array(n * 2).fill((heightM * BOLT.narrowShare) / 2), along: new Float32Array(n * 2) };
+  const mesh: FamilyMesh = { positions: new Float32Array(n * 12), normals: new Float32Array(n * 12), indices: new Uint32Array(0), radius: new Float32Array(n * 4).fill((heightM * BOLT.narrowShare) / 2), along: new Float32Array(n * 4) };
+  const inner: [number, number][] = [];
   for (let i = 0; i < n; i++) {
     const p = o[(i + n - 1) % n], q = o[(i + 1) % n], c = o[i];
     // The outline's outward direction at a corner: the mean of its two edges' outward normals.
     const e0 = [c[1] - p[1], p[0] - c[0]], e1 = [q[1] - c[1], c[0] - q[0]];
     const l0 = Math.hypot(e0[0], e0[1]) || 1, l1 = Math.hypot(e1[0], e1[1]) || 1;
-    let ox = e0[0] / l0 + e1[0] / l1, oy = e0[1] / l0 + e1[1] / l1;
-    const ol = Math.hypot(ox, oy) || 1; ox = (ox / ol) * BOLT.bevel; oy = (oy / ol) * BOLT.bevel;
+    const sx = e0[0] / l0 + e1[0] / l1, sy = e0[1] / l0 + e1[1] / l1;
+    const ol = Math.hypot(sx, sy) || 1, ox = (sx / ol) * BOLT.bevel, oy = (sy / ol) * BOLT.bevel;
     const nl = Math.hypot(ox, oy, 1);
+    // The corner drawn in: along the mitre, so each edge of the inner outline stands `rimShare` inside its own (no further than `rimMitre` times that at a sharp tip).
+    const mitre = Math.min(2 / (ol * ol), BOLT.rimMitre / ol) * BOLT.rimShare;
+    inner.push([c[0] - sx * mitre, c[1] - sy * mitre]);
     for (const side of [0, 1]) {
-      const v = (i + side * n) * 3, z = side === 0 ? 1 : -1;
-      mesh.positions.set([c[0] * heightM, c[1] * heightM, z * half], v);
+      const v = (i + side * n) * 3, w = (i + (2 + side) * n) * 3, z = side === 0 ? 1 : -1;
+      mesh.positions.set([c[0] * heightM, c[1] * heightM, z * half * (1 - BOLT.rimDrop)], v);
       mesh.normals.set([ox / nl, oy / nl, z / nl], v);
-      mesh.along[i + side * n] = 0.5 - c[1];
+      mesh.positions.set([inner[i][0] * heightM, inner[i][1] * heightM, z * half], w);
+      mesh.normals.set([0, 0, z], w);
+      mesh.along[i + side * n] = 0.5 - c[1]; mesh.along[i + (2 + side) * n] = 0.5 - inner[i][1];
     }
   }
-  const cap = ears(o), I: number[] = [];
-  for (let t = 0; t < cap.length; t += 3) { I.push(cap[t], cap[t + 1], cap[t + 2]); I.push(cap[t] + n, cap[t + 2] + n, cap[t + 1] + n); }
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(i, i + n, j, j, i + n, j + n); }
+  const cap = ears(inner), I: number[] = [];
+  for (let t = 0; t < cap.length; t += 3) { I.push(cap[t] + 2 * n, cap[t + 1] + 2 * n, cap[t + 2] + 2 * n); I.push(cap[t] + 3 * n, cap[t + 2] + 3 * n, cap[t + 1] + 3 * n); }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    I.push(i, j, i + 2 * n, j, j + 2 * n, i + 2 * n); // the front band, outline to the flat face
+    I.push(i + n, i + 3 * n, j + n, j + n, i + 3 * n, j + 3 * n); // the back band
+    I.push(i, i + n, j, j, i + n, j + n);
+  }
   mesh.indices = new Uint32Array(I);
   return mesh;
 }
@@ -482,19 +495,20 @@ export function boltMesh(heightM: number): FamilyMesh {
  * to `widthM` about the middle of its outline. A shell for the glass; `radius` is each vertex's lobe radius.
  * `detail`: how fine the builder cuts it (the cells across a lobe); a caller may pass its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud by its builder), the default is the scale's (`CLOUD.detail`), as before.
  */
-export function cloudMesh(widthM: number, scale: Scale, detail: number = CLOUD.detail[scale]): FamilyMesh & { heightM: number; lobes: [number, number, number, number][] } {
-  const built = cloudBuilt(detail), k = widthM / built.width;
-  const mesh = { positions: built.mesh.positions.map((v) => v * k), normals: built.mesh.normals, indices: built.mesh.indices, radius: built.mesh.radius.map((v) => v * k), along: built.mesh.along };
+export function cloudMesh(widthM: number, scale: Scale, detail: number = CLOUD.detail[scale], smooth: number = CLOUD.smoothShare, up = 0): FamilyMesh & { heightM: number; lobes: [number, number, number, number][] } {
+  const built = cloudBuilt(detail, smooth), k = widthM / built.width;
+  const mesh = { positions: built.mesh.positions.map((v, i) => v * k + (i % 3 === 1 ? up : 0)), normals: built.mesh.normals, indices: built.mesh.indices, radius: built.mesh.radius.map((v) => v * k), along: built.mesh.along }; // LAB (I17 sitting 59): `up`, metres: the mesh and its balls told this far over their own middle
   // The balls the cloud is made of, in the mesh's own space: what its white body is summed through (METHOD part 2, no march).
-  return { ...mesh, heightM: built.height * k, lobes: built.lobes.map((L) => [L[0] * k, L[1] * k, L[2] * k, L[3] * k]) };
+  return { ...mesh, heightM: built.height * k, lobes: built.lobes.map((L) => [L[0] * k, L[1] * k + up, L[2] * k, L[3] * k]) };
 }
 
+// LAB (I17 sitting 9; a give back after sitting 59: a number, where a `CloudForm` object stood): a cloud of another form by the same builder: how roundly the lobes join (`smooth`; `CLOUD.smoothShare` where none is given).
 const builtClouds = new Map<number, { mesh: FamilyMesh; width: number; height: number; lobes: Lobe[] }>();
-function cloudBuilt(detail: number) {
-  const kept = builtClouds.get(detail);
+function cloudBuilt(detail: number, smooth: number) {
+  const tag = detail + smooth, kept = builtClouds.get(tag); // a whole number of cuts and a share under 1: one number tells both
   if (kept) return kept;
   const lobes = CLOUD.lobes.map((L): Lobe => [L[0] * CLOUD.builtWidthM, L[1] * CLOUD.builtWidthM, L[2] * CLOUD.builtWidthM, L[3] * CLOUD.builtWidthM]);
-  const { geometry } = buildCloudGeometry(lobes, CLOUD.smoothShare * CLOUD.builtWidthM, detail);
+  const { geometry } = buildCloudGeometry(lobes, smooth * CLOUD.builtWidthM, detail);
   const p = geometry.getAttribute('position').array as Float32Array, nn = geometry.getAttribute('normal').array as Float32Array, rr = geometry.getAttribute('aRadius').array as Float32Array;
   // Weld: the builder gives each triangle its own corners; corners at one place become one vertex.
   const cell = CLOUD.weldM * 4, grid = new Map<string, number[]>();
@@ -519,7 +533,7 @@ function cloudBuilt(detail: number) {
   for (let v = 0; v < R.length; v++) { x0 = Math.min(x0, P[v * 3]); x1 = Math.max(x1, P[v * 3]); y0 = Math.min(y0, P[v * 3 + 1]); y1 = Math.max(y1, P[v * 3 + 1]); z0 = Math.min(z0, P[v * 3 + 2]); z1 = Math.max(z1, P[v * 3 + 2]); }
   for (let v = 0; v < R.length; v++) { P[v * 3] -= (x0 + x1) / 2; P[v * 3 + 1] -= (y0 + y1) / 2; P[v * 3 + 2] -= (z0 + z1) / 2; }
   const made = { mesh: { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(R.length) }, width: x1 - x0, height: y1 - y0 , lobes: lobes.map((L): Lobe => [L[0] - (x0 + x1) / 2, L[1] - (y0 + y1) / 2, L[2] - (z0 + z1) / 2, L[3]]) };
-  builtClouds.set(detail, made);
+  builtClouds.set(tag, made);
   return made;
 }
 
