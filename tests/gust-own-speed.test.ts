@@ -24,6 +24,12 @@ const denver = (winds: Record<string, [speed: number | null, gust: number | null
     one.properties.windGust = { value: gust, unitCode: KMH };
     // A record with no speed has no report to read one from either (the METAR line is read where a value is null).
     if (speed === null) delete one.properties.rawMessage;
+    // A station with no speed has none in its list either: the list is read too (tests/list-fresh.test.ts).
+    if (speed === null) {
+      const list = copyOf<{ features: Reply[] }>(files[`obslist/${id}.json`]);
+      for (const row of list.features) { row.properties.windSpeed = { value: null, unitCode: KMH }; delete row.properties.rawMessage; }
+      files[`obslist/${id}.json`] = list;
+    }
     if (chill !== undefined) [one.properties.heatIndex, one.properties.windChill] = [{ value: null, unitCode: 'wmoUnit:degC' }, { value: chill, unitCode: 'wmoUnit:degC' }];
     files[`obs/${id}.json`] = one;
   }
