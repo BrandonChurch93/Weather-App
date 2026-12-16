@@ -806,6 +806,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // as steps along the coast's wall, SEEN) and 2.5 times the second (whole to the body's edge, gone about two of the bell's sigmas out). This pipeline's
   // own two-line text, not one of three's materials (tests/world-three-chunks.test.mjs).
   const bedMesh = new THREE.Mesh<THREE.BufferGeometry>(quad, mat({ name: 'glow-bed', vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }', depthTest: false, depthWrite: false })), sBed = single(bedMesh);
+  let bedDay = 1; // the day's share of the frame (the sky's line's own measure, set where the frame reads it)
   // Draws the glow's soft copies from the finished scene; the post pass adds them.
   function drawGlow(r: THREE.WebGLRenderer) {
     if (!glow) { GLOW_BED.length = 0; return; }
@@ -822,8 +823,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       blurMat.uniforms.uTex.value = b.texture;
       blurMat.uniforms.uStep.value.set(0, wide / a.height); r.setRenderTarget(a); r.render(sBlur, cam);
     }
-    postMat.uniforms.uBed.value = GLOW_BED.length ? 1 : 0;
-    if (!GLOW_BED.length) return;
+    // The bed's weight (D2036): how far its own body stands out of the sea, by its own model (the world top of its geometry over that top in the
+    // body's own frame: none while it is all under, whole at its rest), times the day's share (the towns' halo at night is theirs). So no glow is
+    // cut whole in one frame of a move that raises or sinks the land (MEASURED on 70a7a3c3: 135,778 px at frame 4 of Now to Map).
+    let out = 0;
+    for (const one of GLOW_BED) if (!one.near) { const g = one.geometry, m = one.model.elements; if (!g.boundingBox) g.computeBoundingBox(); out = Math.max(out, Math.min(1, m[5]! + m[13]! / g.boundingBox!.max.y)); }
+    out *= bedDay; postMat.uniforms.uBed.value = out > 0 ? out : 0;
+    if (!(out > 0)) { GLOW_BED.length = 0; return; }
     const own = glowRT[0][1], across = glowRT[1][1], near = glowRT[2][1];
     for (const soft of [false, true]) {
       r.setRenderTarget(soft ? near : own); r.clear(true, false, false);
@@ -1392,6 +1398,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
     // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
     const night = GLASS.nearLine.night, dayShare = byAlt((deg) => THREE.MathUtils.smoothstep(deg, night.sunDeg[0], night.sunDeg[1]));
+    bedDay = dayShare;
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
     cloudWallU.uClearBlue.value = GLASS.clearBlue.gain * byAlt((deg) => 1 - (1 - GLASS.clearBlue.day) * THREE.MathUtils.smoothstep(deg, GLASS.clearBlue.sunDeg[0], GLASS.clearBlue.sunDeg[1])); // whole at dusk and after, its day share with the sun high
     // Fog's pale patch at dusk (the world's builder, Dec 13, 2026, on the lead's ruling of 2:36 PM MT): in fog the sky above is the air's own pale, not a
