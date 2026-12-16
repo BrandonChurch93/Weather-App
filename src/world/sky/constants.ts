@@ -726,15 +726,18 @@ export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
   lean: 0.2,
   leanAcross: [-0.45, 0.35] as readonly [number, number],
-  heavyEdge: [0.8, 1.12] as readonly [number, number],
+  // LAB ONLY (D2243, Dec 16, 2026, a look, not for main): the edge wider (0.8, 1.12 on main) and the hang greater (2.6 on main), so the deck's
+  // under edge is a soft fall that hangs in lumps and no longer a level line behind hurricane's fall of rain.
+  heavyEdge: [0.5, 1.62] as readonly [number, number],
   heavyHold: 0.25,
-  heavyRag: { turns: [6, 18] as readonly [number, number], tall: 2.5, fine: 0.5, hang: 2.6 },
+  heavyRag: { turns: [6, 18] as readonly [number, number], tall: 2.5, fine: 0.5, hang: 3.4 },
   heavyTop: { gain: [3.0, 3.4, 3.3] as readonly [number, number, number], up: [0.14, 0.45] as readonly [number, number] },
   byKind: {
     cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
-    hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
+    // LAB ONLY (D2243): the band's gains toward the picture's warm grey behind the fall (183, 180, 177 of 255 by the rain seat's window, where main reads 159, 169, 178); 9.4, 7.8, 5.5 on main.
+    hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [14.4, 9.6, 5.4], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.45, iphone: 0.7 } },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
