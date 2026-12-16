@@ -1222,10 +1222,21 @@ export const CLEAR_DAY = {
   // hot: the common gains between its own heights. Its approved hour stands 11.91 degrees up with no day blue in
   // it, so the blue enters only over that (none at 16, whole at 24: with 12 and 20 its 6:40 PM, the sun 18 degrees up,
   // drew a candy pink band on the line where main has a mauve dusk) and the picture's frame stands to the bit.
+  // before (a row of air.ts lineNotch's form, read with the sun's bearing): the share both gains keep on a layout with
+  // the sun before the camera (SUN_GLOW.behind), 1 with the sun behind it. hot: its camera heads 108 degrees (config
+  // kinds.hot.headingDeg), so its morning sun stands before the camera and the sky behind the page's big number is
+  // 2.2 times its noon's at 8:30 AM (0.324 against 0.146 with the type off; MEASURED on main b29e9fff, Dec 15, 2026),
+  // where the stage's soft shade is already at its whole depth (config look.shade.depthMost). The kit's judge of the
+  // type read Desktop Now there, runs over the limit: 8:00 AM 3, 8:30 AM 3 ("101°" on 0.249 of 0.183 and the line
+  // under it on 0.159 of 0.141), 9:00 AM 3, 10:00 AM 2, noon and after none. With every hour's gains times 0.7 the
+  // number still stood on 0.197. The share comes in with the row's own blue (from 16 degrees), is whole from 25 to 32
+  // and gone by 55 (about 10:45 AM in July); 16 to 26 left the number on 0.185 at 7:50 AM and 0.184 at 8:00 AM, 12 to
+  // 20 dimmed 7:30 AM by a tenth before any blue stood. The afternoon and the kind's own hour have the sun behind
+  // the camera, and iPad and iPhone are not named, so those stand to the bit. AUTHORED; FITTED on the kit's judge.
   byKind: {
     cold: { deepen: [1.6, 2.4, 2.75], deepenLow: [4.2, 4.3, 4.0], sunDeg: [6, 16] },
-    hot: { deepen: [0.9, 1.76, 2.42], deepenLow: [4.3, 5.4, 6.85], sunDeg: [16, 24] },
-  } as Readonly<Record<string, { deepen: readonly [number, number, number]; deepenLow: readonly [number, number, number]; sunDeg: readonly [number, number] }>>,
+    hot: { deepen: [0.9, 1.76, 2.42], deepenLow: [4.3, 5.4, 6.85], sunDeg: [16, 24], before: { layouts: ['desktop'], deg: [16, 25, 32, 55], least: 1, before: { deg: [16, 25, 32, 55], least: 0.6 } } },
+  } as Readonly<Record<string, { deepen: readonly [number, number, number]; deepenLow: readonly [number, number, number]; sunDeg: readonly [number, number]; before?: { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } } }>>,
 };
 
 /**

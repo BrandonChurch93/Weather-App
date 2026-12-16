@@ -242,12 +242,14 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const lateAt = Math.min(1, Math.max(0, (state.sunAltitudeDeg - CLEAR_DAY.lateSunDeg[0]) / (CLEAR_DAY.lateSunDeg[1] - CLEAR_DAY.lateSunDeg[0])));
   const lateShare = ownDay ? 1 : lateAt * lateAt * (3 - 2 * lateAt);
   const topGain = lateShare >= 1 ? dayGain : dayGain.map((v, i) => CLEAR_DAY.deepenLate[i]! + (v - CLEAR_DAY.deepenLate[i]!) * lateShare);
-  u.uClearDay.value = topGain.map((v) => v * topShare + (1 - topShare));
+  // A kind's day with the sun before the camera (CLEAR_DAY.byKind's `before`): 1 with the sun behind it, to the bit.
+  const dayBefore = lineNotch(ownDay?.before, state.sunAltitudeDeg, state.layout, state.sunDirection);
+  u.uClearDay.value = topGain.map((v) => dayBefore * (v * topShare + (1 - topShare)));
   // A layout's band comes in between its own sun heights (CLEAR_DAY.lowSunDegByLayout), where it names them.
   const bandSun = state.layout ? CLEAR_DAY.lowSunDegByLayout[state.layout] : undefined;
   const bandAt = bandSun ? Math.min(1, Math.max(0, (state.sunAltitudeDeg - bandSun[0]) / (bandSun[1] - bandSun[0]))) : 1;
   const band = ((state.layout ? CLEAR_DAY.lowByLayout[state.layout] : undefined) ?? 1) * bandAt * bandAt * (3 - 2 * bandAt);
-  u.uClearDayLow.value = dayLow.map((v, i) => (dayGain[i]! + (v - dayGain[i]!) * band) * dayShare + (1 - dayShare));
+  u.uClearDayLow.value = dayLow.map((v, i) => dayBefore * ((dayGain[i]! + (v - dayGain[i]!) * band) * dayShare + (1 - dayShare)));
   // The clear day's far banks (DAY_HEAPS): how much of them, then the layout's share of their height and its turn of the right bank.
   const heaps = (state.layout && DAY_HEAPS.byLayout[state.layout]) || [1, 0];
   put(u.uHeaps, [(DAY_HEAPS.byKind[kind ?? ''] ?? 0) * deep, heaps[0]!, heaps[1]!]);
