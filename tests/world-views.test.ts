@@ -42,7 +42,7 @@ describe('the views raw and layer-weather', () => {
     expect(from).toBeGreaterThan(0);
     expect(rows.slice(from + 1, from + 4)).toEqual([
       'if(!(c.r == c.r && c.g == c.g && c.b == c.b)) c = vec3(1.0, 0.0, 1.0); // a not-a-number shows magenta',
-      'c += (texture2D(uBloom1, vUv).rgb + texture2D(uBloom2, vUv).rgb + texture2D(uBloom3, vUv).rgb) * (uBloom / 3.0);',
+      'c += (texture2D(uBloom1, vUv).rgb + texture2D(uBloom2, vUv).rgb + texture2D(uBloom3, vUv).rgb) * (1.0 - uBed * (1.0 - min(1.0, max(0.0, 2.0 * texture2D(uBloomBed, vUv).r - 1.0) + 2.5 * texture2D(uBloomNear, vUv).r))) * (uBloom / 3.0);',
       'c = AgXToneMapping(c);',
     ]);
     expect(POST_FRAG.split('AgXToneMapping(').length).toBe(2); // the curve is asked once
