@@ -60,8 +60,9 @@ export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
 /** LAB ONLY (the lead's D2099; the lumps of D2063 are dropped, they collided with the world's lit vapour of 91c11687): a kind's sun's vapour on main 5300c185. The body's radius as a
  *  share of the sun's width (the ball's is 0.3: it ends inside the rays' feet, so no ray stands in the vapour), the cover's soft edge, and the fire's gain in the vapour (the world's is 7).
  *  MEASURED on iPhone, Showers, Now to Tonight, the mean of the ball's box (0 to 255): at rest 181.0; main 5300c185 219.7 at f60 of 240 (the sun grew brighter and flatter as it left);
- *  at gain 1 180.2 at f52 after 178.6 at f40 (a rise); at 0.7 176.6, 176.5, 176.2 at f40, f48, f52 (none). At radius 0.33 and 0.34 thin dashes of the rays' feet stood round the ball. */
-export const ARRIVAL_SUN = [0.32, 0.03, 0.7] as const;
+ *  at gain 1 180.2 at f52 after 178.6 at f40 (a rise); at 0.7 176.6, 176.5, 176.2 at f40, f48, f52 (none). At radius 0.33 and 0.34 thin dashes of the rays' feet stood round the ball on iPhone,
+ *  and at 0.32 with a soft edge of 0.03 over its top on Desktop; at these none on either, and the ring is whole. */
+export const ARRIVAL_SUN = [0.305, 0.01, 0.7] as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
