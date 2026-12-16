@@ -329,10 +329,11 @@ export const STAR = {
  * through it that is soft light and no image, `rim` the amount of its bright lines. The world's figures.
  * `tube` (the lead's D2132 item 3, ONE look): the dress's own word for the inner bright line of a thick clear rim (src/world/glass/dress.ts,
  * `GlassDressOptions.tube`): how far in from the outline it stands and how wide it is, shares of the face's radius, and its amount.
- * No new text. Starting numbers (the shares are the small icons' ribbon's).
+ * No new text. `inShare` 1 stands the line on the tube's middle (one streak, not two beside a hollow); `wideShare` 0.05 makes it about
+ * four tenths of the radius wide at half its light. At 0.5, 4 and 0.2 the whole tube burnt white (level 240, MEASURED). Starting numbers.
  */
 export const RIBBON = {
-  part: 'ribbon', sides: 24, steps: 4, round: 1, body: { blur: 0.35, rim: 1, tube: { inShare: 0.5, amount: 4, wideShare: 0.2 } },
+  part: 'ribbon', sides: 24, steps: 4, round: 1, body: { blur: 0.35, rim: 1, tube: { inShare: 1, amount: 1.5, wideShare: 0.05 } },
   /**
    * THE GOLD AT THE SUNRISE END (kit/spec/MOTION.md 7.3: "Gold begins where sunrise (5:32 AM) falls on the line"; "The gold glow at
    * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light
