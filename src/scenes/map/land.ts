@@ -137,7 +137,7 @@ export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields'
  * from Now's place on one straight line, so its way toward the eye tells its whole way, on every layout). Any other object as it is.
  */
 export function landReads(object: WorldObject): WorldObject {
-  if (object.unit !== RIDES_THE_SLAB.unit || object.id !== MAP_SHOWCASE.id || object.part !== MAP_SHOWCASE.part) return object;
+  if (object.id !== MAP_SHOWCASE.id || object.part !== MAP_SHOWCASE.part) return object;
   const there = Math.max(0, 1 - Math.abs(object.at.position[2] - CLOUD_TOWARD_EYE_M) / MAP_SHOWCASE.lightWithinM), read = { ...object, part: MAP_SHOWCASE.landReadsAs };
   return there >= 1 || object.arrival ? read : { ...read, arrival: { way: 'form', share: there, vapour: 1, glass: 1, opacity: 1, weatherBorn: true } };
 }

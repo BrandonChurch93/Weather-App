@@ -39,11 +39,11 @@ function cloudSeat(input: SceneInput): { middle: [number, number, number]; width
   const whole = showcaseStays(input);
   const size = whole ? 1 : cloudSizeAt(mapHourTold(input.values)) ?? 1;
   const half = (widthM * size * (whole ? SHOWCASE_HEIGHT_SHARE : CLOUD_HEIGHT_SHARE)) / 2;
-  const middle: [number, number, number] = [0, whole ? SLAB_THICK_M + MAP_SHOWCASE.underOverLandM[mapStagingOf(input.format, input.config)] + half : SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M];
+  const middle: [number, number, number] = [0, SLAB_THICK_M + (whole ? MAP_SHOWCASE.underOverLandM[mapStagingOf(input.format, input.config)] + half : CLOUD_MID_OVER_LAND_M), CLOUD_TOWARD_EYE_M];
   return { middle, widthM: widthM * size, under: [middle[0], middle[1] - half, middle[2]] };
 }
 /** LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): whether the showcase itself stays as Denver's cloud on this address. */
-const showcaseStays = (input: SceneInput): boolean => (MAP_SHOWCASE.kinds as readonly string[]).includes(input.address.kind ?? SHOWCASE_KIND);
+const showcaseStays = (input: SceneInput): boolean => (input.address.kind ?? SHOWCASE_KIND) === SHOWCASE_KIND;
 /** The Map's own staging of a falling part of the world: the rain in its own box under Denver's cloud (./fall.ts). */
 const fallOf = (input: SceneInput, object: WorldObject): WorldObject => { const seat = cloudSeat(input); return fallUnderCloud(object, seat.under, seat.widthM, input.format.layout, showcaseStays(input) ? MAP_SHOWCASE.fallShare[input.format.layout] : undefined); };
 
