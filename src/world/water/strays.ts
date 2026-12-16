@@ -23,6 +23,12 @@ export const STRAY_RINGS = {
   finePx: [1.2, 2.5],
   // The rings die away toward a plate: none at its rim, whole clearM out from it (as the field's rings do).
   clearM: 0.25,
+  // The rings die away where type stands on the scene too, by this share of the type's own nearness (the scene's one field,
+  // ../shared/shade.ts, softShadeStands): 1, none of a ring inside a block of type. One fine crest of a far ring mirrors the
+  // lit sky as a bright line a pixel or two thin, and a day word of Now's week row stood on it (the stage's knock-out, Dec 15,
+  // 2026; MEASURED by tests/type-ground.mjs on main b29e9fff, Now under showers, a free window 393x852, frame 600: "SAT" on a
+  // ground of 0.447 where its ink's limit is 0.141). 0: the rings as they were.
+  typeClear: 1,
 };
 
 const fract = (v: number) => v - Math.floor(v);
@@ -64,6 +70,8 @@ export const STRAY_RINGS_GLSL = /* glsl */ `
       for(int i = 0; i < ${WATER.platesMost}; i++){
         if(uPlates[i].z > 1e-5) gClear = min(gClear, smoothstep(0.0, ${f(STRAY_RINGS.clearM)}, length(p.xz - uPlates[i].xy) - uPlates[i].z));
       }
+      // Where type stands on the scene (see settings, typeClear): nothing read with no block of type.
+      if(uSoftShadeBlockCount > 0) gClear *= 1.0 - ${f(STRAY_RINGS.typeClear)} * softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4));
       vec2 gPx = dFdx(p.xz), gPy = dFdy(p.xz); // the water a pixel covers, taken once here (not inside the loop)
       for(int i = 0; i < ${STRAY_RINGS.most}; i++){
         if(uStrayRings[i].w > 0.0){

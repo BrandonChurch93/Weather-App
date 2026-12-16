@@ -36,6 +36,16 @@ describe('the single fine rings far out round the rain', () => {
     expect(text).not.toContain('fwidth(');
   });
 
+  it('dies away where type stands on the scene, by the scene\'s one field, and reads nothing with no block of type', () => {
+    const src = backgroundFrag(WATER.trains), text = src.slice(src.lastIndexOf('if(uRainField.z > 0.0){'));
+    expect(STRAY_RINGS.typeClear).toBe(1);
+    const line = `if(uSoftShadeBlockCount > 0) gClear *= 1.0 - ${STRAY_RINGS.typeClear.toFixed(4)} * softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4));`;
+    expect(text).toContain(line);
+    expect(text.indexOf(line)).toBeLessThan(text.indexOf(`for(int i = 0; i < ${STRAY_RINGS.most}; i++){`));
+    expect(src.indexOf('float softShadeStands(vec2 p){')).toBeGreaterThan(0);
+    expect(src.indexOf('float softShadeStands(vec2 p){')).toBeLessThan(src.indexOf('void main(){'));
+  });
+
   it('is nothing with no rain, and gathers and thins with the field', () => {
     expect(strayRingsNow([0.5, 0.3, 0, 0], 0.3, loopSec, S).every((v) => v === 0)).toBe(true);
     expect(strayRingsNow(rainFieldNow(undefined, BIRTHS_WHOLE, 0.3, loopSec), 0.3, loopSec, S).every((v) => v === 0)).toBe(true);
