@@ -1267,7 +1267,8 @@ export function createDomeWeatherDrawer(context: PartContext, part: string, arri
   let last: Readout[] = [];
   // `arrives` (Tonight's hours, settings: TONIGHT_HOURS_PART): each is drawn at the grade its arrival hands (./arrival.ts), as an hour of the ring, and not at all while nothing of it stands. `share`: the icon's width as a share of the box's (settings: TONIGHT_HOURS_SHARE).
   const walk = (pass: PartPass): Readout[] => pass.objects.flatMap((body) => {
-    const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0] * share, grade = arrives ? gradeOf(body.arrival) : WHOLE;
+    // LAB ONLY (the lead's D2134 of Dec 16, 2026): Tonight's hours ask for the finer last eighth the ring's hours have (./arrival.ts, `fine`: row 417's cure), so the last eighth leaves and comes over its own frames.
+    const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0] * share, grade = arrives ? gradeOf(body.arrival, true) : WHOLE;
     if (grade === null) return [];
     const px = (spanM * pass.frame.camera.focalPx) / (Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1);
     // THE HOUR NOW (settings: TONIGHT_NOW; MOTION 7.3): Tonight's hours hover, a wave along the row, the hour now whole and the others at half, with their events at half rate.

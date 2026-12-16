@@ -20,7 +20,7 @@ const unit = (v: number): number => Math.min(1, Math.max(0, v));
  * and nothing stood; the same coming back. The eighths above are px for px what they were. Not cured: the eighths' own steps, and an icon box's last eighth (`gradeOfPhase`).
  */
 const LAST = { steps: 4, cover: [0, 0.04, 0.3, 0.56, 1], edge: [1, 0.25, 0.35, 0.75, 1] } as const;
-/** The grades of an object from its arrival; with none it is whole. Null: nothing of it stands yet (or any more), and it is not drawn. `fine`: the hour ring's things alone (the lead's ruling of 8:46 AM MT; a night body at sculpture size and the ice keep whole eighths). */
+/** The grades of an object from its arrival; with none it is whole. Null: nothing of it stands yet (or any more), and it is not drawn. `fine`: the hour ring's things (the lead's ruling of 8:46 AM MT) and, LAB ONLY (the lead's D2134 of Dec 16, 2026), Tonight's sculpture-size hours, which went out whole between 0.0667 and 0.05 of their vapour (iPad, the way back, frame 116 to 117); a night body at sculpture size and the ice keep whole eighths. */
 export function gradeOf(arrival: WorldArrival | undefined, fine = false): Grade | null {
   if (!arrival) return WHOLE;
   // Whole eighths; for the ring's things (`fine`) under one eighth the share is kept in parts of an eighth (LAST.steps), so the last eighth leaves and comes over its own frames and not in one.
