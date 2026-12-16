@@ -417,7 +417,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
   };
   const humidity = shown(ladder((o) => (dewSound(o) ? percent(o.relativeHumidity) : null)));
   const dew = shown(ladder((o) => (dewSound(o) ? fahrenheit(o.dewpoint) : null)));
-  const visibility = shown(ladder((o) => within(o.visibility ? u.toMiles(o.visibility) : null, BOUNDS.miles)));
+  // VISIBILITY IS READ FROM A STATION WITH A FOUR-CHARACTER NAME (a look, Dec 16, 2026). SEEN on a Live page of
+  // Seattle, 4:26 AM MT: "Under 1 mi" and the far air thick, while the airport beside it (KBFI) said 10 miles. The
+  // reading was a road station's (T144T): MEASURED over its last 500 records, never above 1,770 m, 386 of 499
+  // between 1,250 and 1,450 m; its sensor does not see farther. MEASURED the same morning over the 437 stations of
+  // 140 places: every station with a four-character name is an airport's (KSEA, K21D), every other has five (road,
+  // school and home stations). The ladder is walked as before; a station of the other sort is passed over.
+  const visibility = shown(ladder((o) => within(o.visibility && o.stationId?.length === 4 ? u.toMiles(o.visibility) : null, BOUNDS.miles)));
   const pressure = shown(ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { pressure: true }));
   const seaLevel = ladder((o) => (o.seaLevelPressure && inHg(o.seaLevelPressure) !== null ? u.paToHpa(o.seaLevelPressure.value) : null), { pressure: true });
   // Feels like is the reading of the station whose temperature is shown, for the same reason as the gust above: a
