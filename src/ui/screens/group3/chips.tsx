@@ -303,6 +303,8 @@ function shape(input: ChipsInput, point: ChipPoint, kind: ChipKind, side: 'right
 }
 
 const SIDES = ['right', 'left'] as const;
+/** The mark at the end of a name cut to its room. */
+export const NAME_CUT = '\u2026';
 
 /**
  * R24: the chips of a frame. A city is taken in its order; its label is tried to the right of its dot with the
@@ -416,6 +418,19 @@ function placeInOrder(input: ChipsInput): PlacedChip[] {
         }
       }
     }
+    if (!found && kind === 'selected') {
+      // The place the Map is opened for is not left out for the length of its name: where its whole name stands on no side
+      // even with no note, the name is cut to the longest that does, with an ellipsis (as a long name is on Now and on a
+      // cell of Places); its words for a reader stay whole. FOUND Dec 15, 2026 on main at the text size 1, 430 x 932 and
+      // 360 x 800: with "Rancho Santa Margarita" the Map stood with five other towns and no chip or dot for its own place.
+      cutting: for (let n = words.name.length - 1; n > 0; n--) {
+        const less = { ...words, name: `${words.name.slice(0, n).trimEnd()}${NAME_CUT}` };
+        for (const side of SIDES) {
+          const chip = shaped(point, kind, side, less, undefined);
+          if (free(chip) && placed.every((other) => apart(chip.body, other.body))) { found = chip; break cutting; }
+        }
+      }
+    }
     if (found) {
       placed.push(found);
       points.set(point.id, point);
@@ -431,9 +446,11 @@ export interface ChipForm {
   note: string | undefined;
   /** The label's slide toward its dot (D170); it is kept while the placing stands and is no change of form. */
   slide?: number;
+  /** The name as the placing cut it (`NAME_CUT`), kept while the placing stands; absent, the whole name. */
+  name?: string;
 }
 
-export const formOf = (chip: PlacedChip): ChipForm => ({ id: chip.id, side: chip.side, note: chip.note, slide: chip.slide });
+export const formOf = (chip: PlacedChip): ChipForm => ({ id: chip.id, side: chip.side, note: chip.note, slide: chip.slide, ...(chip.words.name.endsWith(NAME_CUT) ? { name: chip.words.name } : {}) });
 export const sameForm = (a: ChipForm, b: ChipForm): boolean => a.id === b.id && a.side === b.side && a.note === b.note;
 
 /**
@@ -445,8 +462,9 @@ export function heldChips(input: ChipsInput, forms: readonly ChipForm[]): Placed
   const out: PlacedChip[] = [];
   for (const form of forms) {
     const point = input.points.find((one) => one.id === form.id);
-    const words = point && point.inFrame ? input.words(form.id) : undefined;
-    if (!point || !words) continue;
+    const whole = point && point.inFrame ? input.words(form.id) : undefined;
+    if (!point || !whole) continue;
+    const words = form.name === undefined ? whole : { ...whole, name: form.name };
     const chip = shape(input, point, input.kind(form.id), form.side, words, form.note !== undefined && words.notes.includes(form.note) ? form.note : undefined, form.slide ?? 0);
     const shown = heldShown(input, chip.body);
     if (shown <= 0) continue;
