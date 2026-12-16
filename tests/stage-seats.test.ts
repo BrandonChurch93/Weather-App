@@ -18,7 +18,7 @@ import { corners, seenBox, seenBy } from '../src/scenes/closeup';
 import type { Staged } from '../src/scenes/contract';
 import { FALL_WHOLE, hearFall } from '../src/scenes/map/fall';
 import { mapLandGiven } from '../src/scenes/map/land';
-import { CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, FALL_FOOT_M, FALL_TOWARD_EYE_M, MAP_HEADING_DEG, RIDES_THE_SLAB, SLAB_THICK_M } from '../src/scenes/map/settings';
+import { CLOUD_HEIGHT_SHARE, CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, FALL_FOOT_M, FALL_TOWARD_EYE_M, MAP_HEADING_DEG, RIDES_THE_SLAB, SLAB_THICK_M } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { cameShare } from '../src/world/land';
 import { readJson } from './helpers';
@@ -92,7 +92,10 @@ describe('the seat of Denver\'s cloud and of the rain under it (kit/FAULTS.md 16
     for (const layout of LAYOUTS) {
       const frame = staged(MAP, 0, layout, true);
       const cloud = frame.objects.find((one) => one.id === CLOUD)!, rain = frame.objects.find((one) => one.id === RAIN)!;
-      expect(cloud.at.position, layout).toEqual([0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M]);
+      // LOOK ONLY (LAB, D1996 (1)): with a make per layout the two named numbers seat the whole box's UNDER face (and so the rain's top),
+      // not its middle; across and toward the eye stand as they did. The line was `toEqual([0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M])`.
+      expect([cloud.at.position[0], cloud.at.position[2]], layout).toEqual([0, CLOUD_TOWARD_EYE_M]);
+      expect(cloud.at.position[1] - cloud.box![1] / 2, layout).toBeCloseTo(SLAB_THICK_M + CLOUD_MID_OVER_LAND_M - (config.world.sculptureWidthM * CLOUD_HEIGHT_SHARE) / 2, 9);
       // The fall is under the cloud's middle across and `FALL_TOWARD_EYE_M` toward the eye of it, its top the cloud's under face, its
       // floor in the air over the land (the lead's ruling of Dec 7, 2026, 7:13 PM MT: THE FALL'S BOX BY THE PICTURE, src/scenes/map/settings.ts).
       expect(rain.at.position[0], layout).toBeCloseTo(cloud.at.position[0], 9);
