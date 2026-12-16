@@ -15,7 +15,7 @@ describe('the lights in a cross-over of two skies', () => {
     expect(src).not.toContain('sunOwn');
   });
   it('the hands change at 0.59 of the leaving share, 0.09 to either side, where the two suns stand more than a degree apart', () => {
-    expect(src).toContain('export const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 } as const;'); // the land reads it (row 436) and holds no copy
+    expect(src).toContain('export const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1, least: 0.001 } as const;'); // the land reads it (row 436) and holds no copy
     expect(src).toContain('holds = ends.share > SUN_HANDS.at, held = holds ? from : to;');
     expect(src).toContain('if (sunTo.dot(sunFrom) < Math.cos(rad(SUN_HANDS.apartDeg))) {');
   });
@@ -27,7 +27,13 @@ describe('the lights in a cross-over of two skies', () => {
   });
   it('the direct light alone goes through nothing at the change: the held end\'s, by its part and by how far the share is from the hand', () => {
     expect(src).toContain("SUN_NAMES = ['uSunCol', 'uSunSeen', 'uSunBand'];");
-    expect(src).toContain('k = (holds ? part : 1 - part) * Math.min(1, Math.abs(ends.share - SUN_HANDS.at) / SUN_HANDS.wide);');
+    // D1820 (Dec 14, 2026): the light stops at a thousandth of whole at the change, not at nothing, and the lines' hue (the glass's gate under
+    // GLASS.lineHue.dark of light()) does not see the hand: its dark level falls with what the hand leaves, and is the setting's own outside it.
+    expect(src).toContain('    let hand = 1; // how much of the direct light the change of hands leaves (SUN_HANDS): whole outside it');
+    expect(src).toContain('hand = Math.max(SUN_HANDS.least, Math.min(1, Math.abs(ends.share - SUN_HANDS.at) / SUN_HANDS.wide));');
+    expect(src).toContain('k = (holds ? part : 1 - part) * hand;');
+    expect(src).toContain('glassU.uLineHueDark.value = GLASS.lineHue.dark * hand;');
+    expect(src.split('uLineHueDark.value').length - 1).toBe(1);
     expect(src).toContain('for (const name of SUN_NAMES) skyCross.light[name] = (of[name] as number[]).map((v) => v * k);');
   });
   it('the held end hands its light, its moon and its height to every reader of the frame\'s', () => {
