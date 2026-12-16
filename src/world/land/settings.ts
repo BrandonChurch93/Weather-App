@@ -297,8 +297,15 @@ export const LAND_GLASS = {
   // LAB of Dec 16, 2026, 12:36 AM MT (the lead's D2105 item 2: the dead words out, to make room): `depthM` (0, the dress's own none), `least` and `tall` (read only by the cells' points,
   // which are off on the wall and, by `top.times` 0, on the flat faces) and `upright.lean`, `along`, `bend` and `bands.perM` (read by no text) are GONE. `cellM`, `share` and `size`
   // stay: the dress's type asks for them (the world's line), though the wall shows no point of theirs.
-  slabSparkle: { amount: 10, sky: 25, cellM: 0.008, share: 0.45, size: 0.3, top: { cells: 1, times: 0 }, upright: { bands: { depth: 0.85 } } },
-  slabLine: { share: 5, tilt: 0.3, width: 0.015, footTilt: -1, warm: 0 },
+  // LAB of Dec 16, 2026, 1:36 AM MT (the lead's D2135 item 4, the barcode first; a LOOK, not passed). Three words, each a column of the sheet:
+  // (c) the upright strokes stand only at the bands' cores, short and near the wall's top (the glass's lab text: the fast sine cut at 0.8 to 0.9, its phase pushed 4 of the
+  // bands' field, times the face's upward part from 0.1 to 0.28), and `upright.bands.depth` 0.85 to 0.3: the even blue and warm ribs from top to foot were the barcode.
+  // (d) `slabLine.tilt` 0.3 to 0.4: the rim's line stood about a quarter down the wall as a second pale line under the shore's (the wall's upward part is over 0.3 near its
+  // top where the evened directions meet); at 0.34 it rose, at 0.26 it fell, at 0.4 it lies under the top edge and at 0.46 it was gone (SEEN on Desktop Map Rain at NOW).
+  // (e) `slabLine.width` 0.015 to 0.04: at the top the wider line is a pale shoulder under the bright edge, as approved 09's (at a tilt of 0.3 the wide one stood as a soft band a
+  // fifth of the way down, the note above).
+  slabSparkle: { amount: 10, sky: 25, cellM: 0.008, share: 0.45, size: 0.3, top: { cells: 1, times: 0 }, upright: { bands: { depth: 0.3 } } },
+  slabLine: { share: 5, tilt: 0.4, width: 0.04, footTilt: -1, warm: 0 },
 } as const;
 
 /**
