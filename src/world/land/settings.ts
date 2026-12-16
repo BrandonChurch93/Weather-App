@@ -132,10 +132,13 @@ export const TOP_PICTURE = { size: [2048, 1206], bellTexels: 2.4, shoreAtTexels:
  * 1:04 PM MT, taken by the lead at 1:09 PM): the day and the band keep more red than blue and less green, which is the rose
  * and mauve of the picture's west; the night is navy. Over 13 patches of the land the mean distance to the picture is 15.4 of
  * 255 a channel, where the first numbers stood at 30.4 (MEASURED on the look's build, the place under the sun given).
+ * LAB (Dec 15, 2026, 5:49 PM MT, the lead's D2000): the rose ended in mid Texas where the picture's ends near the Rockies. The
+ * band's day side now grows over 10 degrees to a lavender stop and is whole at 15 (Los Angeles stands at 15.2 at the authored
+ * moment), and the night keeps more red, so the plains read lavender grey and the east an even navy. The line itself is not moved.
  */
 export const NIGHT = {
-  bandEndDeg: -9, pinkDeg: 3, dayDeg: 9,
-  night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
+  bandEndDeg: -9, pinkDeg: 10, dayDeg: 15,
+  night: [0.5, 0.74, 0.8, 0.08], line: [0.63, 1.0, 1.15, 0.25], pink: [1.9, 1.55, 2.1, 0.6], day: [2.8, 1.4, 1.9, 1],
   held: [[12, 1, 1, 1], [30, 0.45, 0.4, 0.3], [60, 0.36, 0.31, 0.22]] as readonly (readonly [number, number, number, number])[],
   picture: [320, 188],
   // The most a light thrown on the land (./night.ts, a cloud's rain light) may turn a place's own light to: the picture's bytes hold this much (at 14 the edge of night stands within 0.43% of the slab's width, MEASURED by tests/map-night.test.ts; the bytes' step moves it, so a new number is measured there first).
