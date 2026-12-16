@@ -7,6 +7,7 @@
 import { loadStreet } from './street/draw';
 import { moveAt, moveEndBars, motionBars, pacedStart, beatsFromShare, type FilmMove } from './moves';
 import { echoSize, edgeCss, featherCss } from './stage';
+import { pointOnFrame, type PointerCamera } from '../motion/touch';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
@@ -162,6 +163,66 @@ async function start(): Promise<void> {
       pen.imageSmoothingQuality = 'high';
       // The strips stand `inset` in from the canvas's own sides: in a change of size its last columns are not drawn.
       const inset = Math.ceil(from.width * 0.01);
+      // D2089, 4 (LAB, look-only): the strip ended with the pane's own rows; where the pane's head or foot stands on
+      // the frame's edge the blur let it fall away inside the frame and the frosted ground showed through as a band
+      // of light on the frame's first and last rows. `beyond` given: each strip's first row is carried up to the
+      // canvas's head and its last row down to its foot (a row under the strip's own end, so no seam stands there).
+      const beyond = LOOK.echo?.beyond;
+      // D2092, 4 a (LAB, look-only): the carried strip is to hold no thing of the page, the sky and the sea alone. The
+      // week row's plates and the day's pictures over them are things of the world's own frame (`platforms`,
+      // `small-icons`), and at the phone's size the first and the last of them stand in the outer strips: the last
+      // day's picture, carried in the strip, was the band beside the pane (MEASURED, mail 580). `clear` given: the
+      // app is asked where they stand on the frame drawn last (its own projection, `pointOnFrame`); the rows of a
+      // strip that one of them crosses, with `clear` of its height more above and below, are left out, and take the
+      // strip's own colours of the clear rows above and below them, in a straight fall from the one to the other.
+      // The hour ring's marks (`hour-ring`) are NOT left out: tried (D2092, 4 a, try 2), and on frame 6236, where the
+      // pane widens to the frame and no ring is seen, marks of that part still cross the left strip from its head
+      // down, so the strip's head took the horizon's colour and stood as a pale band on the frame's head and left
+      // side (MEASURED: rows 0 to 7 at 62 against 19.5). A part is to be left out only where it is seen.
+      const clear = LOOK.echo?.clear;
+      const leftOut = (high: number): [Uint8Array, Uint8Array] | null => {
+        if (clear === undefined) return null;
+        const seen = window.drawn.readout('frame', 0) as { camera: PointerCamera } | null;
+        const format = window.drawn.info().format as { width: number; height: number };
+        if (seen === null) return null;
+        const marks: [Uint8Array, Uint8Array] = [new Uint8Array(high), new Uint8Array(high)];
+        const within: [number, number][] = [[inset / from.width, (inset + strip) / from.width], [1 - (inset + strip) / from.width, 1 - inset / from.width]];
+        for (const one of window.drawn.readout('objects', 0) as { part: string; at: { position: [number, number, number]; scale: [number, number, number] }; box: [number, number, number] }[]) {
+          if (one.part !== 'platforms' && one.part !== 'small-icons') continue;
+          let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+          for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) for (const k of [-0.5, 0.5]) {
+            const at = pointOnFrame([one.at.position[0] + i * one.box[0] * one.at.scale[0], one.at.position[1] + j * one.box[1] * one.at.scale[1], one.at.position[2] + k * one.box[2] * one.at.scale[2]], seen.camera, format.height);
+            if (at === null) continue;
+            [x0, x1, y0, y1] = [Math.min(x0, at.xPx / format.width), Math.max(x1, at.xPx / format.width), Math.min(y0, at.yPx / format.height), Math.max(y1, at.yPx / format.height)];
+          }
+          if (x0 > x1) continue;
+          const [padX, padY] = [(x1 - x0) * clear, (y1 - y0) * clear];
+          within.forEach(([a, b], side) => {
+            if (x1 + padX < a || x0 - padX > b) return;
+            for (let y = Math.max(0, Math.floor((y0 - padY) * high)); y <= Math.min(high - 1, Math.ceil((y1 + padY) * high)); y += 1) marks[side]![y] = 1;
+          });
+        }
+        return marks;
+      };
+      /** The rows marked, in a picture `wide` px wide: each column takes a straight fall between the clear rows above and below the run (the mean of three of them). */
+      const fillOut = (px: Uint8ClampedArray, wide: number, high: number, mark: Uint8Array): void => {
+        for (let y = 0; y < high; y += 1) {
+          if (mark[y] === 0) continue;
+          let end = y;
+          while (end + 1 < high && mark[end + 1] === 1) end += 1;
+          for (let x = 0; x < wide; x += 1) for (let c = 0; c < 3; c += 1) {
+            const mean = (first: number, last: number): number | null => {
+              let [sum, count] = [0, 0];
+              for (let k = Math.max(0, first); k <= Math.min(high - 1, last); k += 1) if (mark[k] === 0) { sum += px[(k * wide + x) * 4 + c]!; count += 1; }
+              return count > 0 ? sum / count : null;
+            };
+            const [above, below] = [mean(y - 3, y - 1), mean(end + 1, end + 3)];
+            if (above === null && below === null) continue;
+            for (let k = y; k <= end; k += 1) px[(k * wide + x) * 4 + c] = above === null ? below! : below === null ? above : above + ((below - above) * (k - y + 1)) / (end - y + 2);
+          }
+          y = end;
+        }
+      };
       const calm = LOOK.echo?.calm;
       if (calm) {
         // D2024, 4 (LAB): a plate of the week's row stands in the outer strip and was spread to the frame's side as
@@ -172,7 +233,8 @@ async function start(): Promise<void> {
         const reach = Math.max(1, Math.round((high * calm) / 2));
         const cap = LOOK.echo?.cap;
         const sides: [number, number, number][] = [[inset, 0, mid], [from.width - inset - strip, mid, width - mid]];
-        for (const [sx, dx, dw] of sides) {
+        const out = leftOut(high);
+        for (const [side, [sx, dx, dw]] of sides.entries()) {
           const col = document.createElement('canvas');
           col.width = 1;
           col.height = high;
@@ -182,6 +244,7 @@ async function start(): Promise<void> {
           ink.imageSmoothingQuality = 'high';
           ink.drawImage(from, sx, 0, strip, from.height, 0, 0, 1, high);
           const data = ink.getImageData(0, 0, 1, high);
+          if (out) fillOut(data.data, 1, high, out[side]!);
           const was = new Uint8ClampedArray(data.data);
           const pile: number[] = [];
           const middleOf = (y: number, value: (k: number) => number): number => {
@@ -210,7 +273,35 @@ async function start(): Promise<void> {
             for (let c = 0; c < 3; c += 1) data.data[y * 4 + c] = middleOf(y, (k) => was[k * 4 + c]!);
           }
           ink.putImageData(data, 0, 0);
+          if (beyond) {
+            if (top > 0) pen.drawImage(col, 0, 0, 1, 1, dx, 0, dw, top + 1);
+            if (top + tall < rows) pen.drawImage(col, 0, high - 1, 1, 1, dx, top + tall - 1, dw, rows - (top + tall) + 1);
+          }
           pen.drawImage(col, 0, 0, 1, high, dx, top, dw, tall);
+        }
+        return echo;
+      }
+      if (beyond) {
+        for (const [sx, dx, dw] of [[inset, 0, mid], [from.width - inset - strip, mid, width - mid]] as const) {
+          if (top > 0) pen.drawImage(from, sx, 0, strip, 1, dx, 0, dw, top + 1);
+          if (top + tall < rows) pen.drawImage(from, sx, from.height - 1, strip, 1, dx, top + tall - 1, dw, rows - (top + tall) + 1);
+        }
+      }
+      const out = leftOut(from.height);
+      if (out) {
+        // The strips as they are (no `calm`), each through a picture of its own px so that the rows left out can be filled.
+        const wide = Math.max(1, Math.round(strip));
+        for (const [side, [sx, dx, dw]] of ([[inset, 0, mid], [from.width - inset - strip, mid, width - mid]] as const).entries()) {
+          const own = document.createElement('canvas');
+          own.width = wide;
+          own.height = from.height;
+          const ink = own.getContext('2d', { willReadFrequently: true });
+          if (ink === null) continue;
+          ink.drawImage(from, sx, 0, strip, from.height, 0, 0, wide, from.height);
+          const data = ink.getImageData(0, 0, wide, from.height);
+          fillOut(data.data, wide, from.height, out[side]!);
+          ink.putImageData(data, 0, 0);
+          pen.drawImage(own, 0, 0, wide, from.height, dx, top, dw, tall);
         }
         return echo;
       }

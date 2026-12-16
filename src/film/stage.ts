@@ -52,6 +52,30 @@ export function lineCss(corner: number, bars: number, shown = 1): string {
   return `border-radius:${px(corner)};padding:${px(width)};background:${run};-webkit-mask:${ring};-webkit-mask-composite:xor;mask:${ring};mask-composite:exclude;`;
 }
 
+/**
+ * LOOK SWITCH (D2092, 4 b; LAB, look-only): the line of light and the still line of the edge on the pane's four sides
+ * apart, each at its own share (`sides`: head, right, foot, left; 0 to 1), the pane's corner square. A side at 0 is
+ * not drawn: the line stands on the pane's edge only where that edge is inside the frame, never on the frame's own
+ * first or last row or column. The run of light is `lineCss`'s own, shown through four bands in place of its ring.
+ */
+export function sideLinesCss(bars: number, shown: number, sides: readonly [number, number, number, number]): { line: string; edge: string } {
+  const { colour, share, width, bars: per } = STAGE.line;
+  const strength = Math.round(STAGE.line.strength * Math.max(0, Math.min(1, shown)) * 10000) / 10000;
+  const from = 360 * turnOf(bars, per);
+  const half = (360 * share) / 2;
+  const run = `conic-gradient(from ${from.toFixed(3)}deg at 50% 50%,rgba(${colour},${strength}) 0deg,rgba(${colour},0) ${half}deg,rgba(${colour},0) ${360 - half}deg,rgba(${colour},${strength}) 360deg)`;
+  const [head, right, foot, left] = sides.map((one) => Math.round(Math.max(0, Math.min(1, one)) * 10000) / 10000) as [number, number, number, number];
+  // The two sides run the pane's whole height; the head and the foot lie between them, so no corner is drawn twice.
+  const bands = (wide: number, ink: (one: number) => string): string => [
+    `linear-gradient(${ink(left)} 0 0) 0 0/${px(wide)} 100% no-repeat`,
+    `linear-gradient(${ink(right)} 0 0) 100% 0/${px(wide)} 100% no-repeat`,
+    `linear-gradient(${ink(head)} 0 0) ${px(wide)} 0/calc(100% - ${px(2 * wide)}) ${px(wide)} no-repeat`,
+    `linear-gradient(${ink(foot)} 0 0) ${px(wide)} 100%/calc(100% - ${px(2 * wide)}) ${px(wide)} no-repeat`,
+  ].join(',');
+  const mask = bands(width, (one) => `rgba(0,0,0,${one})`);
+  return { line: `background:${run};-webkit-mask:${mask};mask:${mask};pointer-events:none;`, edge: `background:${bands(1, (one) => edgeCss(one))};pointer-events:none;` };
+}
+
 /** The still line on the pane's edge (`STAGE.edge`) at `shown` of its strength: the colour with its alpha times `shown`. */
 export function edgeCss(shown = 1): string {
   if (shown >= 1) return STAGE.edge;

@@ -65,10 +65,15 @@ export const PHONE_LOWER_TO_CUE = 'return:bow';
  * `sidePage`, `drift`, `echo` (with `carry`: the pane's own outer strips carried to the frame's sides; `calm`: each
  * strip evened along its height over that share of the pane's height, so a thing of the page that stands in a strip,
  * such as a plate of the week's row, is not spread to the frame's side; with `cap` only the rows that stand paler
- * than their neighbourhood by more than that many steps of 255 are evened, the rest of the strip is as it was), `line` (D2024, 3: the kit's line of light
- * at that strength wherever the pane's side is hard, with the still line of the edge under it).
+ * than their neighbourhood by more than that many steps of 255 are evened, the rest of the strip is as it was; `beyond`
+ * (D2089, 4): each strip's first and last row carried past the pane's own rows to the frame's head and foot; `clear`
+ * (D2092, 4 a): the rows of a strip that a plate of the week's row or a day's picture over it crosses, and that share
+ * of its height more above and below, are left out of what is carried and filled from the clear rows about them),
+ * `line` (D2024, 3: the kit's line of light at that strength wherever the pane's side is hard, with the still line of
+ * the edge under it), `lineIn` (D2092, 4 b: with `line`, each of the pane's four sides carries the line only while it
+ * stands inside the frame, at full strength from that many film px inside and at none on the frame's own edge).
  */
-export const LOOK: { now?: { scale: number; centreY: number }; end?: { scale: number; centreY: number }; week?: { scale: number; centreY: number }; ring?: { scale: number; centreY: number }; side?: number; echo?: Partial<{ width: number; blur: number; strength: number; light: number; saturate: number; carry: number; rows: number; calm: number; cap: number }>; drift?: number; sidePage?: number; line?: number } = JSON.parse((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_FILM_LOOK || '{}');
+export const LOOK: { now?: { scale: number; centreY: number }; end?: { scale: number; centreY: number }; week?: { scale: number; centreY: number }; ring?: { scale: number; centreY: number }; side?: number; echo?: Partial<{ width: number; blur: number; strength: number; light: number; saturate: number; carry: number; rows: number; calm: number; cap: number; beyond: number; clear: number }>; drift?: number; sidePage?: number; line?: number; lineIn?: number } = JSON.parse((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_FILM_LOOK || '{}');
 export const PHONE_FRAMING = {
   rows: [[0.0746, 0.121], [0.1451, 0.2428], [0.2629, 0.287], [0.2963, 0.3107], [0.3369, 0.745], [0.773, 0.92], [0.92, 0.98]] as readonly (readonly [number, number])[],
   // LAB (D1989, 4 a to c; Dec 15, 2026): on Preview 23 the framing of 1.55 began at the temperature (the place name

@@ -17,7 +17,7 @@ import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './ho
 
 import { deskFront, mirrorCss, mirrorSoft } from './mirror';
 import { carriedPoint, roomFlash, wallWash } from './wash';
-import { driftCss, echoCss, lineCss } from './stage';
+import { driftCss, echoCss, lineCss, sideLinesCss } from './stage';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -264,8 +264,19 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       // run of light shows on its sides), over the still line of the edge (STAGE.edge), which the soft edge's mask took.
       const lineShown = LOOK.line !== undefined ? LOOK.line : (layer.stage?.line ?? 1);
       const sidesHard = STAGE.feather.side <= 0 && !LOOK.sidePage;
-      if (layer.stage && stage && stage.pane && LOOK.line !== undefined && LOOK.line > 0 && sidesHard) box(over, stage.pane, `box-shadow:inset 0 0 0 1px ${STAGE.edge};pointer-events:none;`, 'stage-edge');
-      if (layer.stage && stage && stage.pane && lineShown > 0 && sidesHard) box(over, stage.pane, lineCss(LOOK.line !== undefined ? 0 : layer.stage.corner, stage.bars, lineShown), 'stage-line');
+      // LOOK SWITCH (D2092, 4 b; LAB, look-only): `lineIn` given with `line`: the line on the pane's edge only where that
+      // edge stands inside the frame. A side of the pane on the frame's own edge (the head and the foot of the closer
+      // look; all four as the pane widens to the frame) carries none, and a side nearer the frame's edge than `lineIn`
+      // film px carries it at that share, so it is gone by the frame's edge and does not flare there.
+      const linesIn = LOOK.lineIn !== undefined && LOOK.line !== undefined && LOOK.line > 0 && sidesHard && layer.stage && stage && stage.pane ? stage.pane : null;
+      if (linesIn) {
+        const near = (px: number) => Math.max(0, Math.min(1, px / LOOK.lineIn!));
+        const css = sideLinesCss(stage!.bars, lineShown, [near(linesIn.y), near(FILM_PAGE.width - linesIn.x - linesIn.width), near(FILM_PAGE.height - linesIn.y - linesIn.height), near(linesIn.x)]);
+        box(over, linesIn, css.edge, 'stage-edge');
+        box(over, linesIn, css.line, 'stage-line');
+      }
+      if (!linesIn && layer.stage && stage && stage.pane && LOOK.line !== undefined && LOOK.line > 0 && sidesHard) box(over, stage.pane, `box-shadow:inset 0 0 0 1px ${STAGE.edge};pointer-events:none;`, 'stage-edge');
+      if (!linesIn && layer.stage && stage && stage.pane && lineShown > 0 && sidesHard) box(over, stage.pane, lineCss(LOOK.line !== undefined ? 0 : layer.stage.corner, stage.bars, lineShown), 'stage-line');
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;
