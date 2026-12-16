@@ -284,6 +284,11 @@ describe('sky-shade', () => {
     // A place under the horizon: the sky the sea mirrors there, the sea's share taken as 1 (never too little).
     expect(SHADE_LIGHTS_FRAG).toContain('lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;');
     expect(count(SHADE_LIGHTS_FRAG, 'skyBlendWith(vec3(d.x, abs(d.y), d.z)')).toBe(1);
+    // LAB ONLY (Dec 16, 2026): the sun's disc is not in the light a need is read from; every other draw keeps it.
+    expect(SHADE_LIGHTS_FRAG).toContain('skyDiscOut = 1.0;\n  // Under the horizon');
+    expect(count(SHADE_LIGHTS_FRAG, 'skyDiscOut = ')).toBe(2);
+    expect(SHADE_LIGHTS_FRAG).toContain('float skyDiscOut = 0.0;');
+    expect(SHADE_LIGHTS_FRAG).toContain('mu) * (1.0 - soft) * (1.0 - skyDiscOut);');
     expect(SHADE_NEED_FRAG).not.toContain('skyBlendWith');
     expect(SHADE_NEED_FRAG).toContain('#include <tonemapping_pars_fragment>');
     // A block with no limit is not touched.
