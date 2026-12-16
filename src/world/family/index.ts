@@ -1046,7 +1046,9 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
             // to their tips; the glass clears from the core outward (`spread`), the rays last, so it is never whole in one frame; the fire lights the ball's vapour and not the rays' (the
             // fire's third number), so nothing bolder than the resting rays is born; and the fire's gain in the vapour is a fixed light over the kind's own glow, never over the world's,
             // so the leaving ball does not stand over its rest by day or by night (settings: ARRIVAL_SUN).
-            if (!own) made.dress.arrival = { ...made.dress.arrival, radiusM: widthM * ARRIVAL_SUN[0], spread: 1, grain: [1, 0, 0, ARRIVAL_SUN[1]], fire: made.dress.arrival?.fire?.map((x, at) => (at === 4 ? Math.min(x, ARRIVAL_SUN[2] / K.glow) : at === 2 ? 0 : x)) as never };
+            // Second look (Dec 16, 2026, after sheet H): the fire's bell is as wide as ARRIVAL_SUN[3] of the ball's radius, so the whole ball is a soft warm ball that falls to its limb and not a
+            // pale disc with a warm dot; and the vapour's own sky light and sun light are less (ARRIVAL_SUN[4] to [6]), so under Smoke the vapour is not paler than the smoke behind it.
+            if (!own) made.dress.arrival = { ...made.dress.arrival, radiusM: widthM * ARRIVAL_SUN[0], spread: 1, grain: [1, 0, 0, ARRIVAL_SUN[1]], fill: [ARRIVAL_SUN[4], ARRIVAL_SUN[5], 0], sun: ARRIVAL_SUN[6], fire: made.dress.arrival?.fire?.map((x, at) => (at === 4 ? Math.min(x, ARRIVAL_SUN[2] / K.glow) : at === 2 ? 0 : at === 1 ? ARRIVAL_SUN[3] : x)) as never };
             return own?.waterCut ? { ...made, dress: { ...made.dress, waterCut: { ...own.waterCut } } } : made; });
           // Sunny's core breathes (MOTION 3.1, Ambient): the fire's level 4% either way, one cycle a loop, no dress made by it; none under reduced motion. Hot's glare the same way, 6% (MOTION 3.17; settings: KIND_BREATH).
           // Smoke's core by its events (MOTION 3.14): brighter in a `flare`, a dull coal in a `gust` (`coreLevel`, src/world/smoke).

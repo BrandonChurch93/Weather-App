@@ -63,7 +63,12 @@ export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
  *  MEASURED at 320 by 640, Now to Tonight, the mean of the sun's box at rest against frame 60 of 240, at gains 7, 3 and 1.2: 1 PM Showers 172.7: 189.9, 177.1, 165.9; Sunny 150.6: 151.4,
  *  146.8, 143.9; Haze 139.6: 151.6, 141.7, 133.7; 10 PM Partly cloudy 52.1: 132.8, 102.9, 75.0 (43.8 at 0.25); Sunny 48.4: 49.8, 37.2, 27.2. One gain for every kind either lit Partly
  *  cloudy's ball in the night or left Sunny a dark disc: the kinds' glows differ (2.5, 0.14, 0.12, 0.32, 0.01), so the gain is this light over the glow (0.24, 4.3, 5, 1.9; Smoke the world's 7). */
-export const ARRIVAL_SUN = [0.5, 0.5, 0.6] as const;
+// Second look, Dec 16, 2026 (sheet H's wrongs: the vapour ball near a pale disc, Smoke's box mean 6.1 over rest at frame 40): the fourth number is the width of the fire's bell in the
+// ball's radii (the world's is 0.35: a warm dot in a pale disc; at 1 the ball was flat again), the fifth to seventh the vapour's own light (the zenith's share, the horizon's, the sun's;
+// ARRIVAL's are 12, 0.2, 0.5), and the light over the glow comes down from 0.6 to 0.25 for the wider bell. MEASURED by a scratch hook on 8fd4a7587, same box, rest against frames 40 and
+// 60, at bell 0.7: light 0.6: 10 PM Sunny 48.4: 53.2, 60.9; light 0.4: 48.6, 52.7; light 0.25: 44.4, 43.9. Smoke 1 PM 122.0 at ARRIVAL's own light: 126.9, 121.3; at two thirds of it:
+// 124.1, 118.9; at these: 121.7, 116.9.
+export const ARRIVAL_SUN = [0.5, 0.5, 0.25, 0.7, 5, 0.08, 0.2] as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
