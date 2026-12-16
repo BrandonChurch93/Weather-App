@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, SUN_GLOW, NIGHT, AURORA } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, SUN_GLOW, NIGHT, AURORA, EVEN } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -360,6 +360,36 @@ export function duskShare(sunAltitudeDeg: number): number {
   // Over the hold the share is entered over the exposure's rise from there, so the ground is shown as at the hold.
   const lift = sunAltitudeDeg > DUSK.holdDeg ? exposureOf(DUSK.holdDeg) / exposureOf(sunAltitudeDeg) : 1;
   return DUSK.most * step(DUSK.riseDeg[0], DUSK.riseDeg[1]) * lift * (1 - step(DUSK.fallDeg[0], DUSK.fallDeg[1]));
+}
+
+/**
+ * The even evening (EVEN): the night's ground as the dusk sees it, a share of the night's whole ground, and how much
+ * of the dusk's brighter horizon stands by its own word, then how much of main's word for it (DUSK.lowOut) is kept. 0 by day and from the night's full
+ * height down; in a kind the row keeps, 0 and the horizon as it was (whole with the sun over the night's start).
+ */
+export function evenShare(kind: string | null | undefined, sunAltitudeDeg: number): Rgb {
+  const y = Math.sin(sunAltitudeDeg * RAD), early = y >= NIGHT.from ? 1 : 0;
+  if (EVEN.keep.includes(kind ?? '')) return [0, early, 1];
+  if (!(sunAltitudeDeg < EVEN.inDeg[0]) || !(y > NIGHT.full)) return [0, 0, 0];
+  const fullDeg = Math.asin(NIGHT.full) / RAD;
+  const t = Math.min(1, (sunAltitudeDeg - EVEN.inDeg[0]) / (EVEN.inDeg[1] - EVEN.inDeg[0])), come = 1 - Math.pow(1 - t, EVEN.rise);
+  const low = Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.lowDeg - fullDeg));
+  const over = 1 + EVEN.slope * Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.inDeg[1] - fullDeg));
+  return [come * over * (exposureOf(fullDeg) / exposureOf(sunAltitudeDeg)), come * low, 0];
+}
+
+/** The even evening's colour on the ground (EVEN.tint): whole down to EVEN.lowDeg, out evenly to the night's full height; 1, 1, 1 by day, at full night and in a kind the row keeps. */
+export function evenTint(kind: string | null | undefined, sunAltitudeDeg: number): Rgb {
+  if (EVEN.keep.includes(kind ?? '') || !(sunAltitudeDeg < EVEN.inDeg[0]) || !(Math.sin(sunAltitudeDeg * RAD) > NIGHT.full)) return [1, 1, 1];
+  const fullDeg = Math.asin(NIGHT.full) / RAD, k = Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.lowDeg - fullDeg));
+  return EVEN.tint.map((v) => 1 + (v - 1) * Math.pow(k, EVEN.tintOut)) as Rgb;
+}
+
+/** The fills under the even evening: none stands under the night's own by the dusk's share of it (evenShare), where that is over the whole. */
+export function evenFills(whole: { zenith: Rgb; horizon: Rgb; seaUp: Rgb }, share: number, tint: Rgb): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+  if (!(share > 1)) return whole;
+  const floor = (v: Rgb, night: readonly number[]): Rgb => v.map((x, i) => Math.max(x, night[i]! * share * tint[i]!)) as Rgb;
+  return { zenith: floor(whole.zenith, nightOverhead), horizon: floor(whole.horizon, nightRing), seaUp: floor(whole.seaUp, nightSea) };
 }
 
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */
