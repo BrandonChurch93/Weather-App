@@ -176,7 +176,12 @@ export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
 // LAB (the wall's face, Dec 15, 2026, 4:08 PM MT; with the slab 0.14 m thick, the stage seat's number carried for a lab): with the tilt running
 // from 0.8 to -0.8 the wall's upper half stood dark and its lower half bright blue (Desktop Map Rain at NOW, the Gulf coast), where approved 09
 // has one even face of dim glass under a thin bright line. The tilt now runs from 0.5 to -0.3: the face is nearer upright and takes one light.
-export const WALL_ROLL = { radiusM: 0.035, top: 0.5, foot: -0.3 } as const;
+// LAB (the wall as clear glass with upright strokes, D2001 item 3; Dec 15, 2026, 6:21 PM MT): the roll now runs from 0.3 to 0 (level at the foot). At a top of 0.5 the top's own
+// picture lay on the wall's upper two fifths (the glass takes a face for the top from an upward part of 0.3: a dark band with a teal line under it, SEEN on Desktop Map Rain);
+// a foot that looks down (-0.8 on main, -0.3 here before) drew a warm orange line on the sea at the south-west foot (the stage seat's find of 5:49 PM, its look at foot 0).
+// `evenPasses`: the wall's outward directions are evened along the coast this many times (each the mean of its own twice and its two neighbours'), so the face turns
+// smoothly round a bay and does not stand as flat panels (SEEN on Florida's west coast).
+export const WALL_ROLL = { radiusM: 0.035, top: 0.3, foot: 0, evenPasses: 16 } as const;
 
 /**
  * THE WALL BY THE SUN'S HEIGHT (the glass's `slabTop.light.wallDay`, src/world/glass/shaders.ts SLAB_WALL_DAY). The rolled
@@ -196,7 +201,9 @@ export const WALL_ROLL = { radiusM: 0.035, top: 0.5, foot: -0.3 } as const;
  * above went from 0.8 to 0.9 with it: by day the wall is a dark quiet edge. No approved picture shows the wall by day.
  * A START. LAB ONLY.
  */
-export const WALL_DAY = { share: 0.9, from: 0.15, to: 0.3, lit: { keep: [1, 1, 0.65], from: 0.1, to: 0.5 } } as const;
+// LAB (Dec 15, 2026, 6:21 PM MT; approved Desktop 09, the south-west wall's face, x 322 to 338, rows 527 to 535 of 1408x792: its middle light 101, 115, 128; the Gulf's, x 740 to 790, rows 590
+// to 595: 17, 72, 91): the dusk side's wall is a light grey and the night side's a dark teal, so `lit.keep` now lifts red and green on the dusk side (1.6, 1.18, 0.68; before 1, 1, 0.65).
+export const WALL_DAY = { share: 0.9, from: 0.15, to: 0.3, lit: { keep: [1.6, 1.18, 0.68], from: 0.1, to: 0.5 } } as const;
 
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
@@ -241,7 +248,9 @@ export const LAND_GLASS = {
   // faces the sun carries a narrow light and the lit side keeps its own. Two trials, MEASURED and not committed: the one lobe made narrow (14 and 36)
   // took the lit side's light (lit over shaded 2.02, 2.00, 1.44 where the base reads 2.33, 2.67, 2.06); a second mirrored lobe (10 and 48) was a faint lift.
   glint: { gain: 6, tight: 10, crest: { gain: 1.4, tight: 2 } },
-  slabEdge: { share: 0.18, footShare: 0.8, times: 1.5, fill: [12, 0.3, 0], band: { share: 0.55, tilt: 0.1, width: 0.5 } },
+  // LAB (the wall as clear glass, D2001 item 3; Dec 15, 2026, 6:21 PM MT): the edge's light falls to 0.3 of itself at the foot and the dark band stands at the level foot (`band.tilt` 0), so the face
+  // is clear at its top and dark toward the water; a little more of the horizon's light in it (`fill` 9, 2; before 12, 0.3).
+  slabEdge: { share: 0.18, footShare: 0.3, times: 1.5, fill: [9, 2, 0], band: { share: 0.7, tilt: 0, width: 0.25 } },
   // LAB (the wall's glints and its one line, Dec 15, 2026, 4:27 PM MT; the slab 0.14 m thick): the glints were many short ticks; approved 09 has
   // fewer upright strokes that stand most of the wall's height, so the cells are 1.4 cm wide and 9 times as tall, 4 in 10 of them lit. The rim's
   // line stood a third of the way down the thicker wall as a second pale line under the shore's (SEEN on Desktop and iPad Map Rain at NOW), and the
@@ -252,8 +261,13 @@ export const LAND_GLASS = {
   // WALL_ROLL), so it stands under the shore's line and not a third down; the foot's line stands half way round the foot's roll (`footTilt`), since
   // the roll's own end lies under the water and was never seen. The glints take half the sun and 30 times the zenith they took (5 and 60), so
   // they are pale blue on the night side and pale warm on the dusk side (SEEN on Desktop Map Rain at NOW; the foot's warm line stays off).
-  slabSparkle: { amount: 5, sky: 60, cellM: 0.014, share: 0.4, size: 0.3, depthM: 0.01, least: 0.2, tall: 9, top: { cells: 1, times: 0 } },
-  slabLine: { share: 1, tilt: 0.5, width: 0.08, footTilt: -0.15, warm: 0 },
+  // LAB (UPRIGHT strokes, D2001 item 3; Dec 15, 2026, 6:21 PM MT): the leaning ticks were the glints: they stand along the body's up axis and the Map's eye looks down 60 degrees, so on the
+  // screen they leaned toward the point under the eye. `upright` (the glass's lab line, src/world/glass/shaders.ts slabUpright) stands them upright on the screen; the cells are
+  // 8 mm wide and 40 times as tall, so a stroke is a thin line the wall's whole height, 45 in 100 of them lit and unevenly (`least` 0.05); no depth under the face (`depthM` 0: with
+  // the roll's normal it added lean). `upright.bands`: soft upright bands of light and dark across the face, as a mirroring edge has. The rim's line stands at the roll's top (0.3)
+  // and the foot's at the waterline (`footTilt` 0.04), both thin (`width` 0.03).
+  slabSparkle: { amount: 2.5, sky: 45, cellM: 0.008, share: 0.45, size: 0.3, depthM: 0, least: 0.05, tall: 40, top: { cells: 1, times: 0 }, upright: { lean: [0.7, 1.4], along: [0.2, 0.55], bend: [0.2, 0.6], bands: { depth: 0.6, perM: 63 } } },
+  slabLine: { share: 1, tilt: 0.3, width: 0.03, footTilt: 0.04, warm: 0 },
 } as const;
 
 /**

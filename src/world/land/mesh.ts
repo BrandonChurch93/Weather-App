@@ -32,7 +32,7 @@ export interface LandMeshOptions {
   /** The foot as a fan of one triangle a piece of the outline (THE FOOT AS A FAN, below), not the lattice's squares: for a box's piece. */
   footFan?: boolean;
   /** THE WALL AS A ROLLED EDGE (settings, `WALL_ROLL`): none, the wall is a flat face with level normals and the body's one radius. */
-  wallRoll?: { radiusM: number; top: number; foot: number };
+  wallRoll?: { radiusM: number; top: number; foot: number; /** The wall's outward directions evened along the coast this many times (none: each vertex its two pieces' mean, as before). */ evenPasses?: number };
   /** The ground's reading where it is already made (the land's work ahead, ./baked.ts); `reading` is then not read. */
   samplers?: LandSamplers;
 }
@@ -309,6 +309,24 @@ export function* buildLandMeshSteps(country: { width: number; height: number }, 
     // clockwise where the laying keeps the picture's hand, and the land is still on its right: outward is its left, (dz, -dx).
     const ox = (upIsWalk ? -dz : dz) / l, oz = (upIsWalk ? dx : -dx) / l;
     for (const vertex of [a, b]) { const sum = outward.get(vertex) ?? [0, 0]; sum[0] += ox; sum[1] += oz; outward.set(vertex, sum); }
+  }
+  // The wall's directions evened along the coast (`wallRoll.evenPasses`): each pass a vertex takes the mean of its own direction twice and its neighbours' along the
+  // outline, so the wall's face turns smoothly round a bay. The places are not moved: the outline is as it was.
+  const evenPasses = options.wallRoll?.evenPasses ?? 0;
+  if (evenPasses > 0) {
+    const beside = new Map<number, number[]>();
+    for (let c = 0; c < cuts.length; c += 2) { const a = cuts[c]!, b = cuts[c + 1]!; (beside.get(a) ?? beside.set(a, []).get(a)!).push(b); (beside.get(b) ?? beside.set(b, []).get(b)!).push(a); }
+    for (const sum of outward.values()) { const l = Math.hypot(sum[0], sum[1]) || 1; sum[0] /= l; sum[1] /= l; }
+    for (let pass = 0; pass < evenPasses; pass++) {
+      const was = new Map<number, [number, number]>();
+      for (const [vertex, sum] of outward) was.set(vertex, [sum[0], sum[1]]);
+      for (const [vertex, sum] of outward) {
+        let x = 2 * was.get(vertex)![0], z = 2 * was.get(vertex)![1];
+        for (const other of beside.get(vertex) ?? []) { const o = was.get(other)!; x += o[0]; z += o[1]; }
+        const l = Math.hypot(x, z) || 1; sum[0] = x / l; sum[1] = z / l;
+      }
+      yield;
+    }
   }
   yield;
   const wall: number[] = [];
