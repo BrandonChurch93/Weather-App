@@ -260,7 +260,10 @@ export const LAND_GLASS = {
   glint: { gain: 6, tight: 10, crest: { gain: 1.4, tight: 2 } },
   // LAB (the wall as clear glass, D2001 item 3; Dec 15, 2026, 6:21 PM MT): the edge's light falls to 0.3 of itself at the foot and the dark band stands at the level foot (`band.tilt` 0), so the face
   // is clear at its top and dark toward the water; a little more of the horizon's light in it (`fill` 9, 2; before 12, 0.3).
-  slabEdge: { share: 0.08, footShare: 0.3, times: 1.5, fill: [9, 2, 0], band: { share: 0.7, tilt: 0, width: 1 } },
+  // LAB of Dec 15, 2026, 10:19 PM MT (the lead's D2086 d, a thin dark foot edge; and the face's light MEASURED beside approved 09 at dusk): `band.width` 1 to 0.05, so the dark band is a
+  // thin edge at the level foot and the face above it is clear. The Gulf's face on Desktop (mean of 40 by 12 px): approved 12, 70, 98; with the band over the whole face 13, 45, 68; now
+  // 18, 66, 99. On iPad and iPhone the face is now lighter and bluer than the picture's (iPad 38, 79, 116 against 54, 80, 93; iPhone 34, 75, 110 against 24, 63, 86). STILL WRONG there.
+  slabEdge: { share: 0.08, footShare: 0.3, times: 1.5, fill: [9, 2, 0], band: { share: 0.7, tilt: 0, width: 0.05 } },
   // LAB (the wall's glints and its one line, Dec 15, 2026, 4:27 PM MT; the slab 0.14 m thick): the glints were many short ticks; approved 09 has
   // fewer upright strokes that stand most of the wall's height, so the cells are 1.4 cm wide and 9 times as tall, 4 in 10 of them lit. The rim's
   // line stood a third of the way down the thicker wall as a second pale line under the shore's (SEEN on Desktop and iPad Map Rain at NOW), and the
