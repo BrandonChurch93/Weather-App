@@ -24,6 +24,7 @@ import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, STEPS, VIEW_WIDE, type Layer } fr
 import type { Group3Layout } from './group3/places';
 import { placePointers, pointerParts } from './group3/pointers';
 import { moved, partShown } from './shared/move';
+import { textSizeNow } from './shared/textSize';
 
 /** The heavier of the two measured weights stands in for the headline's own 560 where its lines are broken (iPhone 09 to 12). */
 const HEADLINE_MEASURED = 600;
@@ -75,10 +76,12 @@ const map: ScreenDefinition = {
     const body = TYPE_ROLES.line.size[layout];
     const lineWhite = { [TYPE_WHITE_VARIABLE]: HEADLINE_LINE_WHITE };
     // Where the blocks stand: the same places the chips keep clear of. Short: the same blocks in the frame's own px.
-    const place = mapBlockPlaces(frame, { line, note });
+    const place = mapBlockPlaces(frame, { headline, line, note });
     // A line of two sentences that wraps on a phone breaks between them, so no town stands alone on the second line.
+    // Measured at the text size in hand: a sentence that fits a row at the size 1 and not at a larger one is not kept
+    // whole there, or it would wrap inside itself and the line would take a row more than the legend stands under.
     const lineRoom = phone && !short ? place.headline.width ?? at.headline.width : undefined;
-    const whole = line === undefined || lineRoom === undefined ? null : sentenceLines(line, body, lineRoom);
+    const whole = line === undefined || lineRoom === undefined ? null : sentenceLines(line, body * textSizeNow(), lineRoom);
     const words = phone ? (
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }} data-map-headline="">
         <span className={typeClass('label', { lit: true })} style={{ marginTop: px(at.headline.stamp), minHeight: px(label), ...ONE }} data-map-stamp="">{stamp}</span>
