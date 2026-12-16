@@ -371,10 +371,26 @@ export const SUN_GLOW = {
  * one frame a minute and held to the kit's judge of the type, Desktop, one build: date line 0.098, 0.098, 0.097,
  * 0.097 of 0.115 and name 0.094, 0.095, 0.095, 0.095 of 0.183 at 7:36, 7:37, 7:38 and 7:40 AM, MEASURED. The
  * heights are the sun's at 7:07, 7:18 and 7:41 AM and at 8:05 AM; it leaves the frame's top about 7:55 AM.
+ *
+ * RESTATED ON D2100 (the lead's of Dec 15, 2026: the look at a floor of 0.0067 "reads as a daytime moon from 7:23 to
+ * 7:46 AM: a pale dot, no glow"; "The ball must read as the sun with its glow"). Three things changed, all LAB ONLY:
+ * - the heights: the whole disc stands until 7:25 AM (17.1 degrees) and again from 7:49 AM (21.6); it is at the floor
+ *   from 7:29 (17.85) to 7:43 AM (20.5), the minutes its middle is on or beside the two lines. MEASURED on main
+ *   5300c185, kit judge, Desktop: the whole disc passes both lines at 7:25 and at 7:45 AM;
+ * - `floor` 0.2: the ball at its floor is 12 of the direct light at the rim's foot and 6 at its middle, white, where
+ *   0.0067 was 0.4, cream. MEASURED by the kit judge, Desktop, one build: 0 over at 7:28 to 7:46 AM, date line
+ *   0.106 of 0.115 at its nearest (7:33) and name 0.141 of 0.183 (7:46);
+ * - `glow`, `glowFall`, `glowOff`: a glow of the ball's own, laid on after the field with the ball and growing as the
+ *   ball's own brightness (and so the frame's bloom of it) falls. `glow` of the direct light at the ball's middle,
+ *   falling by e each 1 / `glowFall` radians from it (0.38 degrees, 6.4 px on Desktop); shut where the type's own
+ *   blocks stand and whole `glowOff` CSS px from them. WHY SHUT: the same glow inside the sky's light was not held by
+ *   the type's field (date line 0.146 of 0.115 at 7:35 AM, name 0.207 of 0.183 at 7:40, MEASURED, kit judge), and
+ *   the date line stands 0.018 under its limit on the bare sky, so no glow an eye can see fits behind it.
+ *   AUTHORED by eye on a strip of one frame each two minutes; no approved picture exists at a morning hour.
  */
 export const SUN_BALL = {
-  floor: 0.0067, cross: 0.25,
-  byKind: { hot: { deg: [13.8, 15.8, 20.1, 24.5], least: 1, layouts: ['desktop'], before: { deg: [13.8, 15.8, 20.1, 24.5], least: 0 } } } as Readonly<Record<string, { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }>>,
+  floor: 0.2, cross: 0.25, glow: 0.45, glowFall: 150, glowOff: 16,
+  byKind: { hot: { deg: [13.8, 15.8, 20.1, 24.5], least: 1, layouts: ['desktop'], before: { deg: [17.1, 17.85, 20.5, 21.6], least: 0 } } } as Readonly<Record<string, { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }>>,
 } as const;
 
 /**
