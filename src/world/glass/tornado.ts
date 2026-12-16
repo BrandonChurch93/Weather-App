@@ -40,7 +40,7 @@ export const TORNADO = {
   // radius from the least to the most, shares of the radius; `lit`: how many times the light the arms and the heart
   // keep at the middle, red, green and blue, and the length over which that falls to its half, a share of the cloud's
   // height. Its card is the draw's (four heights of the cloud, behind it).
-  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.012, -0.185], body: [6, 0.31, 0.2], heart: [5, 0.0075, 0.035], lit: [1400, 560, 1000, 0.006],
+  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.012, -0.185], body: [6, 0.42, 0.2], heart: [5, 0.0075, 0.035], lit: [1400, 560, 1000, 0.006],
     // LAB (Dec 14, 2026, the lead's ruling D1814: "finer arms as threads, in a dark violet smoke body"; the two arms of masses stood as two thick pale arms). With `threads` named the two arms' masses are not made: the lit masses are the heart's and one
     // wide soft mass at the middle (`veil`, its soft radius a share of the radius: the violet smoke), and the heart's share and the glow stand in fine threads over it (the dress's `threads`: the power that thins a thread, what is left between threads, from where
     // to where they come in, in the heart's lengths, and the strands: arms, winding, start, share; `gap`: how much of a thread the next strand's wave takes along its way, so no thread is one even line; `glowFloor`: what is left of the flash's glow between threads, MEASURED need: at the heart's own floor the whole smoke stood pale lilac in a flash). A strand's arms are an even count, so half a turn a loop still closes. Starting numbers.
@@ -75,7 +75,8 @@ export const TORNADO = {
     // LAB 17 (Dec 15, 2026, the same eye on lab 16: the bands were still thin streaks along the swirl, where the picture holds a few broad masses). The noise is read coarser round the heart and finer along the way out (`torn` second number 0.6 to 0.4, fourth 0.5 to 0.8), so a mass is broad and ends; the dark creases are off (`smoke` first number 1: all the light stays), so the roll alone draws a lit crest and a dark trough; `arms.bright` 0.085 to 0.07 holds the three boxes. Numbers only. Lab only.
     // LAB 18 (Dec 15, 2026, the size line): `smoke` is gone from the threads. From lab 17 its first number was 1, so the dark creases drew nothing; the word and its text in the glass are given back. No pixel moves.
     // LAB 19 (Dec 15, 2026, the same eye on lab 18 beside the picture: the pale bands came in close about the heart, where the picture holds a dark body round the heart and its grey further out). The smoke's own light comes in further from the middle (`ring` 15 and 30 to 30 and 50 of the heart's lengths) and `arms.bright` 0.07 to 0.08 holds the three boxes. Numbers only. Lab only.
-    veil: 0.5, threads: { sharp: 2, floor: 0.05, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.4, 1.5, 0.8], ring: [30, 50], roll: [10, 5.5], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
+    // LAB 20 (Dec 15, 2026, the same eye on lab 19 beside the picture: the picture's body is a filled dark mass to its outline with soft bands lit on one flank all round the heart; ours let the cloud's own balls show through and two sides stood flat). The roll's second number is now the step all round (0.3, the number the shader text held), its gain 10 to 6; `veil` 0.5 to 0.6 and, so the veil stays inside the dark body's reach, the body's ring 0.31 to 0.42 of the radius; `arms.sigmaPerM` 30 to 60, `arms.cover` 0.85 to 0.92, `arms.bright` 0.08 to 0.0775. Lab only.
+    veil: 0.6, threads: { sharp: 2, floor: 0.05, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.4, 1.5, 0.8], ring: [30, 50], roll: [6, 0.3], strands: [[2, 3, 0, 1], [2, 2.2, 1.7, 0.7]] } },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
@@ -122,7 +123,7 @@ export const TORNADO = {
   // 08267f0e 53, 65, 76).
   // LAB 10 (Dec 15, 2026, the ruling D1993 item 2: the edge steps toward 68 and 47, iPhone's width toward 0.077 W). The funnel's lit left side stood pale (on iPhone paler than the sea behind it), so the ruler found a short step there and, on iPhone, the dark side alone: `bright` 0.03, was 0.15. MEASURED by trial on the Desktop close view, frame 1020: the left step 53 at 0.15, 57 at 0.1, 66 at 0.06, 77 at 0.04, 84 at 0.03; the sun's share (0.7 to 0.3) moved it by 0 to 1.
   air: { sigmaPerM: 1000, tileM: 0.02, noise: 0.3, cover: 0.985, bright: 0.03, sun: 0.7, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3, grey: 0.85, tint: [0.82, 1, 0.9] },
-  arms: { sigmaPerM: 30, tileM: 0.03, noise: 0, cover: 0.85, bright: 0.08, sun: 0.1, sunEven: 1, fill: [1.5, 1.5, 0], thinBright: 0, tint: [0.9, 1, 0.72], litPerM: 30 },
+  arms: { sigmaPerM: 60, tileM: 0.03, noise: 0, cover: 0.92, bright: 0.0775, sun: 0.1, sunEven: 1, fill: [1.5, 1.5, 0], thinBright: 0, tint: [0.9, 1, 0.72], litPerM: 30 },
 } as const;
 
 /**
