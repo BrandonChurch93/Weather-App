@@ -278,7 +278,12 @@ export const PASS_LEAST_PX = 2;
  * which the direct light goes through nothing; `apartDeg`, how far apart the two suns must stand for that. Exported so a part
  * that follows the change (the land) reads the world's numbers and holds no copy.
  */
-export const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 } as const;
+// `least`: the least the direct light falls to at the change (D1820, Dec 14, 2026). At nothing, whatever reads the direct light's LEVEL through a gate
+// answers the last step alone: the lines' hue goes out under GLASS.lineHue.dark of light() (the glass's text, `uLineHueDark`), so the week row's plates
+// turned to the sky's own blue for the one frame that landed on the hand (MEASURED iPad at 0.5, Denver to Nampa, px over 24 of 255 into that frame and
+// out of it: 2,340 and 1,924 with 234 and 264 beside; PROVEN by knock-out, the sun's colour alone and that gate alone). So the light stops at a
+// thousandth, and that gate's level falls with the hand (below, `hand`): the lines keep their hue through the change and nothing is lit that was dark.
+export const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1, least: 0.001 } as const;
 
 /** What `passSizePx` needs of a frame: its layout, level and whether it is a capture, its size in CSS pixels and the page's pixel ratio. */
 export interface PassSizeOf { layout: Layout; level: Level; capture: boolean; width: number; height: number; pixelRatio: number }
@@ -888,6 +893,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The water's: the deep colour takes the light there is, for every reader of it (see WATER.deepLight). By day it is the fitted colour to the bit.
     let deep = deepShare(sun.altitudeDeg, air.kind ?? null, miles(air)), lift = farLiftRise(sun.altitudeDeg); // the water's: the night's dark band under the line (see WATER.farLift); nothing by day
     skyCross = null;
+    let hand = 1; // how much of the direct light the change of hands leaves (SUN_HANDS): whole outside it
     if (ends) {
       // The sky crosses over: each end's sky by its own light at its own instant, place and heading, turned from its own
       // rest; the frame's own gliding sun is not the sky's here. The exposure and the water's two numbers by the sun's
@@ -901,7 +907,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       sunTo.fromArray(to.sky.sunDirection); sunFrom.fromArray(from.sky.sunDirection);
       const part = skyCross.fromPart, holds = ends.share > SUN_HANDS.at, held = holds ? from : to;
       if (sunTo.dot(sunFrom) < Math.cos(rad(SUN_HANDS.apartDeg))) {
-        const of = holds ? skyCross.from : skyCross.to, k = (holds ? part : 1 - part) * Math.min(1, Math.abs(ends.share - SUN_HANDS.at) / SUN_HANDS.wide);
+        hand = Math.max(SUN_HANDS.least, Math.min(1, Math.abs(ends.share - SUN_HANDS.at) / SUN_HANDS.wide));
+        const of = holds ? skyCross.from : skyCross.to, k = (holds ? part : 1 - part) * hand;
         for (const name of SUN_NAMES) skyCross.light[name] = (of[name] as number[]).map((v) => v * k);
         skyGive(skyU, skyCross.light);
         sunOne.copy(holds ? sunFrom : sunTo);
@@ -911,6 +918,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       deep = from.deep * part + to.deep * (1 - part);
       lift = from.lift * part + to.lift * (1 - part);
     } else setSky(skyU, own);
+    glassU.uLineHueDark.value = GLASS.lineHue.dark * hand; // the lines' hue does not see the hand: its dark level falls with it
     postMat.uniforms.uExposure.value = skyCross ? skyCross.exposure : exposureOf(sun.altitudeDeg);
     envU.uDeep.value.fromArray(WATER.deep).multiplyScalar(deep);
     (bgMat.uniforms.uFarLift.value as THREE.Vector3).x = lift;
