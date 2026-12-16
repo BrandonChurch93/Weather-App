@@ -58,18 +58,18 @@ describe('a band with sun heights and layout shares of its own', () => {
     }
   });
 
-  it('blizzard is whole from its second height up and two tenths of itself, by channel alike, from the horizon down (a look, Dec 16, 2026)', () => {
+  it('blizzard is whole from its second height up and two tenths of itself, by channel alike, from 1 degree down (a look, Dec 16, 2026)', () => {
     const own = DECK_RELIEF.byKind.blizzard!;
-    expect(own.bandSun).toEqual([0, 4]);
+    expect(own.bandSun).toEqual([1, 4]);
     expect(own.bandSunBy).toBeUndefined();
     expect(own.bandByLayout).toBeUndefined();
     for (const deg of [4, 9.05, 28.15, 40]) expect(band('blizzard', deg), `${deg}`).toEqual([...own.band]);
-    for (const deg of [0, -1.91, -5.45, -14.62]) expect(band('blizzard', deg), `${deg}`).toEqual([...own.bandLate!]);
+    for (const deg of [1, 0.51, -1.91, -5.45, -14.62]) expect(band('blizzard', deg), `${deg}`).toEqual([...own.bandLate!]);
     for (let i = 0; i < 3; i += 1) expect(own.bandLate![i]! / own.band[i]!, `${i}`).toBeCloseTo(0.2, 9);
     let last: number[] | null = null;
-    for (let deg = 0; deg <= 4; deg += 0.25) {
+    for (let deg = 1; deg <= 4; deg += 0.25) {
       const now = band('blizzard', deg);
-      if (last) for (let i = 0; i < 3; i += 1) { expect(now[i]!, `${deg} ${i}`).toBeGreaterThanOrEqual(last[i]!); expect(now[i]! - last[i]!, `${deg} ${i}`).toBeLessThan(own.band[i]! * 0.07); }
+      if (last) for (let i = 0; i < 3; i += 1) { expect(now[i]!, `${deg} ${i}`).toBeGreaterThanOrEqual(last[i]!); expect(now[i]! - last[i]!, `${deg} ${i}`).toBeLessThan(own.band[i]! * 0.11); }
       last = now;
     }
   });
