@@ -38,7 +38,7 @@ import { LAND_FILES, LAND_READING } from '../../world/land/settings';
 import { rainLandCame } from '../../world/weather/setup';
 import { mapGroundOfPlane, mapSlabStaged, mapStagingOf } from './chips';
 import { fallHeardLeft, fallHeardNext, fallSeenIn, hearFall, mapFallHeard } from './fall';
-import { CLOUD_TOWARD_EYE_M, LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, MAP_SHOWCASE, RIDERS_FROM_SHARE, RIDES_THE_SLAB, SLAB_PART, SLAB_THICK_M, UNDER_SUN_STEP_MS } from './settings';
+import { CLOUD_TOWARD_EYE_M, LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, MAP_SHOWCASE, RIDERS_FROM_SHARE, RIDES_THE_SLAB, SLAB_PART, UNDER_SUN_STEP_MS } from './settings';
 
 export { mapFallHeard };
 
@@ -133,13 +133,12 @@ export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields'
  * LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): the showcase standing as Denver's cloud, as the land reads it: the Map's own
  * cloud, for the light and the rain's field under it. Carried whole it bears no arrival of its own, so the land's light under
  * it would stand whole on the frame its name changes hands: here it comes as the body settles on its place, by how far its
- * middle still is from its seat (`lightWithinM`: none at that far or farther, whole on the seat). Any other object as it is.
+ * middle still is from its seat toward the eye (`lightWithinM`: none at that far or farther, whole on the seat; the body comes
+ * from Now's place on one straight line, so its way toward the eye tells its whole way, on every layout). Any other object as it is.
  */
-export function landReads(object: WorldObject, layout: Layout): WorldObject {
+export function landReads(object: WorldObject): WorldObject {
   if (object.unit !== RIDES_THE_SLAB.unit || object.id !== MAP_SHOWCASE.id || object.part !== MAP_SHOWCASE.part) return object;
-  const seatY = SLAB_THICK_M + MAP_SHOWCASE.underOverLandM[layout] + (object.box[1] * object.at.scale[1]) / 2;
-  const off = Math.hypot(object.at.position[0], object.at.position[1] - seatY, object.at.position[2] - CLOUD_TOWARD_EYE_M);
-  const there = Math.max(0, 1 - off / MAP_SHOWCASE.lightWithinM), read = { ...object, part: MAP_SHOWCASE.landReadsAs };
+  const there = Math.max(0, 1 - Math.abs(object.at.position[2] - CLOUD_TOWARD_EYE_M) / MAP_SHOWCASE.lightWithinM), read = { ...object, part: MAP_SHOWCASE.landReadsAs };
   return there >= 1 || object.arrival ? read : { ...read, arrival: { way: 'form', share: there, vapour: 1, glass: 1, opacity: 1, weatherBorn: true } };
 }
 
@@ -225,8 +224,6 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
   let share = 1;
   // Whether the device asks for reduced motion, by the last frame seen (it does not change from one frame to the next).
   let reduced = false;
-  // LAB, LOOK ONLY (D2093 item 4 b): the layout of the frame the land last laid or heard of, for the showcase's seat by the layout (`landReads`).
-  let staged: Layout = MAP_SHOWCASE.layoutFirst;
 
   // The one way to a layout's laying, a frame's and the work ahead's (`layingOf`): made once a layout.
   const layOf = (layout: Layout, grid: FieldGrid): LandLay => {
@@ -368,11 +365,11 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     // The same word goes on to the Map's fall, which goes by Denver's cloud (kit/FAULTS.md 146; ./fall.ts): the share, whether the
     // riders' weather is born at it, and the frame's own bars.
     came(there, frame) {
-      share = there; reduced = frame.reducedMotion; staged = mapStagingOf(frame.format, config); rainLandCame(frame.objects, there);
+      share = there; reduced = frame.reducedMotion; rainLandCame(frame.objects, there);
       hearFall(fallHeardNext(mapFallHeard(), { share: there, born: there >= 1 || ridersForm(there).weatherBorn, bars: frame.motionBars, seen: fallSeenIn(frame.objects, mapFallHeard()) }));
     },
     cameShare: () => share,
-    riding: (object) => landReads(ridingAt(object, share), staged),
+    riding: (object) => landReads(ridingAt(object, share)),
     rides: (object) => ridingAt(object, share),
     fields: () => fields,
     underSun(frame, object) {
@@ -386,8 +383,7 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     },
     laying(frame: WorldFrame) {
       // `fields` is in before the drawer asks for a laying (it draws nothing until both are read).
-      staged = mapStagingOf(frame.format, config);
-      return { key: staged, lay: layOf(staged, fields!.grid) };
+      return { key: mapStagingOf(frame.format, config), lay: layOf(mapStagingOf(frame.format, config), fields!.grid) };
     },
     layingOf(layout: Layout) {
       if (!fields) return null;

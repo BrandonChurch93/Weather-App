@@ -109,11 +109,13 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
  * on all three the foot stood under the dot's top on Desktop and iPhone. It was 0.4, a starting number. `fallShare`: the height
  * of the fall's box under it as a share of that gap, by the layout, in place of `FALL_HEIGHT_SHARE` (the higher seat hides more of
  * the fall behind the body's foot: at the Map's own 0.31 and 0.27 the hairs ended 18 and 11 px under the foot where the picture's
- * stand 25 and 20 px strong and fade by 36; iPhone keeps 0.22, the picture tells no fall there). `layoutFirst`: the layout the land's reading takes before it has laid a frame. `lightWithinM`: how near its seat its middle is where the land's
- * light under it begins, metres (./land.ts, `landReads`): about what is left of its way on the frame the names change hands.
+ * stand 25 and 20 px strong and fade by 36; iPhone keeps 0.22, the picture tells no fall there). `lightWithinM`: how near its seat its middle is, toward the eye, where the land's
+ * light under it begins, metres (./land.ts, `landReads`): about what is left of its way on the frame the names change hands. It was
+ * 0.045 m of the whole way with the seat read by the layout; the body comes on one straight line, so its way toward the eye serves
+ * every layout and the land's reading needs no layout (for the look's bytes).
  */
 export { SHOWCASE_HEIGHT_SHARE, SCULPTURE_DEPTH_SHARE as SHOWCASE_DEPTH_SHARE };
-export const MAP_SHOWCASE = { kinds: ['rainbow'], part: 'glass', parts: ['glass', 'glass-cloud'], landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, fallShare: { desktop: 0.4, ipad: 0.39, iphone: 0.22 } as Readonly<Record<Layout, number>>, lightWithinM: 0.045, layoutFirst: 'desktop' as Layout } as const;
+export const MAP_SHOWCASE = { kinds: ['rainbow'], part: 'glass', parts: ['glass', 'glass-cloud'], landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, fallShare: { desktop: 0.4, ipad: 0.39, iphone: 0.22 } as Readonly<Record<Layout, number>>, lightWithinM: 0.02 } as const;
 export const CLOUD_MID_OVER_LAND_M = 0.55;
 export const CLOUD_TOWARD_EYE_M = 0.18;
 export const CLOUD_HEIGHT_SHARE = 0.6;
