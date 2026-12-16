@@ -337,14 +337,31 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // -- the station ladder (3.2, D4) --
   const fits = (o: Observation, most: number): boolean => o.time <= instantMs + FUTURE_MS && instantMs - o.time < most;
   const staleness: { any: boolean; oldest: number | null; first: number | null } = { any: false, oldest: null, first: null };
-  function ladder(pick: (o: Observation) => number | null, how: { list?: boolean; steps12?: boolean; only?: string; pressure?: boolean } = {}): Reading | null {
+  // A STATION'S NEWEST RECORD IS NOT ALL IT HAS SAID. SEEN on a Live page, Dec 15, 2026, 6:08 PM MT, Haines, Alaska:
+  // "Wind S 16 mph", the wind of Skagway (PAGY). Haines's own station (PAHN) had sent a newest record with no wind,
+  // and 1 and 10 minutes before it records of 8 mph from 300 degrees and 7 mph from 290. SEEN the same day at
+  // Kemmerer, Wyoming: the address of the newest record answered with a record 20 minutes older than the head of the
+  // station's list. The list is asked with every round (src/data/load.ts), so a station is read from all it has
+  // sent: its newest record, what the visit saw before, and its list, newest first.
+  const recordsOf = (id: string, list = true): Observation[] => {
+    const latest = replies.obs[id] ?? null;
+    return [...(latest ? [latest] : []), ...(replies.obsSeen?.[id] ?? []), ...(list ? (replies.obsList[id] ?? []) : [])].sort((a, b) => b.time - a.time);
+  };
+  // A VALUE WORKED FROM ANOTHER BELONGS TO ITS RECORD. A gust beside a speed, a direction beside a speed and a wind
+  // chill or heat index beside a temperature are read first from the very record that gave the speed or the
+  // temperature (`mate`), and only then as before, from the station's newest record and what the visit saw
+  // (`noList`): an older record of the list is not asked. MEASURED on recorded day 20261206T0001Z, Atlanta: read
+  // from the whole list, a gust of 24 mph sent at 22:50Z stood beside the speed of 23:15Z, whose record had none.
+  const mate = (of: Reading | null, pick: (o: Observation) => number | null): Reading | null => {
+    const record = of && !of.stale ? recordsOf(of.station).find((o) => o.time === of.time && pick(o) !== null) : undefined;
+    const value = record ? pick(record) : null;
+    return of && record && value !== null ? { value, station: of.station, time: record.time, stale: false } : null;
+  };
+  function ladder(pick: (o: Observation) => number | null, how: { steps12?: boolean; only?: string; pressure?: boolean; noList?: boolean } = {}): Reading | null {
     const walked = how.pressure ? pressureLadder : stations;
     for (const station of walked) {
       if (how.only !== undefined && station.id !== how.only) continue;
-      const latest = replies.obs[station.id] ?? null;
-      const seen = replies.obsSeen?.[station.id] ?? [];
-      const records = [...(latest ? [latest] : []), ...seen, ...(how.list ? (replies.obsList[station.id] ?? []) : [])];
-      for (const record of records.sort((a, b) => b.time - a.time)) {
+      for (const record of recordsOf(station.id, how.noList !== true)) {
         const value = fits(record, FRESH_MS) ? pick(record) : null;
         if (value !== null) return { value, station: station.id, time: record.time, stale: false };
       }
@@ -377,13 +394,15 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // -- the readings now (3.4, 3.7) --
   const temp = shown(ladder((o) => fahrenheit(o.temperature)));
   const windSpeed = shown(ladder((o) => mph(o.windSpeed)));
-  const windDir = shown(ladder((o) => (o.windDirection ? u.toDegrees(o.windDirection) : null)));
+  const dirOf = (o: Observation): number | null => (o.windDirection ? u.toDegrees(o.windDirection) : null);
+  const windDir = shown(mate(windSpeed, dirOf) ?? ladder(dirOf));
   // A GUST BELONGS TO ITS OWN SPEED. SEEN on a Live page, Dec 12, 2026, 8:44 AM MT, Stanley, Idaho: the nearest
   // station (KSNT) sent a wind of 0 and no gust, and the ladder, walking for the gust alone, took 30 mph from a
   // station of another valley, so Now read "Calm, Gusts 30". A station that sends a speed and no gust has measured
   // no gust; the gust is read from the station whose speed is shown, in a reading under 90 minutes old, or not at all.
   // With no speed from any station the gust walks the ladder as before (it then only helps to name the kind).
-  const gust = ladder((o) => mph(o.windGust, BOUNDS.gustMph), { steps12: true, ...(windSpeed ? { only: windSpeed.station } : {}) });
+  const gustOf = (o: Observation): number | null => mph(o.windGust, BOUNDS.gustMph);
+  const gust = mate(windSpeed, gustOf) ?? ladder(gustOf, { steps12: true, ...(windSpeed ? { only: windSpeed.station, noList: true } : {}) });
   // A DEW POINT SENSOR THAT HAS FAILED. SEEN on a Live page, Dec 12, 2026, 2:48 AM MT, San Juan, Puerto Rico: the
   // three nearest stations sent no values and the fourth (TJPS, Ponce) sent 26/M35, a dew point of -35 °C beside
   // 26 °C, and a humidity worked from it of 0.94 %. Both are inside the bounds of trap 3, so Now read "Humidity 1%,
@@ -399,8 +418,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const humidity = shown(ladder((o) => (dewSound(o) ? percent(o.relativeHumidity) : null)));
   const dew = shown(ladder((o) => (dewSound(o) ? fahrenheit(o.dewpoint) : null)));
   const visibility = shown(ladder((o) => within(o.visibility ? u.toMiles(o.visibility) : null, BOUNDS.miles)));
-  const pressure = shown(ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { list: true, pressure: true }));
-  const seaLevel = ladder((o) => (o.seaLevelPressure && inHg(o.seaLevelPressure) !== null ? u.paToHpa(o.seaLevelPressure.value) : null), { list: true, pressure: true });
+  const pressure = shown(ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { pressure: true }));
+  const seaLevel = ladder((o) => (o.seaLevelPressure && inHg(o.seaLevelPressure) !== null ? u.paToHpa(o.seaLevelPressure.value) : null), { pressure: true });
   // Feels like is the reading of the station whose temperature is shown, for the same reason as the gust above: a
   // wind chill of the next station stood under a temperature it was not worked from (Stanley: 12° at a calm station,
   // "Feels like 8°" from a windy one). A station that sends neither leaves it to the forecast's grid (3.4).
@@ -408,8 +427,10 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // either. SEEN from the sources, Dec 13, 2026, 9:50 AM MT, Ponce, Puerto Rico: TJPS sent 33/M31, a humidity of
   // 0.92 % and a heat index of 29.4 °C worked from it, and Now read "91°, Feels like 85°" beside a humidity of 70%.
   // A wind chill is worked from the wind and stays.
-  const own = temp ? { only: temp.station } : {};
-  const feelsReading = ladder((o) => (dewSound(o) ? fahrenheit(o.heatIndex) : null), { steps12: true, ...own }) ?? ladder((o) => fahrenheit(o.windChill), { steps12: true, ...own });
+  const own = temp ? { only: temp.station, noList: true } : {};
+  const heatOf = (o: Observation): number | null => (dewSound(o) ? fahrenheit(o.heatIndex) : null);
+  const chillOf = (o: Observation): number | null => fahrenheit(o.windChill);
+  const feelsReading = mate(temp, heatOf) ?? mate(temp, chillOf) ?? ladder(heatOf, { steps12: true, ...own }) ?? ladder(chillOf, { steps12: true, ...own });
   // THE FORECAST'S FEELS LIKE BELONGS TO THE FORECAST'S TEMPERATURE (row 606, the lead's ruling D1208). A station that
   // sends neither a heat index nor a wind chill (50° to 80°, or a calm) left feels like to the grid, which is worked
   // from the temperature the forecast expected for the hour. SEEN from the sources, Dec 13, 2026, 9:49 AM MT: Adak
@@ -497,9 +518,10 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const warningsHere = (alerts?.warnings ?? []).filter((w) => isActive(w, instantMs) && holdsPlace(w, place));
   const iconRecord = (() => {
     for (const station of stations) {
-      const o = replies.obs[station.id] ?? null;
-      const address = o && fits(o, FRESH_MS) ? parseIconAddress(o.icon) : null;
-      if (o && address && knowsCode(chosenPart(address, 'now').code)) return o;
+      for (const o of recordsOf(station.id)) {
+        const address = fits(o, FRESH_MS) ? parseIconAddress(o.icon) : null;
+        if (address && knowsCode(chosenPart(address, 'now').code)) return o;
+      }
     }
     return null;
   })();
@@ -601,7 +623,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     // reading and one in reach (the lead's ruling D760). The figure stays the shown station's own.
     for (const station of stations) {
       if (station.id === pressure.station) continue;
-      const next = ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { list: true, steps12: true, only: station.id });
+      const next = ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { steps12: true, only: station.id });
       const trend = next ? changeOf(next.station, next.value, next.time).trend : null;
       if (trend !== null) return { past3: null, trend };
     }
