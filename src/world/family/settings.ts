@@ -71,7 +71,12 @@ export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
 // Third, 3:46 AM MT: at bell 0.7 with the world's whole fire at the limb (its eighth number, 1) the ball at 10 PM was a flat gold disc with a hard rim. SEEN by a scratch hook, Desktop, Now
 // to Tonight, frames 60 and 76, 1 PM and 10 PM: bell 0.5, limb 1: a ring apart from the middle; bell 0.5, limb 0: no outline at night; bell 0.5, limb 0.4 (these, the last number): a ball
 // that falls from its middle to a faint ring, by day and by night.
-export const ARRIVAL_SUN = [0.5, 0.5, 0.25, 0.5, 5, 0.08, 0.2, 0.4] as const;
+// Fourth (the lead's D2228, Dec 16, 2026, the ONE more try after sheet I: by day a faint mauve smudge, at 10 PM a dim brown ball, stars through it): the vapour no longer runs ahead at the
+// outline (spread 0, ARRIVAL's own: at 1 the ball's middle stood open as a dark dimple, and on the week row's icons as a ring with the sky through it); it hides what is behind it up to
+// the ninth number (ARRIVAL's 0.28 let the stars through the ball); the bell is 0.4 of the radius and the light over the glow 0.32, so the ball has a warm heart that falls to a darker
+// shell, by day and by night, where it was near even; the vapour's own sky light comes down again for the greater cover. SEEN by a scratch hook, Desktop, frames 48, 60, 76, 1 PM and
+// 10 PM: cover 1 with light 0.6 and sky 8, 0.13, 0.35: a white ball by day and a lamp by night; cover 0.6: stars still through; cover 0.9 with light 0.4: the heart over the rest's at 10 PM.
+export const ARRIVAL_SUN = [0.5, 0.5, 0.32, 0.4, 4, 0.06, 0.15, 0.4, 0.9] as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
