@@ -374,9 +374,11 @@ export const SUN_GLOW = {
  *
  * RESTATED ON D2100 (the lead's of Dec 15, 2026: the look at a floor of 0.0067 "reads as a daytime moon from 7:23 to
  * 7:46 AM: a pale dot, no glow"; "The ball must read as the sun with its glow"). Three things changed, all LAB ONLY:
- * - the heights: the whole disc stands until 7:25 AM (17.1 degrees) and again from 7:49 AM (21.6); it is at the floor
+ * - the heights: the whole disc stands until 7:25 AM (17.1 degrees) and again from 7:51 AM (22); it is at the floor
  *   from 7:29 (17.85) to 7:43 AM (20.5), the minutes its middle is on or beside the two lines. MEASURED on main
- *   5300c185, kit judge, Desktop: the whole disc passes both lines at 7:25 and at 7:45 AM;
+ *   5300c185, kit judge, Desktop: the whole disc passes both lines at 7:25 and at 7:45 AM. The ball laid on after
+ *   the field glares more than the sky's own under the field: with the return ending at 21.6 degrees the name read
+ *   0.1834 of 0.183 at 7:47 AM, MEASURED, so the return is longer;
  * - `floor` 0.2: the ball at its floor is 12 of the direct light at the rim's foot and 6 at its middle, white, where
  *   0.0067 was 0.4, cream. MEASURED by the kit judge, Desktop, one build: 0 over at 7:28 to 7:46 AM, date line
  *   0.106 of 0.115 at its nearest (7:33) and name 0.141 of 0.183 (7:46);
@@ -390,7 +392,7 @@ export const SUN_GLOW = {
  */
 export const SUN_BALL = {
   floor: 0.2, cross: 0.25, glow: 0.45, glowFall: 150, glowOff: 16,
-  byKind: { hot: { deg: [13.8, 15.8, 20.1, 24.5], least: 1, layouts: ['desktop'], before: { deg: [17.1, 17.85, 20.5, 21.6], least: 0 } } } as Readonly<Record<string, { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }>>,
+  byKind: { hot: { deg: [13.8, 15.8, 20.1, 24.5], least: 1, layouts: ['desktop'], before: { deg: [17.1, 17.85, 20.5, 22], least: 0 } } } as Readonly<Record<string, { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }>>,
 } as const;
 
 /**
