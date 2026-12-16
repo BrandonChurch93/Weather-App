@@ -1341,6 +1341,9 @@ export const CLOUD = {
   // (`tileShare` 0.19775 to 0.3164), so three broad strands stand in the cloud for the many patches. Cells U, V, W (Desktop F300, 19 cells): no lean and no wave gave straight slanted hatching; a level line (lean
   // -0.2 to 0.15) brush strokes; this cell the three curved strands. `wisps.milk` is handed to the glass as it stands (the names are the glass's own).
   // Sitting 56 (lab only, a give back): the bolt's running band takes the still bands' radius (`BOLT.edge.radius` 0.02; its own `runRadius` stood at the same 0.02 since sitting 50 and is out).
+  // Sitting 59 (lab only; at equal size approved's smoke rests on the cloud's foot, its middle about 0.62 of the cloud's height down, and the top lobe is clear; ours stood in the top lobe, about 0.45
+  // down): `sink` 0.2: the mesh is told about a middle 0.2 of the cloud's width under the cloud's own, so the smoke, drawn in by `drawIn` 0.6, stands 0.08 of the width lower; the outline does not move.
+  // Scratch builds sMA (0.125: 0.05 lower, half way) and sMB (0.2: this). The small icons' drawer places the same piece: it needs the piece's `up` taken off its y too (D1994: that seat's yes first).
   // Sitting 55 (lab only): the vessel fades into what is behind it over 4 px at its outline (`wall.edgeCoverPx`, the small bodies' 1.5 before), so the outer line steps less at 2 to 1: MEASURED 99.9th
   // percentile 1-px step by day 78.5 to 54.5, by night 53.8 to 44.3 (Desktop F300). At 7 px a dither line stood at a lobe's join (cell v2). Lab cell v1.
   // Sitting 54 (lab only, a give back): the vessel's own `thinWall` word out (it was { sharp 2, at 0.5, wide 0.12, share 0.4 }): nothing read it, the frames are the same to the pixel (Desktop F300,
@@ -1369,7 +1372,7 @@ export const CLOUD = {
   // hundredth): I33 0.7 to 7.0, I17 2.6 to 10.0, I19 3.7 to 11.3, the sea beside 17; at 0.5 and 1 black specks stand in the mass. By day nothing moves.
   // Sitting 51 (lab only): the wall's two lines closer, `tube.smokeWidthShare` 0.0717 to 0.053775 (three quarters): approved's wall is a thin tube, its two lines about a twentieth of the cloud's width apart.
   // Lab cells n1 to n4 (Desktop F300): at 0.55 the two lines are one band, at 0.4 one thin line. The head is cell n1.
-  vessel: { own: { rim: 2.5, rimThin: 1.5, glint: { gain: 1200, tight: 600 } }, tube: { amount: 1.5792, wideShare: 0.048, bandShare: 0, footShare: 0.7 }, wall: { rimTint: [1, 0.75, 0.55] as readonly [number, number, number], rimFar: { rgb: [1, 0.75, 0.55] as readonly [number, number, number], share: 1 }, sheen: 0, ior: 1.15, rimFacing: { share: 1, floor: 0.12 }, edgeCoverPx: 4 }, softShare: 0.5, drawIn: 0.6, joinTimes: 1.2, tileShare: 0.6328, milk: { depthAcross: 6, cover: 0.93, noise: 1, thinBright: 2, bright: 0.01, night: 0.25 } },
+  vessel: { own: { rim: 2.5, rimThin: 1.5, glint: { gain: 1200, tight: 600 } }, tube: { amount: 1.5792, wideShare: 0.048, bandShare: 0, footShare: 0.7 }, wall: { rimTint: [1, 0.75, 0.55] as readonly [number, number, number], rimFar: { rgb: [1, 0.75, 0.55] as readonly [number, number, number], share: 1 }, sheen: 0, ior: 1.15, rimFacing: { share: 1, floor: 0.12 }, edgeCoverPx: 4 }, softShare: 0.5, drawIn: 0.6, sink: 0.2, joinTimes: 1.2, tileShare: 0.6328, milk: { depthAcross: 6, cover: 0.93, noise: 1, thinBright: 2, bright: 0.01, night: 0.25 } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed

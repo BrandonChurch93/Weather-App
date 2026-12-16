@@ -495,11 +495,11 @@ export function boltMesh(heightM: number): FamilyMesh {
  * to `widthM` about the middle of its outline. A shell for the glass; `radius` is each vertex's lobe radius.
  * `detail`: how fine the builder cuts it (the cells across a lobe); a caller may pass its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud by its builder), the default is the scale's (`CLOUD.detail`), as before.
  */
-export function cloudMesh(widthM: number, scale: Scale, detail: number = CLOUD.detail[scale], form?: CloudForm): FamilyMesh & { heightM: number; lobes: [number, number, number, number][] } {
+export function cloudMesh(widthM: number, scale: Scale, detail: number = CLOUD.detail[scale], form?: CloudForm, up = 0): FamilyMesh & { heightM: number; lobes: [number, number, number, number][] } {
   const built = cloudBuilt(detail, form), k = widthM / built.width;
-  const mesh = { positions: built.mesh.positions.map((v) => v * k), normals: built.mesh.normals, indices: built.mesh.indices, radius: built.mesh.radius.map((v) => v * k), along: built.mesh.along };
+  const mesh = { positions: built.mesh.positions.map((v, i) => v * k + (i % 3 === 1 ? up : 0)), normals: built.mesh.normals, indices: built.mesh.indices, radius: built.mesh.radius.map((v) => v * k), along: built.mesh.along }; // LAB (I17 sitting 59): `up`, metres: the mesh and its balls told this far over their own middle
   // The balls the cloud is made of, in the mesh's own space: what its white body is summed through (METHOD part 2, no march).
-  return { ...mesh, heightM: built.height * k, lobes: built.lobes.map((L) => [L[0] * k, L[1] * k, L[2] * k, L[3] * k]) };
+  return { ...mesh, heightM: built.height * k, lobes: built.lobes.map((L) => [L[0] * k, L[1] * k + up, L[2] * k, L[3] * k]) };
 }
 
 /** LAB (I17 sitting 9; the jar lab's `CloudForm`, D1777 A): a cloud of another form by the same builder: how roundly the lobes join (`smoothShare`; `CLOUD.smoothShare` where none is given). */
