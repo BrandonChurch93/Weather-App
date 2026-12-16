@@ -9,11 +9,13 @@
 // share is 0 and nothing of this is read: every other page's sea is what it was, to the bit.
 //
 // A FIRST MAKING (the lead's order of Dec 11, 2026, 1:13 PM MT: missing parts first, the look after). What it
-// lacks: the bead's light walking through the tube is not on the water, the gold does not rise and fall by 5%
-// with the sunrise glow, and the image does not leave and arrive with the tube's `unform` and `form`.
+// lacks: the bead's light walking through the tube is not on the water, and the gold does not rise and fall by 5%
+// with the sunrise glow. The image leaves and arrives with the tube's `unform` and `form` (a LOOK, D2182: `on` is the
+// tube's glass share, and the sea's text takes the tint by it; before it the tint stood whole while the tube's pieces
+// were in the frame and was cut in one frame at a move's half).
 
 import { f } from './num';
-import type { StoodObject } from './stand';
+import { glassHere, type StoodObject } from './stand';
 
 export const TUBE = {
   part: 'ribbon', // the stage's pieces of the tube
@@ -42,7 +44,7 @@ export interface TubeLine { on: number; x0: number; x1: number; z: number; radiu
  * The tube's line for the sea: `knots` heights of its middle, evenly from its west end to its east end, by the
  * frame's pieces of the part `ribbon`. With fewer than two pieces `on` is 0 and the rest is nothing.
  */
-export function tubeLine(objects: readonly StoodObject[], knots: number = TUBE.knots): TubeLine {
+export function tubeLine(objects: readonly (StoodObject & { arrival?: { opacity: number; glass: number } })[], knots: number = TUBE.knots): TubeLine {
   const pieces = objects.filter((o) => o.part === TUBE.part).map((o) => o.at.position).sort((a, b) => a[0] - b[0]);
   const ys = new Array<number>(knots).fill(0);
   if (pieces.length < 2 || pieces[pieces.length - 1][0] - pieces[0][0] <= 0) return { on: 0, x0: 0, x1: 1, z: 0, radiusM: 0, gold: TUBE.goldNone, ys };
@@ -58,7 +60,8 @@ export function tubeLine(objects: readonly StoodObject[], knots: number = TUBE.k
   const piece = objects.find((o) => o.part === TUBE.part);
   const glow = objects.find((o) => o.part === TUBE.goldPart);
   const gold = glow ? Math.min(1, Math.max(0, (glow.at.position[0] - x0) / (x1 - x0))) : TUBE.goldNone;
-  return { on: 1, x0, x1, z, radiusM: (piece?.box?.[1] ?? 0) / 2, gold, ys };
+  // `on` is how far the tube is here as glass (./stand.ts, glassHere: 1 at rest): the image leaves and arrives with the tube's `unform` and `form`.
+  return { on: piece ? glassHere(piece) : 1, x0, x1, z, radiusM: (piece?.box?.[1] ?? 0) / 2, gold, ys };
 }
 
 export const TUBE_UNIFORMS_GLSL = /* glsl */ `
@@ -85,7 +88,7 @@ export const TUBE_COLOUR_GLSL = /* glsl */ `
         hueT = mix(hueT, vec3(${f(TUBE.gold[0], 3)}, ${f(TUBE.gold[1], 3)}, ${f(TUBE.gold[2], 3)}), smoothstep(uTubeLook.y - ${f(TUBE.goldLead[0], 3)}, uTubeLook.y + ${f(TUBE.goldLead[1], 3)}, sT));
         float grazeT = 1.0 - max(dot(-d, n), 0.0);
         // ROW 582 (rulings D1143, D1169): a tint of the light the sea already shows there (the mirror's own read of the tube), at that light's own luma, never light of its own: the image cannot stand over the tube it mirrors.
-        float tintT = min(${f(TUBE.gain, 3)} * seenT * (1.0 - under) * mix(${f(TUBE.graze[0], 3)}, ${f(TUBE.graze[1], 3)}, grazeT * grazeT), 1.0);
+        float tintT = min(${f(TUBE.gain, 3)} * seenT * (1.0 - under) * mix(${f(TUBE.graze[0], 3)}, ${f(TUBE.graze[1], 3)}, grazeT * grazeT), 1.0) * uTube.w; // by how far the tube is here as glass
         col += max(m.rgb - col * m.a, 0.0) * (${f(TUBE.lift, 3)} * tintT * (1.0 - smoothstep(${f(TUBE.warm[0], 3)}, ${f(TUBE.warm[1], 3)}, (m.r - m.b) / max(max(m.r, max(m.g, m.b)), 1e-4)))); // the lift (D1169): toward the mirror's own read of the tube, whole; a mirror at full strength shows the tube and no more. Warm mirror light (the bead's gold) is not lifted: lifted, its smear on the waves stood wider than the gold above it (Denver 11 PM, iPad)
         float lumT = dot(col, vec3(0.2126, 0.7152, 0.0722));
         tintT *= 1.0 - smoothstep(${f(TUBE.warm[0], 3)}, ${f(TUBE.warm[1], 3)}, (col.r - col.b) / max(max(col.r, max(col.g, col.b)), 1e-4)); // warm light there keeps its own colour: the bead's gold, the sunrise glow in the tube, the dusk

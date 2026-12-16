@@ -82,9 +82,20 @@ describe('Tonight\'s tube on the water: one light at every hour, with no dial by
     expect(Object.keys(tubeModule)).not.toContain('tubeShare');
     expect(Object.keys(TUBE)).not.toContain('tuned');
   });
-  it('the sea reads the tube\'s share only as there or not there', () => {
-    expect(TUBE_COLOUR_GLSL.split('uTube.w').length - 1).toBe(1);
+  // RESTATED on the lab branch only (D2182, a LOOK): before it the sea read the tube's share only as there or not there
+  // (uTube.w named once, as the switch). The share is now also how far the tube is here as glass, and the tint goes by it:
+  // named twice, the switch and the tint's share, and by nothing else. It is no dial by the exposure.
+  it('the sea reads the tube\'s share as the switch and as the tint\'s share by the tube\'s glass, and nowhere else', () => {
+    expect(TUBE_COLOUR_GLSL.split('uTube.w').length - 1).toBe(2);
     expect(TUBE_COLOUR_GLSL).toContain('if(uTube.w > 0.0){');
+    expect(TUBE_COLOUR_GLSL).toContain('grazeT * grazeT), 1.0) * uTube.w;');
+  });
+  it('the line\'s share is the tube\'s glass share: whole at rest, the glass times the opacity in a move, nothing with the glass gone', () => {
+    const at = (arrival?: { glass: number; opacity: number }) => tubeLine([{ ...piece(-1, 0.1), arrival }, { ...piece(1, 0.3), arrival }]).on;
+    expect(at()).toBe(1);
+    expect(at({ glass: 0.5, opacity: 1 })).toBe(0.5);
+    expect(at({ glass: 0.5, opacity: 0.5 })).toBe(0.25);
+    expect(at({ glass: 0, opacity: 1 })).toBe(0);
   });
   it('the pipeline hands the share once, with the line, and nothing changes it by the exposure after', () => {
     expect(pipeline).toContain('tubeOn.z, tubeOn.on);');
