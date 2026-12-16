@@ -55,10 +55,15 @@ describe('the recorded day 20261205T0639Z', () => {
     expect(text(d, 'now.condition')).toBe('Partly cloudy');
     expect(d.values['now.condition']?.station).toBe('KBJC');
     expect(text(d, 'now.feels')).toBe('32°');
-    // The moon is under the horizon at this instant: the moon rule gives the stars (4.7).
-    expect(d.kind).toBe('stars');
-    expect(text(d, 'now.icon')).toBe('I07');
-    expect(setValues(raw, 'recorded', { sky: null }).places[0]!.kind).toBe('clear_night');
+    // KBJC said partly cloudy, so Denver is the partly cloudy night (it was 'stars' and 'I07' under KAPA's Clear).
+    expect(d.kind).toBe('partly_cloudy_night');
+    expect(text(d, 'now.icon')).toBe('I09');
+    // The moon is under the horizon at this instant: the moon rule gives the stars (4.7). Nampa is clear, and holds it.
+    const nampa = place('nampa-id');
+    expect(text(nampa, 'now.condition')).toBe('Clear');
+    expect(nampa.kind).toBe('stars');
+    expect(text(nampa, 'now.icon')).toBe('I07');
+    expect(setValues(raw, 'recorded', { sky: null }).places.find((p) => p.id === 'nampa-id')!.kind).toBe('clear_night');
   });
   it('Denver: the five readings', () => {
     const d = place('denver-co');
