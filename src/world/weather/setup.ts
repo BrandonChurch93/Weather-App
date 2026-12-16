@@ -65,7 +65,7 @@ export function rainCoats(u: Pick<ReturnType<typeof rainUniforms>, 'uCoat' | 'uO
 }
 
 // A boxed rain's share of the sun (RAIN.box.layoutSun), kept by the set its layout made: `rainDress` reads it.
-const BOX_SUN = new WeakMap<object, readonly [number, number, number, number, number, number]>(); // the long streaks' share, and the rim's two
+const BOX_SUN = new WeakMap<object, readonly [number, number, number, number]>(); // the long streaks' share, and the rim's two
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   const sunK = o.layout ? RAIN.layoutSun[o.layout] : 1, lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
@@ -146,7 +146,7 @@ export function rainUniforms(o: RainSetup) {
     uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
-  { const boxK = o.layout ? RAIN.box.layoutSun[o.layout] : 1; BOX_SUN.set(u, [RAIN.lead.sun * boxK, RAIN.sunRim[0] * boxK, RAIN.sunRim[1] * boxK, ...RAIN.box.far.by[o.layout ?? 'iphone']]); }
+  { const boxK = o.layout ? RAIN.box.layoutSun[o.layout] : 1; BOX_SUN.set(u, [RAIN.lead.sun * boxK, RAIN.sunRim[0] * boxK, RAIN.sunRim[1] * boxK, RAIN.box.far.count[o.layout ?? 'iphone']]); }
   return u;
 }
 
@@ -249,7 +249,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     const drop = num(held.rain.values[RAIN.box.drops]) ?? 0;
     // A miniature's fall, boxed whole, is ONE draw of strokes (the lead's order of Dec 9, 2026, 2:22 AM MT): the list's first run alone (./flight.ts), its births
     // taken as many times as a list may be cut into runs, so the one run's births fill the loop.
-    u.uBoxOwn.value.set(drop > 0 ? 0 : Math.max(h - RAIN.box.run[0], 0) * RAIN.box.run[1] * BOX_SUN.get(u)![4], drop, drop > 0 && held.share >= 1 ? RAIN.flight.parts : 1);
+    u.uBoxOwn.value.set(drop > 0 ? 0 : Math.max(h - RAIN.box.run[0], 0) * RAIN.box.run[1], drop, drop > 0 && held.share >= 1 ? RAIN.flight.parts : 1);
     if (drop > 0) u.uBeadOwn.value = 1; // every drop of a miniature is a bead
     if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = 0; // and it falls plumb: a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
     // The depth the drops are born across (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's
@@ -277,7 +277,8 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
   if (held) {
     u.uLeanTop.value = 0; // and no gust: a jar holds no wind
     say(undefined); // a boxed rain keeps its own rate: no swing and no burst in a box
-    const born = rainBirths(held.rain, at), boxed = { ...born, countK: Math.min(born.countK * (u.uBoxOwn.value.x > 0 ? 1 + (BOX_SUN.get(u)![3] - 1) * held.share : 1), poolK()) }; // a high box seen from far holds more drops (RAIN.box.far.by)
+    const boxed = rainBirths(held.rain, at); // the held rain's own births, a new row each call
+    if (u.uBoxOwn.value.x > 0) boxed.countK = Math.min(boxed.countK * (1 + (BOX_SUN.get(u)![3] - 1) * held.share), poolK()); // a high box seen from far holds more drops (RAIN.box.far.count)
     u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
     sayListsFalling(boxed.countK);
     sayBoxedAir(boxedAirShare(held.rain.box[1], at.loopSeconds), u.uBoxOwn.value.z > 1);
@@ -359,7 +360,6 @@ export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<t
   }
   u.uDropPx.value.lerpVectors(from.uDropPx.value, to.uDropPx.value, share); // the body's size on the screen is the layout's (RAIN.drop.layoutBody)
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
-  if (boxed > 0 && boxA && boxB && u.uBoxOwn.value.x > 0) u.uMinPx.value *= 1 + (boxA[5] * (1 - share) + boxB[5] * share - 1) * boxed; // a high box's marks stand wider by layout (RAIN.box.far.by)
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
   // A speck's dash (RAIN.streak.layoutSpeckShutter, layoutSpeckRound): the shutter's share and the widths above its ball.

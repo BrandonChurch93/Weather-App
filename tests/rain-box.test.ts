@@ -194,7 +194,7 @@ describe('the boxed rain', () => {
     // One line, behind the box's own test, after the open rain's streak: at a height under the first number the max keeps the streak as it was.
     const text = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v)); // as the shader writes a number
     // The run is reckoned where the box is read (./setup.ts, uBoxOwn.x, since the jar's row of Dec 9, 2026: a miniature draws none), the same number as the line gave: the height past the first number times the share, and none under it.
-    expect(RAIN_VERT).toContain('if (boxed) streak = max(streak, uBoxOwn.x * boxedBy);');
+    expect(RAIN_VERT).toContain('if (boxed) streak = max(streak, uBoxOwn.x * boxedBy * lenBy);');
     for (const [address, layout] of STORMS) expect(made(address, layout).uBoxOwn.value.x, `${address} ${layout}`).toBe(0);
     for (const layout of LAYOUTS) expect(made('/map?kind=rain', layout).uBoxOwn.value.x, layout).toBeCloseTo((fall('/map?kind=rain', layout) - from) * share, 12);
     // The same high box is seen from far (RAIN.box.far): its marks are finer by the eased share, behind the same test of

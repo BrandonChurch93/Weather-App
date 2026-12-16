@@ -1,6 +1,6 @@
 // The high box seen from far, by layout (the lead's D2096, Dec 15, 2026: the Map's fine rain toward approved 09, short
-// dense bright streaks and no ruled long hairs; LAB, A LOOK). Three numbers a layout: the count, the run's share and
-// the floor's width (RAIN.box.far.by). The rule is pinned and not the sizes: iPhone stands as it was, no layout draws
+// dense bright streaks and no ruled long hairs; D2112, Dec 16: of many lengths; LAB, A LOOK). One number a layout: the
+// count (RAIN.box.far.count). The rule is pinned and not the sizes: iPhone's count stands as it was, no layout draws
 // more than the pool holds, and a box no higher than RAIN.box.run says (the Storm's) is not reached.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -26,7 +26,7 @@ const frameOf = (address: string, layout: Layout): WorldFrame => {
 const set = (layout?: Layout) => rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout });
 const at = { bars: 0, loopSeconds: 8 };
 const air = { visibilityM: 9000, windFromDeg: 270, windMph: 9, headingDeg: 0 };
-/** One frame of an address through the rain's own three steps: the box's run, the births' count, the floor's width over what the set was made with. */
+/** One frame of an address through the rain's own three steps: the box's run, the births' count, the floor's width over what the set was made with (1: the layout's own). */
 const drawn = (address: string, layout: Layout, by?: Layout) => {
   const objects = frameOf(address, layout).objects, u = set(by), made = u.uMinPx.value;
   updateRainUniforms(u, { ...air, objects });
@@ -36,26 +36,21 @@ const drawn = (address: string, layout: Layout, by?: Layout) => {
 };
 
 describe('the high box seen from far, by layout', () => {
-  it('leaves iPhone as it was and keeps every number inside its bounds', () => {
-    const { by, fine } = RAIN.box.far;
-    expect(by.iphone).toEqual([1, 1, 1]);
-    for (const layout of LAYOUTS) {
-      const [count, run, floor] = by[layout];
-      expect(count, layout).toBeGreaterThanOrEqual(1);
-      expect(run, layout).toBeGreaterThan(0); expect(run, layout).toBeLessThanOrEqual(1); // a run is never longer than the height it is reckoned from
-      expect(floor, layout).toBeGreaterThanOrEqual(1); expect(fine * floor, layout).toBeLessThan(1); // seen from far a mark is never wider than the floor
-    }
+  it('leaves iPhone\'s count as it was and keeps every number inside its bounds', () => {
+    const { count, fine } = RAIN.box.far;
+    expect(count.iphone).toBe(1);
+    for (const layout of LAYOUTS) expect(count[layout], layout).toBeGreaterThanOrEqual(1);
+    expect(fine).toBeGreaterThan(0); expect(fine).toBeLessThan(1); // seen from far a mark is never wider than the floor
   });
 
-  it('draws the Map\'s fall by the layout\'s three numbers and never more than the pool', () => {
+  it('draws the Map\'s fall by the layout\'s count and never more than the pool', () => {
     for (const layout of LAYOUTS) {
       const plain = drawn('/map?kind=rain', layout), far = drawn('/map?kind=rain', layout, layout);
       expect(plain.run, layout).toBeGreaterThan(0); expect(plain.share, layout).toBe(1);
-      expect(far.run, layout).toBeCloseTo(plain.run * RAIN.box.far.by[layout][1], 12);
-      expect(far.countK, layout).toBeCloseTo(Math.min(plain.countK * RAIN.box.far.by[layout][0], poolK()), 12);
+      expect(far.run, layout).toBe(plain.run); // the run is no layout's own
+      expect(far.countK, layout).toBeCloseTo(Math.min(plain.countK * RAIN.box.far.count[layout], poolK()), 12);
       expect(far.countK, layout).toBeLessThanOrEqual(poolK());
-      expect(far.floor, layout).toBeCloseTo(RAIN.box.far.by[layout][2], 12);
-      expect(plain.floor, layout).toBe(1);
+      expect([far.floor, plain.floor], layout).toEqual([1, 1]); // the floor's width is the shader's (RAIN.box.far.fine)
     }
     const phone = drawn('/map?kind=rain', 'iphone', 'iphone'), asItWas = drawn('/map?kind=rain', 'iphone');
     expect([phone.run, phone.countK, phone.floor]).toEqual([asItWas.run, asItWas.countK, asItWas.floor]);
