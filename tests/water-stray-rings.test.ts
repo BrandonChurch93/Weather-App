@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { RINGS, WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
 import { rainField, rainFieldNow } from '../src/world/water/field';
-import { STRAY_RINGS, strayHash, strayLives, strayRingsNow } from '../src/world/water/strays';
+import { STRAY_RINGS, strayHash, strayLives, strayRingsClear, strayRingsNow } from '../src/world/water/strays';
 import { BIRTHS_WHOLE } from '../src/world/weather/births';
 import { RAIN } from '../src/world/weather/settings';
 
@@ -36,19 +37,35 @@ describe('the single fine rings far out round the rain', () => {
     expect(text).not.toContain('fwidth(');
   });
 
-  it('dies away where type stands on the scene, by the blocks of the scene\'s one field with a fall of its own', () => {
-    const src = backgroundFrag(WATER.trains), text = src.slice(src.lastIndexOf('if(uRainField.z > 0.0){'));
+  it('goes out whole where type stands on its crests, by the blocks of the scene\'s one field, and none is cut by the sea\'s text', () => {
+    const src = backgroundFrag(WATER.trains), from = src.lastIndexOf('if(uRainField.z > 0.0){'), text = src.slice(from, src.indexOf('sl += stray; slow += stray;', from));
+    expect(text.length).toBeGreaterThan(900);
+    expect(text).not.toContain('softShade');
+    expect(text).not.toContain('gl_FragCoord');
     expect(STRAY_RINGS.typeClear).toBe(1);
     expect(STRAY_RINGS.typeFallPx).toBe(16);
-    const near = `gType = max(gType, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(gAt, uSoftShadeBlocks[i]), ${STRAY_RINGS.typeFallPx.toFixed(4)}));`;
-    const line = `gClear *= 1.0 - ${STRAY_RINGS.typeClear.toFixed(4)} * gType;`;
-    expect(text).toContain('vec2 gAt = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4); float gType = 0.0;');
-    expect(text).toContain('if(i >= uSoftShadeBlockCount) break;');
-    expect(text).toContain(near);
-    expect(text.indexOf(near)).toBeLessThan(text.indexOf(line));
-    expect(text.indexOf(line)).toBeLessThan(text.indexOf(`for(int i = 0; i < ${STRAY_RINGS.most}; i++){`));
-    expect(src.indexOf('float softShadeNear(float off, float fall){')).toBeGreaterThan(0);
-    expect(src.indexOf('float softShadeNear(float off, float fall){')).toBeLessThan(src.indexOf('void main(){'));
+    const cam = new PerspectiveCamera(40, 393 / 852, 0.1, 100);
+    cam.position.set(0, 1.2, 4); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const ringAt = (age: number) => [{ x: 0, y: 0, z: age, w: 1 }];
+    const at = new Vector3(STRAY_RINGS.startM + RINGS.speedMS * 2, 0, 0).project(cam); // the front's place on the frame at an age of 2 s, straight to the side
+    const px = (at.x + 1) / 2 * 393, py = (1 - at.y) / 2 * 852;
+    const shade = (x: number, y: number) => ({ blocks: [{ rect: { x, y, width: 22, height: 8 }, limit: 0.141 }], keep: [], fallPx: 120, depth: 0.3 });
+    // no shade and no type near: the ring as it was
+    const free = ringAt(2); strayRingsClear(free, { x: 0, y: 0 }, null, cam, 393, 852); expect(free[0]!.w).toBe(1);
+    const far = ringAt(2); strayRingsClear(far, { x: 0, y: 0 }, shade(px - 11, py + 200), cam, 393, 852); expect(far[0]!.w).toBe(1);
+    // a word on its front: the whole ring is gone
+    const under = ringAt(2); strayRingsClear(under, { x: 0, y: 0 }, shade(px - 11, py - 4), cam, 393, 852); expect(under[0]!.w).toBe(0);
+    // the same word, the ring younger: its front comes toward the word and the ring thins on the way, by its own fall and not the shade's
+    const young = [0.2, 1.3, 1.8, 1.9].map((age) => { const ring = ringAt(age); strayRingsClear(ring, { x: 0, y: 0 }, shade(px - 11, py - 4), cam, 393, 852); return ring[0]!.w; });
+    expect(young[0]).toBe(1);
+    for (let i = 1; i < young.length; i += 1) expect(young[i]!).toBeLessThanOrEqual(young[i - 1]!);
+    expect(young[2]!).toBeGreaterThan(0);
+    expect(young[2]!).toBeLessThan(1);
+    // a ring with no strength is left alone
+    const none = [{ x: 0, y: 0, z: 2, w: 0 }]; strayRingsClear(none, { x: 0, y: 0 }, shade(px - 11, py - 4), cam, 393, 852); expect(none[0]!.w).toBe(0);
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipeline).toContain('strayRingsClear(rainFieldOwn.far, ringRect, frame.shade, cam, frame.format.width, frame.format.height);');
+    expect(pipeline.indexOf('strayRingsClear(rainFieldOwn.far')).toBeGreaterThan(pipeline.indexOf('rainFieldOwn.set(rain, rainBirthsNow, envU.uLoop.value, loopSec);'));
   });
 
   it('is nothing with no rain, and gathers and thins with the field', () => {

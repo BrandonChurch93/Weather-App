@@ -41,6 +41,7 @@ import { standTight } from './water/stand'; // the small things' line, apart so 
 import { slabEdge, standFoot, standSlab, standWeek, weekQuietBand } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
 import { footRings } from './water/feet';
 import { fallSeen, rainField } from './water/field';
+import { strayRingsClear } from './water/strays';
 import { seaShore } from './water/shore';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
@@ -1431,7 +1432,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     ringRect.z = RINGS.squareM; if (!rain || feetRings.glide.share > 0) ringRect.copy(feetRings.square); // the water's: with no rain the rings' square stands about the feet (./water/feet.ts, footSquare)
     // The water's: a rain that lands on its box's floor (the rain's births, `atSea` false: the Storm's) lands nowhere on the sea, so it raises no ring and no crown there, and neither scene is drawn (the ring target is still cleared).
     sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;
-    rainFieldOwn.set(rain, rainBirthsNow, envU.uLoop.value, loopSec); // the water's line (Dec 12, 2026): the field's rings gather and thin with the rain's veil
+    rainFieldOwn.set(rain, rainBirthsNow, envU.uLoop.value, loopSec); strayRingsClear(rainFieldOwn.far, ringRect, frame.shade, cam, frame.format.width, frame.format.height); // the water's line (Dec 12, 2026): the field's rings gather and thin with the rain's veil
     shoreOwn.set(frame.objects, envU.uLoop.value, loopSec, frame.reducedMotion === true); // the water's line (Dec 12, 2026): the surf at the slab's coast, placed as the land places the body
     crownsAt(sCrown, level); // the water's: the crowns this level draws (./water/cost.ts)
     { const cross = skyCross, ends = frame.skyEnds, loop = envU.uLoop.value;

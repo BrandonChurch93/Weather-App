@@ -6,6 +6,9 @@
 // No state and no clock: the same field and share of the loop give the same rings. Each site lives a whole number
 // of lives in the loop and takes a new place at each birth, where its strength is nothing, so the loop closes and
 // no ring cuts in or out.
+import { Vector3, type Camera } from 'three';
+import type { WorldShade } from '../../core/frame';
+import { shadeStandsAt } from '../shared/shade';
 import { RINGS, WATER } from './settings';
 
 export const STRAY_RINGS = {
@@ -23,16 +26,20 @@ export const STRAY_RINGS = {
   finePx: [1.2, 2.5],
   // The rings die away toward a plate: none at its rim, whole clearM out from it (as the field's rings do).
   clearM: 0.25,
-  // The rings die away where type stands on the scene too, by this share of the type's own nearness (the blocks of the scene's one
-  // field, ../shared/shade.ts): 1, none of a ring inside a block of type. One fine crest of a far ring mirrors the
-  // lit sky as a bright line a pixel or two thin, and a day word of Now's week row stood on it (the stage's knock-out, Dec 15,
-  // 2026; MEASURED by tests/type-ground.mjs on main b29e9fff, Now under showers, a free window 393x852, frame 600: "SAT" on a
-  // ground of 0.447 where its ink's limit is 0.141). 0: the rings as they were.
+  // A ring whose crests would reach type on the scene goes out WHOLE, by this share of the type's own nearness (the blocks
+  // of the scene's one field, ../shared/shade.ts) read round its crests: 1, none of a ring that stands in a block of type.
+  // One fine crest of a far ring mirrors the lit sky as a bright line a pixel or two thin, and a day word of Now's week row
+  // stood on it (the stage's knock-out, Dec 15, 2026; MEASURED by tests/type-ground.mjs on main b29e9fff, Now under showers,
+  // a free window 393x852, frame 600: "SAT" on a ground of 0.447 where its ink's limit is 0.141). 0: the rings as they were.
   typeClear: 1,
-  // The width of that dying away outside a block of type, CSS px: the rings' own, not the shade's (the shade's fall is a
-  // share of the frame's shorter side, so wide that with it the phone's whole low sea lost its one near ring, also beside
-  // the tabs where no type stands; SEEN on the judge's ground still, Dec 16, 2026).
+  // The reach of that outside a block of type, CSS px: the rings' own, not the shade's (the shade's fall is a share of the
+  // frame's shorter side). Two forms were SEEN and left, Dec 16, 2026, on the judge's ground still: the sea's text fading
+  // the ring pixel by pixel by the shade's own fall took the phone's one near ring wholly, also beside the tabs where no
+  // type stands; by this fall it left a stub of the ring there, which no longer read as a ring. So the whole ring fades as
+  // its front comes within this reach of type, and none is cut.
   typeFallPx: 16,
+  // Where a ring is asked: this many places round each of its two outer crests (the front and typeBackM behind it).
+  typeAsks: 24, typeBackM: 0.14,
 };
 
 const fract = (v: number) => v - Math.floor(v);
@@ -63,6 +70,33 @@ export function strayRingsNow(field: readonly [number, number, number, number], 
   return out;
 }
 
+const asked = new Vector3();
+
+/**
+ * The far rings where type stands (see settings, typeClear): each ring's strength (the fourth number of a site in
+ * rings, as strayRingsNow gives them) gives way by the type's nearness at the nearest of the places asked round its
+ * two outer crests, so a ring goes out whole and none is cut. place: the rain's place on the water (x, z, m). width
+ * and height: the frame's, CSS px. No shade, no change. No state and no clock.
+ */
+export function strayRingsClear(rings: { x: number; y: number; z: number; w: number }[], place: { x: number; y: number }, shade: WorldShade | null | undefined, cam: Camera, width: number, height: number): void {
+  if (!shade || !(STRAY_RINGS.typeClear > 0)) return;
+  const own = { ...shade, fallPx: STRAY_RINGS.typeFallPx };
+  cam.updateMatrixWorld();
+  for (const ring of rings) {
+    if (!(ring.w > 0)) continue;
+    const front = STRAY_RINGS.startM + RINGS.speedMS * ring.z;
+    let stands = 0;
+    for (let k = 0; k < 2 * STRAY_RINGS.typeAsks; k += 1) {
+      const turn = k * 2 * Math.PI / STRAY_RINGS.typeAsks, r = Math.max(front - (k < STRAY_RINGS.typeAsks ? 0 : STRAY_RINGS.typeBackM), 0);
+      asked.set(place.x + ring.x + Math.cos(turn) * r, 0, place.y + ring.y + Math.sin(turn) * r).applyMatrix4(cam.matrixWorldInverse);
+      if (asked.z >= 0) continue; // behind the eye: not on the frame
+      asked.applyMatrix4(cam.projectionMatrix);
+      stands = Math.max(stands, shadeStandsAt(own, (asked.x + 1) / 2 * width, (1 - asked.y) / 2 * height));
+    }
+    ring.w *= 1 - STRAY_RINGS.typeClear * stands;
+  }
+}
+
 const f = (v: number) => v.toFixed(4);
 
 export const STRAY_RINGS_UNIFORMS_GLSL = /* glsl */ `uniform vec4 uStrayRings[${STRAY_RINGS.most}]; // the single fine rings far out round the rain (./strays.ts): each landing from the rain's place (x, z, m), the packet's age in real seconds, its strength (0: none)`;
@@ -74,10 +108,6 @@ export const STRAY_RINGS_GLSL = /* glsl */ `
       for(int i = 0; i < ${WATER.platesMost}; i++){
         if(uPlates[i].z > 1e-5) gClear = min(gClear, smoothstep(0.0, ${f(STRAY_RINGS.clearM)}, length(p.xz - uPlates[i].xy) - uPlates[i].z));
       }
-      // Where type stands on the scene (see settings, typeClear, typeFallPx): the blocks' own nearness over the rings' own fall.
-      vec2 gAt = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4); float gType = 0.0;
-      for(int i = 0; i < SHADE_BLOCKS_MOST; i++){ if(i >= uSoftShadeBlockCount) break; gType = max(gType, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(gAt, uSoftShadeBlocks[i]), ${f(STRAY_RINGS.typeFallPx)})); }
-      gClear *= 1.0 - ${f(STRAY_RINGS.typeClear)} * gType;
       vec2 gPx = dFdx(p.xz), gPy = dFdy(p.xz); // the water a pixel covers, taken once here (not inside the loop)
       for(int i = 0; i < ${STRAY_RINGS.most}; i++){
         if(uStrayRings[i].w > 0.0){
