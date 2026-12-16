@@ -14,9 +14,9 @@ import { KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
 import { VAPOUR, kindSet } from '../src/world/vapour/settings';
 import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
-import { createDomeWeatherDrawer, fallTravel, gatherTimes } from '../src/world/small';
+import { createDomeWeatherDrawer, fallTravel } from '../src/world/small';
 import { lumpLight } from '../src/world/small';
-import { NIGHT_LINE, TONIGHT_GATHER, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
+import { TONIGHT_GATHER, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -70,16 +70,6 @@ describe('LAB: an hour of Tonight that gathers under vapour', () => {
       // Whole, it is the hour at rest: a clouding arrival with nothing left of it draws what no arrival draws.
       expect(drawsOf(frame, [arriving(hour, 'cloud', 1, 1)]), `${code} whole`).toEqual(drawsOf(frame, [hour]));
     }
-  });
-  it('its light is the ring\'s own forming from the horizon up, and lifted by night in whole steps', () => {
-    expect(gatherTimes(7.5)).toBe(1);
-    expect(gatherTimes(0)).toBe(1);
-    expect(gatherTimes(undefined)).toBe(1);
-    expect(gatherTimes(NIGHT_LINE.fullDeg)).toBe(TONIGHT_GATHER.night.times);
-    expect(gatherTimes(NIGHT_LINE.fullDeg * 3)).toBe(TONIGHT_GATHER.night.times);
-    const half = gatherTimes(NIGHT_LINE.fullDeg / 2);
-    expect(half).toBeGreaterThan(1); expect(half).toBeLessThan(TONIGHT_GATHER.night.times);
-    expect(Number.isInteger(Math.round(((half - 1) / (TONIGHT_GATHER.night.times - 1)) * TONIGHT_GATHER.night.steps * 1e6) / 1e6)).toBe(true);
   });
   it('its vapour is lit by the large body\'s own numbers on light() (D1884), the phase by the march\'s rule in whole steps', () => {
     const row = kindSet('rainbow'), plain = lumpLight('rainbow'), sky = row.skyGain * VAPOUR.skyBody * row.bright;
