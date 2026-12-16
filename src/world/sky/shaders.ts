@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_SUN, SUN_GLOW, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, MILKY, AURORA, AURORA_MAP, SHORE } from './constants';
+import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_SUN, SUN_GLOW, SUN_BALL, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, MILKY, AURORA, AURORA_MAP, SHORE } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -189,6 +189,7 @@ const float SKY_SUN_HAZE = ${f(1 + AIR.sunFarHazeKm / AIR.hazeLayerKm)};
 // sun on the rain) and not by the sharp sky's own draw, which shows the deck shut there (skyBreakSeen 0): with the sun
 // in frame the open hole stood as a white disc in a pale lamp where the approved pictures show cloud (fault 280).
 float skyBreakSeen = 1.0;
+vec3 skySunOff = vec3(0.0);
 float skyBreak(vec3 d){ return skyBreakSeen * uBreakShape.z * smoothstep(uBreakShape.y, uBreakShape.x, dot(d, uBreakDir)); }
 float skyTwilight(){
   float d = -min(uSunDir.y, 0.0);
@@ -910,8 +911,15 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
   skyBreakSeen = 1.0 - stars;
   vec4 body = skyBody(up, soft, pass);
   float mu = max(dot(d, skySun()), 0.0);
-  vec3 disc = uSunSeen * ${f(AIR.discGain)} * (1.0 - uDiscLess * stars) * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
-  vec3 col = body.rgb + disc * pass;
+  // The sun's ball in the type's corner (SUN_BALL): where the row takes the disc, the sharp sky's own draw keeps it
+  // out of the sky's light here and skySharp lays it on after the type's field, so the field's ceiling
+  // cannot level it into a flat disc. Over the row's first share (cross) the whole disc changes hands; past it what
+  // is laid on falls by even stops to the row's floor while its rim's upper edge goes in past the middle, so the dim
+  // ball falls away from its middle and has no hard rim. With nothing taken every term is the old one to the bit.
+  float less = uDiscLess * stars, dim = max(less * ${f(1 / (1 - SUN_BALL.cross))} - ${f(SUN_BALL.cross / (1 - SUN_BALL.cross))}, 0.0);
+  vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, mix(${f(AIR.discCos[1])}, ${f(2 - AIR.discCos[0])}, dim), mu) * (1.0 - soft);
+  skySunOff = min(less * ${f(1 / SUN_BALL.cross)}, 1.0) * exp(-${f(-Math.log(SUN_BALL.floor))} * dim) * disc * pass;
+  vec3 col = body.rgb + disc * pass * max(1.0 - less * ${f(1 / SUN_BALL.cross)}, 0.0);
   // The stars stand behind everything: 0 while the night's share is 0, hidden by the sky's cloud as the night's
   // ground is, and by the haze over a clear night's on the sight line, as the ground's own veil is (their light is
   // fitted through the clear night's air: the approved Clear Night keeps its count down to the horizon).
@@ -1017,7 +1025,9 @@ vec3 skySharp(vec3 d){
   }
   vec3 bare = col;
   ${shadeSceneLine('col')}
-  return mix(col, bare, open);
+  // The sun's ball where the row takes the disc (SUN_BALL): laid on after the field. Nothing where no
+  // disc is taken.
+  return mix(col, bare, open) + skySunOff;
 }
 `;
 

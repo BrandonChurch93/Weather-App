@@ -346,15 +346,25 @@ export const SUN_GLOW = {
  * through the place block at the frame's upper left: MEASURED at 1 to 1 on main b29e9fff, it stands just left of the
  * date line at 7:30 AM, on it at 7:35, behind "Denver" at 7:40 and above the block at 7:45; the kit's judge reads the
  * date line on 0.196 of 0.115 at 7:35 and the place's name on 0.329 of 0.183 at 7:40 AM. A row of the line's form
- * (air.ts lineNotch): what the disc's brightness over the direct light (AIR.discGain) is multiplied by, 1 with the
- * sun behind the camera and on a layout the row does not name. The ball itself stays white (the direct light times
- * what is left is still over 1); what goes is the glare the frame's bloom makes of it. Only the sharp sky's own draw
- * takes it (the shader's stars flag), so every mirror and every glint keeps the whole disc. AUTHORED; the least FITTED on
- * the kit's judge of the type, Desktop, one build each: 0.3 leaves the date line on 0.124 of 0.115 at 7:35 and the
- * name on 0.190 of 0.183 at 7:40 AM, 0.1 on 0.100 and 0.114; the heights are the sun's at 7:16, 7:26, 7:40 and 7:48 AM.
+ * (air.ts lineNotch) says how much of the disc is taken, nothing with the sun behind the camera and on a layout the
+ * row does not name. Only the sharp sky's own draw takes it (the shader's stars flag), so every mirror and every
+ * glint keeps the whole disc.
+ *
+ * THE FORM (D2088 part 2, the lead's of Dec 15, 2026: "the ball loses its glare but keeps a soft edge and some
+ * falloff, and must not sit as a hard disc behind the W of Wednesday and the De of Denver"; "the glare's return ...
+ * comes back over many minutes with no step"). A disc dimmed inside the sky's light is levelled by the type's field
+ * to its ceiling: MEASURED on trial builds, a flat cream dot, and at 7:43 and 7:44 AM a hard brown disc (97 86 74 on
+ * a sky of 59 95 129). So what is taken leaves the sky's light and is laid on after the field (shaders.ts
+ * skySunOff). `cross`: the share of the row's way over which the whole disc changes hands, level for level. Past it
+ * the ball falls by even stops to `floor` of the disc's light and its rim's upper edge goes in past the middle, so
+ * at the floor it is a dome of half the floor at its middle with no rim. AUTHORED; the floor by eye on a strip of
+ * one frame a minute and held to the kit's judge of the type, Desktop, one build: date line 0.098, 0.098, 0.097,
+ * 0.097 of 0.115 and name 0.094, 0.095, 0.095, 0.095 of 0.183 at 7:36, 7:37, 7:38 and 7:40 AM, MEASURED. The
+ * heights are the sun's at 7:07, 7:18 and 7:41 AM and at 8:05 AM; it leaves the frame's top about 7:55 AM.
  */
 export const SUN_BALL = {
-  byKind: { hot: { deg: [15.5, 17.3, 20.4, 22.5], least: 1, layouts: ['desktop'], before: { deg: [15.5, 17.3, 20, 21.4], least: 0.16 } } } as Readonly<Record<string, { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }>>,
+  floor: 0.0067, cross: 0.25,
+  byKind: { hot: { deg: [13.8, 15.8, 20.1, 24.5], least: 1, layouts: ['desktop'], before: { deg: [13.8, 15.8, 20.1, 24.5], least: 0 } } } as Readonly<Record<string, { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }>>,
 } as const;
 
 /**
