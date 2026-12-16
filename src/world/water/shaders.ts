@@ -538,6 +538,7 @@ void main(){
   // The hollow (see settings, HOLLOW): its radius by the crown's base, low or tall, and its depth, gone with the crown.
   // With the camera close it is wider and stands longer (HOLLOW.close); on a screen both gains are 1 exactly.
   float hClose = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));
+  hClose *= 1.0 - smoothstep(0.3, 0.6, uCamPos.y);
   float hLife = uHollow.w * mix(1.0, ${f(HOLLOW.close.lifeTimes)}, hClose);
   vHollow = vec2((mm >= uClassMm.y ? uHollow.z : uHollow.y) * mix(1.0, ${f(HOLLOW.close.times)}, hClose), mm >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(hLife, 1e-4), 0.0, 1.0) : 0.0);
   // LAB r25: a large drop whose landing the eye sees clear of the plates before it rings boldly (see settings, RINGS.bold).
