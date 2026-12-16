@@ -271,12 +271,14 @@ export const DUSK = {
  * 0.15, 0.52, 1.15, took the page under the night's level at 9:22 PM (37.7 against 40.9 at 10:42), a trough again.
  * slope: how much over the night's shown level the ground stands at inDeg[1], going out evenly to the night's full
  * height, so the level falls all the way and no stretch rises as the dusk's own tint (DUSK.tint) goes out.
+ * The slope comes in evenly from the horizon to lowDeg: whole from inDeg[1] with the tint 0.4, 0.75, 1.35, the sky's
+ * top stood lighter at 8:42 PM than at 8:27 (4, 42, 98 after 0, 29, 99, MEASURED on the phone).
  * tintOut: the power on the tint's way out (1 even by the sun's height, 2 most of it early): with 1 and slope 0.1 the
  * page rose 0.4 between 9:37 and 9:52 PM as the red came back (sky top 7, 32, 70 to 16, 32, 64, MEASURED).
  */
 export const EVEN = {
   inDeg: [0, -2.2] as readonly [number, number], rise: 2, lowDeg: -5,
-  tint: [0.4, 0.75, 1.35] as readonly [number, number, number], tintOut: 2, slope: 0.2,
+  tint: [0.4, 0.6, 1.3] as readonly [number, number, number], tintOut: 2, slope: 0.3,
   keep: ['snow', 'ice'] as readonly string[],
 } as const;
 

@@ -374,7 +374,7 @@ export function evenShare(kind: string | null | undefined, sunAltitudeDeg: numbe
   const fullDeg = Math.asin(NIGHT.full) / RAD;
   const t = Math.min(1, (sunAltitudeDeg - EVEN.inDeg[0]) / (EVEN.inDeg[1] - EVEN.inDeg[0])), come = 1 - Math.pow(1 - t, EVEN.rise);
   const low = Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.lowDeg - fullDeg));
-  const over = 1 + EVEN.slope * Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.inDeg[1] - fullDeg));
+  const over = 1 + EVEN.slope * Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.lowDeg - fullDeg)) * Math.min(1, sunAltitudeDeg / EVEN.lowDeg);
   return [come * over * (exposureOf(fullDeg) / exposureOf(sunAltitudeDeg)), come * low, 0];
 }
 
