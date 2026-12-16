@@ -279,6 +279,8 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
  */
 const carried = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => (piece.nearerM ? dress : { ...dress, sized: true });
 
+/** The world's line (LAB, the lead's D2287 of Dec 16, 2026): the icons' forming sun keeps its fire body clear of the cover (the glass's `arrival.lit`), its fire told whole (below). */
+const litBody = (piece: IconPiece, scale: Scale, fire?: number, mirror?: boolean): GlassDressOptions => { const dress = dressOf(piece, scale, fire, mirror); return piece.fire && dress.arrival ? { ...dress, arrival: { ...dress.arrival, lit: true } } : dress; };
 /** The week row's sun in its own dress (`SUN.row`, where the numbers and their measure stand): the icon's dress with the row's numbers laid over it. The plates' drawer alone asks it, for a sun over a plate. */
 const rowSunDress = (dress: GlassDressOptions): GlassDressOptions => {
   const R = SUN.row, fire = dress.fire!, takes = dress.absorbPerM!;
@@ -715,6 +717,7 @@ function doorway(context: PartContext, onLink?: (dress: GlassDress) => void) {
 
 export function createIconsDrawer(context: PartContext, part = 'small-icons'): PartDrawer {
   const clothes = wardrobe(context);
+  const dressOf = litBody; // the world's line (LAB, D2287): every dress this drawer makes; the calls below read as before
   // The door's other wears (see the walk): the pieces cut for them and the first dress met of each shape, for one door.
   const wears = new Map<string, IconPiece[]>(), shapes = new Map<string, string>();
   const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()], barPlaces = Array.from({ length: Math.max(FOG.bars.length, HAZE.bars.length) }, () => new Matrix4()), beadPlaces = FREEZE.icicles.map(() => new Matrix4()), flakePlaces = BLIZZARD.flakes.map(() => new Matrix4());
@@ -876,7 +879,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
-          if (piece.fire) one.dress.fireLight(fire * glassHere(icon));
+          // The world's line (LAB, D2287): told whole, the body lit by it from its first opacity (the glass's `arrival.lit`); its light on its neighbours still comes with the glass (`sunLights`).
+          if (piece.fire) one.dress.fireLight(fire);
           // Told anew for each draw (one dress may draw several): a sun, a moon and a bolt keep their own line.
           one.dress.rimTimes(piece.fire || piece.inner || piece.pulse ? 1 : nightLine);
           triangles += one.triangles;

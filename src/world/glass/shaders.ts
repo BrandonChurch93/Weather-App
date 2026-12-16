@@ -810,6 +810,8 @@ export interface GlassOwn {
   smallArrival?: boolean;
   /** A forming small solid with a fire lights its own vapour (FIRE_MIST; ./dress.ts, `arrival.fire`). Left out: the text is as before. */
   fireMist?: boolean;
+  /** A forming small solid with a fire keeps its fire body clear of the cover (BODY_LIT; ./dress.ts, `arrival.lit`). Left out: the text is as before. */
+  bodyLit?: boolean;
   /** A small solid with a body that carries a fire (the small sun): a coloured body with one inner light inside a clear ball about the mesh's own origin. */
   fire?: boolean;
   /** A dressed body that may hold lights of its own for a draw (./dress.ts, `inner`): the most of them. Left out: none, and the text is as before. */
@@ -948,6 +950,12 @@ const FIRE_MIST = /* glsl */ `
       float fmk = clamp(uSmallFireMist.x * exp(-fmd * fmd / max(uSmallFireMist.y * uSmallFireMist.y, 1e-6)) + uSmallFireMist.z * smoothstep(uSmallFireRing.z, uSmallFireRing.z + 0.2, fmd) * exp(-max(fmd - 1.0, 0.0) / max(uSmallFireMist.w, 1e-6)) + uSmallFireRing.x * (1.0 - smoothstep(0.0, max(uSmallFireRing.y, 1e-6), abs(dot(N, V)))), 0.0, 1.0);
       arrLit = mix(arrLit, uFire.rgb * exp(-uAbsorb * (uFireMore.x * uFire.w * uSmallFireLit.y)) * uSmallFireLit.x, fmk * safePow(1.0 - arrGlass, uSmallFireLit.z)); }
 `;
+// A FORMING BODY WITH A FIRE STAYS LIT BY IT (LAB, the lead's D2287 of Dec 16, 2026: a forming ball's body went dull or dark while its glass's share was under 1). Inside the fire's coloured body
+// (bodyIn) the cover is out, so the body is seen by its own light from its first opacity while the ball round it and the rays still gather. It needs the fire told whole: the cover out alone, with
+// the fire told times the glass's share, is a black body (MEASURED Dec 16, 2026, main ca95d560, Desktop 1408 by 792, Tonight to This Week, 1 PM, Sunday's ball, the mean R, G, B of a disc 11 px
+// in radius at frames 150, 170, 190: main 121, 128, 139; 165, 166, 171; 170, 169, 172 (the grey cover); the fire told whole alone the same at 150 and 170; the cover out alone 60, 49, 39; 53, 33, 8;
+// 158, 100, 41; both 138, 96, 57; 188, 128, 65; 222, 168, 110). Compiled only where a dress names both a fire and `arrival.lit`; a whole body (glass 1, opacity 1) never runs it.
+const BODY_LIT = '    arrGlass = mix(arrGlass, 1.0, bodyIn);\n';
 const SMALL_ARRIVAL_MIRROR = /* glsl */ `
   if(uEdgeCover < 0.0){
     float mq = dot(N, V); mq *= mq; float arrAll = arrGlass + arrMist.a * (1.0 - arrGlass);
@@ -1763,7 +1771,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1).replace('    // FIRE_MIST\n', own.fireMist ? FIRE_MIST.slice(1) : '') : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
+${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1).replace('    // FIRE_MIST\n', (own.bodyLit ? BODY_LIT : '') + (own.fireMist ? FIRE_MIST.slice(1) : '')) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
 ${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + (own.slabWallDay ? SLAB_WALL_DAY : '') + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif
