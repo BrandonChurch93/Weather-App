@@ -333,6 +333,12 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
  * Not the picture's: a pale cold hairline on both limbs of a navy shape, where the cut's moon is clear glass with a fat warm rim; the night clouds stay dark on dark.
  */
 /**
+ * THE CLOUD'S BASE (LAB, look-only; the lead's D2027 (1), Dec 15, 2026): a small cloud's flat base is a face that looks down; where it stands a pixel tall the glass's sky lines light it whole, a pale line under the cloud
+ * (MEASURED on approved main b29e9fffa, rainbow, 320 wide phone, Now to Tonight: a bright run of 17 to 23 px at frames 201 to 240). `lineDown`: the glass's own word (../glass/dress.ts): the lines are cut over these two
+ * heights of the face's normal, none from the first down, whole from the second up. The numbers are the gathering cloud's own (the bar's cure). Named only where a thing of the ring's kind is drawn neither forming nor fading (Tonight's hours): not by the ring's own hours, not in a box's fade, not by the door's dresses, nor by any of the 22 glyphs (the hail glyph has a cloud of its own: left as it is).
+ */
+export const CLOUD_BASE = { lineDown: [-0.9, -0.5] as readonly [number, number] } as const;
+/**
  * THE MOON AND CLOUD HOUR BY NIGHT (I09; FAMILY's finding of Dec 11, 2026, 7:26 PM MT and KINDS' of 3:41 PM MT: on the ring its cloud and its moon stood dark on dark, near unseen, and in the list its
  * moon was not seen behind the cloud: a part a visitor does not see). A FIRST FORM, by the same means as MOON_LINE (the glass's own line times a number by night, exactly 1 from the horizon up; no lamp,
  * no light added, no shader text): its moon takes the night moon's own number at either place, and its cloud `cloud` at that place (the list's cloud reads as it stands: 1). At 6 a cloud's outline

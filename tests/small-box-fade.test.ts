@@ -6,12 +6,26 @@ import { describe, expect, it } from 'vitest';
 import type { GlassDressOptions } from '../src/world/glass/dress';
 import { boxForm, everyBoxWear, fadingDress, wearOf } from '../src/world/small';
 import { WHOLE } from '../src/world/small/arrival';
-import { BOX_FADE, DOOR, DRAWN_CODES } from '../src/world/small/settings';
+import { BOX_FADE, CLOUD_BASE, DOOR, DRAWN_CODES, GLYPH_NAMES } from '../src/world/small/settings';
 
 const smallBody = (o: GlassDressOptions): boolean =>
   o.body === 'solid' && [o.blur, o.rim, o.fire, o.milk, o.floorM, o.slabM, o.slabReachM, o.reachM, o.slabMirror, o.slabDew].some((one) => one !== undefined);
 
 describe('the small things: an icon box fades as a whole in a move', () => {
+  it('LAB, look-only (D2027 (1)): asked, a cloud at rest names the glass\'s lineDown by the one setting and a code with no cloud names none; none of the 22 glyphs names it even asked; unasked (the door, the boxes, the ring) no dress names it', () => {
+    const [none, whole] = CLOUD_BASE.lineDown;
+    expect(none).toBeGreaterThanOrEqual(-1); expect(none).toBeLessThan(whole); expect(whole).toBeLessThanOrEqual(0); // a face that looks down, and no other
+    const named = new Set<string>();
+    for (const scale of ['small', 'medium'] as const) for (const where of ['box', 'ring'] as const) for (const code of DRAWN_CODES as readonly string[]) {
+      for (const wear of wearOf(code, scale, where, false, WHOLE, false, true) ?? []) if (wear.opts.lineDown) { expect(wear.opts.lineDown, code).toEqual(CLOUD_BASE.lineDown); named.add(code); }
+      for (const wear of wearOf(code, scale, where, false, WHOLE) ?? []) expect(wear.opts.lineDown, code).toBeUndefined(); // unasked: as before
+    }
+    for (const code of ['I14', 'I09', 'I05']) expect(named.has(code), code).toBe(true); // rain, the moon and cloud, the cloud alone
+    for (const code of ['I01', 'I32']) expect(named.has(code), code).toBe(false); // a sun, a moon: no cloud
+    let glyphs = 0;
+    for (const scale of ['small', 'medium'] as const) for (const name of GLYPH_NAMES) for (const wear of wearOf(name, scale, 'box', false, WHOLE, false, true) ?? []) { expect(wear.opts.lineDown, name).toBeUndefined(); glyphs += 1; }
+    expect(glyphs).toBeGreaterThanOrEqual(GLYPH_NAMES.length);
+  });
   it('every dress a box can wear, at both sizes and mirrored, is a small body and can be told its share', () => {
     let count = 0;
     for (const scale of ['small', 'medium'] as const) for (const code of DRAWN_CODES as readonly string[]) for (const mirrored of [false, true]) {
