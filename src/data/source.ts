@@ -20,7 +20,7 @@ import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { SavedPlacesAct, Value, ValueName, Values } from '../ui/screens/contract';
 import { isFallingKind, type Kind } from './codes';
-import { utcOffsetMinutes, zoneClockMinutes } from './zones';
+import { utcOffsetMinutes, zoneClockMinutes, zoneOfPoint } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, withHeldReplies, withRecordsSeen, withLatestSeen, deviceSeed, deviceWrites, type Past3Reading, type ReplyStore, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, CEILING_TIMES, CEILING_WINDOW_MS, ROW_CALLS, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
@@ -1863,7 +1863,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       try {
         const point = parsePoint(reply.body);
         const round = (degrees: number) => Number(degrees.toFixed(POINT_DECIMALS));
-        hereZone = point.zone;
+        hereZone = zoneOfPoint(point);
         here = { id: HERE, name: point.city, state: point.state, latitude: round(found.latitude), longitude: round(found.longitude), isCurrent: true };
       } catch {
         log('POINT for the device position was not of the known shape: the place in view stays.');

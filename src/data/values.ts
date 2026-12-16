@@ -10,7 +10,7 @@ import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Peri
 import type { SkyPlace, SkyPort } from './skyPort';
 import { stateName } from './states';
 import * as u from './units';
-import { zoneOfPlace } from './zones';
+import { zoneOfPlace, zoneOfPoint } from './zones';
 
 // ---- named settings of this module (numbers the kit gives with no config key) ----
 
@@ -295,9 +295,10 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // says. SEEN on Live pages, Dec 13, 2026: West Wendover, Nevada read 3:33 PM at 4:33 PM its own time (the office's
   // word is Pacific), Adak 2:33 PM at 1:33 PM (the office's word is Alaska); the office's word was an hour off at 45
   // places of 1,612 asked that day and at 34 more in daylight time, and the list is made on the law's own lines
-  // (pipeline/places/README.md). A place the list cannot place (the device's own position): the forecast office's
-  // word, the set's, a station's; the device's zone and UTC last.
-  const zone = zoneOfPlace(place.id) ?? replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? input.deviceZone ?? 'UTC';
+  // (pipeline/places/README.md). A place the list cannot place (the device's own position): the list's zone of the
+  // place its forecast point names where the list has that place apart from its state (./zones.ts `zoneOfPoint`), else
+  // the forecast office's word, the set's, a station's; the device's zone and UTC last.
+  const zone = zoneOfPlace(place.id) ?? (replies.point ? zoneOfPoint(replies.point) : null) ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? input.deviceZone ?? 'UTC';
   const name = place.isCurrent ? (replies.point?.city ?? place.name) : (place.name ?? replies.point?.city ?? null);
   const stateCode = place.state ?? replies.point?.state ?? null;
   put('place.name', name ?? 'Current location', name);

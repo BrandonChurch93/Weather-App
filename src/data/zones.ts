@@ -112,6 +112,17 @@ export function zoneOfPlace(placeId: string): string | null {
 }
 
 /**
+ * The zone of a forecast point (POINT): the list's own for the place the point names, where the list holds that place
+ * in a zone other than its state's main one; else the forecast office's word. MEASURED Dec 16, 2026, 12:54 AM MT, Live
+ * at the device's own position: La Porte, Indiana read 2:54 AM at 1:54 AM its own time, Pine Ridge, South Dakota
+ * 1:54 AM at 12:54 AM, Adak 10:54 PM at 9:54 PM, West Wendover, Nevada "Tuesday" 11:54 PM at 12:54 AM Wednesday.
+ */
+export function zoneOfPoint(point: { city?: string | null; state?: string | null; zone: string | null }): string | null {
+  const other = point.city && point.state ? otherZone.get(idOf(point.city, point.state)) : undefined;
+  return (other !== undefined ? shipped.zones[other] : undefined) ?? point.zone;
+}
+
+/**
  * Minutes east of UTC at a place at an instant: -360 for `denver-co` on the showcase evening, -420 in
  * December. Null for a place id the list cannot place (`here`: the source answers for that one).
  */

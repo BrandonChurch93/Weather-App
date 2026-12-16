@@ -1,0 +1,789 @@
+{
+ "read": "2026-12-16, 12:55 AM MT, https://api.weather.gov/points/<lat>,<lon>, each reply as sent",
+ "points": {
+  "la-porte-in": {
+   "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+     "@version": "1.1",
+     "wx": "https://api.weather.gov/ontology#",
+     "s": "https://schema.org/",
+     "geo": "http://www.opengis.net/ont/geosparql#",
+     "unit": "http://codes.wmo.int/common/unit/",
+     "@vocab": "https://api.weather.gov/ontology#",
+     "geometry": {
+      "@id": "s:GeoCoordinates",
+      "@type": "geo:wktLiteral"
+     },
+     "city": "s:addressLocality",
+     "state": "s:addressRegion",
+     "distance": {
+      "@id": "s:Distance",
+      "@type": "s:QuantitativeValue"
+     },
+     "bearing": {
+      "@type": "s:QuantitativeValue"
+     },
+     "value": {
+      "@id": "s:value"
+     },
+     "unitCode": {
+      "@id": "s:unitCode",
+      "@type": "@id"
+     },
+     "forecastOffice": {
+      "@type": "@id"
+     },
+     "forecastGridData": {
+      "@type": "@id"
+     },
+     "publicZone": {
+      "@type": "@id"
+     },
+     "county": {
+      "@type": "@id"
+     }
+    }
+   ],
+   "id": "https://api.weather.gov/points/41.6061,-86.7137",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -86.7137,
+     41.6061
+    ]
+   },
+   "properties": {
+    "@id": "https://api.weather.gov/points/41.6061,-86.7137",
+    "@type": "wx:Point",
+    "cwa": "IWX",
+    "type": "land",
+    "forecastOffice": "https://api.weather.gov/offices/IWX",
+    "gridId": "IWX",
+    "gridX": 14,
+    "gridY": 58,
+    "forecast": "https://api.weather.gov/gridpoints/IWX/14,58/forecast",
+    "forecastHourly": "https://api.weather.gov/gridpoints/IWX/14,58/forecast/hourly",
+    "forecastGridData": "https://api.weather.gov/gridpoints/IWX/14,58",
+    "observationStations": "https://api.weather.gov/gridpoints/IWX/14,58/stations",
+    "relativeLocation": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -86.7148374,
+       41.6108756
+      ]
+     },
+     "properties": {
+      "city": "La Porte",
+      "state": "IN",
+      "distance": {
+       "unitCode": "wmoUnit:m",
+       "value": 0
+      },
+      "bearing": {
+       "unitCode": "wmoUnit:degree_(angle)",
+       "value": 0
+      }
+     }
+    },
+    "forecastZone": "https://api.weather.gov/zones/forecast/INZ103",
+    "county": "https://api.weather.gov/zones/county/INC091",
+    "fireWeatherZone": "https://api.weather.gov/zones/fire/INZ103",
+    "timeZone": "America/Indiana/Indianapolis",
+    "radarStation": "KIWX",
+    "astronomicalData": {
+     "sunrise": "2026-12-15T08:06:37-05:00",
+     "sunset": "2026-12-15T17:17:33-05:00",
+     "transit": "2026-12-15T12:42:05-05:00",
+     "civilTwilightBegin": "2026-12-15T07:35:17-05:00",
+     "civilTwilightEnd": "2026-12-15T17:48:53-05:00",
+     "nauticalTwilightBegin": "2026-12-15T07:00:20-05:00",
+     "nauticalTwilightEnd": "2026-12-15T18:23:50-05:00",
+     "astronomicalTwilightBegin": "2026-12-15T06:26:33-05:00",
+     "astronomicalTwilightEnd": "2026-12-15T18:57:36-05:00"
+    },
+    "nwr": {
+     "transmitter": "KJY62",
+     "sameCode": "018091",
+     "areaBroadcast": "https://api.weather.gov/radio/KJY62/broadcast",
+     "pointBroadcast": "https://api.weather.gov/points/41.6061,-86.7137/radio"
+    }
+   }
+  },
+  "pine-ridge-sd": {
+   "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+     "@version": "1.1",
+     "wx": "https://api.weather.gov/ontology#",
+     "s": "https://schema.org/",
+     "geo": "http://www.opengis.net/ont/geosparql#",
+     "unit": "http://codes.wmo.int/common/unit/",
+     "@vocab": "https://api.weather.gov/ontology#",
+     "geometry": {
+      "@id": "s:GeoCoordinates",
+      "@type": "geo:wktLiteral"
+     },
+     "city": "s:addressLocality",
+     "state": "s:addressRegion",
+     "distance": {
+      "@id": "s:Distance",
+      "@type": "s:QuantitativeValue"
+     },
+     "bearing": {
+      "@type": "s:QuantitativeValue"
+     },
+     "value": {
+      "@id": "s:value"
+     },
+     "unitCode": {
+      "@id": "s:unitCode",
+      "@type": "@id"
+     },
+     "forecastOffice": {
+      "@type": "@id"
+     },
+     "forecastGridData": {
+      "@type": "@id"
+     },
+     "publicZone": {
+      "@type": "@id"
+     },
+     "county": {
+      "@type": "@id"
+     }
+    }
+   ],
+   "id": "https://api.weather.gov/points/43.0269,-102.5524",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -102.5524,
+     43.0269
+    ]
+   },
+   "properties": {
+    "@id": "https://api.weather.gov/points/43.0269,-102.5524",
+    "@type": "wx:Point",
+    "cwa": "UNR",
+    "type": "land",
+    "forecastOffice": "https://api.weather.gov/offices/UNR",
+    "gridId": "UNR",
+    "gridX": 117,
+    "gridY": 8,
+    "forecast": "https://api.weather.gov/gridpoints/UNR/117,8/forecast",
+    "forecastHourly": "https://api.weather.gov/gridpoints/UNR/117,8/forecast/hourly",
+    "forecastGridData": "https://api.weather.gov/gridpoints/UNR/117,8",
+    "observationStations": "https://api.weather.gov/gridpoints/UNR/117,8/stations",
+    "relativeLocation": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -102.5523522,
+       43.0269194
+      ]
+     },
+     "properties": {
+      "city": "Pine Ridge",
+      "state": "SD",
+      "distance": {
+       "unitCode": "wmoUnit:m",
+       "value": 0
+      },
+      "bearing": {
+       "unitCode": "wmoUnit:degree_(angle)",
+       "value": 0
+      }
+     }
+    },
+    "forecastZone": "https://api.weather.gov/zones/forecast/SDZ076",
+    "county": "https://api.weather.gov/zones/county/SDC102",
+    "fireWeatherZone": "https://api.weather.gov/zones/fire/SDZ326",
+    "timeZone": "America/Chicago",
+    "radarStation": "KUDX",
+    "astronomicalData": {
+     "sunrise": "2026-12-15T08:14:42-06:00",
+     "sunset": "2026-12-15T17:16:13-06:00",
+     "transit": "2026-12-15T12:45:28-06:00",
+     "civilTwilightBegin": "2026-12-15T07:42:27-06:00",
+     "civilTwilightEnd": "2026-12-15T17:48:28-06:00",
+     "nauticalTwilightBegin": "2026-12-15T07:06:37-06:00",
+     "nauticalTwilightEnd": "2026-12-15T18:24:18-06:00",
+     "astronomicalTwilightBegin": "2026-12-15T06:32:04-06:00",
+     "astronomicalTwilightEnd": "2026-12-15T18:58:51-06:00"
+    },
+    "nwr": {
+     "transmitter": null,
+     "sameCode": "046102",
+     "areaBroadcast": null,
+     "pointBroadcast": "https://api.weather.gov/points/43.0269,-102.5524/radio"
+    }
+   }
+  },
+  "west-wendover-nv": {
+   "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+     "@version": "1.1",
+     "wx": "https://api.weather.gov/ontology#",
+     "s": "https://schema.org/",
+     "geo": "http://www.opengis.net/ont/geosparql#",
+     "unit": "http://codes.wmo.int/common/unit/",
+     "@vocab": "https://api.weather.gov/ontology#",
+     "geometry": {
+      "@id": "s:GeoCoordinates",
+      "@type": "geo:wktLiteral"
+     },
+     "city": "s:addressLocality",
+     "state": "s:addressRegion",
+     "distance": {
+      "@id": "s:Distance",
+      "@type": "s:QuantitativeValue"
+     },
+     "bearing": {
+      "@type": "s:QuantitativeValue"
+     },
+     "value": {
+      "@id": "s:value"
+     },
+     "unitCode": {
+      "@id": "s:unitCode",
+      "@type": "@id"
+     },
+     "forecastOffice": {
+      "@type": "@id"
+     },
+     "forecastGridData": {
+      "@type": "@id"
+     },
+     "publicZone": {
+      "@type": "@id"
+     },
+     "county": {
+      "@type": "@id"
+     }
+    }
+   ],
+   "id": "https://api.weather.gov/points/40.7403,-114.0786",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -114.0786,
+     40.7403
+    ]
+   },
+   "properties": {
+    "@id": "https://api.weather.gov/points/40.7403,-114.0786",
+    "@type": "wx:Point",
+    "cwa": "LKN",
+    "type": "land",
+    "forecastOffice": "https://api.weather.gov/offices/LKN",
+    "gridId": "LKN",
+    "gridX": 179,
+    "gridY": 118,
+    "forecast": "https://api.weather.gov/gridpoints/LKN/179,118/forecast",
+    "forecastHourly": "https://api.weather.gov/gridpoints/LKN/179,118/forecast/hourly",
+    "forecastGridData": "https://api.weather.gov/gridpoints/LKN/179,118",
+    "observationStations": "https://api.weather.gov/gridpoints/LKN/179,118/stations",
+    "relativeLocation": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -114.0786326,
+       40.7402534
+      ]
+     },
+     "properties": {
+      "city": "West Wendover",
+      "state": "NV",
+      "distance": {
+       "unitCode": "wmoUnit:m",
+       "value": 0
+      },
+      "bearing": {
+       "unitCode": "wmoUnit:degree_(angle)",
+       "value": 0
+      }
+     }
+    },
+    "forecastZone": "https://api.weather.gov/zones/forecast/NVZ033",
+    "county": "https://api.weather.gov/zones/county/NVC007",
+    "fireWeatherZone": "https://api.weather.gov/zones/fire/NVZ470",
+    "timeZone": "America/Los_Angeles",
+    "radarStation": "KMTX",
+    "astronomicalData": {
+     "sunrise": "2026-12-15T06:53:23-08:00",
+     "sunset": "2026-12-15T16:09:46-08:00",
+     "transit": "2026-12-15T11:31:35-08:00",
+     "civilTwilightBegin": "2026-12-15T06:22:34-08:00",
+     "civilTwilightEnd": "2026-12-15T16:40:36-08:00",
+     "nauticalTwilightBegin": "2026-12-15T05:48:07-08:00",
+     "nauticalTwilightEnd": "2026-12-15T17:15:03-08:00",
+     "astronomicalTwilightBegin": "2026-12-15T05:14:47-08:00",
+     "astronomicalTwilightEnd": "2026-12-15T17:48:22-08:00"
+    },
+    "nwr": {
+     "transmitter": "KXI30",
+     "sameCode": "032007",
+     "areaBroadcast": "https://api.weather.gov/radio/KXI30/broadcast",
+     "pointBroadcast": "https://api.weather.gov/points/40.7403,-114.0786/radio"
+    }
+   }
+  },
+  "adak-ak": {
+   "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+     "@version": "1.1",
+     "wx": "https://api.weather.gov/ontology#",
+     "s": "https://schema.org/",
+     "geo": "http://www.opengis.net/ont/geosparql#",
+     "unit": "http://codes.wmo.int/common/unit/",
+     "@vocab": "https://api.weather.gov/ontology#",
+     "geometry": {
+      "@id": "s:GeoCoordinates",
+      "@type": "geo:wktLiteral"
+     },
+     "city": "s:addressLocality",
+     "state": "s:addressRegion",
+     "distance": {
+      "@id": "s:Distance",
+      "@type": "s:QuantitativeValue"
+     },
+     "bearing": {
+      "@type": "s:QuantitativeValue"
+     },
+     "value": {
+      "@id": "s:value"
+     },
+     "unitCode": {
+      "@id": "s:unitCode",
+      "@type": "@id"
+     },
+     "forecastOffice": {
+      "@type": "@id"
+     },
+     "forecastGridData": {
+      "@type": "@id"
+     },
+     "publicZone": {
+      "@type": "@id"
+     },
+     "county": {
+      "@type": "@id"
+     }
+    }
+   ],
+   "id": "https://api.weather.gov/points/51.9099,-176.5981",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -176.5981,
+     51.9099
+    ]
+   },
+   "properties": {
+    "@id": "https://api.weather.gov/points/51.9099,-176.5981",
+    "@type": "wx:Point",
+    "cwa": "AFC",
+    "type": "land",
+    "forecastOffice": "https://api.weather.gov/offices/AFC",
+    "gridId": "ALU",
+    "gridX": 244,
+    "gridY": 88,
+    "forecast": "https://api.weather.gov/gridpoints/ALU/244,88/forecast",
+    "forecastHourly": "https://api.weather.gov/gridpoints/ALU/244,88/forecast/hourly",
+    "forecastGridData": "https://api.weather.gov/gridpoints/ALU/244,88",
+    "observationStations": "https://api.weather.gov/gridpoints/ALU/244,88/stations",
+    "relativeLocation": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -176.599175,
+       51.9094991
+      ]
+     },
+     "properties": {
+      "city": "Adak",
+      "state": "AK",
+      "distance": {
+       "unitCode": "wmoUnit:m",
+       "value": 0
+      },
+      "bearing": {
+       "unitCode": "wmoUnit:degree_(angle)",
+       "value": 0
+      }
+     }
+    },
+    "forecastZone": "https://api.weather.gov/zones/forecast/AKZ787",
+    "county": "https://api.weather.gov/zones/county/AKC016",
+    "fireWeatherZone": "https://api.weather.gov/zones/fire/AKZ787",
+    "timeZone": "America/Anchorage",
+    "radarStation": null,
+    "astronomicalData": {
+     "sunrise": "2026-12-16T10:48:42-09:00",
+     "sunset": "2026-12-16T18:35:45-09:00",
+     "transit": "2026-12-16T14:42:14-09:00",
+     "civilTwilightBegin": "2026-12-16T10:08:07-09:00",
+     "civilTwilightEnd": "2026-12-16T19:16:21-09:00",
+     "nauticalTwilightBegin": "2026-12-16T09:24:31-09:00",
+     "nauticalTwilightEnd": "2026-12-16T19:59:56-09:00",
+     "astronomicalTwilightBegin": "2026-12-16T08:43:22-09:00",
+     "astronomicalTwilightEnd": "2026-12-16T20:41:05-09:00"
+    },
+    "nwr": {
+     "transmitter": "KJY73",
+     "sameCode": "002016",
+     "areaBroadcast": "https://api.weather.gov/radio/KJY73/broadcast",
+     "pointBroadcast": "https://api.weather.gov/points/51.9099,-176.5981/radio"
+    }
+   }
+  },
+  "window-rock-az": {
+   "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+     "@version": "1.1",
+     "wx": "https://api.weather.gov/ontology#",
+     "s": "https://schema.org/",
+     "geo": "http://www.opengis.net/ont/geosparql#",
+     "unit": "http://codes.wmo.int/common/unit/",
+     "@vocab": "https://api.weather.gov/ontology#",
+     "geometry": {
+      "@id": "s:GeoCoordinates",
+      "@type": "geo:wktLiteral"
+     },
+     "city": "s:addressLocality",
+     "state": "s:addressRegion",
+     "distance": {
+      "@id": "s:Distance",
+      "@type": "s:QuantitativeValue"
+     },
+     "bearing": {
+      "@type": "s:QuantitativeValue"
+     },
+     "value": {
+      "@id": "s:value"
+     },
+     "unitCode": {
+      "@id": "s:unitCode",
+      "@type": "@id"
+     },
+     "forecastOffice": {
+      "@type": "@id"
+     },
+     "forecastGridData": {
+      "@type": "@id"
+     },
+     "publicZone": {
+      "@type": "@id"
+     },
+     "county": {
+      "@type": "@id"
+     }
+    }
+   ],
+   "id": "https://api.weather.gov/points/35.6705,-109.063",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -109.063,
+     35.6705
+    ]
+   },
+   "properties": {
+    "@id": "https://api.weather.gov/points/35.6705,-109.063",
+    "@type": "wx:Point",
+    "cwa": "FGZ",
+    "type": "land",
+    "forecastOffice": "https://api.weather.gov/offices/FGZ",
+    "gridId": "FGZ",
+    "gridX": 170,
+    "gridY": 99,
+    "forecast": "https://api.weather.gov/gridpoints/FGZ/170,99/forecast",
+    "forecastHourly": "https://api.weather.gov/gridpoints/FGZ/170,99/forecast/hourly",
+    "forecastGridData": "https://api.weather.gov/gridpoints/FGZ/170,99",
+    "observationStations": "https://api.weather.gov/gridpoints/FGZ/170,99/stations",
+    "relativeLocation": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -109.0630371,
+       35.670505
+      ]
+     },
+     "properties": {
+      "city": "Window Rock",
+      "state": "AZ",
+      "distance": {
+       "unitCode": "wmoUnit:m",
+       "value": 0
+      },
+      "bearing": {
+       "unitCode": "wmoUnit:degree_(angle)",
+       "value": 0
+      }
+     }
+    },
+    "forecastZone": "https://api.weather.gov/zones/forecast/AZZ011",
+    "county": "https://api.weather.gov/zones/county/AZC001",
+    "fireWeatherZone": "https://api.weather.gov/zones/fire/AZZ111",
+    "timeZone": "America/Phoenix",
+    "radarStation": "KABX",
+    "astronomicalData": {
+     "sunrise": "2026-12-16T07:19:21-07:00",
+     "sunset": "2026-12-16T17:04:39-07:00",
+     "transit": "2026-12-16T12:12:00-07:00",
+     "civilTwilightBegin": "2026-12-16T06:51:02-07:00",
+     "civilTwilightEnd": "2026-12-16T17:32:57-07:00",
+     "nauticalTwilightBegin": "2026-12-16T06:19:05-07:00",
+     "nauticalTwilightEnd": "2026-12-16T18:04:54-07:00",
+     "astronomicalTwilightBegin": "2026-12-16T05:47:59-07:00",
+     "astronomicalTwilightEnd": "2026-12-16T18:36:01-07:00"
+    },
+    "nwr": {
+     "transmitter": "WWF99",
+     "sameCode": "004001",
+     "areaBroadcast": "https://api.weather.gov/radio/WWF99/broadcast",
+     "pointBroadcast": "https://api.weather.gov/points/35.6705,-109.063/radio"
+    }
+   }
+  },
+  "denver-co": {
+   "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+     "@version": "1.1",
+     "wx": "https://api.weather.gov/ontology#",
+     "s": "https://schema.org/",
+     "geo": "http://www.opengis.net/ont/geosparql#",
+     "unit": "http://codes.wmo.int/common/unit/",
+     "@vocab": "https://api.weather.gov/ontology#",
+     "geometry": {
+      "@id": "s:GeoCoordinates",
+      "@type": "geo:wktLiteral"
+     },
+     "city": "s:addressLocality",
+     "state": "s:addressRegion",
+     "distance": {
+      "@id": "s:Distance",
+      "@type": "s:QuantitativeValue"
+     },
+     "bearing": {
+      "@type": "s:QuantitativeValue"
+     },
+     "value": {
+      "@id": "s:value"
+     },
+     "unitCode": {
+      "@id": "s:unitCode",
+      "@type": "@id"
+     },
+     "forecastOffice": {
+      "@type": "@id"
+     },
+     "forecastGridData": {
+      "@type": "@id"
+     },
+     "publicZone": {
+      "@type": "@id"
+     },
+     "county": {
+      "@type": "@id"
+     }
+    }
+   ],
+   "id": "https://api.weather.gov/points/39.7392,-104.9903",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -104.9903,
+     39.7392
+    ]
+   },
+   "properties": {
+    "@id": "https://api.weather.gov/points/39.7392,-104.9903",
+    "@type": "wx:Point",
+    "cwa": "BOU",
+    "type": "land",
+    "forecastOffice": "https://api.weather.gov/offices/BOU",
+    "gridId": "BOU",
+    "gridX": 63,
+    "gridY": 62,
+    "forecast": "https://api.weather.gov/gridpoints/BOU/63,62/forecast",
+    "forecastHourly": "https://api.weather.gov/gridpoints/BOU/63,62/forecast/hourly",
+    "forecastGridData": "https://api.weather.gov/gridpoints/BOU/63,62",
+    "observationStations": "https://api.weather.gov/gridpoints/BOU/63,62/stations",
+    "relativeLocation": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -104.8811054,
+       39.7618502
+      ]
+     },
+     "properties": {
+      "city": "Denver",
+      "state": "CO",
+      "distance": {
+       "unitCode": "wmoUnit:m",
+       "value": 0
+      },
+      "bearing": {
+       "unitCode": "wmoUnit:degree_(angle)",
+       "value": 0
+      }
+     }
+    },
+    "forecastZone": "https://api.weather.gov/zones/forecast/COZ040",
+    "county": "https://api.weather.gov/zones/county/COC031",
+    "fireWeatherZone": "https://api.weather.gov/zones/fire/COZ240",
+    "timeZone": "America/Denver",
+    "radarStation": "KFTG",
+    "astronomicalData": {
+     "sunrise": "2026-12-15T07:13:56-07:00",
+     "sunset": "2026-12-15T16:36:29-07:00",
+     "transit": "2026-12-15T11:55:13-07:00",
+     "civilTwilightBegin": "2026-12-15T06:43:41-07:00",
+     "civilTwilightEnd": "2026-12-15T17:06:45-07:00",
+     "nauticalTwilightBegin": "2026-12-15T06:09:47-07:00",
+     "nauticalTwilightEnd": "2026-12-15T17:40:39-07:00",
+     "astronomicalTwilightBegin": "2026-12-15T05:36:57-07:00",
+     "astronomicalTwilightEnd": "2026-12-15T18:13:29-07:00"
+    },
+    "nwr": {
+     "transmitter": "KEC76",
+     "sameCode": "008031",
+     "areaBroadcast": "https://api.weather.gov/radio/KEC76/broadcast",
+     "pointBroadcast": "https://api.weather.gov/points/39.7392,-104.9903/radio"
+    }
+   }
+  },
+  "indianapolis-in": {
+   "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+     "@version": "1.1",
+     "wx": "https://api.weather.gov/ontology#",
+     "s": "https://schema.org/",
+     "geo": "http://www.opengis.net/ont/geosparql#",
+     "unit": "http://codes.wmo.int/common/unit/",
+     "@vocab": "https://api.weather.gov/ontology#",
+     "geometry": {
+      "@id": "s:GeoCoordinates",
+      "@type": "geo:wktLiteral"
+     },
+     "city": "s:addressLocality",
+     "state": "s:addressRegion",
+     "distance": {
+      "@id": "s:Distance",
+      "@type": "s:QuantitativeValue"
+     },
+     "bearing": {
+      "@type": "s:QuantitativeValue"
+     },
+     "value": {
+      "@id": "s:value"
+     },
+     "unitCode": {
+      "@id": "s:unitCode",
+      "@type": "@id"
+     },
+     "forecastOffice": {
+      "@type": "@id"
+     },
+     "forecastGridData": {
+      "@type": "@id"
+     },
+     "publicZone": {
+      "@type": "@id"
+     },
+     "county": {
+      "@type": "@id"
+     }
+    }
+   ],
+   "id": "https://api.weather.gov/points/39.7684,-86.1581",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -86.1581,
+     39.7684
+    ]
+   },
+   "properties": {
+    "@id": "https://api.weather.gov/points/39.7684,-86.1581",
+    "@type": "wx:Point",
+    "cwa": "IND",
+    "type": "land",
+    "forecastOffice": "https://api.weather.gov/offices/IND",
+    "gridId": "IND",
+    "gridX": 58,
+    "gridY": 69,
+    "forecast": "https://api.weather.gov/gridpoints/IND/58,69/forecast",
+    "forecastHourly": "https://api.weather.gov/gridpoints/IND/58,69/forecast/hourly",
+    "forecastGridData": "https://api.weather.gov/gridpoints/IND/58,69",
+    "observationStations": "https://api.weather.gov/gridpoints/IND/58,69/stations",
+    "relativeLocation": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -86.1459355,
+       39.7766644
+      ]
+     },
+     "properties": {
+      "city": "Indianapolis city (balance)",
+      "state": "IN",
+      "distance": {
+       "unitCode": "wmoUnit:m",
+       "value": 0
+      },
+      "bearing": {
+       "unitCode": "wmoUnit:degree_(angle)",
+       "value": 0
+      }
+     }
+    },
+    "forecastZone": "https://api.weather.gov/zones/forecast/INZ047",
+    "county": "https://api.weather.gov/zones/county/INC097",
+    "fireWeatherZone": "https://api.weather.gov/zones/fire/INZ047",
+    "timeZone": "America/Indiana/Indianapolis",
+    "radarStation": "KIND",
+    "astronomicalData": {
+     "sunrise": "2026-12-15T07:58:40-05:00",
+     "sunset": "2026-12-15T17:21:03-05:00",
+     "transit": "2026-12-15T12:39:52-05:00",
+     "civilTwilightBegin": "2026-12-15T07:28:23-05:00",
+     "civilTwilightEnd": "2026-12-15T17:51:20-05:00",
+     "nauticalTwilightBegin": "2026-12-15T06:54:29-05:00",
+     "nauticalTwilightEnd": "2026-12-15T18:25:15-05:00",
+     "astronomicalTwilightBegin": "2026-12-15T06:21:38-05:00",
+     "astronomicalTwilightEnd": "2026-12-15T18:58:05-05:00"
+    },
+    "nwr": {
+     "transmitter": "KEC74",
+     "sameCode": "018097",
+     "areaBroadcast": "https://api.weather.gov/radio/KEC74/broadcast",
+     "pointBroadcast": "https://api.weather.gov/points/39.7684,-86.1581/radio"
+    }
+   }
+  }
+ }
+}
