@@ -57,6 +57,11 @@ export const ARRIVAL = { cover: 0.28, fill: [12, 0.2, 0] as readonly [number, nu
  *  for four to six frames at spread 2: frames 5875, 5879, 5881, 5883 of the first fitted strip), and a sharper front, so the rim turns to glass while the top is still vapour. */
 // Dec 6, 2026, 8:45 AM MT: with the icons at spread 0 a plate at 1 was still vapour two frames after its icon was glass (frames 5881 and 5882 of SAT); at 0 the two clear in step.
 export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
+/** LAB ONLY (the lead's D2063): a kind's sun's vapour in lumps (the glass's `arrival.radiusM` and `arrival.grain`): the body's radius as a share of the sun's width, lumps across the width,
+ *  how far a lump eats the cover in from the outline, how far it leads the cover's light down, the cover's soft edge. MEASURED on main b29e9fff, Showers, Now to Tonight, 320x640, f60 to
+ *  f120 of 240: with no lumps the sun left as a flat pale disc with hard rays. By trial on those frames (0.4, 3, 0.3, 0.3, 0.35 left a thin arc at the puff's upper right and a puff
+ *  smaller than the ball). */
+export const ARRIVAL_SUN = [0.4, 3, 0.15, 0.3, 0.6] as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;

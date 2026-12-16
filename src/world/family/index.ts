@@ -24,7 +24,7 @@ import { MOTION } from '../shared/motion';
 import { barSlide, measuredLine, ribbonPasses, ribbonRun, strandClimb, curtainPass, armPoint, bowGleam, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, kindMoonHere, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, PLATE_THIN_RIM, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, kindMoonHere, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_SUN, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, PLATE_THIN_RIM, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -1037,7 +1037,11 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
           if (!here(object)) continue;
           const box = object.box[0] * object.at.scale[0], widthM = box * K.widthShare;
           // The stage's line (Dec 12, 2026): a row that names `waterCut` (the Sun page's sun, `ARCH_SUN`) wears the kind's dress cut at the water; every other row's dress is as before.
-          const one = clothes.get(`${kind}|${size(widthM)}${led ? '|mirror' : ''}`, () => { const made = kindSunDress(kind, widthM, 1, led); return own?.waterCut ? { ...made, dress: { ...made.dress, waterCut: { ...own.waterCut } } } : made; });
+          const one = clothes.get(`${kind}|${size(widthM)}${led ? '|mirror' : ''}`, () => { const made = kindSunDress(kind, widthM, 1, led);
+            // LAB ONLY (the lead's D2063, Dec 15, 2026; kit/spec/MOTION.md line 1109: "the glass clouds over into vapour ... the vapour thins away"): a kind's sun's vapour by the glass's own lumps
+            // (`arrival.grain`), so the leaving sun is a soft puff the ball's size and not a flat pale disc with hard rays (settings: ARRIVAL_SUN). This drawer's suns alone.
+            made.dress.arrival = { ...made.dress.arrival, radiusM: widthM * ARRIVAL_SUN[0], grain: [(2 * Math.PI * ARRIVAL_SUN[1]) / widthM, ARRIVAL_SUN[2], ARRIVAL_SUN[3], ARRIVAL_SUN[4]] };
+            return own?.waterCut ? { ...made, dress: { ...made.dress, waterCut: { ...own.waterCut } } } : made; });
           // Sunny's core breathes (MOTION 3.1, Ambient): the fire's level 4% either way, one cycle a loop, no dress made by it; none under reduced motion. Hot's glare the same way, 6% (MOTION 3.17; settings: KIND_BREATH).
           // Smoke's core by its events (MOTION 3.14): brighter in a `flare`, a dull coal in a `gust` (`coreLevel`, src/world/smoke).
           // A kind sun's `flare` (settings: KIND_FLARE): the fire's level up and down again by the event, so the core and the rays' light brighten and fade; no dress made by it.
