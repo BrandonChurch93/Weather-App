@@ -19,7 +19,7 @@ const POST_HEAD = /* glsl */ `
 #include <tonemapping_pars_fragment>
 ${GUARD}
 varying vec2 vUv; uniform sampler2D uTex, uBloom1, uBloom2, uBloom3;
-uniform float uBloom, uExposure, uContrast, uSat, uGrainSd, uDither; uniform vec2 uSeedFrame;
+uniform sampler2D uBloomBed, uBloomNear; uniform float uBed, uBloom, uExposure, uContrast, uSat, uGrainSd, uDither; uniform vec2 uSeedFrame;
 float hashf(uvec3 v){
   uint h = v.x * 1973u + v.y * 9277u + v.z * 26699u + 1u;
   h ^= h << 13; h ^= h >> 17; h ^= h << 5; h *= 2654435761u; h ^= h >> 15;
@@ -29,7 +29,7 @@ vec3 seen(vec2 vUv){
   vec3 c = texture2D(uTex, vUv).rgb * uExposure;
   if(!(c.r == c.r && c.g == c.g && c.b == c.b)) c = vec3(1.0, 0.0, 1.0); // a not-a-number shows magenta
   // The glow: three soft copies of what is brighter than the threshold, at the config's strength (zero draws none).
-  c += (texture2D(uBloom1, vUv).rgb + texture2D(uBloom2, vUv).rgb + texture2D(uBloom3, vUv).rgb) * (uBloom / 3.0);
+  c += (texture2D(uBloom1, vUv).rgb + texture2D(uBloom2, vUv).rgb + texture2D(uBloom3, vUv).rgb) * (1.0 - uBed * (1.0 - min(1.0, max(0.0, 2.0 * texture2D(uBloomBed, vUv).r - 1.0) + 2.5 * texture2D(uBloomNear, vUv).r))) * (uBloom / 3.0);
   // The curve takes the light as it comes: a fire's body may hand it a blue under 0 (../glass/shaders.ts, uFireGold), and 0 or more goes in as it always did.
   c = AgXToneMapping(c);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
