@@ -73,7 +73,7 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
   const masses = lobes.map((L) => [L[0] * M.drawIn, L[1] * M.drawIn, L[2] * M.drawIn, M.softShare * Math.max(L[3], widthM * M.leastShare)] as const);
   const widest = masses.reduce((most, mass) => Math.max(most, mass[3]), 0);
   return {
-    body: 'solid', grade: MAP_CLOUDS.grade, floorM: MAP_CLOUDS.floorM, reachM: MAP_CLOUDS.reachM, edgeCoverPx: MAP_CLOUDS.edgeCoverPx,
+    body: 'solid', glowBed: 'near', grade: MAP_CLOUDS.grade, floorM: MAP_CLOUDS.floorM, reachM: MAP_CLOUDS.reachM, edgeCoverPx: MAP_CLOUDS.edgeCoverPx,
     arrival: { cover: MAP_CLOUDS.arrival.cover, fill: MAP_CLOUDS.arrival.fill, sun: MAP_CLOUDS.arrival.sun, spread: MAP_CLOUDS.arrival.spread, radiusM: widthM * VAPOUR.radiusShare, grain: [(2 * Math.PI * VAPOUR.lumps) / widthM, VAPOUR.eat, VAPOUR.dim, VAPOUR.soft] },
     rim: look.rim * MAP_CLOUDS.arrival.rimFrom, rimThin: look.rimThin, blur: look.blur, glint: { ...look.glint },
     tube: { inShare: T.inShare, amount: T.amount, wideShare: T.wideShare, bandShare: T.bandShare, widthM: widthM * T.widthShare, footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / M.drawIn, radiusTimes: 1 / M.softShare, joinM: widthM * T.joinShare } },

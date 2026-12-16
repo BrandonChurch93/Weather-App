@@ -24,6 +24,13 @@ export const GLASS_PASSES: readonly GlassPass[] = ['mirror', 'glass-back', 'glas
  */
 export const GLASS_OVER_PASS = 'over-glass';
 
+/**
+ * The bodies drawn this frame whose dress names the glow's bed (`glowBed`): each one's geometry, its model, the camera it was
+ * drawn with, and whether its bed reaches past it (`near`). The pipeline draws them white into small copies the post pass reads,
+ * and empties the list.
+ */
+export const GLOW_BED: { geometry: THREE.BufferGeometry; model: THREE.Matrix4; camera: THREE.Camera; near: boolean }[] = [];
+
 export interface GlassMesh {
   /** Object space, metres. Closed, outward normals, counter-clockwise faces. */
   positions: Float32Array;
@@ -130,6 +137,11 @@ export interface GlassDressOptions {
    * so it is named only beside `grain`). `disc`: see `disc()`; the least share of this body left inside the ball
    * and the share of the ball's radius from which it comes back. Left out: GLASS.smallArrival's, with which the
    * text draws what it drew.
+   * `fire`: a body that names a `fire` too lights its own vapour by it while it forms (the lead's D1201 and D1213 of Dec 13, 2026;
+   * shaders.ts, FIRE_MIST): how far the vapour's light is changed for the fire's at the body's middle and how wide that is in the
+   * ball's radii, how far outside the ball and its reach in radii, the fire's gain, the depth of the body's glass that colours it in
+   * radii, the power by which the change goes down as the glass clears, the rim's share and its width in the face's turn, and the radius
+   * the outside share begins at. Left out: the vapour is lit by light() alone, as it was.
    * `thin`: the power of the body's opacity its gathered vapour is cut by, over the opacity itself (0 or left out:
    * as it was). A body all vapour at a small opacity still read whole and pale (MEASURED on main 91acc4e9, Now,
    * Hurricane to Blizzard, share 0.371), because light() makes the vapour far brighter than what is behind it.
@@ -138,7 +150,7 @@ export interface GlassDressOptions {
    * stage's ramp. With `plain` the glass's and the vapour's shares are the stage's own numbers, the same on every
    * pixel, so the body clears evenly over the whole of the ramp; `spread` and `radiusM` are not read.
    */
-  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number]; plain?: boolean; grain?: readonly [number, number, number, number]; edgeFloor?: number; disc?: readonly [number, number]; thin?: number };
+  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number]; plain?: boolean; grain?: readonly [number, number, number, number]; edgeFloor?: number; disc?: readonly [number, number]; thin?: number; fire?: readonly [number, number, number, number, number, number, number, number, number, number] };
   /** The least radius, metres, a face is bent by; GLASS.floorM where none is given. A body smaller than the floor names its own, so it bends by its true radius. */
   floorM?: number;
   /** A solid only: the body's thickness between its two flat faces, metres. Where the ball that fits a face is thicker than this the face is a slab's: in, across, out by the parallel face, the entering direction kept. A flat face is given a very large radius. */
@@ -269,6 +281,16 @@ export interface GlassDressOptions {
    * its cloud's vapour swung clear and white with the scale): the fire's ball and the vapour's masses go by the model's own scale in each draw. Absent: both as dressed, whatever the model's scale.
    */
   sized?: true;
+  /**
+   * The glow's bed (the lead's D2006 of Dec 15, 2026: the Map's land, whose bright lines and lit ridges spread a glow over the
+   * dark sea beside them that approved 09 does not have). The glow is cut from the whole finished scene and knows no draw; in a
+   * frame where a body names this, the glow is added only on the bed: each such body is drawn once more, in plain white with no
+   * depth, into a small copy (pipeline.ts, drawGlow), and the post pass adds the glow by it (light/post.ts, uBed). `own`: the
+   * body's footprint to its edge (the land). `near`: the footprint and a soft margin round it, one bell of the glow's widest copy
+   * (a cloud of the Map, whose halo may reach past the land's edge). With no such body in the frame the glow is added whole, as
+   * before.
+   */
+  glowBed?: 'own' | 'near';
 }
 
 export interface GlassDress {
@@ -444,7 +466,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);
   // The foot's line's own numbers are compiled only for a dress that names one of them (shaders.ts, slabFoot), over the other options' text.
   const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small && opts.seenWide !== undefined && opts.seenWide > 0 ? { wide: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small && opts.seenWide !== undefined && opts.seenWide > 0 ? { wide: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(bodied && small && opts.fire && opts.arrival?.fire ? { fireMist: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -569,6 +591,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSmallDisc = { value: new THREE.Vector4() };
     own.uSmallCover = { value: new THREE.Vector3(...(opts.arrival?.disc ?? GLASS.smallArrival.disc), opts.arrival?.edgeFloor ?? GLASS.smallArrival.edgeFloor) };
     own.uSmallThin = { value: opts.arrival?.thin ?? 0 };
+    if (bodied && opts.fire && opts.arrival?.fire) {
+      const f = opts.arrival.fire; own.uSmallFireMist = { value: new THREE.Vector4(f[0], f[1], f[2], f[3]) }; own.uSmallFireLit = { value: new THREE.Vector3(f[4], f[5], f[6]) }; own.uSmallFireRing = { value: new THREE.Vector3(f[7], f[8], f[9]) };
+    }
     const fillShare = GLASS.milkFill.gain * GLASS.smallArrival.fill;
     own.uSmallArrivalFill = { value: new THREE.Vector3(...(opts.arrival?.fill ?? [GLASS.milkFill.zenith * fillShare, GLASS.milkFill.horizon * fillShare, GLASS.milkFill.sea * fillShare])) };
   }
@@ -683,6 +708,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       });
     }
     renderer.render(scene, pass.camera);
+    if (opts.glowBed && as === 'glass') GLOW_BED.push({ geometry: object.geometry, model: object.matrix.clone(), camera: pass.camera, near: opts.glowBed === 'near' });
     if (ringPx > 0 && as === 'glass') {
       // A forming body's grown ring reaches as far as the body has formed (the lesser of its glass and its opacity):
       // none while the glass has not begun to clear, whole on the whole body, so the ring grows with the body and
