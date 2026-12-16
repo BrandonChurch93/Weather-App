@@ -40,7 +40,8 @@ function cloudSeat(input: SceneInput): { middle: [number, number, number]; width
   const size = whole ? 1 : cloudSizeAt(mapHourTold(input.values)) ?? 1;
   const half = (widthM * size * (whole ? SHOWCASE_HEIGHT_SHARE : CLOUD_HEIGHT_SHARE)) / 2;
   const middle: [number, number, number] = [0, SLAB_THICK_M + (whole ? MAP_SHOWCASE.underOverLandM[mapStagingOf(input.format, input.config)] + half : CLOUD_MID_OVER_LAND_M), CLOUD_TOWARD_EYE_M];
-  return { middle, widthM: widthM * size, under: [middle[0], middle[1] - half, middle[2]] };
+  // LAB, LOOK ONLY (D2146 item 4): where the showcase stays the fall's box may stand to the side of the cloud's middle, by the layout (`fallAsideM`).
+  return { middle, widthM: widthM * size, under: [whole ? MAP_SHOWCASE.fallAsideM[input.format.layout] : 0, middle[1] - half, middle[2]] };
 }
 /** LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): whether the showcase itself stays as Denver's cloud on this address. */
 const showcaseStays = (input: SceneInput): boolean => (input.address.kind ?? SHOWCASE_KIND) === SHOWCASE_KIND;
