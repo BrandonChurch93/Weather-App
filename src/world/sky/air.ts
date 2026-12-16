@@ -253,8 +253,17 @@ export function hazeLight(sunY: number, heightM: number, visibilityKm: number = 
   return [own[0] + late[0] + fine[0], own[1] + late[1] + fine[1], own[2] + late[2] + fine[2]];
 }
 
+/**
+ * The kind last asked of ownLightOf. The sea's deep light (src/world/water/deepLight.ts line 11) names its kind to
+ * the sky only there, in the same call as fills(), so the even evening's floor on the sea (fills(), `even`) reads it
+ * here and a kind the row keeps (EVEN.keep) stands as it was. A stand-in for one line in the water's file (the kind
+ * handed to fills() itself), which is not the sky's to write.
+ */
+let askedKind: string | null = null;
+
 /** Whether the kind's air carries its own many-times light (FAR_AIR.ownLightKinds): 1 or 0. */
 export function ownLightOf(kind?: string | null): number {
+  askedKind = kind ?? null;
   return FAR_AIR.ownLightKinds.includes(kind ?? BREAK_KIND_DEFAULT) ? 1 : 0;
 }
 
@@ -494,9 +503,10 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
   // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
   const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * SEA_FROM_OVERHEAD + horizonDay[i] * (1 - SEA_FROM_OVERHEAD) + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
-  // The even evening (EVEN): the sea's own floor is the night's as the frame shows it at full night, for a caller that
-  // does not name a kind (the sea's deep light); the sky's own call passes false and floors by kind (evenFills).
-  const lift = even ? Math.max(1, evenShare(null, sunAltitudeDeg)[0]) : 1;
+  // The even evening (EVEN): the sea's own floor is the night's as the frame shows it at full night, for the kind
+  // last asked of ownLightOf (the sea's deep light; see askedKind); the sky's own call passes false and floors by
+  // kind (evenFills).
+  const lift = even ? Math.max(1, evenShare(askedKind, sunAltitudeDeg)[0]) : 1;
   const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]! * lift)) as Rgb;
   return { zenith, horizon, seaUp };
 }
