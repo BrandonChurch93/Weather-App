@@ -91,8 +91,32 @@ describe('a row\'s share at the sun\'s line', () => {
     for (const deg of [-0.1, 0.25, 0.83, 1.75, 2.6]) expect(lineNotch(row, deg, 'desktop', dir(deg, -1))).toBeCloseTo(set.least, 12);
     // The frame: every gain of the amber at the morning's least with the sun before the camera, whole at its own hour either way.
     const wall = DECK_WALL.byKind.hot!, own = sky('hot', 11.91, 'desktop', true), morning = sky('hot', 0.83, 'desktop');
-    expect(sky('hot', 11.91, 'desktop').uWallMid.value).toEqual(own.uWallMid.value);
+    // At that height in the morning the amber stands at the climbing sun's share (the row's rise), the evening's own hour whole.
+    (sky('hot', 11.91, 'desktop').uWallMid.value as number[]).forEach((v, i) => expect(v).toBeCloseTo((own.uWallMid.value as number[])[i]! * wall.rise!.before!.least, 12));
     for (const name of ['uWallDark', 'uWallMid', 'uWallLight'] as const) (morning[name].value as number[]).forEach((v, i) => expect(v).toBeCloseTo((sky('hot', 0.83, 'desktop', true)[name].value as number[])[i]! * set.least / row.least, 12));
     expect(wall.line).toBe(row);
+  });
+
+  it('has a share for Hot\'s climbing sun before the camera, from over the sun\'s line to under the day\'s blue, on Desktop alone', () => {
+    const wall = DECK_WALL.byKind.hot!, rise = wall.rise!, set = rise.before!;
+    expect(Object.entries(DECK_WALL.byKind).filter(([, row]) => row.rise).map(([kind]) => kind)).toEqual(['hot']);
+    expect(rise.layouts).toEqual(['desktop']);
+    // With the sun behind the camera (the evening and the kind's own hour) it is nothing at all.
+    expect(rise.least).toBe(1); expect(rise.deg).toEqual(set.deg);
+    expect(set.least).toBeGreaterThan(0); expect(set.least).toBeLessThan(1);
+    // It comes in after the sun's line has had its least and is gone before the wall is (the wall's own last height).
+    expect(set.deg[0]).toBeGreaterThanOrEqual(wall.line!.before!.deg[2]); expect(set.deg[3]).toBeLessThanOrEqual(wall.sun![3]!);
+    const dir = (deg: number, z: number): number[] => [0, Math.sin(deg * RAD), z * Math.cos(deg * RAD)];
+    for (const deg of [-6, 0, 0.83, set.deg[0], set.deg[3], 18.03, 40]) expect(lineNotch(rise, deg, 'desktop', dir(deg, -1)), `before ${deg}`).toBe(1);
+    for (const deg of [set.deg[1], 9, 11.91, set.deg[2]]) {
+      expect(lineNotch(rise, deg, 'desktop', dir(deg, -1)), `before ${deg}`).toBeCloseTo(set.least, 12);
+      expect(lineNotch(rise, deg, 'desktop', dir(deg, 1)), `behind ${deg}`).toBe(1);
+      for (const layout of ['ipad', 'iphone', undefined]) expect(lineNotch(rise, deg, layout, dir(deg, -1))).toBe(1);
+    }
+    // The frame: both shares stand in every gain of the amber, one times the other.
+    for (const deg of [4, 5.4, 9, 12.5, 15.3]) {
+      const both = lineNotch(wall.line, deg, 'desktop', dir(deg, -1)) * lineNotch(rise, deg, 'desktop', dir(deg, -1));
+      for (const name of ['uWallDark', 'uWallMid'] as const) (sky('hot', deg, 'desktop')[name].value as number[]).forEach((v, i) => expect(v).toBeCloseTo((sky('hot', deg, 'desktop', true)[name].value as number[])[i]! * both / lineNotch(wall.line, deg, 'desktop'), 12));
+    }
   });
 });
