@@ -16,7 +16,9 @@ import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
 import { createDomeWeatherDrawer, fallTravel } from '../src/world/small';
 import { lumpLight } from '../src/world/small';
-import { TONIGHT_GATHER, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
+import { tearAt } from '../src/world/small/motion';
+import { MOTION } from '../src/world/shared/motion';
+import { TEAR, TONIGHT_GATHER, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -117,6 +119,47 @@ describe('LAB: an hour of Tonight that gathers under vapour', () => {
     const one = fallTravel([seat(0)], from, F.from + F.over / 2)[0]!;
     expect(one.y).toBeCloseTo(from + (seat(0).y - from) / 2, 12); // one thing (a bolt): half way at the middle of its travel
     expect(one.size).toBeCloseTo(F.least + (1 - F.least) / 2, 12); // and half grown there
+  });
+
+  it('LAB, look-only (D1995 (1)): its drops wait whole until its glass begins to clear, the first lets go first, and after the named beats the lanes are the loop\'s own to the bit (MOTION 9.1)', () => {
+    const over = TEAR.born.over, beats = MOTION.loopBars * MOTION.beatsPerBar, lanes = [0, 1, 2];
+    expect(over).toBeGreaterThan(0);
+    for (let k = 0; k < 40; k++) {
+      const loop = k / 40 + 0.0123;
+      for (const lane of lanes) {
+        // Before the glass clears, and on the frame it begins: whole, and the same whatever the loop says.
+        for (const since of [-3, -0.01, 0]) { const at = tearAt(lane, loop, false, TEAR, since); expect(at.size).toBe(1); expect(at).toEqual(tearAt(lane, 0.777, false, TEAR, since)); }
+        // From the named beats on: the loop's own, to the bit; unset: the loop's own.
+        for (const since of [over, over + 0.5, 40]) expect(tearAt(lane, loop, false, TEAR, since)).toEqual(tearAt(lane, loop, false, TEAR));
+        expect(tearAt(lane, loop, false, TEAR, undefined)).toEqual(tearAt(lane, loop));
+        // No jump where the lanes' clock meets the loop's.
+        const near = tearAt(lane, loop, false, TEAR, over - 1e-9), own = tearAt(lane, loop, false, TEAR);
+        expect(near.fall).toBeCloseTo(own.fall, 5); expect(near.size).toBeCloseTo(own.size, 5);
+      }
+      // Along the hour's own clock: no drop is ever smaller than whole before its own turn, and the first lets go before the second, the second before the third.
+      const left = [Infinity, Infinity, Infinity], rest = lanes.map((lane) => tearAt(lane, loop, false, TEAR, 0).fall);
+      for (let step = 0; step <= 400; step++) {
+        const since = (over * step) / 400, now = lanes.map((lane) => tearAt(lane, loop + since / beats, false, TEAR, since));
+        lanes.forEach((lane) => { if (left[lane] === Infinity && (now[lane]!.fall > rest[lane]! + 1e-9 || now[lane]!.size < 1)) left[lane] = since; if (left[lane] === Infinity) expect(now[lane]!.size).toBe(1); });
+      }
+      expect(left[0]).toBeLessThanOrEqual(left[1]!); expect(left[1]).toBeLessThanOrEqual(left[2]!);
+    }
+  });
+
+  it('LAB, look-only (D1995 (2)): the pieces that wait for the cloud (`falls.grows`) are not falling things, come by the falls\' own shares and grow at their own place', () => {
+    const F = TONIGHT_GATHER.falls, pose = { x: 0.21, y: 0.17, z: 0.02, turn: 0.3, size: 0.8 }, grown = (share: number) => fallTravel([pose], pose.y, share)[0] ?? null;
+    expect(F.grows).toContain('sun');
+    for (const key of F.grows) expect(F.keys).not.toContain(key);
+    expect(grown(0)).toBeNull(); expect(grown(F.from)).toBeNull(); // not before the falls' own first
+    expect(grown(1)).toEqual(pose); // whole: the pose handed in
+    let size = 0;
+    for (let step = 0; step <= 100; step++) {
+      const now = grown(step / 100);
+      if (!now) { expect(size).toBe(0); continue; }
+      expect(now.x).toBe(pose.x); expect(now.y).toBeCloseTo(pose.y, 12); expect(now.z).toBe(pose.z); expect(now.turn).toBe(pose.turn); // at its own place
+      expect(now.size).toBeGreaterThanOrEqual(size - 1e-12); expect(now.size).toBeLessThanOrEqual(pose.size + 1e-12); size = now.size; // it only grows, to its own size
+    }
+    expect(size).toBeCloseTo(pose.size, 12);
   });
 
 });
