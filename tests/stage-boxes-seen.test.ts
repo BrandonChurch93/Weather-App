@@ -93,10 +93,12 @@ describe('the Map: the rain in its own box under Denver\'s cloud', () => {
       for (const capture of [true, false]) {
         const frame = staged('/map?kind=rainbow', size, capture);
         const rain = one(frame, 'world.rain'), cloud = one(frame, 'map.cloud.denver');
-        const width = cloud.box[0], gap = SLAB_THICK_M + CLOUD_MID_OVER_LAND_M - cloud.box[1] / 2 - FALL_FOOT_M;
+        const width = cloud.box[0], gap = cloud.at.position[1] - cloud.box[1] / 2 - FALL_FOOT_M; // LOOK ONLY (LAB, D1996 (1)): from the cloud's own under face; the line assumed its middle at SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, which a make moves
         expect(rain.part).toBe('rain');
         expect(rain.at.position[0]).toBe(cloud.at.position[0]);
         expect(rain.at.position[2]).toBeCloseTo(cloud.at.position[2] + FALL_TOWARD_EYE_M, 12);
+        // LOOK ONLY (LAB, D1996 (1)): the make holds the whole box's under face, so the rain's top is where it was on every layout.
+        expect(cloud.at.position[1] - cloud.box[1] / 2).toBeCloseTo(SLAB_THICK_M + CLOUD_MID_OVER_LAND_M - (config.world.sculptureWidthM * CLOUD_HEIGHT_SHARE) / 2, 12);
         expect(rain.at.position[1] + rain.box[1] / 2).toBeCloseTo(cloud.at.position[1] - cloud.box[1] / 2, 12);
         expect(rain.box[0]).toBeCloseTo(width * FALL_WIDTH_SHARE, 12);
         expect(rain.box[2]).toBe(FALL_DEPTH_M);
