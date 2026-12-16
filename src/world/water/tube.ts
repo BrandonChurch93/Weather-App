@@ -97,7 +97,7 @@ export const TUBE_MIRROR_GLSL = /* glsl */ `
         float kM = sM * ${f(TUBE.knots - 1, 1)};
         int iM = int(min(kM, ${f(TUBE.knots - 2, 1)}));
         float offM = abs(uCamPos.y + dM.y * runM + mix(uTubeY[iM], uTubeY[iM + 1], kM - float(iM))) / uTubeLook.x;
-        m *= 1.0 - (1.0 - pow(uTube.w, ${f(TUBE.mirrorPower, 1)})) * (1.0 - smoothstep(${f(TUBE.mirrorEdge[0], 3)}, ${f(TUBE.mirrorEdge[1], 3)}, offM));
+        m *= 1.0 - (1.0 - safePow(uTube.w, ${f(TUBE.mirrorPower, 1)})) * (1.0 - smoothstep(${f(TUBE.mirrorEdge[0], 3)}, ${f(TUBE.mirrorEdge[1], 3)}, offM));
       }
     }
 `;
