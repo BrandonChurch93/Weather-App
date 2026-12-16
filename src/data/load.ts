@@ -1083,7 +1083,18 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       const address = typeof icon === 'string' ? parseIconAddress(icon) : null;
       return address !== null && knowsCode(chosenPart(address, 'now').code);
     };
-    const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && skySaid(reply.properties.icon);
+    // A RECORD OVER 90 MINUTES OLD SAYS NOTHING NOW (3.2), as the values read it (values.ts, `fits`). The walk took any
+    // record that held a temperature and a sky, whatever its age: the values then refused the old sky, no next station
+    // and no hours were asked, and the row stood with a temperature and no picture. MEASURED Dec 16, 2026, 2:38 AM MT:
+    // Weymouth, Massachusetts, 55 degrees and no picture; Boston Logan had last sent at 07:55Z, 104 minutes before.
+    // With no instant given (a set read off the disk), no age is judged, as before.
+    const rowNow = options.nowMs ?? null;
+    const freshSaid = (reply: unknown): boolean => {
+      if (rowNow === null) return true;
+      const at = isObject(reply) && isObject(reply.properties) && typeof reply.properties.timestamp === 'string' ? Date.parse(reply.properties.timestamp) : Number.NaN;
+      return !Number.isNaN(at) && at <= rowNow + FUTURE_MS && rowNow - at < FRESH_MS;
+    };
+    const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && skySaid(reply.properties.icon) && freshSaid(reply);
     await Promise.all(
       places.map(async (place) => {
         await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude));
@@ -1107,7 +1118,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
         for (const station of ladderOrder(listed, placeM)) {
           await take(path.obs(station.id), obsAddress(station.id));
           const reply = files[path.obs(station.id)];
-          sky = sky || (isObject(reply) && isObject(reply.properties) && skySaid(reply.properties.icon));
+          sky = sky || (isObject(reply) && isObject(reply.properties) && skySaid(reply.properties.icon) && freshSaid(reply));
           if (holds(reply)) break;
         }
         // NO STATION OF THE LADDER SAYS THE SKY: the condition now is then the hour's own (3.4, as on Now), so the hours
