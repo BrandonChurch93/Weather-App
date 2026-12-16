@@ -288,11 +288,16 @@ export const DUSK = {
  * broke it: slope 0.12 in from inDeg[1], 49.7 at 8:42; lowMost 0.3, 46.7 at 9:22 then 47.2 at 10:07.
  * The dusk cannot stand deeper than the night without a rise after it: the night's own sky is 23, 31, 52 there
  * (NIGHT and EXPOSURE_CURVE, kit tables, not touched).
+ * keep, the two night kinds: at their own hour (10 PM, the sun 13.5 under) main's sky meets their approved pictures
+ * and the law stood three times over them (MEASURED on Desktop, left sky at 20 to 30% of the height: Thunderstorm
+ * picture 5, 13, 24, main 4, 11, 22, the law 15, 27, 44; Partly Cloudy Night picture 3, 5, 18, main 4, 8, 20, the
+ * law 13, 20, 38), since their full night stands lighter than their 10 PM. Clear Night is the other way (picture
+ * 3, 8, 20, main 1, 2, 7, the law 5, 7, 19) and keeps the law.
  */
 export const EVEN = {
   inDeg: [0, -2.2] as readonly [number, number], rise: 2, lowDeg: -5,
   tint: [0.5, 0.6, 0.86] as readonly [number, number, number], tintDeg: -3, tintOut: 2.2, slope: 0.1, slopeDeg: -8, slopeOut: 2, slopeIn: -3, lowMost: 0.5,
-  keep: ['snow', 'ice'] as readonly string[],
+  keep: ['snow', 'ice', 'thunderstorm', 'partly_cloudy_night'] as readonly string[],
 } as const;
 
 /**
