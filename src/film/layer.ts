@@ -9,7 +9,7 @@ import type { Rect, ShotState } from './shots/common';
 import { DEVICE_LABELS, layerTexts } from './texts';
 import { drawGlass, drawPlate, plateLight } from './street/draw';
 import { RIPPLE } from './street/settings';
-import { NOW_TAP, TOUCH_RING } from './settings';
+import { LOOK, NOW_TAP, TOUCH_RING } from './settings';
 import { touchPlace } from './shots/bodies';
 import { drawPhoneSolid } from './phone/draw';
 import { glassShine, paneCorner } from './phone/solid';
@@ -259,7 +259,13 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       }
       // The line of light that runs round the pane's edge on the stage, over the pane.
       // LAB (D1989, 4 d): with the pane's edge soft (STAGE.feather) there is no edge for the line to run on.
-      if (layer.stage && stage && stage.pane && (layer.stage.line ?? 1) > 0 && STAGE.feather.side <= 0) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars, layer.stage.line ?? 1), 'stage-line');
+      // LOOK SWITCH (D2024, 3; LAB, look-only): with `line` given and the pane's sides hard, the line runs on every
+      // frame of the stage, a shot's own `line: 0` or not (where the pane's top and foot stand outside the frame the
+      // run of light shows on its sides), over the still line of the edge (STAGE.edge), which the soft edge's mask took.
+      const lineShown = LOOK.line !== undefined ? LOOK.line : (layer.stage?.line ?? 1);
+      const sidesHard = STAGE.feather.side <= 0 && !LOOK.sidePage;
+      if (layer.stage && stage && stage.pane && LOOK.line !== undefined && LOOK.line > 0 && sidesHard) box(over, stage.pane, `box-shadow:inset 0 0 0 1px ${STAGE.edge};pointer-events:none;`, 'stage-edge');
+      if (layer.stage && stage && stage.pane && lineShown > 0 && sidesHard) box(over, stage.pane, lineCss(LOOK.line !== undefined ? 0 : layer.stage.corner, stage.bars, lineShown), 'stage-line');
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;

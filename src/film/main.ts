@@ -162,6 +162,42 @@ async function start(): Promise<void> {
       pen.imageSmoothingQuality = 'high';
       // The strips stand `inset` in from the canvas's own sides: in a change of size its last columns are not drawn.
       const inset = Math.ceil(from.width * 0.01);
+      const calm = LOOK.echo?.calm;
+      if (calm) {
+        // D2024, 4 (LAB): a plate of the week's row stands in the outer strip and was spread to the frame's side as
+        // a pale streak. Each strip is taken as one column, a px per row, and each row is given the middle value
+        // (the median, each colour by itself) of the rows within `calm` of the pane's height above and below it:
+        // the sky's and the sea's own fall along the height stays, a thing shorter than that reach does not.
+        const high = Math.max(1, Math.round(tall));
+        const reach = Math.max(1, Math.round((high * calm) / 2));
+        const sides: [number, number, number][] = [[inset, 0, mid], [from.width - inset - strip, mid, width - mid]];
+        for (const [sx, dx, dw] of sides) {
+          const col = document.createElement('canvas');
+          col.width = 1;
+          col.height = high;
+          const ink = col.getContext('2d', { willReadFrequently: true });
+          if (ink === null) continue;
+          ink.imageSmoothingEnabled = true;
+          ink.imageSmoothingQuality = 'high';
+          ink.drawImage(from, sx, 0, strip, from.height, 0, 0, 1, high);
+          const data = ink.getImageData(0, 0, 1, high);
+          const was = new Uint8ClampedArray(data.data);
+          const pile: number[] = [];
+          for (let y = 0; y < high; y += 1) {
+            const a = Math.max(0, y - reach);
+            const b = Math.min(high - 1, y + reach);
+            for (let c = 0; c < 3; c += 1) {
+              pile.length = 0;
+              for (let k = a; k <= b; k += 1) pile.push(was[k * 4 + c]!);
+              pile.sort((p, q) => p - q);
+              data.data[y * 4 + c] = pile[pile.length >> 1]!;
+            }
+          }
+          ink.putImageData(data, 0, 0);
+          pen.drawImage(col, 0, 0, 1, high, dx, top, dw, tall);
+        }
+        return echo;
+      }
       pen.drawImage(from, inset, 0, strip, from.height, 0, top, mid, tall);
       pen.drawImage(from, from.width - inset - strip, 0, strip, from.height, mid, top, width - mid, tall);
       return echo;
