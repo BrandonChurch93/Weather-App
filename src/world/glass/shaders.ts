@@ -289,8 +289,8 @@ const slabRoll = (text: string): string => {
 // straight run, and it holds to the wall. The sun's colour stands where suG passes 0.95 to 0.985, with a soft skirt (0.2 of its 8th power); the zenith's the same on -suG; what the
 // wall shows is lit and dimmed by uSlabSparkUpMore.z of suG, so the face reads as facets. By day 0.04 of the zenith's lies on the whole wall (0.12 stood as a white band). A light
 // follows the wall's own upright lines, which lean on the screen toward the point under the eye: the upright move of the place is no longer in this text, and uSlabSparkUp is
-// NOT READ at all (a trial that stood the lights upright by the screen's own slopes of the normal broke into specks: the wall's faces are 2 to 3 pixels wide). A trial's numbers.
-const SLAB_UPRIGHT_UNIFORMS = 'uniform vec4 uSlabSparkUp; uniform vec4 uSlabSparkUpMore;\n';
+// GONE from this text and from the dress (Dec 15, 2026, 9:57 PM MT, the lead's D2086 item 4: the dead word out; the options' `upright.lean` and `along` are read by nothing now) (a trial that stood the lights upright by the screen's own slopes of the normal broke into specks: the wall's faces are 2 to 3 pixels wide). A trial's numbers.
+const SLAB_UPRIGHT_UNIFORMS = 'uniform vec4 uSlabSparkUpMore;\n';
 const SLAB_UPRIGHT_AT = 'vec3 sq = so + dg * (uSlabSparkMore.x / max(cg, 0.3)); trans += ';
 const slabUpright = (text: string): string => {
   if (text.split(SLAB_UPRIGHT_AT).length !== 2) throw new Error('glass: the words the upright points stand on are not in the small solid\'s text once');

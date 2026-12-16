@@ -460,7 +460,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSlabLine = { value: new THREE.Vector4(opts.slabLine?.share ?? 0, opts.slabLine?.tilt ?? 0, opts.slabLine?.width ?? 1, opts.slabLine?.footTilt ?? 0) };
     own.uSlabLineMore = { value: new THREE.Vector2(opts.slabLine?.backShare ?? 1, opts.slabLine?.warm ?? 0) };
     if (slabFoot) own.uSlabFoot = { value: new THREE.Vector3(opts.slabLine?.footSun ?? 1, opts.slabLine?.footShare ?? opts.slabLine?.share ?? 0, opts.slabLine?.footWidth ?? opts.slabLine?.width ?? 1) };
-    if (slabUpright) { const up = opts.slabSparkle!.upright!; own.uSlabSparkUp = { value: new THREE.Vector4(up.lean[0], up.lean[1], up.along[0], up.along[1]) }; own.uSlabSparkUpMore = { value: new THREE.Vector4(up.bend[0], up.bend[1], up.bands?.depth ?? 0, up.bands?.perM ?? 1) }; }
+    if (slabUpright) { const up = opts.slabSparkle!.upright!; own.uSlabSparkUpMore = { value: new THREE.Vector4(up.bend[0], up.bend[1], up.bands?.depth ?? 0, up.bands?.perM ?? 1) }; }
     if (slabRoll) own.uSlabRoll = { value: new THREE.Vector2(opts.slabRoll?.wet ?? 1, opts.slabLine?.inward ?? 0) };
     if (slabMore || slabRoll) {
       own.uSlabEdgeFill = { value: new THREE.Vector4(...(opts.slabEdge?.fill ?? [0, 0, 0]), opts.slabEdge?.fill ? 1 : 0) };
