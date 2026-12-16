@@ -145,6 +145,10 @@ function observation(p: Json, shape: string): Observation {
   const relativeHumidity = quantity(p.relativeHumidity) ?? (said ? humidityOf(temperature, dewpoint) : null);
   // A record whose temperature is the report's has no index of the source's yet: the source's own rules give them.
   const fromReport = quantity(p.temperature) === null && !!said?.temperature;
+  // So with a wind chill when the WIND is the report's: the source works a wind chill from its own decoded wind and had
+  // none. SEEN from the sources, Dec 15, 2026, 11:23 PM MT: Greeley KGXY 160556Z 33021G26KT 03/M05 came with 2.8 °C and
+  // a null wind, and Now read 37° in a wind of 24 mph with no feels like; Leadville KLXV 160553Z 31022G42KT, 18° the same.
+  const windSaid = quantity(p.windSpeed) === null && !!said?.windSpeed;
   return {
     stationId: station,
     time,
@@ -159,7 +163,7 @@ function observation(p: Json, shape: string): Observation {
     seaLevelPressure: quantity(p.seaLevelPressure) ?? said?.seaLevelPressure ?? null,
     visibility: quantity(p.visibility),
     relativeHumidity,
-    windChill: quantity(p.windChill) ?? (fromReport ? windChillOf(temperature, windSpeed) : null),
+    windChill: quantity(p.windChill) ?? (fromReport || windSaid ? windChillOf(temperature, windSpeed) : null),
     heatIndex: quantity(p.heatIndex) ?? (fromReport ? heatIndexOf(temperature, relativeHumidity) : null),
     precipitationLastHour: quantity(p.precipitationLastHour),
   };

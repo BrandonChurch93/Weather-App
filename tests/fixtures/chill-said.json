@@ -1,0 +1,197 @@
+{
+ "note": "Three records as api.weather.gov sent them on Dec 15, 2026, 11:24 PM MT (stations/<id>/observations?limit=5).",
+ "records": [
+  {
+   "properties": {
+    "stationId": "KGXY",
+    "timestamp": "2026-12-16T05:56:00+00:00",
+    "rawMessage": "KGXY 160556Z AUTO 33021G26KT 10SM FEW060 OVC075 03/M05 A2973 RMK AO2 PK WND 32026/0554 SLP086 T00281050 10028 21033 55008",
+    "textDescription": "Cloudy",
+    "icon": "https://api.weather.gov/icons/land/night/ovc?size=medium",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 2.8,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": null,
+     "qualityControl": "Z"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": null,
+     "qualityControl": "Z"
+    },
+    "windGust": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": null,
+     "qualityControl": "Z"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 100680,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": null,
+     "qualityControl": "Z"
+    },
+    "visibility": {
+     "unitCode": "wmoUnit:m",
+     "value": 16090,
+     "qualityControl": "C"
+    },
+    "relativeHumidity": {
+     "unitCode": "wmoUnit:percent",
+     "value": 56.498776223415,
+     "qualityControl": "V"
+    },
+    "windChill": {
+     "unitCode": "wmoUnit:degC",
+     "value": null,
+     "qualityControl": "V"
+    },
+    "heatIndex": {
+     "unitCode": "wmoUnit:degC",
+     "value": null,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "stationId": "KLXV",
+    "timestamp": "2026-12-16T05:53:00+00:00",
+    "rawMessage": "KLXV 160553Z AUTO 31022G42KT 270V330 1/4SM +SN FZFG VV005 M08/M09 A2981 RMK AO2 PK WND 32042/0552 SNB0458 PRESRR SLP074 P0002 60003 T10781089 11039 21094 55003",
+    "textDescription": "Heavy Snow and Fog",
+    "icon": "https://api.weather.gov/icons/land/night/snow?size=medium",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7.8,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -8.9,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": null,
+     "qualityControl": "Z"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": null,
+     "qualityControl": "Z"
+    },
+    "windGust": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": null,
+     "qualityControl": "Z"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 100950,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 100740,
+     "qualityControl": "V"
+    },
+    "visibility": {
+     "unitCode": "wmoUnit:m",
+     "value": 400,
+     "qualityControl": "C"
+    },
+    "relativeHumidity": {
+     "unitCode": "wmoUnit:percent",
+     "value": 91.800854920199,
+     "qualityControl": "V"
+    },
+    "windChill": {
+     "unitCode": "wmoUnit:degC",
+     "value": null,
+     "qualityControl": "V"
+    },
+    "heatIndex": {
+     "unitCode": "wmoUnit:degC",
+     "value": null,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "stationId": "KLXV",
+    "timestamp": "2026-12-16T05:36:00+00:00",
+    "rawMessage": "KLXV 160536Z AUTO 30013G20KT 1/4SM +SN FZFG VV009 M07/M08 A2977 RMK AO2 SNB0458 P0001 T10721083",
+    "textDescription": "Heavy Snow and Fog",
+    "icon": "https://api.weather.gov/icons/land/night/snow?size=medium",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7.2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -8.3,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": 300,
+     "qualityControl": "V"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": 24.12,
+     "qualityControl": "V"
+    },
+    "windGust": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": null,
+     "qualityControl": "Z"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 100810,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": null,
+     "qualityControl": "Z"
+    },
+    "visibility": {
+     "unitCode": "wmoUnit:m",
+     "value": 400,
+     "qualityControl": "C"
+    },
+    "relativeHumidity": {
+     "unitCode": "wmoUnit:percent",
+     "value": 91.840865992884,
+     "qualityControl": "V"
+    },
+    "windChill": {
+     "unitCode": "wmoUnit:degC",
+     "value": -15.002794975723555,
+     "qualityControl": "V"
+    },
+    "heatIndex": {
+     "unitCode": "wmoUnit:degC",
+     "value": null,
+     "qualityControl": "V"
+    }
+   }
+  }
+ ]
+}
