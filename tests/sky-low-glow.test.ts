@@ -182,7 +182,9 @@ describe('the authored low glow', () => {
     expect(frag).not.toMatch(/skyAir\(|skyCloud\(|skyLow\(|skyGlow\(/);
     const blend = SKY.slice(SKY.indexOf('vec3 skyBlendWith('), SKY.indexOf('vec3 skyColor('));
     expect(blend).toContain('vec4 body = skyBody(up, soft, pass);');
-    expect(blend).toContain('vec3 col = body.rgb + disc * pass;');
+    // Restated on D2088 part 2 (old: 'vec3 col = body.rgb + disc * pass;'): the disc's share is 1 with nothing taken
+    // (uDiscLess 0, and 0 for every caller but the sharp sky's own draw).
+    expect(blend).toContain('vec3 col = body.rgb + disc * pass * max(1.0 - less * 4.0, 0.0);');
     // Past that only the dome's small stars are added, and only where the caller asks for them (0 in the panorama's sky).
     expect(blend).toContain('vec3 skyBlend(vec3 d, float soft){ return skyBlendWith(d, soft, 0.0); }');
     const body = SKY.slice(SKY.indexOf('vec4 skyBody('), SKY.indexOf('vec3 skyBlend('));

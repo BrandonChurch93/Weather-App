@@ -197,7 +197,9 @@ describe('a day sheet\'s relief', () => {
     expect(sharp).toContain('float open = 0.0;');
     expect(sharp).toContain('if(uDeckRelief.z > 0.0){');
     expect(sharp).toContain('open = (1.0 - smoothstep(0.0, uDeckRelief.z, d.y)) * (1.0 - stands);');
-    expect(sharp).toContain('return mix(col, bare, open);');
+    // Restated on D2088 part 2 (old: 'return mix(col, bare, open);'): the sun's ball the row takes (SUN_BALL) is laid
+    // on after the field, nothing of it with nothing taken.
+    expect(sharp).toContain('return mix(col, bare, open) + skySunOff;');
     expect(sharp).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
   });
 

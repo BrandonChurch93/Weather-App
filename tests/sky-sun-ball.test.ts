@@ -1,6 +1,7 @@
-// The sun's ball behind the place lines (src/world/sky/constants.ts SUN_BALL; LAB ONLY, D2073 part 3): on Desktop,
-// Hot, with the sun before the camera, the disc of the sharp sky's own draw loses part of its brightness while it
-// climbs through the place block, and nothing else does. AUTHORED; FITTED on the kit's judge of the type.
+// The sun's ball behind the place lines (src/world/sky/constants.ts SUN_BALL; LAB ONLY, D2073 part 3 and D2088 part
+// 2): on Desktop, Hot, with the sun before the camera, the disc of the sharp sky's own draw is taken out of the sky's
+// light while it climbs through the place block and laid on after the type's field as a dim ball with no rim, and
+// nothing else changes. AUTHORED; held to the kit's judge of the type.
 import { describe, expect, it } from 'vitest';
 import { lineNotch } from '../src/world/sky/air';
 import { AIR, SUN_BALL } from '../src/world/sky/constants';
@@ -21,10 +22,12 @@ describe('the sun\'s ball behind the place lines', () => {
   it('is one row, Hot\'s, on Desktop alone and with the sun before the camera alone', () => {
     expect(Object.keys(SUN_BALL.byKind)).toEqual(['hot']);
     expect(row.layouts).toEqual(['desktop']); expect(row.least).toBe(1);
-    expect(row.before!.least).toBeGreaterThan(0); expect(row.before!.least).toBeLessThan(1);
+    // Restated on D2088 part 2 (old: a least over 0 and under 1, the ball left white at over 1 of the direct light):
+    // the whole disc is taken, and the ball laid on in its place is under 1 of the direct light at its floor.
+    expect(row.before!.least).toBe(0);
     expect(from).toBeLessThan(low); expect(low).toBeLessThan(high); expect(high).toBeLessThan(to);
-    // What is left of the disc is still over 1 of the direct light: the ball stays white.
-    expect(AIR.discGain * row.before!.least).toBeGreaterThan(1);
+    expect(SUN_BALL.floor).toBeGreaterThan(0); expect(AIR.discGain * SUN_BALL.floor).toBeLessThan(1);
+    expect(SUN_BALL.cross).toBeGreaterThan(0); expect(SUN_BALL.cross).toBeLessThan(1);
   });
 
   it('takes nothing outside its heights, on another layout, behind the camera or in another kind', () => {
@@ -48,6 +51,17 @@ describe('the sun\'s ball behind the place lines', () => {
     const glsl: string = SKY;
     expect(glsl).toContain('uniform float uDiscLess;');
     expect(glsl.split('uDiscLess').length - 1).toBe(2);
-    expect(glsl).toContain('(1.0 - uDiscLess * stars)');
+    // Restated on D2088 part 2 (old: '(1.0 - uDiscLess * stars)' on the disc's own line).
+    expect(glsl).toContain('float less = uDiscLess * stars,');
+  });
+
+  it('lays the taken disc on after the type\'s field, and nothing with nothing taken', () => {
+    const glsl: string = SKY;
+    expect(glsl).toContain('vec3 skySunOff = vec3(0.0);');
+    expect(glsl.split('skySunOff').length - 1).toBe(3);
+    expect(glsl).toContain('return mix(col, bare, open) + skySunOff;');
+    // With nothing taken the hand-over's two shares are 1 of the sky's own disc and 0 of the ball.
+    expect(glsl).toContain('skySunOff = min(less * ' + String(1 / SUN_BALL.cross) + '.0, 1.0)');
+    expect(glsl).toContain('disc * pass * max(1.0 - less * ' + String(1 / SUN_BALL.cross) + '.0, 0.0)');
   });
 });
