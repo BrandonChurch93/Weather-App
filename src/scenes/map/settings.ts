@@ -96,10 +96,10 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
 /**
  * LAB ONLY, LOOK ONLY (the lead's D2081 item 2, "P3"; kit/spec/MOTION.md line 1146: "The showcase sculpture is seen smaller and
  * smaller and becomes the map's cloud over the place now on screen"; line 1450: "The glass cloud over Denver on the rain layer is
- * the showcase, 0.60 m wide"): THE SHOWCASE ITSELF STAYS AS THE MAP'S CLOUD. For the kinds named, Denver's cloud is staged as the
+ * the showcase, 0.60 m wide"): THE SHOWCASE ITSELF STAYS AS THE MAP'S CLOUD. For the showcase's kind (`SHOWCASE_KIND`, ../settings), Denver's cloud is staged as the
  * showcase's own part in the showcase's own box (its height and depth the kind's on Now: `SHOWCASE_HEIGHT_SHARE` and `SHOWCASE_DEPTH_SHARE` under it, which are ../rainbow/settings' and ../now/settings' own), whole at `world.sculptureWidthM` and
  * not sized by the hour, so the pair carried (src/motion/travellers.ts, `showcase-to-map-cloud`) is one part at both ends and no
- * second body takes its place. `kinds`: the rainbow first; every other kind keeps the Map's own cloud. A first form.
+ * second body takes its place. The rainbow first; every other kind keeps the Map's own cloud. A first form.
  * `landReadsAs`: the part the land reads it as for the light and the rain's field it lays under Denver's cloud (./land.ts,
  * `landReads`), so the fall's light on the land is the Map's own. `underOverLandM`: its under face over the land's top, metres, BY
  * THE LAYOUT (the lead's D2093 item 4 b, "P3b": "raise the body so its under face clears Denver's dot and the fall shows", seated
@@ -115,7 +115,7 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
  * every layout and the land's reading needs no layout (for the look's bytes).
  */
 export { SHOWCASE_HEIGHT_SHARE, SCULPTURE_DEPTH_SHARE as SHOWCASE_DEPTH_SHARE };
-export const MAP_SHOWCASE = { kinds: ['rainbow'], part: 'glass', parts: ['glass', 'glass-cloud'], landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, fallShare: { desktop: 0.4, ipad: 0.39, iphone: 0.22 } as Readonly<Record<Layout, number>>, lightWithinM: 0.02 } as const;
+export const MAP_SHOWCASE = { part: 'glass', parts: ['glass', 'glass-cloud'], landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, fallShare: { desktop: 0.4, ipad: 0.39, iphone: 0.22 } as Readonly<Record<Layout, number>>, lightWithinM: 0.02 } as const;
 export const CLOUD_MID_OVER_LAND_M = 0.55;
 export const CLOUD_TOWARD_EYE_M = 0.18;
 export const CLOUD_HEIGHT_SHARE = 0.6;
