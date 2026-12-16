@@ -13,12 +13,13 @@ import type { InterfacePanel } from '../frame/panels';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
+import { TAB_PILL_HALF } from './now/desktop';
 import { stagingNear, type Staging } from './shared/staged';
 import { frameLayout } from '../layout/layout';
 import { moved, partShown } from './shared/move';
 import { whiteAt } from '../type';
-import { PLACES_TEMP_TRACKING_EM, TEXT_SIZE_VARIABLE } from '../type/settings';
-import { typeWidth } from '../type/width';
+import { PICTURE_TRACKING_EM, PLACES_TEMP_TRACKING_EM, TEXT_SIZE_VARIABLE } from '../type/settings';
+import { titleWidth, typeWidth } from '../type/width';
 import { textSizeIn, textSizeNow } from './shared/textSize';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
@@ -83,6 +84,71 @@ const SWIPE_OVER_SHORT = 80;
 const EDIT: Record<Size, { x: number; y: number }> = { desktop: { x: 320, y: 14 }, ipad: { x: 320, y: 14 }, iphone: { x: 293, y: 11 } };
 /** The headline as a control (R34) ends this far before the word's right edge, so the two targets keep 8 px. */
 const EDIT_ROOM = 52;
+/** The least room between the headline's line and the word after it, reference px: the room two targets keep. */
+export const EDIT_CLEAR = 8;
+/**
+ * The text size the headline and the word after it are set at on a phone, where the word ("Edit", or "Done" while
+ * the cells are edited) stands at the right end of the headline's line (R44). FOUND Dec 14, 2026 by the frame seat
+ * on a phone 320 wide at the text size 1.3: the headline ran under the word. MEASURED there on main: at the text
+ * size 1 the two stand 8.8 px apart, so the line has no room for either to grow alone; the two take one size.
+ * `editX`: the word's right edge from the block's left edge, reference px. Their widths are the title's measure
+ * at the text size 1, which is the wider side at a larger one. f where the line ends `EDIT_CLEAR` before the
+ * word; else the largest factor at which it does, never under 1 (`textSizeIn`).
+ */
+export function headlineGrow(headline: string | undefined, word: string, editX: number, layout: ScreenProps['frame']['layout'], f: number): number {
+  if (!headline) return f;
+  return textSizeIn(titleWidth(headline, roleSize('title', layout), PICTURE_TRACKING_EM.title) + titleWidth(word, roleSize('rowWord', layout)), editX - EDIT_CLEAR, f);
+}
+/**
+ * The one text size of the headline block on a phone: the headline's own (`headlineGrow`), or lower where a line
+ * under it would not end `EDIT_CLEAR` before the search button (`room`, reference px from the block's left edge).
+ * FOUND Dec 15, 2026 at 320 x 640 at the text size 1.3: "Rain ends in Denver by 10 PM." ran under the search button,
+ * and with the headline alone held it stood no larger than the line under it. The block grows as one.
+ */
+export function headGrow(titleGrow: number, lines: readonly string[], room: number, layout: ScreenProps['frame']['layout'], f: number): number {
+  return Math.min(titleGrow, textSizeIn(Math.max(0, ...lines.map((line) => roleWide(line, 'body', layout))), room, f));
+}
+/**
+ * Desktop and iPad: how far each half of the tab pill grows for 1 of text size, reference px. MEASURED Dec 15, 2026
+ * on live pages: the pill 243.8 px wide at the text size 1, 259.6 at 1.15 and 275.2 at 1.3 (1408 x 792 and
+ * 1194 x 834; 0.857 of each at 1024 x 768). Its three words grow (111.9 px of advance at the text size 1) and
+ * its padding does not; half of the words' advance, taken up.
+ */
+export const TAB_PILL_HALF_GROWS = 56;
+/**
+ * Desktop and iPad: the room of a line under the headline, reference px from the block's left edge, where the
+ * line stands at the tab pill's height (R44). FOUND Dec 15, 2026 at the text size 1.3: "Rain ends in Denver by
+ * 10 PM. Quiet elsewhere." ran 17.8 px under the pill's left end at 1024 x 768 and 15.6 px at 1194 x 834.
+ * `pillX`: the pill's middle from the block's left edge. The line ends `EDIT_CLEAR` before the pill as it stands at f.
+ */
+export function pillRoom(pillX: number, f: number): number {
+  return pillX - TAB_PILL_HALF - TAB_PILL_HALF_GROWS * (f - 1) - EDIT_CLEAR;
+}
+/**
+ * The lines under the headline, each in its room at the text size 1, reference px: `first` for the line at the
+ * height of the control on its right (the search button on a phone, the tab pill on Desktop and iPad), `rest` for
+ * the lines under it. A line wider than its room is broken in two at a space: the first part in the room, the two
+ * as near in width as that leaves. A line with no such space stands whole. FOUND Dec 15, 2026 at the text size 1
+ * with a long place name: "Rain ends in Rancho Santa Margarita by 10 PM. Quiet elsewhere." ran 24.9 px under the
+ * tab pill at 1194 x 834, and its first sentence 3.9 px under the search button at 393 x 852.
+ */
+export function linesInRoom(lines: readonly string[], first: number, rest: number, layout: ScreenProps['frame']['layout']): string[] {
+  const wide = (line: string): number => roleWide(line, 'body', layout);
+  const out: string[] = [];
+  for (const line of lines) {
+    const room = out.length === 0 ? first : rest;
+    let best: [string, string] | null = null;
+    if (wide(line) > room) {
+      for (let i = line.indexOf(' '); i > 0; i = line.indexOf(' ', i + 1)) {
+        const cut: [string, string] = [line.slice(0, i), line.slice(i + 1)];
+        if (wide(cut[0]) > room) break;
+        if (best === null || Math.max(wide(cut[0]), wide(cut[1])) <= Math.max(wide(best[0]), wide(best[1]))) best = cut;
+      }
+    }
+    out.push(...(best ?? [line]));
+  }
+  return out;
+}
 /** iPhone: the clear room between the word's right edge and the search button, reference px (the button's left edge at 329, the word's right edge at 313). */
 const EDIT_BEFORE_BUTTON = 16;
 /** The remove button of R35: 44 px wide and round, its middle this far inside the cell's right edge and over its top, reference px. START for the place over the top. */
@@ -191,7 +257,7 @@ export function editKey(key: string, alt: boolean, id: string, ids: readonly str
  * Delete removes the cell in focus, Alt with Left or Right moves it, a cell dragged sideways goes to where it is
  * let go, and a tap on a cell opens nothing.
  */
-function EditWord({ view }: { view: EditView }) {
+function EditWord({ view, grow, f }: { view: EditView; grow: number; f: number }) {
   const on = view.props.address.editing;
   const latest = useRef(view);
   latest.current = view;
@@ -266,7 +332,7 @@ function EditWord({ view }: { view: EditView }) {
     <>
       {on ? <style>{'[data-part^="cell:"] { touch-action: none; } [data-part^="cell:"] button { cursor: grab; }'}</style> : null}
       <Press part="edit" onPress={() => view.props.nav.setEditing(!on)} style={{ display: 'block' }}>
-        <span data-edit={on ? 'on' : 'off'}><T role="rowWord" lit>{on ? copy.action.done : copy.action.edit}</T></span>
+        <span data-edit={on ? 'on' : 'off'}><Held grow={grow} f={f}><T role="rowWord" lit>{on ? copy.action.done : copy.action.edit}</T></Held></span>
       </Press>
     </>
   );
@@ -490,14 +556,28 @@ function parts(props: ScreenProps): ScreenPart[] {
   const headline = state.slot === 'headline' && said.length > 0 ? null : state.bare ? undefined : values.get('places.headline');
   const written = said.length > 0 || state.bare ? undefined : values.get('places.line');
   const stated = state.slot === 'headline' ? said : [];
+  // The control at the first line's height on its right, and the room before it at the text size 1 (`linesInRoom`).
+  const button = layout === 'iphone' ? controlPlaces(frame, 'places', false).searchButton : null;
+  const pill = layout === 'desktop' || layout === 'ipad' ? controlPlaces(frame, 'places', false).tabPill : null;
+  const firstRoom = button ? (button.x - frame.area.x) / s - head.x - EDIT_CLEAR : pill ? pillRoom((pill.x - frame.area.x) / s - head.x, 1) : Infinity;
+  const restRoom = button || pill ? frame.area.width / s - 2 * head.x : Infinity;
+  const inRoom = (all: readonly string[]): string[] => linesInRoom(all, firstRoom, restRoom, layout);
   const under = state.slot === 'line' ? said : stated.slice(1);
-  const lines = written ? (size === 'iphone' ? sentences(written.text) : [written.text]) : [];
+  // Desktop and iPad: one line where it ends before the tab pill, else a sentence to a line as on a phone.
+  const lines = written ? inRoom(size === 'iphone' || roleWide(written.text, 'body', layout) > firstRoom ? sentences(written.text) : [written.text]) : [];
   const storms = values.count('storm') > 0 && state.name !== 'no-storm' ? values.ids('storm') : [];
   const unit = inFrame ? s : 1;
   // The word "Edit", its right edge from the headline block's left edge, reference px. On an iPhone frame narrower than the
   // reference it keeps the reference's 16 px before the search button (MEASURED Dec 11, 2026, at 360 x 640: the word under the button).
-  const button = layout === 'iphone' ? controlPlaces(frame, 'places', false).searchButton : null;
   const editX = button ? Math.min(EDIT.iphone.x, (button.x - frame.area.x) / s - EDIT_BEFORE_BUTTON - head.x) : EDIT[size].x;
+  // The cells: the saved places in saved order, a page at a time (R33).
+  const ids = state.bare ? [] : values.ids('place');
+  // R44: on a phone the headline keeps before the word "Edit", which stands wherever a place is saved (`headlineGrow`).
+  const f = textSizeNow();
+  // On Desktop and iPad the headline keeps before the word too, and a line under it before the tab pill (`pillRoom`); each takes its own size.
+  const titleAlone = (button || pill) && ids.length > 0 ? headlineGrow(headline?.text ?? stated[0], address.editing ? copy.action.done : copy.action.edit, editX, layout, f) : f;
+  const titleGrow = button ? headGrow(titleAlone, [...under, ...lines], (button.x - frame.area.x) / s - head.x - EDIT_CLEAR, layout, f) : titleAlone;
+  const lineGrow = pill ? headGrow(f, [...under, ...lines], pillRoom((pill.x - frame.area.x) / s - head.x, f), layout, f) : titleGrow;
   const headUnder = Math.max(under.length, lines.length);
   const headWide = Math.max(roleWide(headline?.text ?? stated[0], 'title', layout), ...under.map((line) => roleWide(line, 'body', layout)), ...lines.map((line) => roleWide(line, 'body', layout)));
   const out: ScreenPart[] = [
@@ -509,15 +589,15 @@ function parts(props: ScreenProps): ScreenPart[] {
       block: headWide > 0 ? { y: -3 * unit, width: headWide * unit, height: (3 + (headUnder > 0 ? head.line + (headUnder - 1) * head.step + roleHigh('body', layout) : roleHigh('title', layout))) * unit, limit: limitUnder(headline || stated.length > 0 ? 'title' : null, headUnder > 0 ? 'body' : null) } : false,
       content: (
         <Box>
-          {headline ? <Put frame={frame} y={0}><T role="title" heading>{headline.text}</T></Put> : stated.length > 0 ? null : <Unseen>{copy.screen.places}</Unseen>}
+          {headline ? <Put frame={frame} y={0}><Held grow={titleGrow} f={f}><T role="title" heading>{headline.text}</T></Held></Put> : stated.length > 0 ? null : <Unseen>{copy.screen.places}</Unseen>}
           {stated.slice(0, 1).map((line) => (
-            <Put key={line} frame={frame} y={0}><span data-state-words="headline" style={{ display: 'block' }}><T role="title" heading>{line}</T></span></Put>
+            <Put key={line} frame={frame} y={0}><span data-state-words="headline" style={{ display: 'block' }}><Held grow={titleGrow} f={f}><T role="title" heading>{line}</T></Held></span></Put>
           ))}
           {under.map((line, i) => (
-            <Put key={line} frame={frame} y={head.line + i * head.step}><StateWords slot={state.slot!} role="body">{line}</StateWords></Put>
+            <Put key={line} frame={frame} y={head.line + i * head.step}><Held grow={lineGrow} f={f}><StateWords slot={state.slot!} role="body">{line}</StateWords></Held></Put>
           ))}
           {lines.map((line, i) => (
-            <Put key={line} frame={frame} y={head.line + i * head.step}><T role="body">{line}</T></Put>
+            <Put key={line} frame={frame} y={head.line + i * head.step}><Held grow={lineGrow} f={f}><T role="body">{line}</T></Held></Put>
           ))}
         </Box>
       ),
@@ -537,8 +617,6 @@ function parts(props: ScreenProps): ScreenPart[] {
     });
   }
 
-  // The cells: the saved places in saved order, a page at a time (R33).
-  const ids = state.bare ? [] : values.ids('place');
   // Short: the stage's own page (the nearest of the three's), so a cell and its dome are one place's.
   const staged = layout === 'short' ? stagingNear(frame.W, frame.H) : null;
   const per = staged ? PER_PAGE[staged] : PER_PAGE[size];
@@ -569,7 +647,7 @@ function parts(props: ScreenProps): ScreenPart[] {
       at: inFrame ? { x: frame.margin + EDIT.iphone.x * s, y: frame.top + 56 + EDIT.iphone.y * s, space: 'frame', hang: ['right', 'middle'] } : { x: head.x + editX, y: head.y + EDIT[size].y, hang: ['right', 'middle'] },
       // One word of the row word's type, the longer of its two words.
       block: { width: Math.max(roleWide(copy.action.edit, 'rowWord', layout), roleWide(copy.action.done, 'rowWord', layout)) * unit, height: roleHigh('rowWord', layout) * unit },
-      content: <EditWord view={{ props, ids, held, first: (page - 1) * per }} />,
+      content: <EditWord view={{ props, ids, held, first: (page - 1) * per }} grow={titleGrow} f={f} />,
     });
   }
   const cellAt = (i: number): { x: number; y: number; width: number; space?: 'frame' } => {
@@ -577,7 +655,6 @@ function parts(props: ScreenProps): ScreenPart[] {
     return staged ? shortCell(frame, staged, i) : layout === 'iphone' ? phoneCell(frame, i) : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
   };
   // R44: one text size to each of the cells' two rows on the page, the largest at which every cell's row holds its two pieces.
-  const f = textSizeNow();
   const grow = { ...cellGrow(shown.flatMap((id, i) => { const words = valuesOf(id) ? cellWords(valuesOf(id)!) : null; return words ? [{ words, width: cellAt(i).width }] : []; }), layout, f), f };
   shown.forEach((id, i) => {
     const own = valuesOf(id);
