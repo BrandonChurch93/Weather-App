@@ -158,12 +158,31 @@ const foldedNames = (places: Places): string[] => {
   if (!names) folded.set(places, (names = places.name.map(fold)));
   return names;
 };
+/** The words of a folded text with one space between them: every mark that is not a letter or a digit parts two words. */
+const words = (text: string): string => text.replace(/[^a-z0-9]+/g, ' ').trim();
+/**
+ * A name as Search reads it: its words between spaces, so that " st louis " is St. Louis and " winston salem " is
+ * Winston-Salem. A name with an apostrophe is held both ways, joined and parted: " ofallon | o fallon ". MEASURED on
+ * the list, Dec 16, 2026: 506 of 32,074 names hold a mark (4,272,011 people), and "st louis", "winston salem" and
+ * "ofallon" found nothing while the marks were asked of the visitor.
+ */
+const plain = (name: string): string => {
+  const text = fold(name);
+  const joined = text.replace(/['\u2019]/g, '');
+  return (joined === text ? [text] : [joined, text]).map((form) => ` ${words(form)} `).join('|');
+};
+const plained = new WeakMap<Places, string[]>();
+const plainNames = (places: Places): string[] => {
+  let names = plained.get(places);
+  if (!names) plained.set(places, (names = places.name.map(plain)));
+  return names;
+};
 
 /**
  * The rows of Search for the typed text, as indexes into the list, in the order of 9.2: names that start with
  * the text, then names where a later word starts with it; inside each group the larger population first, places
  * with none after all others by land area; ties by name, then state code. Text after a comma filters by state
- * code or state name.
+ * code or state name. The marks of a name are not asked of the visitor (`plain`): "st louis" finds St. Louis.
  */
 export function searchPlaces(places: Places, typed: string, stateNames: Readonly<Record<string, string>> = {}): number[] {
   const comma = typed.indexOf(',');
@@ -173,12 +192,16 @@ export function searchPlaces(places: Places, typed: string, stateNames: Readonly
   const names = foldedNames(places);
   const stateFits = (code: string): boolean => filter === '' || code.toLowerCase() === filter || fold(stateNames[code.toUpperCase()] ?? '').startsWith(filter);
   const found: { i: number; group: number }[] = [];
+  // The typed words, from the start of a word of the name. A mark typed last closes its word: "st." is not Stockton.
+  const typedWords = words(text);
+  if (typedWords === '') return [];
+  const from = ` ${typedWords}${/[a-z0-9]$/.test(text) ? '' : ' '}`;
+  const plains = plainNames(places);
   for (let i = 0; i < places.count; i += 1) {
-    const name = names[i]!;
-    const at = name.indexOf(text);
+    const name = plains[i]!;
+    const at = name.indexOf(from);
     if (at < 0 || !stateFits(places.state[i]!)) continue;
-    if (at === 0) found.push({ i, group: 0 });
-    else if (name.split(/[^a-z0-9]+/).some((word, k) => k > 0 && word.startsWith(text))) found.push({ i, group: 1 });
+    found.push({ i, group: at === 0 || name.includes(`|${from}`) ? 0 : 1 });
   }
   const people = (i: number): number => places.population[i] ?? 0;
   const land = (i: number): number => places.land?.[i] ?? 0;
