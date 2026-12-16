@@ -143,7 +143,8 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const at = wall?.sun, deg = state.sunAltitudeDeg;
   const low = at ? Math.max(Math.min((deg - at[0]!) / (at[1]! - at[0]!), (at[3]! - deg) / (at[3]! - at[2]!), 1), 0) : 1;
   // A row's share at the sun's line (line): every gain of it times that share, 1 where the row names none.
-  const wallLine = lineNotch(wall?.line, deg, state.layout, state.sunDirection);
+  // A row's second share for the climbing sun (rise): the same form, times the first; 1 where the row names none.
+  const wallLine = lineNotch(wall?.line, deg, state.layout, state.sunDirection) * lineNotch(wall?.rise, deg, state.layout, state.sunDirection);
   const gain = (v: readonly number[]) => (low < 1 ? v.map((x) => 1 + (x - 1) * low) : v).map((x, i) => x * swallow.keep[i]! * wallLine);
   put(u.uWallDark, rows ? gain(rows.dark) : [1, 1, 1]); put(u.uWallMid, rows ? gain(rows.mid) : [1, 1, 1]); put(u.uWallLight, rows && low ? gain(rows.light) : [0, 0, 0]); put(u.uWallLean, wall ? wall.lean : [0, 0, 0]); put(u.uWallGrain, wall ? wall.grain : [0, 0, 0]);
   // The wall's own light as the sun falls (air.ts wallOwnLight): 0, 0, 0 by the pictures' hour and in a kind with no row.
