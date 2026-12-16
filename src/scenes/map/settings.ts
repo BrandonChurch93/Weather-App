@@ -115,7 +115,7 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
  * every layout and the land's reading needs no layout (for the look's bytes).
  */
 export { SHOWCASE_HEIGHT_SHARE, SCULPTURE_DEPTH_SHARE as SHOWCASE_DEPTH_SHARE };
-export const MAP_SHOWCASE = { kinds: ['rainbow'], part: 'glass', parts: ['glass', 'glass-cloud'], landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, fallShare: { desktop: 0.4, ipad: 0.39, iphone: 0.22 } as Readonly<Record<Layout, number>>, lightWithinM: 0.02 } as const;
+export const MAP_SHOWCASE = { kinds: ['rainbow'], part: 'glass', parts: ['glass', 'glass-cloud'], landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, fallShare: { desktop: 0.4, ipad: 0.55, iphone: 0.22 } as Readonly<Record<Layout, number>>, lightWithinM: 0.02 } as const;
 export const CLOUD_MID_OVER_LAND_M = 0.55;
 export const CLOUD_TOWARD_EYE_M = 0.18;
 export const CLOUD_HEIGHT_SHARE = 0.6;
