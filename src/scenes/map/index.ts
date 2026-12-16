@@ -44,7 +44,7 @@ function cloudSeat(input: SceneInput): { middle: [number, number, number]; width
 /** LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): whether the showcase itself stays as Denver's cloud on this address. */
 const showcaseStays = (input: SceneInput): boolean => (MAP_SHOWCASE.kinds as readonly string[]).includes(input.address.kind ?? SHOWCASE_KIND);
 /** The Map's own staging of a falling part of the world: the rain in its own box under Denver's cloud (./fall.ts). */
-const fallOf = (input: SceneInput, object: WorldObject): WorldObject => { const seat = cloudSeat(input); return fallUnderCloud(object, seat.under, seat.widthM, input.format.layout, showcaseStays(input) ? MAP_SHOWCASE.fallShare[input.format.layout] : undefined); };
+const fallOf = (input: SceneInput, object: WorldObject): WorldObject => { const seat = cloudSeat(input); return fallUnderCloud(object, seat.under, seat.widthM, input.format.layout, showcaseStays(input) ? MAP_SHOWCASE.fallMore : 1); };
 
 export default defineScene({
   unit: UNIT,
