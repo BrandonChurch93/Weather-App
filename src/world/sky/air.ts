@@ -374,14 +374,14 @@ export function evenShare(kind: string | null | undefined, sunAltitudeDeg: numbe
   const fullDeg = Math.asin(NIGHT.full) / RAD;
   const t = Math.min(1, (sunAltitudeDeg - EVEN.inDeg[0]) / (EVEN.inDeg[1] - EVEN.inDeg[0])), come = 1 - Math.pow(1 - t, EVEN.rise);
   const low = Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.lowDeg - fullDeg));
-  const over = 1 + EVEN.slope * Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.lowDeg - fullDeg)) * Math.min(1, sunAltitudeDeg / EVEN.lowDeg);
-  return [come * over * (exposureOf(fullDeg) / exposureOf(sunAltitudeDeg)), come * low, 0];
+  const over = 1 + EVEN.slope * Math.pow(Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.slopeDeg - fullDeg)), EVEN.slopeOut) * Math.min(1, sunAltitudeDeg / EVEN.slopeIn);
+  return [come * over * (exposureOf(fullDeg) / exposureOf(sunAltitudeDeg)), come * low * EVEN.lowMost, 0];
 }
 
-/** The even evening's colour on the ground (EVEN.tint): whole down to EVEN.lowDeg, out evenly to the night's full height; 1, 1, 1 by day, at full night and in a kind the row keeps. */
+/** The even evening's colour on the ground (EVEN.tint): whole down to EVEN.tintDeg, out by the power EVEN.tintOut to the night's full height; 1, 1, 1 by day, at full night and in a kind the row keeps. */
 export function evenTint(kind: string | null | undefined, sunAltitudeDeg: number): Rgb {
   if (EVEN.keep.includes(kind ?? '') || !(sunAltitudeDeg < EVEN.inDeg[0]) || !(Math.sin(sunAltitudeDeg * RAD) > NIGHT.full)) return [1, 1, 1];
-  const fullDeg = Math.asin(NIGHT.full) / RAD, k = Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.lowDeg - fullDeg));
+  const fullDeg = Math.asin(NIGHT.full) / RAD, k = Math.min(1, (sunAltitudeDeg - fullDeg) / (EVEN.tintDeg - fullDeg));
   return EVEN.tint.map((v) => 1 + (v - 1) * Math.pow(k, EVEN.tintOut)) as Rgb;
 }
 
@@ -460,8 +460,9 @@ export function deckShare(kind: string | null | undefined): number {
  * The fills of the frame. `through`: the sun through the deck's sheet (deckThrough) as a share of the sun where it
  * meets the layer; it lights the sheet's under side, so it stands in the light from overhead by the cover. 0: the
  * fills as they were, to the bit. `dusk`: the sheet at twilight (deckDusk), shares of the clear zenith's light.
+ * `even`: the sea's floor follows the even evening (EVEN); false: the floor as it was.
  */
-export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number | Rgb = 0, through: number = 0, dusk: Rgb = [0, 0, 0]): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number | Rgb = 0, through: number = 0, dusk: Rgb = [0, 0, 0], even: boolean = true): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
   const alt = sunAltitudeDeg * RAD;
   const sun = [0, Math.sin(alt), -Math.cos(alt)];
   const mean = (lowDeg: number, highDeg: number): Rgb => {
@@ -493,7 +494,10 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
   // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
   const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * SEA_FROM_OVERHEAD + horizonDay[i] * (1 - SEA_FROM_OVERHEAD) + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
-  const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]!)) as Rgb;
+  // The even evening (EVEN): the sea's own floor is the night's as the frame shows it at full night, for a caller that
+  // does not name a kind (the sea's deep light); the sky's own call passes false and floors by kind (evenFills).
+  const lift = even ? Math.max(1, evenShare(null, sunAltitudeDeg)[0]) : 1;
+  const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]! * lift)) as Rgb;
   return { zenith, horizon, seaUp };
 }
 

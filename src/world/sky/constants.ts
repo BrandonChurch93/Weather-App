@@ -273,12 +273,25 @@ export const DUSK = {
  * height, so the level falls all the way and no stretch rises as the dusk's own tint (DUSK.tint) goes out.
  * The slope comes in evenly from the horizon to lowDeg: whole from inDeg[1] with the tint 0.4, 0.75, 1.35, the sky's
  * top stood lighter at 8:42 PM than at 8:27 (4, 42, 98 after 0, 29, 99, MEASURED on the phone).
+ * The lead's ruling D2346 on the seventh form (tint 0.4, 0.6, 1.3, the horizon whole): the fall is even, but 8:42 to
+ * 9:22 PM is a light, loud royal blue and the sea's band a loud blue. So the tint darkens (no channel over 1), and
+ * lowMost: the most of the dusk's brighter horizon (DUSK.low) a kind of this law has. The sea's own light takes the
+ * same floor (fills(), `even`): the near sea stood darkest at 9:22 PM and climbed 7 to 10 levels to 10:42 (MEASURED).
  * tintOut: the power on the tint's way out (1 even by the sun's height, 2 most of it early): with 1 and slope 0.1 the
  * page rose 0.4 between 9:37 and 9:52 PM as the red came back (sky top 7, 32, 70 to 16, 32, 64, MEASURED).
+ * tintDeg: the height down to which the tint is whole (it goes out from there, not from lowDeg).
+ * slopeDeg, slopeOut, slopeIn: the slope is whole down to slopeDeg and goes out by the power slopeOut to the night's
+ * full height; it comes in evenly from the horizon to slopeIn. AUTHORED by the phone's top third (rows 0 to 262,
+ * Rainbow, type on): it has to stand between 49.2 (8:27 PM) and 46.1 (10:42 PM) all evening, so the sky's top is
+ * nearly level and the page's fall comes from the horizon and the sea. MEASURED with these numbers at 8:27, 8:42,
+ * 9:02, 9:22, 9:37, 9:52, 10:07, 10:22, 10:42 PM: 49.2, 48.4, 48.0, 47.6, 47.6, 47.6, 47.5, 47.1, 46.1. Tries that
+ * broke it: slope 0.12 in from inDeg[1], 49.7 at 8:42; lowMost 0.3, 46.7 at 9:22 then 47.2 at 10:07.
+ * The dusk cannot stand deeper than the night without a rise after it: the night's own sky is 23, 31, 52 there
+ * (NIGHT and EXPOSURE_CURVE, kit tables, not touched).
  */
 export const EVEN = {
   inDeg: [0, -2.2] as readonly [number, number], rise: 2, lowDeg: -5,
-  tint: [0.4, 0.6, 1.3] as readonly [number, number, number], tintOut: 2, slope: 0.3,
+  tint: [0.5, 0.6, 0.86] as readonly [number, number, number], tintDeg: -3, tintOut: 2.2, slope: 0.1, slopeDeg: -8, slopeOut: 2, slopeIn: -3, lowMost: 0.5,
   keep: ['snow', 'ice'] as readonly string[],
 } as const;
 

@@ -153,7 +153,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const evenHue = evenTint(kind, state.sunAltitudeDeg);
   put(u.uEven, even);
   put(u.uEvenTint, evenHue);
-  const day = evenFills(fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover * deck, visibilityKm, ownLight, through, dusk), even[0], evenHue);
+  const day = evenFills(fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover * deck, visibilityKm, ownLight, through, dusk, false), even[0], evenHue);
   // The sheet's late light (DECK_SHEET.late): what an overcast lacks of its grey as the sun falls; 0, 0, 0 in a clear
   // kind, in a kind the row does not name and by the pictures' hour, whose sky and fills are then as they were to the bit.
   const late = clear ? ([0, 0, 0] as [number, number, number]) : deckLateLight(kind, state.sunAltitudeDeg, heightM, visibilityKm, day.zenith);
