@@ -57,12 +57,13 @@ export const ARRIVAL = { cover: 0.28, fill: [12, 0.2, 0] as readonly [number, nu
  *  for four to six frames at spread 2: frames 5875, 5879, 5881, 5883 of the first fitted strip), and a sharper front, so the rim turns to glass while the top is still vapour. */
 // Dec 6, 2026, 8:45 AM MT: with the icons at spread 0 a plate at 1 was still vapour two frames after its icon was glass (frames 5881 and 5882 of SAT); at 0 the two clear in step.
 export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
-/** LAB ONLY (the lead's D2099; the lumps of D2063 are dropped, they collided with the world's lit vapour of 91c11687): a kind's sun's vapour on main 5300c185. The body's radius as a
- *  share of the sun's width (the ball's is 0.3: it ends inside the rays' feet, so no ray stands in the vapour), the cover's soft edge, and the fire's gain in the vapour (the world's is 7).
- *  MEASURED on iPhone, Showers, Now to Tonight, the mean of the ball's box (0 to 255): at rest 181.0; main 5300c185 219.7 at f60 of 240 (the sun grew brighter and flatter as it left);
- *  at gain 1 180.2 at f52 after 178.6 at f40 (a rise); at 0.7 176.6, 176.5, 176.2 at f40, f48, f52 (none). At radius 0.33 and 0.34 thin dashes of the rays' feet stood round the ball on iPhone,
- *  and at 0.32 with a soft edge of 0.03 over its top on Desktop; at these none on either, and the ring is whole. */
-export const ARRIVAL_SUN = [0.305, 0.01, 0.7] as const;
+/** LAB ONLY (the lead's D2099, D2150, D2156; the lumps of D2063 stay dropped): a kind's sun as it gathers and as it thins, on main 5300c185. The vapour's radius as a share of the sun's
+ *  width (the ball's is 0.3, the rays' tips near 0.58: the rays' vapour thins to nothing before their tips), the cover's soft edge (0.5: a soft limb with a faint ring; at 1 the outline was
+ *  lost, the world's probe), and the light the fire's gain in the vapour stands for over the kind's own glow (the world's gain is 7 for every kind and hour).
+ *  MEASURED at 320 by 640, Now to Tonight, the mean of the sun's box at rest against frame 60 of 240, at gains 7, 3 and 1.2: 1 PM Showers 172.7: 189.9, 177.1, 165.9; Sunny 150.6: 151.4,
+ *  146.8, 143.9; Haze 139.6: 151.6, 141.7, 133.7; 10 PM Partly cloudy 52.1: 132.8, 102.9, 75.0 (43.8 at 0.25); Sunny 48.4: 49.8, 37.2, 27.2. One gain for every kind either lit Partly
+ *  cloudy's ball in the night or left Sunny a dark disc: the kinds' glows differ (2.5, 0.14, 0.12, 0.32, 0.01), so the gain is this light over the glow (0.24, 4.3, 5, 1.9; Smoke the world's 7). */
+export const ARRIVAL_SUN = [0.5, 0.5, 0.6] as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
