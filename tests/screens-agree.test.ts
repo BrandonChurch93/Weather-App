@@ -160,7 +160,8 @@ describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name',
       expect(chip('temperature', id).value, id).toBe(temp);
       if (places.has(`cell:${id}`)) expect(of(places, `cell:${id}`), id).toContain(temp);
       const wind = chip('wind', id);
-      expect(`${wind.value} ${wind.unit}`, id).toBe(get(`city[${id}].wind`));
+      // A wind with no unit (the word "Calm") is its value alone, as the chip draws it.
+      expect(wind.unit === undefined ? wind.value : `${wind.value} ${wind.unit}`, id).toBe(get(`city[${id}].wind`));
     }
     if (showcase) expect(['seattle-wa', 'atlanta-ga', 'new-york-ny'].map((id) => [chip('rain', id).value, chip('wind', id).value])).toEqual([['63°', '6'], ['79°', '18'], ['75°', '9']]);
   });
