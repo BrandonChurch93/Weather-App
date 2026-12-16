@@ -1177,6 +1177,7 @@ export const CLEAR_DAY = {
   deepen: [0.9, 1.76, 2.42] as readonly [number, number, number],
   deepenLow: [4.3, 5.4, 6.85] as readonly [number, number, number],
   lowUp: 0.08,
+  sideHue: [0.84, 1, 1.25] as readonly [number, number, number],
   lowByLayout: { ipad: 0.2 } as Readonly<Record<string, number>>,
   // lowSunDegByLayout: the sun heights between which a layout's band comes in (none of it up to the first, the
   // layout's whole share from the second); a layout not named has its share at every height. iPad (D639, the lead's
@@ -1232,16 +1233,27 @@ export const CLEAR_DAY = {
   // number still stood on 0.197. The share comes in with the row's own blue (from 16 degrees), is whole from 25 to 32
   // and gone by 55 (about 10:45 AM in July); 16 to 26 left the number on 0.185 at 7:50 AM and 0.184 at 8:00 AM, 12 to
   // 20 dimmed 7:30 AM by a tenth before any blue stood. The afternoon and the kind's own hour have the sun behind
-  // the camera, and iPad and iPhone are not named, so those stand to the bit. AUTHORED; FITTED on the kit's judge.
+  // the camera, so those stand to the bit (iPad and iPhone were not named at first). AUTHORED; FITTED on the kit's judge.
   // side (D2004, the lead's of Dec 15, 2026: hold only the sun's side, so the rest of the sky still climbs with the
   // morning): the two bearings from the sun's own, in degrees, between which the share leaves: whole within the
   // first, none past the second. With the whole sky held the frame's mean stood level from 7:00 to 8:30 AM (99.9 to
   // 100.2, main 99.9 to 110.6); at 30 and 70 the whole frame still lay inside it (100.5 at 8:00 AM). At 16 and 46
   // the mean climbs to 103.2 by 8:00 AM and the judge still reads none of the sky's over from 7:50 to 10:00 AM
   // (MEASURED in the lab of the look). AUTHORED. A row with no side holds every bearing.
+  // D2018 (the lead's of Dec 15, 2026: at 16 and 46 "the left third behind the 101 is a deeper duller blue while the
+  // right stays pale like main, so it reads as two skies side by side"; a wider, softer falloff): the side is 0 and
+  // 75, so the share leaves from the sun's own bearing to past the frame's far edge with no level stretch in it, and
+  // sideHue is what the share is multiplied by, by channel, so the held side goes toward the day's own blue and not
+  // toward grey (a grey share over the pale air beside the sun was the duller blue). Its light by Rec. 709 is 0.98
+  // of an even share's (0.2126, 0.7152, 0.0722 of 0.84, 1, 1.25). With the type off the sky's band read left to
+  // right 122 to 88 at 8:30 AM where main reads 146 to 96 and 16 and 46 read 122, a level 101, 96 (MEASURED in the
+  // lab of the look). AUTHORED by eye beside main; no approved picture stands at any morning hour. With the hue the
+  // share is 0.55 (at 0.6 the judge read "101°" on 0.184 of 0.183 at 8:00 AM on Desktop and on 0.189 at 8:30 AM on
+  // iPhone), and the row names no layout, so iPad and iPhone have it too: on main at 8:30 AM the judge read 9 of the
+  // sky's runs over on iPad and 8 on iPhone (D2004 b; MEASURED on main b29e9fff).
   byKind: {
     cold: { deepen: [1.6, 2.4, 2.75], deepenLow: [4.2, 4.3, 4.0], sunDeg: [6, 16] },
-    hot: { deepen: [0.9, 1.76, 2.42], deepenLow: [4.3, 5.4, 6.85], sunDeg: [16, 24], before: { layouts: ['desktop'], deg: [16, 25, 32, 55], least: 1, before: { deg: [16, 25, 32, 55], least: 0.6 } }, side: [16, 46] },
+    hot: { deepen: [0.9, 1.76, 2.42], deepenLow: [4.3, 5.4, 6.85], sunDeg: [16, 24], before: { deg: [16, 25, 32, 55], least: 1, before: { deg: [16, 25, 32, 55], least: 0.55 } }, side: [0, 75] },
   } as Readonly<Record<string, { deepen: readonly [number, number, number]; deepenLow: readonly [number, number, number]; sunDeg: readonly [number, number]; before?: { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }; side?: readonly [number, number] }>>,
 };
 

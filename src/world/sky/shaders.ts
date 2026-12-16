@@ -169,9 +169,10 @@ const vec3 SKY_OZONE = ${v3(D.ozone)};
 uniform vec2 uSkyTurn;
 vec3 skyTurn(vec3 d){ return vec3(d.x * uSkyTurn.x - d.z * uSkyTurn.y, d.y, d.x * uSkyTurn.y + d.z * uSkyTurn.x); }
 vec3 skySun(){ return skyTurn(uSunDir); }
-// The clear day's share on the sun's side (uClearDaySide): whole within the nearer bearing of the sun's, none past the farther.
-float skyDaySide(vec3 up){
-  return uClearDaySide.x < 1.0 ? 1.0 - (1.0 - uClearDaySide.x) * smoothstep(uClearDaySide.y, uClearDaySide.z, dot(safeNormalize2(up.xz), safeNormalize2(skySun().xz))) : 1.0;
+// The clear day's share on the sun's side (uClearDaySide): whole within the nearer bearing of the sun's, none past the
+// farther, and toward the day's own blue (CLEAR_DAY.sideHue), not toward grey.
+vec3 skyDaySide(vec3 up){
+  return uClearDaySide.x < 1.0 ? vec3(1.0) - (vec3(1.0) - uClearDaySide.x * vec3(${CLEAR_DAY.sideHue.map(f).join(', ')})) * smoothstep(uClearDaySide.y, uClearDaySide.z, dot(safeNormalize2(up.xz), safeNormalize2(skySun().xz))) : vec3(1.0);
 }
 uniform sampler2D uAuroraMap;
 vec3 skyAurora(vec3 up);
