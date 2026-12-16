@@ -1,7 +1,8 @@
 // The sun's ball behind the place lines (src/world/sky/constants.ts SUN_BALL; LAB ONLY, D2073 part 3 and D2088 part
 // 2): on Desktop, Hot, with the sun before the camera, the disc of the sharp sky's own draw is taken out of the sky's
 // light while it climbs through the place block and laid on after the type's field as a dim ball with no rim, and
-// nothing else changes. AUTHORED; held to the kit's judge of the type.
+// nothing else changes. D2100: the ball at its floor is white and has a glow of its own, shut where type stands.
+// AUTHORED; held to the kit's judge of the type.
 import { describe, expect, it } from 'vitest';
 import { lineNotch } from '../src/world/sky/air';
 import { AIR, SUN_BALL } from '../src/world/sky/constants';
@@ -26,7 +27,9 @@ describe('the sun\'s ball behind the place lines', () => {
     // the whole disc is taken, and the ball laid on in its place is under 1 of the direct light at its floor.
     expect(row.before!.least).toBe(0);
     expect(from).toBeLessThan(low); expect(low).toBeLessThan(high); expect(high).toBeLessThan(to);
-    expect(SUN_BALL.floor).toBeGreaterThan(0); expect(AIR.discGain * SUN_BALL.floor).toBeLessThan(1);
+    // Restated on D2100 (old: 'expect(AIR.discGain * SUN_BALL.floor).toBeLessThan(1)', a ball under 1 of the direct
+    // light, which read as a daytime moon): the ball at its floor is white, over 1 at its middle (half the floor).
+    expect(SUN_BALL.floor).toBeLessThan(1); expect(AIR.discGain * SUN_BALL.floor / 2).toBeGreaterThan(1);
     expect(SUN_BALL.cross).toBeGreaterThan(0); expect(SUN_BALL.cross).toBeLessThan(1);
   });
 
@@ -50,18 +53,33 @@ describe('the sun\'s ball behind the place lines', () => {
   it('is taken by the sharp sky\'s own draw alone: the shader ties it to the stars flag', () => {
     const glsl: string = SKY;
     expect(glsl).toContain('uniform float uDiscLess;');
-    expect(glsl.split('uDiscLess').length - 1).toBe(2);
+    // Restated on D2100 (old: 2): the glow's walk of the blocks asks it once more.
+    expect(glsl.split('uDiscLess').length - 1).toBe(3);
     // Restated on D2088 part 2 (old: '(1.0 - uDiscLess * stars)' on the disc's own line).
     expect(glsl).toContain('float less = uDiscLess * stars,');
   });
 
   it('lays the taken disc on after the type\'s field, and nothing with nothing taken', () => {
     const glsl: string = SKY;
-    expect(glsl).toContain('vec3 skySunOff = vec3(0.0);');
+    // Restated on D2100 (old: 'vec3 skySunOff = vec3(0.0);' and 'return mix(col, bare, open) + skySunOff;'): the
+    // ball's own glow is declared and laid on beside it.
+    expect(glsl).toContain('vec3 skySunOff = vec3(0.0), skySunAura = vec3(0.0);');
     expect(glsl.split('skySunOff').length - 1).toBe(3);
-    expect(glsl).toContain('return mix(col, bare, open) + skySunOff;');
+    expect(glsl).toContain('return mix(col, bare, open) + skySunOff + skySunAura * (1.0 - by);');
     // With nothing taken the hand-over's two shares are 1 of the sky's own disc and 0 of the ball.
     expect(glsl).toContain('skySunOff = min(less * ' + String(1 / SUN_BALL.cross) + '.0, 1.0)');
     expect(glsl).toContain('disc * pass * max(1.0 - less * ' + String(1 / SUN_BALL.cross) + '.0, 0.0)');
+  });
+
+  it('gives the ball a glow of its own only as it is dimmed, shut where the type\'s blocks stand', () => {
+    const glsl: string = SKY;
+    expect(SUN_BALL.glow).toBeGreaterThan(0); expect(SUN_BALL.glow).toBeLessThan(1);
+    expect(SUN_BALL.glowFall).toBeGreaterThan(0); expect(SUN_BALL.glowOff).toBeGreaterThan(0);
+    // Nothing with nothing taken: the glow is by `dim`, 0 until the whole disc has changed hands.
+    expect(glsl).toMatch(/skySunAura = uSunSeen \* \([0-9.]+ \* dim \* exp\(-[0-9.]+ \* sqrt\(max\(2\.0 - 2\.0 \* mu, 0\.0\)\)\)/);
+    expect(glsl.split('skySunAura').length - 1).toBe(3);
+    // The blocks are walked only in a frame whose row takes the disc.
+    expect(glsl).toContain('if(uDiscLess > 0.0){');
+    expect(glsl).toContain('by = max(by, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), ' + SUN_BALL.glowOff.toFixed(1) + '));');
   });
 });
