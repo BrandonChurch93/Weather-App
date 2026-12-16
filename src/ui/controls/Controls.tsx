@@ -90,7 +90,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
             background: tab.id === litWord && flatLit > 0 ? `rgba(255, 255, 255, ${(FLAT_LIT * flatLit).toFixed(3)})` : tab.id === litWord && !fills ? PAGE.glassLit : 'none',
           }}
         >
-          <span className={typeClass('tabWord', { lit: tab.id === litWord })}>{tab.word}</span>
+          <span className={tab.id === litWord ? `${typeClass('tabWord', { lit: true })} ${styles.lit}` : typeClass('tabWord')}>{tab.word}</span>
         </Press>
       ))}
     </nav>

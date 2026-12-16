@@ -77,6 +77,12 @@
   box-sizing: border-box;
   white-space: nowrap;
 }
+/* LOOK, lab only (fault row 650, the lead's D2087): the lit tab word's own near shadow, three close layers over the
+   type's one soft shadow (restated whole from src/ui/type: a text-shadow is replaced, not added to). An element and a
+   class: over the type's own rule, under the near ground's (two classes), so Fog keeps the near ground it wears. */
+span.lit {
+  text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1))), 0 0 0.4em rgb(4 6 22 / 0.45), 0 0 0.4em rgb(4 6 22 / 0.45), 0 0 0.4em rgb(4 6 22 / 0.45);
+}
 .row {
   display: flex;
   align-items: center;
