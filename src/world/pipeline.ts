@@ -810,11 +810,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // takes the first from its half up (none at the body's edge, whole a few pixels in: the copy is coarser than the frame, and a hard edge of it stood
   // as steps along the coast's wall, SEEN) and 2.5 times the second (whole to the body's edge, gone about two of the bell's sigmas out). This pipeline's
   // own two-line text, not one of three's materials (tests/world-three-chunks.test.mjs).
-  const bedMesh = new THREE.Mesh<THREE.BufferGeometry>(quad, mat({ name: 'glow-bed', vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }', depthTest: false, depthWrite: false })), sBed = single(bedMesh);
+  const bedMesh = new THREE.Mesh<THREE.BufferGeometry>(quad, mat({ vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.0);}', depthTest: false, depthWrite: false })), sBed = single(bedMesh);
   let bedDay = 1; // the day's share of the frame (the sky's line's own measure, set where the frame reads it)
   // Draws the glow's soft copies from the finished scene; the post pass adds them.
   function drawGlow(r: THREE.WebGLRenderer) {
-    if (!glow) { GLOW_BED.length = 0; return; }
+    if (!glow) return;
     cutMat.uniforms.uCut.value.x = postMat.uniforms.uExposure.value;
     cutMat.uniforms.uStep.value.set(1 / glowRT[0][0].width, 1 / glowRT[0][0].height);
     r.setRenderTarget(glowRT[0][0]); r.render(sCut, cam);
@@ -834,7 +834,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     let out = 0;
     for (const one of GLOW_BED) if (!one.near) { const g = one.geometry, m = one.model.elements; if (!g.boundingBox) g.computeBoundingBox(); out = Math.max(out, Math.min(1, m[5]! + m[13]! / g.boundingBox!.max.y)); }
     out *= bedDay; postMat.uniforms.uBed.value = out > 0 ? out : 0;
-    if (!(out > 0)) { GLOW_BED.length = 0; return; }
+    if (!(out > 0)) return;
     const own = glowRT[0][1], across = glowRT[1][1], near = glowRT[2][1];
     for (const soft of [false, true]) {
       r.setRenderTarget(soft ? near : own); r.clear(true, false, false);
@@ -844,7 +844,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       blurMat.uniforms.uTex.value = bed.texture; blurMat.uniforms.uStep.value.set(step / bed.width, 0); r.setRenderTarget(across); r.render(sBlur, cam);
       blurMat.uniforms.uTex.value = across.texture; blurMat.uniforms.uStep.value.set(0, step / bed.height); r.setRenderTarget(bed); r.render(sBlur, cam);
     }
-    GLOW_BED.length = 0;
   }
 
   const momentMin = parseInstant(kind.testTime) / 60000;
@@ -1555,7 +1554,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     postMat.uniforms.uBloom.value = glow && frame.format.diagnostic !== NO_GLOW_VIEW ? glow.strength : 0;
     // `diag=raw` and a layer drawn alone: the scene as it stands, before the glow, the tone curve, the grade and the grain.
     const plain = view === RAW_VIEW || layer !== undefined;
-    if (!plain) drawGlow(r); else GLOW_BED.length = 0;
+    if (!plain) drawGlow(r);
+    GLOW_BED.length = 0; // the frame's list is spent, drawn or not
     r.setRenderTarget(keep.target);
     const own = r.getPixelRatio();
     r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(plain ? sRaw : sPost, cam);
