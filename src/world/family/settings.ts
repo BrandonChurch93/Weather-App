@@ -64,7 +64,9 @@ export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
  *  gathered as a ring with the sky through its middle (f145 to f155). */
 // Round 2 (the lead's D2247 wrong (2) and D2275, Dec 16, 2026): by night the fire's level told is the glass to the power 1 + `night`, so the vapour's own light does not stand as a gold
 // lamp on the night sky before the glass is here (SEEN at 10 PM, f190, Desktop: at power 1 a gold mist ball brighter than the sun it becomes; at 4 a dark soft ball, then the glass).
-export const ARRIVAL_WEEK = { soft: 0.5, cloud: 1, sun: [0.833, 8, 0.13, 0.35, 0.25], fire: [1, 0.5, 0, 3, 1.6, 0.45, 2.5, 0.4, 0.6, 0.95], night: 3 } as const;
+// Round 3 (the lead's D2283): `night` 1. MEASURED, the Sunday sun's ball mean at 10 PM on Desktop, f190 / f200 / f210: 23.2 / 34.4 / 39.4 (main 23.1 / 34.8 / 49.2); at `night` 3 it
+// stood 8.9 / 12.4 / 18.7, too dark.
+export const ARRIVAL_WEEK = { soft: 0.5, cloud: 1, sun: [0.833, 8, 0.13, 0.35, 0.25], fire: [1, 0.5, 0, 3, 1.6, 0.45, 2.5, 0.4, 0.6, 0.95], night: 1 } as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
