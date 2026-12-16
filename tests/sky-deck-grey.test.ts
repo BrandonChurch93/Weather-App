@@ -4,7 +4,7 @@
 // colour and the light from overhead are drawn toward their own luminance by the kind's share. No browser: the calls
 // setSky makes.
 import { describe, expect, it } from 'vitest';
-import { deckDusk, deckGrey, deckLateLight, deckShare, deckThrough, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, ownLightOf } from '../src/world/sky/air';
+import { deckDusk, deckGrey, deckLateLight, deckShare, deckThrough, farVisibilityKm, fills, fillsWithLate, greyed, ownLightOf } from '../src/world/sky/air';
 import { DECK, DECK_SHEET, NIGHT } from '../src/world/sky/constants';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
@@ -81,26 +81,19 @@ describe('a thick sheet at sunset loses its blue', () => {
     expect(got[2]! / got[1]!).toBeLessThan(4);
   });
 
-  it('LAB ONLY: Blizzard\'s ring is held and drawn to its luminance too; every other kind\'s ring is as it was', () => {
+  it('LAB ONLY: Blizzard\'s ring is drawn to its luminance too; every other kind\'s ring is not', () => {
     expect(ROW.fillsByKind).toEqual({ blizzard: 1 });
-    expect(DECK_SHEET.late.ringByKind).toEqual({ blizzard: 1 });
-    expect(DECK_SHEET.late.ringFall).toBe(0.5);
-    for (const kind of KINDS) for (const deg of [20, 5, 0, -3, -9, -14, -20]) {
-      const cover = DECK.cover * deckShare(kind), vis = farVisibilityKm(kind, null);
-      const day = fills(deg, H, cover, vis, ownLightOf(kind), deckThrough(kind, Math.sin(deg * RAD)), deckDusk(kind, deg));
-      const got = Array.from(sky(kind, deg).uHorizonLight.value as number[]);
-      // A kind neither row names: no share of the grey on its ring and nothing added to it, at any sun height.
-      if (kind !== 'blizzard') { expect(ROW.fillsByKind[kind]).toBeUndefined(); expect(deckLateLight(kind, deg, H, vis, [0, 0, 0], true), kind + ' ' + deg).toEqual([0, 0, 0]); continue; }
-      const more = deckLateLight(kind, deg, H, vis, day.horizon, true), held = day.horizon.map((v, i) => v + more[i]!);
-      const want = greyed(held as [number, number, number], deckGrey(kind, deg) * ROW.fillsByKind[kind]!);
-      for (let i = 0; i < 3; i++) expect(Math.abs(got[i]! - want[i]!), kind + ' ' + deg + ' ' + i).toBeLessThanOrEqual(1e-12);
+    for (const deg of [20, 5, 0, -3, -9, -14]) {
+      const cover = DECK.cover * deckShare('blizzard'), vis = farVisibilityKm('blizzard', null);
+      const day = fills(deg, H, cover, vis, ownLightOf('blizzard'), deckThrough('blizzard', Math.sin(deg * RAD)), deckDusk('blizzard', deg));
+      const got = Array.from(sky('blizzard', deg).uHorizonLight.value as number[]), want = greyed(day.horizon, deckGrey('blizzard', deg));
+      for (let i = 0; i < 3; i++) expect(Math.abs(got[i]! - want[i]!), deg + ' ' + i).toBeLessThanOrEqual(1e-12);
     }
-    // After sunset the ring no longer falls to a third in ten minutes: with the sun 2 degrees under it keeps over half
-    // of what it had on the horizon, as the frame shows it; at its own hour and by night nothing is added.
-    const y = (deg: number) => luma(Array.from(sky('blizzard', deg).uHorizonLight.value as number[])) * exposureOf(deg);
-    expect(y(-2) / y(0)).toBeGreaterThan(0.5);
-    const vis = farVisibilityKm('blizzard', null);
-    for (const deg of [28, 25, -16, -30]) expect(deckLateLight('blizzard', deg, H, vis, [0, 0, 0], true), String(deg)).toEqual([0, 0, 0]);
+    // With the sun on the horizon the ring's blue stood over four times its red; now under twice.
+    const was = lit('blizzard', 0).horizon, got = Array.from(sky('blizzard', 0).uHorizonLight.value as number[]);
+    expect(was[2] / was[0]).toBeGreaterThan(4);
+    expect(got[2]! / got[0]!).toBeLessThan(2);
+    for (const kind of KINDS) if (kind !== 'blizzard') expect(ROW.fillsByKind[kind]).toBeUndefined();
   });
 
   it('reaches the frame on the sheet\'s colour and on its rain\'s, before the kind\'s seen colour', () => {
