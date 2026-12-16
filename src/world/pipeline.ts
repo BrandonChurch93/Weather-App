@@ -15,7 +15,7 @@ import { VAPOUR, vapourUniforms, updateVapourUniforms, setVapourProgram } from '
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
-import { GLASS_OVER_PASS, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
+import { GLASS_OVER_PASS, GLOW_BED, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
 import { CAP, capMesh } from './glass/cap';
 import { backDress, backMesh } from './glass/back';
 import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
@@ -731,7 +731,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
   const sCopy = single(new THREE.Mesh(quad, copyMat));
   const postMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false,
-    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) }, uBloom: { value: 0 }, uBloom1: { value: null as THREE.Texture | null }, uBloom2: { value: null as THREE.Texture | null }, uBloom3: { value: null as THREE.Texture | null } } });
+    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) }, uBloom: { value: 0 }, uBloom1: { value: null as THREE.Texture | null }, uBloom2: { value: null as THREE.Texture | null }, uBloom3: { value: null as THREE.Texture | null }, uBed: { value: 0 }, uBloomBed: { value: null as THREE.Texture | null }, uBloomNear: { value: null as THREE.Texture | null } } });
   const sPost = single(new THREE.Mesh(quad, postMat));
   // The small bodies' boxes drawn again, softened (./light/post.ts, SOFT): two triangles a box in one draw; the material reads the
   // last pass's own uniforms and the picture's size. A pixel is drawn whole or not at all, and a box past the picture's edge is cut
@@ -799,10 +799,16 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cutMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: BLOOM_CUT_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uStep: { value: new THREE.Vector2() }, uCut: { value: new THREE.Vector2(1, glow ? glow.threshold : 1) } } });
   const blurMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: BLOOM_BLUR_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: null as THREE.Texture | null }, uStep: { value: new THREE.Vector2() } } });
   const sCut = single(new THREE.Mesh(quad, cutMat)), sBlur = single(new THREE.Mesh(quad, blurMat));
-  if (glow) { postMat.uniforms.uBloom.value = glow.strength; glowRT.forEach((t, i) => { postMat.uniforms['uBloom' + (i + 1)].value = t[0].texture; }); }
+  if (glow) { postMat.uniforms.uBloom.value = glow.strength; glowRT.forEach((t, i) => { postMat.uniforms['uBloom' + (i + 1)].value = t[0].texture; }); postMat.uniforms.uBloomBed.value = glowRT[0][1].texture; postMat.uniforms.uBloomNear.value = glowRT[2][1].texture; }
+  // The glow's bed (glass/dress.ts, `glowBed`; D2006), white on black, in the copies' scratch once the blurs are done with it: the bodies that hold the
+  // glow to their own footprint in the first copy's, the ones whose bed reaches past them in the widest copy's, each softened by one bell. The post pass
+  // takes the first from its half up (none at the body's edge, whole a few pixels in: the copy is coarser than the frame, and a hard edge of it stood
+  // as steps along the coast's wall, SEEN) and 2.5 times the second (whole to the body's edge, gone about two of the bell's sigmas out). This pipeline's
+  // own two-line text, not one of three's materials (tests/world-three-chunks.test.mjs).
+  const bedMesh = new THREE.Mesh<THREE.BufferGeometry>(quad, mat({ name: 'glow-bed', vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }', depthTest: false, depthWrite: false })), sBed = single(bedMesh);
   // Draws the glow's soft copies from the finished scene; the post pass adds them.
   function drawGlow(r: THREE.WebGLRenderer) {
-    if (!glow) return;
+    if (!glow) { GLOW_BED.length = 0; return; }
     cutMat.uniforms.uCut.value.x = postMat.uniforms.uExposure.value;
     cutMat.uniforms.uStep.value.set(1 / glowRT[0][0].width, 1 / glowRT[0][0].height);
     r.setRenderTarget(glowRT[0][0]); r.render(sCut, cam);
@@ -816,6 +822,18 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       blurMat.uniforms.uTex.value = b.texture;
       blurMat.uniforms.uStep.value.set(0, wide / a.height); r.setRenderTarget(a); r.render(sBlur, cam);
     }
+    postMat.uniforms.uBed.value = GLOW_BED.length ? 1 : 0;
+    if (!GLOW_BED.length) return;
+    const own = glowRT[0][1], across = glowRT[1][1], near = glowRT[2][1];
+    for (const soft of [false, true]) {
+      r.setRenderTarget(soft ? near : own); r.clear(true, false, false);
+      for (const one of GLOW_BED) if (one.near === soft) { bedMesh.geometry = one.geometry; bedMesh.matrix.copy(one.model); bedMesh.matrixWorld.copy(one.model); r.render(sBed, one.camera); }
+    }
+    for (const [bed, step] of [[near, 1], [own, 0.5]] as const) {
+      blurMat.uniforms.uTex.value = bed.texture; blurMat.uniforms.uStep.value.set(step / bed.width, 0); r.setRenderTarget(across); r.render(sBlur, cam);
+      blurMat.uniforms.uTex.value = across.texture; blurMat.uniforms.uStep.value.set(0, step / bed.height); r.setRenderTarget(bed); r.render(sBlur, cam);
+    }
+    GLOW_BED.length = 0;
   }
 
   const momentMin = parseInstant(kind.testTime) / 60000;
@@ -1522,7 +1540,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     postMat.uniforms.uBloom.value = glow && frame.format.diagnostic !== NO_GLOW_VIEW ? glow.strength : 0;
     // `diag=raw` and a layer drawn alone: the scene as it stands, before the glow, the tone curve, the grade and the grain.
     const plain = view === RAW_VIEW || layer !== undefined;
-    if (!plain) drawGlow(r);
+    if (!plain) drawGlow(r); else GLOW_BED.length = 0;
     r.setRenderTarget(keep.target);
     const own = r.getPixelRatio();
     r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(plain ? sRaw : sPost, cam);
