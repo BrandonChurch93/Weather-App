@@ -68,7 +68,10 @@ export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
 // ARRIVAL's are 12, 0.2, 0.5), and the light over the glow comes down from 0.6 to 0.25 for the wider bell. MEASURED by a scratch hook on 8fd4a7587, same box, rest against frames 40 and
 // 60, at bell 0.7: light 0.6: 10 PM Sunny 48.4: 53.2, 60.9; light 0.4: 48.6, 52.7; light 0.25: 44.4, 43.9. Smoke 1 PM 122.0 at ARRIVAL's own light: 126.9, 121.3; at two thirds of it:
 // 124.1, 118.9; at these: 121.7, 116.9.
-export const ARRIVAL_SUN = [0.5, 0.5, 0.25, 0.7, 5, 0.08, 0.2] as const;
+// Third, 3:46 AM MT: at bell 0.7 with the world's whole fire at the limb (its eighth number, 1) the ball at 10 PM was a flat gold disc with a hard rim. SEEN by a scratch hook, Desktop, Now
+// to Tonight, frames 60 and 76, 1 PM and 10 PM: bell 0.5, limb 1: a ring apart from the middle; bell 0.5, limb 0: no outline at night; bell 0.5, limb 0.4 (these, the last number): a ball
+// that falls from its middle to a faint ring, by day and by night.
+export const ARRIVAL_SUN = [0.5, 0.5, 0.25, 0.5, 5, 0.08, 0.2, 0.4] as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
