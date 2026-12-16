@@ -327,9 +327,12 @@ export const STAR = {
  * LAB LOOK (the lead's D2112 item 7, the world's tube look A, Dec 16, 2026; LOOK ONLY, NOT PASSED): `body`, the tube held clear
  * (never darker than what stands behind it) with a body as the Sun's arch has one (`ARCH.body`, above): `blur` the share seen
  * through it that is soft light and no image, `rim` the amount of its bright lines. The world's figures.
+ * `tube` (the lead's D2132 item 3, ONE look): the dress's own word for the inner bright line of a thick clear rim (src/world/glass/dress.ts,
+ * `GlassDressOptions.tube`): how far in from the outline it stands and how wide it is, shares of the face's radius, and its amount.
+ * No new text. Starting numbers (the shares are the small icons' ribbon's).
  */
 export const RIBBON = {
-  part: 'ribbon', sides: 24, steps: 4, round: 1, body: { blur: 0.35, rim: 1 },
+  part: 'ribbon', sides: 24, steps: 4, round: 1, body: { blur: 0.35, rim: 1, tube: { inShare: 0.5, amount: 4, wideShare: 0.2 } },
   /**
    * THE GOLD AT THE SUNRISE END (kit/spec/MOTION.md 7.3: "Gold begins where sunrise (5:32 AM) falls on the line"; "The gold glow at
    * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light
