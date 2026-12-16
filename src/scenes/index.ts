@@ -170,10 +170,13 @@ function withFallsHeld(input: SceneInput, objects: WorldObject[], fallOf?: Scene
   const ended = input.weatherEnded;
   if (!ended || !(ended.beats >= 0) || ended.beats >= FALL_HELD_BEATS || !input.config.kinds[ended.kind] || !byUnit.has(ended.kind)) return own;
   const ids = new Set(own.map((object) => object.id));
-  const held = worldWeather({ ...input, address: { ...sceneAddress(input), kind: ended.kind } })
+  // LAB, LOOK ONLY (D2096; RAIN's find, tests/rain-hold.test.ts line 61): the screen stages the held fall by the kind that fell, as
+  // the world does, so the drops left in the air hang where they fell when the showcase stops being Denver's cloud (`MAP_SHOWCASE`).
+  const was = { ...input, address: { ...sceneAddress(input), kind: ended.kind } };
+  const held = worldWeather(was)
     .filter((object) => falls(object) && !ids.has(object.id) && fallsOn(sceneAddress(input)))
     // Where the screen stages a fall its own way (the Map's rain under Denver's cloud), the held one stands there too.
-    .map((object) => (fallOf ? fallOf({ ...input, address: sceneAddress(input) }, object) : object))
+    .map((object) => (fallOf ? fallOf(was, object) : object))
     .map((object) => ({ ...object, values: { ...object.values, [BORN_VALUE]: 0, [BORN_STOPPED_VALUE]: ended.beats } }));
   return held.length ? [...own, ...held] : own;
 }
