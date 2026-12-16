@@ -1635,7 +1635,7 @@ export const BOLT = {
   // edge carries them too at 0.45 of the right's.
   // (was the word of `edgeLeft`) LAB (I17 sitting 20): the left edge, top left to the wing, in to the notch, down to the tip (the outline's own corners), for the left side's still bands (`edge.leftShare` of the right's).
   // Give back (lab only, after sitting 59): `edge.path` and `edgeLeft` out: they were the outline's last four corners from the top down and its first four; the light reads `outline`. No pixel moves.
-  pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
+  pulse: { mid: [0, 0.02], rgbTimes: 2.5, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
   blur: 0.15, rim: 16,

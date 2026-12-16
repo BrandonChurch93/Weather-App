@@ -136,16 +136,16 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     // (top right to the notch, the notch out to the wing, the wing to the tip); the running light is a short band on the same line, by its length. No bell on the middle line.
     const P = BOLT.pulse, rgb = LIGHTNING.rgb, pts = [...BOLT.outline].reverse(); // the right edge: the outline's last four corners, from the top down (a give back: `BOLT.edge.path` and `BOLT.edgeLeft` said the outline's own numbers again)
     return { own: [rgb[0] * P.rgbTimes, rgb[1] * P.rgbTimes, rgb[2] * P.rgbTimes], most: P.most, lights: (at, level, share) => {
-      if (scale === 'small') return [{ at: [P.path[1][0] * boltM, P.path[1][1] * boltM, 0], radiusM: P.wholeRadius * boltM, amount: P.amount * level * share }]; // at row size main's one bell on the middle, swelling (the edge bands are the medium's; D1973 term 5)
+      if (scale === 'small') return [{ at: [P.mid[0] * boltM, P.mid[1] * boltM, 0], radiusM: P.wholeRadius * boltM, amount: P.amount * level * share }]; // at row size main's one bell on the middle, swelling (the edge bands are the medium's; D1973 term 5)
       const E = { ...BOLT.edge, ...(labI17().edge ?? {}) } as typeof BOLT.edge, shares = E.legs;
-      const side = (line: readonly (readonly number[])[], way: number) => [0, 1, 2].map((n) => { const a = line[n], b = line[n + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a: [a[0] + way * w[1] * E.inset, a[1] - way * w[0] * E.inset], w, l }; }), legs = side(pts, 1), rest = P.amount * (at === null ? level : P.low * E.rest) * share;
-      const whole = legs[0].l + legs[1].l + legs[2].l;
-      const band = (leg: { a: number[]; w: number[]; l: number }, from: number, to: number, amount: number): GlassInnerLight => ({ at: [(leg.a[0] + leg.w[0] * (from + to) / 2) * boltM, (leg.a[1] + leg.w[1] * (from + to) / 2) * boltM, 0], along: [leg.w[0] * (to - from) / 2 * boltM, leg.w[1] * (to - from) / 2 * boltM, 0], radiusM: E.radius * boltM, amount });
+      const side = (line: readonly (readonly number[])[], way: number) => [0, 1, 2].map((n) => { const a = line[n], x = line[n + 1][0] - a[0], y = line[n + 1][1] - a[1], l = Math.hypot(x, y), i = (way * E.inset) / l; return { a: [a[0] + y * i, a[1] - x * i], x, y, l }; }), legs = side(pts, 1), rest = P.amount * (at === null ? level : P.low * E.rest) * share;
+      // LAB (give back 7, D2050 item 2): a leg keeps its own run (`x`, `y`) and a band is told in shares of the leg; the path's two unread points are out (`BOLT.pulse.mid`).
+      const band = (leg: { a: number[]; x: number; y: number; l: number }, from: number, to: number, amount: number): GlassInnerLight => ({ at: [(leg.a[0] + leg.x * (from + to) / 2) * boltM, (leg.a[1] + leg.y * (from + to) / 2) * boltM, 0], along: [leg.x * (to - from) / 2 * boltM, leg.y * (to - from) / 2 * boltM, 0], radiusM: E.radius * boltM, amount });
       // The right edge's three sides carry still bands by their shares (`legs`); the left edge's three the same at a share (`BOLT.edge.leftShare`; `BOLT.edgeLeft`), so the bolt has a bright rim all round and the right edge keeps the brightest.
-      const still = [...legs.map((leg, n) => band(leg, 0, leg.l, rest * shares[n])), ...side(BOLT.outline, -1).map((leg) => band(leg, 0, leg.l, rest * E.leftShare))];
+      const still = [...legs.map((leg, n) => band(leg, 0, 1, rest * shares[n])), ...side(BOLT.outline, -1).map((leg) => band(leg, 0, 1, rest * E.leftShare))];
       if (at === null) return still;
-      let d = at * whole, n = 0; while (n < 2 && d > legs[n].l) { d -= legs[n].l; n++; }
-      return [...still, band(legs[n], Math.max(0, d - E.half), Math.min(legs[n].l, d + E.half), P.amount * level * share)];
+      let d = at * (legs[0].l + legs[1].l + legs[2].l), n = 0; while (n < 2 && d > legs[n].l) { d -= legs[n].l; n++; }
+      return [...still, band(legs[n], Math.max(0, d - E.half) / legs[n].l, Math.min(1, (d + E.half) / legs[n].l), P.amount * level * share)];
     } };
   };
   // The gloss of a guest's pale body (`GLOSS`): a glint at the medium scale (the small scale keeps its own, lower), the sky's mirror on its face, a soft bright band along its middle, and its own cover and rim.
