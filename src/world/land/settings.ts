@@ -267,7 +267,7 @@ export const LAND_GLASS = {
   // LAB of Dec 15, 2026, 10:19 PM MT (the lead's D2086 d, a thin dark foot edge; and the face's light MEASURED beside approved 09 at dusk): `band.width` 1 to 0.05, so the dark band is a
   // thin edge at the level foot and the face above it is clear. The Gulf's face on Desktop (mean of 40 by 12 px): approved 12, 70, 98; with the band over the whole face 13, 45, 68; now
   // 18, 66, 99. On iPad and iPhone the face is now lighter and bluer than the picture's (iPad 38, 79, 116 against 54, 80, 93; iPhone 34, 75, 110 against 24, 63, 86). STILL WRONG there.
-  slabEdge: { share: 0.08, footShare: 0.3, times: 1.5, fill: [9, 2, 0], band: { share: 0.7, tilt: 0, width: 0.05 } },
+  slabEdge: { share: 0.4, footShare: 0.3, times: 1.5, fill: [9, 2, 0], band: { share: 0.7, tilt: 0, width: 0.15 } },
   // LAB (the wall's glints and its one line, Dec 15, 2026, 4:27 PM MT; the slab 0.14 m thick): the glints were many short ticks; approved 09 has
   // fewer upright strokes that stand most of the wall's height, so the cells are 1.4 cm wide and 9 times as tall, 4 in 10 of them lit. The rim's
   // line stood a third of the way down the thicker wall as a second pale line under the shore's (SEEN on Desktop and iPad Map Rain at NOW), and the
@@ -304,6 +304,12 @@ export const LAND_GLASS = {
   // top where the evened directions meet); at 0.34 it rose, at 0.26 it fell, at 0.4 it lies under the top edge and at 0.46 it was gone (SEEN on Desktop Map Rain at NOW).
   // (e) `slabLine.width` 0.015 to 0.04: at the top the wider line is a pale shoulder under the bright edge, as approved 09's (at a tilt of 0.3 the wide one stood as a soft band a
   // fifth of the way down, the note above).
+  // LAB of Dec 16, 2026, 3:34 AM MT (the lead's 2:51 AM word: the pale edge, the cream bars, the ticks by day; a LOOK, not passed). Three words, each a column of the sheet:
+  // (f) the strokes stand only where the bands' field is over 0.4, and that mark rises by the day's share (suY, the glass's lab text): about half as many at dusk and NONE by
+  // day, where they stood as white ticks (SEEN on Desktop Map Rain at the day hour). (g) `slabEdge.share` 0.08 to 0.4: the face is pale glass (the Gulf's face read 22, 59, 89
+  // of 255 at 0.08, 38, 75, 107 at 0.2, 57, 94, 128 at 0.4 and 77, 114, 149 at 0.7, where it was one flat pale band; approved 09's is near 170, 180, 180). (h) `slabEdge.band.width`
+  // 0.05 to 0.15: the dark band climbs from the foot, so the face is pale under its line and falls darker to the sea, as approved 09's. TRIED and not kept: the bands three times
+  // as broad (more strokes in a row), the fast sine at 120 a unit (the cream bars stood as fat blocks), the band's share 0.3 and its width 0.02 (no change seen).
   slabSparkle: { amount: 10, sky: 25, cellM: 0.008, share: 0.45, size: 0.3, top: { cells: 1, times: 0 }, upright: { bands: { depth: 0.3 } } },
   slabLine: { share: 5, tilt: 0.4, width: 0.04, footTilt: -1, warm: 0 },
 } as const;
