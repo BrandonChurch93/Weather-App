@@ -851,6 +851,8 @@ export interface GlassOwn {
   slabUpright?: boolean;
   /** A small solid whose dress names `arrival` (./dress.ts): it may be drawn forming, by a cover of light()'s colours (SMALL_ARRIVAL). Left out: the text is as before. */
   smallArrival?: boolean;
+  /** A forming small solid with a fire lights its own vapour (FIRE_MIST; ./dress.ts, `arrival.fire`). Left out: the text is as before. */
+  fireMist?: boolean;
   /** A small solid with a body that carries a fire (the small sun): a coloured body with one inner light inside a clear ball about the mesh's own origin. */
   fire?: boolean;
   /** A dressed body that may hold lights of its own for a draw (./dress.ts, `inner`): the most of them. Left out: none, and the text is as before. */
@@ -965,6 +967,7 @@ const SMALL_ARRIVAL = /* glsl */ `
     float gather = smoothstep(0.0, 1.0, uSmallArrival.y * (1.0 + uSmallArrival.w) - core * uSmallArrival.w) * uSmallArrivalLook.x;
     float arrUp = 0.5 + 0.5 * N.y;
     vec3 arrLit = L.zenith * uSmallArrivalFill.x * mix(0.6, 1.0, arrUp) + L.horizon * uSmallArrivalFill.y + L.seaUp * uSmallArrivalFill.z * (1.0 - arrUp) + L.sun * (uSmallArrivalLook.y * mix(uSmallArrivalLook.z, 1.0, max(dot(N, L.sunDir), 0.0)));
+    // FIRE_MIST
     if(uSmallGrain.w > 0.0){
       float grain = 0.5 + 0.5 * sin(arrAt.x + 1.5 * sin(arrAt.y + arrAt.z)) * sin(arrAt.y + 1.5 * sin(arrAt.z - arrAt.x));
       gather *= smoothstep(0.0, uSmallGrain.w, core * abs(dot(N, V)) - uSmallGrain.y * grain); arrLit *= 1.0 - uSmallGrain.z * grain;
@@ -975,6 +978,20 @@ const SMALL_ARRIVAL = /* glsl */ `
     gather *= safePow(uSmallArrival.z, uSmallThin);
     arrMist = vec4(arrLit * gather, gather);
   }
+`;
+// A FORMING BODY WITH A FIRE LIGHTS ITS OWN VAPOUR (the lead's D1201 and D1213 of Dec 13, 2026: at glass 0 a forming sun stood as a flat
+// grey disc with grey rays, its fire all inside the glass's share). The vapour's light is changed for the fire's own (uFire.rgb, as the
+// drawer tells its level, times uSmallFireLit.x, coloured by the body's own glass over uSmallFireLit.y of the ball's radius): by a bell
+// about the body's own origin across the sight (uSmallFireMist.x at its middle, .y of the ball's radius wide) and a share that falls
+// away outside the ball (.z, by .w of the radius; from uSmallFireRing.z of the radius outward, under 0: everywhere), so the core glows
+// through the vapour and the rays are lit from their roots; and at the rim, where the face turns from the eye (uSmallFireRing.x, over .y
+// of that turn), so the ball has a ring. The
+// change goes down as the glass clears (the power uSmallFireLit.z of what is left of the vapour; 0: it does not). Compiled only where a
+// dress names both a fire and `arrival.fire`; a whole body (glass 1, opacity 1) never runs it.
+const FIRE_MIST = /* glsl */ `
+    { float fmd = length(arrOff) / max(uFire.w, 1e-6);
+      float fmk = clamp(uSmallFireMist.x * exp(-fmd * fmd / max(uSmallFireMist.y * uSmallFireMist.y, 1e-6)) + uSmallFireMist.z * smoothstep(uSmallFireRing.z, uSmallFireRing.z + 0.2, fmd) * exp(-max(fmd - 1.0, 0.0) / max(uSmallFireMist.w, 1e-6)) + uSmallFireRing.x * (1.0 - smoothstep(0.0, max(uSmallFireRing.y, 1e-6), abs(dot(N, V)))), 0.0, 1.0);
+      arrLit = mix(arrLit, uFire.rgb * exp(-uAbsorb * (uFireMore.x * uFire.w * uSmallFireLit.y)) * uSmallFireLit.x, fmk * safePow(1.0 - arrGlass, uSmallFireLit.z)); }
 `;
 const SMALL_ARRIVAL_MIRROR = /* glsl */ `
   if(uEdgeCover < 0.0){
@@ -1027,7 +1044,7 @@ uniform vec4 uSkyLine, uLineWall, uLineFirst, uWallLayers; uniform vec3 uCurve, 
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec3 uFaceClear; uniform float uWallBehind; uniform vec2 uHollowEdge; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-${smallUniforms(own)}${own.small && own.smallArrival ? SMALL_ARRIVAL_UNIFORMS : ''}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
+${smallUniforms(own)}${own.small && own.smallArrival ? SMALL_ARRIVAL_UNIFORMS + (own.fireMist ? 'uniform vec4 uSmallFireMist; uniform vec3 uSmallFireLit, uSmallFireRing;\n' : '') : ''}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
 // its strength of the instant as light() gives them; nothing here gives light when that body gives none. What the
 // sky's cover takes from the sun belongs in light() itself, so the vapour, the rain and these lines dim as one.
 ${own.clear && route === 0 ? LAB_CLEAR_MAX : ''}vec3 bodyLight(Light L){ return L.sun; }
@@ -1791,7 +1808,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
+${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1).replace('    // FIRE_MIST\n', own.fireMist ? FIRE_MIST.slice(1) : '') : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
 ${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + (own.slabWallDay ? SLAB_WALL_DAY + (own.slabWallLit ? SLAB_WALL_LIT : '') : '') + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif

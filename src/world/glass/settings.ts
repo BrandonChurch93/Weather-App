@@ -232,7 +232,15 @@ export const GLASS = {
   // grain, edgeFloor, disc (./dress.ts, `arrival`): the cover's lumps are OFF here and the outline's fade has no
   // floor, so a dress that names neither is drawn as it was; each seat names its own numbers on its own bodies.
   // disc: the share of a body left inside a ball behind it, and the share of the ball's radius it comes back from.
-  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
+  // fireMist (LAB, the lead's D1201 and D1213): how a forming body with a fire lights its own vapour, for a dress that asks it
+  // (`arrival.fire`): the change at the middle, its width in the ball's radii, the change outside the ball, its reach in radii, the
+  // fire's gain, the depth of glass that colours it in radii, the power of its fade as the glass clears.
+  // The power is 2.5 (Dec 14, 2026, the lead's D1832 item 6): at 0 the lit vapour lay over the forming ball and smeared it from move
+  // frame 135 to 155 of a move of 240; MEASURED on iPhone and Desktop, frames 125 to 150, no frame more than 25 px over the 0 form's.
+  // The last three (Dec 14, 2026, the lead's D1840: lumps and no outline read as a fuzzy blob with no ring): the rim's share and its
+  // width in the face's turn, and the radius the outside share begins at. So the body is a lit core in a dark shell with a lit rim
+  // and lit rays, its outline whole: no lumps, no thinning of its own.
+  smallArrival: { fireMist: [1, 0.35, 0.7, 3, 7, 0.45, 2.5, 1, 0.6, 0.95] as readonly [number, number, number, number, number, number, number, number, number, number], spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
