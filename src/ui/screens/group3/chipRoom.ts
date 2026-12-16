@@ -208,12 +208,12 @@ function boxAt(frame: FrameLayout, at: Place, width: number, height: number): Bo
 
 /**
  * The room of the chips: `keepOut` holds the boxes of what a chip keeps 8 px from, `within` the frame inside
- * its margins. Glance shows no chip.
+ * its margins, `text` the text size factor the room was read at (R44), by which a cut name is measured. Glance shows no chip.
  */
-export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: Box[]; within: Box } {
+export function chipRoom(frame: FrameLayout, words: MapBlockWords, f: number = textSizeNow()): { keepOut: Box[]; within: Box; text: number } {
   const layout = group3Layout(frame);
   const at = MAP_PLACES[layout];
-  const place = mapBlockPlaces(frame, words);
+  const place = mapBlockPlaces(frame, words, f);
   const size = (role: keyof typeof TYPE_ROLES): number => TYPE_ROLES[role].size[layout];
   const wide = (text: string | undefined, role: keyof typeof TYPE_ROLES): number => (text === undefined ? 0 : typeWidth(text, size(role), HEAVY));
   const keepOut: Box[] = [];
@@ -245,5 +245,5 @@ export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: B
   for (const panel of controls.panels) if (panel.id === 'tab-pill' || panel.id === 'search-field' || panel.id === 'search-button') keepOut.push(panel.rect);
 
   const within = { x: frame.margin, y: Math.max(frame.margin, frame.insets.top), width: frame.W - 2 * frame.margin, height: frame.H - Math.max(frame.margin, frame.insets.top) - Math.max(frame.margin, frame.insets.bottom) };
-  return { keepOut, within };
+  return { keepOut, within, text: f };
 }

@@ -10,6 +10,11 @@
 // has no chip is taken first and the placing worked again (R24), and that second placing was kept because the place
 // in view still had a chip, though only two letters of its name were left. Held here: the second placing is kept
 // only where the place in view loses no letter of its name, so a name is cut for its own room and never for a town.
+//
+// FOUND Dec 16, 2026 on this branch at 320 x 640 and at 393 x 852 at the text size 1.3: the name was placed as
+// "Rancho Santa Margar…" at the factor 1 and the page, holding the label to that width, drew "Rancho Santa …" with a
+// gap before the value. Held here: a cut name is measured at the text size factor the page draws at (R44), so the cut
+// that is placed is the cut that is drawn. A whole name is placed at the factor 1, as on main.
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -24,11 +29,11 @@ const wordsOf = (name: string, notes: readonly string[] = []): ChipWords => ({ n
 const BLOCK = { title: 'Mountain West', headline: 'Rain over the Front Range.', line: 'Moving east at 18 mph. Rain ends in Denver by 10 PM.', date: 'Thursday, June 18', stamp: 'NOW · 7:42 PM' };
 
 /** A phone's Map with the place in view at `x`, `y` and one plain town well clear of it, in the order of R24. */
-function inputOf(W: number, H: number, x: number, y: number, name: string, notes: readonly string[] = []): ChipsInput {
+function inputOf(W: number, H: number, x: number, y: number, name: string, notes: readonly string[] = [], text = 1): ChipsInput {
   const frame = frameLayout(W, H, { top: 54, right: 0, bottom: 22, left: 0 });
   const kind = (id: string): ChipKind => (id === 'here' ? 'selected' : 'plain');
   const words = (id: string): ChipWords => (id === 'here' ? wordsOf(name, notes) : { ...wordsOf('El Paso'), value: '96°' });
-  return { layout: 'iphone', scale: frame.s, points: [{ id: 'here', x, y, inFrame: true }, { id: 'town', x: x - 55, y: y + 120, inFrame: true }], words, kind, ...chipRoom(frame, BLOCK) };
+  return { layout: 'iphone', scale: frame.s, points: [{ id: 'here', x, y, inFrame: true }, { id: 'town', x: x - 55, y: y + 120, inFrame: true }], words, kind, ...chipRoom(frame, BLOCK, text) };
 }
 const shown = (chip: PlacedChip): string => [chip.words.name, chip.words.value, chip.note].filter((word) => word !== undefined).join(' ');
 const inside = (input: ChipsInput, chip: PlacedChip): boolean =>
@@ -149,5 +154,58 @@ describe('a town the words name beside the place in view', () => {
   it('393 x 852, a town that costs the place nothing still takes its chip: beside the cut name, and beside Denver turned to its left', () => {
     expect(said(windOf(393, 852, 202.8, 439.8, 250, 436, LONG)).map((line) => line.split(' ')[0])).toEqual(['here', 'omaha']);
     expect(said(windOf(393, 852, 202.8, 439.8, 250, 436, 'Denver'))).toEqual(['omaha Omaha right', 'here Denver left']);
+  });
+});
+
+describe('a cut name at a raised text size (R44)', () => {
+  const RAISED = [1.15, 1.3] as const;
+  const cutAt = (W: number, H: number, x: number, y: number, text: number): { input: ChipsInput; here: PlacedChip } => {
+    const input = inputOf(W, H, x, y, LONG, [], text);
+    return { input, here: placeChips(input).find((chip) => chip.id === 'here')! };
+  };
+
+  it.each(PHONES)('at %i x %i the label is placed at the width the page draws it: its type at the factor, its padding and gaps as they are', (W, H, x, y) => {
+    for (const text of RAISED) {
+      const { input, here } = cutAt(W, H, x, y, text);
+      expect(input.text).toBe(text);
+      expect(here.words.name.endsWith(NAME_CUT)).toBe(true);
+      expect(here.label.width).toBeCloseTo(labelWidth('iphone', here.words, undefined, text) * input.scale, 9);
+      expect(here.label.width).toBeGreaterThan(labelWidth('iphone', here.words, undefined) * input.scale);
+      expect(inside(input, here)).toBe(true);
+      expect(here.dot.x).toBe(x);
+      expect(here.words.spoken).toBe(`${LONG}, 64 degrees`);
+    }
+  });
+
+  it.each(PHONES)('at %i x %i the cut is still the longest that stands, and no longer than the cut at the factor 1', (W, H, x, y) => {
+    const plain = cutAt(W, H, x, y, 1).here.words.name.length;
+    for (const text of RAISED) {
+      const { input, here } = cutAt(W, H, x, y, text);
+      expect(here.words.name.length).toBeLessThanOrEqual(plain);
+      expect(here.words.name.length - 1).toBeGreaterThanOrEqual(6);
+      const spare = here.side === 'right' ? input.within.x + input.within.width - (here.body.x + here.body.width) : here.body.x - input.within.x;
+      expect(spare).toBeGreaterThanOrEqual(0);
+      expect(spare).toBeLessThan((typeWidth('M', TYPE_ROLES.secondLine.size.iphone * text, 500) + 1) * input.scale);
+    }
+  });
+
+  it('at the factor 1 nothing moves: the room names the factor it was read at and the placing is the one of a room that names none', () => {
+    const input = inputOf(393, 852, 202.8, 439.8, LONG);
+    expect(input.text).toBe(1);
+    expect(placeChips(input)).toEqual(placeChips({ ...input, text: undefined }));
+  });
+
+  it('a whole name is placed at the factor 1 whatever the page draws at, as on main: Denver stands where it stood', () => {
+    const body = (text: number) => placeChips(inputOf(393, 852, 202.8, 439.8, 'Denver', ['Light rain'], text)).find((chip) => chip.id === 'here')!.label;
+    expect(body(1.3).width).toBe(body(1).width);
+    expect(body(1.3).x).toBe(body(1).x);
+  });
+
+  it('a held placing draws the cut name at the same width while the view moves', () => {
+    const input = inputOf(393, 852, 202.8, 439.8, LONG, [], 1.3);
+    const chips = placeChips(input);
+    const held = heldChips({ ...input, points: input.points.map((point) => ({ ...point, x: point.x + 3 })) }, chips.map(formOf));
+    expect(held[0]!.words.name).toBe(chips[0]!.words.name);
+    expect(held[0]!.label.width).toBeCloseTo(chips[0]!.label.width, 9);
   });
 });

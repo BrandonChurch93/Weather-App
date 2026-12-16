@@ -236,6 +236,11 @@ export interface ChipsInput {
   keepOut: readonly Box[];
   /** The frame inside its margins. */
   within: Box;
+  /**
+   * The text size factor of R44 (kit/spec/SCREENS.md, section 8) the page draws at; absent, 1. A name cut to its room
+   * is measured at it, so the cut that is placed is the cut that is drawn. Every other label is placed at 1, as before.
+   */
+  text?: number;
   cap?: number;
   /**
    * The cities shown at NOW (ruling D516, the lead's order of 4:04 PM, Dec 11): at a step of the time bar they are
@@ -280,10 +285,10 @@ export function citiesNamed(values: Values, words: readonly (string | undefined)
  */
 export const NAME_CUT = '\u2026';
 
-/** The width of a label with these words, CSS px at scale 1. */
-export function labelWidth(layout: Group3Layout, words: ChipWords, note: string | undefined): number {
+/** The width of a label with these words, CSS px at scale 1, its type at the text size factor `f` (R44). */
+export function labelWidth(layout: Group3Layout, words: ChipWords, note: string | undefined, f = 1): number {
   const look = CHIP_LABEL[layout];
-  const size = TYPE_ROLES.secondLine.size[layout];
+  const size = TYPE_ROLES.secondLine.size[layout] * f;
   let width = 2 * look.pad + typeWidth(words.name.replace(NAME_CUT, '...'), size, 500);
   if (words.value !== undefined) width += look.gap + typeWidth(words.value, size, VALUE_WEIGHT);
   if (words.unit !== undefined) width += look.unitGap + typeWidth(words.unit, size, 500);
@@ -301,7 +306,7 @@ function shape(input: ChipsInput, point: ChipPoint, kind: ChipKind, side: 'right
   const size = (kind === 'selected' ? CHIP_DOT.selected : CHIP_DOT.plain) * k;
   const reach = size / 2 + (kind === 'selected' ? CHIP_DOT.halo : CHIP_DOT.ring) * k;
   const height = CHIP_LABEL[input.layout].height * k;
-  const width = labelWidth(input.layout, words, note) * k;
+  const width = labelWidth(input.layout, words, note, words.name.endsWith(NAME_CUT) ? input.text : 1) * k;
   const from = CHIP_FROM_DOT[kind] * k - slide;
   const label = { x: side === 'right' ? point.x + from : point.x - from - width, y: point.y - height / 2, width, height };
   const left = Math.min(point.x - reach, label.x);
@@ -636,9 +641,10 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross, l
   const fromDot = (of: ChipKind): number => CHIP_FROM_DOT[of] * k - chip.slide - chip.dot.size / 2;
   const lead = turning ? fromDot(turning.was.kind) + (fromDot(kind) - fromDot(turning.was.kind)) * turning.share : fromDot(kind);
   const led = storm || turning !== undefined;
-  // A cut name's label keeps the width it was placed at: at a larger text size (R44) the name gives way further and
-  // the label does not grow past its room. FOUND Dec 15, 2026 at 393 x 852 at the text size 1.3: the cut chip, placed
-  // to the left margin at the factor 1 and drawn wider, ran off the window's left edge.
+  // A cut name's label keeps the width it was placed at, so it never grows past its room. FOUND Dec 15, 2026 at
+  // 393 x 852 at the text size 1.3: the cut chip, placed to the left margin at the factor 1 and drawn wider, ran off the
+  // window's left edge. The placing now measures a cut name at the page's factor (`ChipsInput.text`), so the name is
+  // drawn as it was cut; the hold stands for a factor that changes while a placing is held.
   const held = words.name.endsWith(NAME_CUT);
   const dotLeft = turning ? `0 0 0 ${CHIP_DOT.ring * k}px ${DOT_RING}, ${storm ? DOT_GLOW : STORM_GLOW}` : undefined;
   return (
