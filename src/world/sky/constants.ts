@@ -247,6 +247,60 @@ export const DUSK = {
 } as const;
 
 /**
+ * THE EVEN EVENING, A LOOK (the lead's order D2328, Dec 16, 2026; LOOK ONLY, not on main). MEASURED on main ca95d560,
+ * Rainbow on the phone, the page's ring by the minute on the showcase day (sunset 8:30 PM): 62 at sunset, 25 at
+ * 8:44 PM (sun 2.3 under), 33 at 8:58, 28 at 9:21, 31 at 9:36, 21 at 9:56 (12.9 under) and 36 from 10:38 PM (18
+ * under): not one fall, and the night lighter than the dusk before it. The night's ground is whole 18 under and the
+ * frame's exposure climbs till then, so the full night is shown at about twice the ground the dusk is; the nights of
+ * the approved pictures stand at that level. So here the night's ground is seen through the whole dusk as the frame
+ * shows it at full night: its share is that level over the exposure's own rise, so what the frame shows of it is
+ * level, and the day's air and the dusk's colour fall away over it.
+ * inDeg: the sun's heights between which it comes in, from sunset; rise: how early in that span (1 an even climb,
+ * 2 most of it in the first half), since the day's air falls fastest in its first degree under the line.
+ * lowDeg: the dusk's brighter horizon (DUSK.low) in a kind of this law: it comes in with the ground, stands whole
+ * down to this height and goes out evenly from there to the night's own full height (NIGHT.full), so the dusk goes
+ * on falling to the night and never stands under it. (On main it goes out in the dusk's last 1.7 degrees, DUSK.lowOut,
+ * which a kind the row keeps still does.) A first form held the ground 1.3 times over the night's at inDeg[1] and
+ * left the horizon to DUSK.lowOut: the ring stood level at 48 from 9:27 to 9:47 PM and fell 12 in the next quarter hour.
+ * keep: the kinds that stand as on main at every hour (the Snow's and the Ice's own hour is 1.78 under; the lead's
+ * order). The fills take the same share (air.ts evenShare, evenFills). AUTHORED on the phone's page by its ring; no
+ * measurement of a real twilight is behind the numbers. No kit table is changed by it.
+ * tint: what the ground is multiplied by, by channel, while the dusk stands (whole down to lowDeg, out evenly to the
+ * night's full height): the lifted ground alone is the night's slate (MEASURED, the phone's sky top at 8:42 PM: main
+ * 0, 3, 41, the form without the tint 27, 39, 76), and the lead refuses a slate dusk (D2340). AUTHORED: a first try,
+ * 0.15, 0.52, 1.15, took the page under the night's level at 9:22 PM (37.7 against 40.9 at 10:42), a trough again.
+ * slope: how much over the night's shown level the ground stands at inDeg[1], going out evenly to the night's full
+ * height, so the level falls all the way and no stretch rises as the dusk's own tint (DUSK.tint) goes out.
+ * The slope comes in evenly from the horizon to lowDeg: whole from inDeg[1] with the tint 0.4, 0.75, 1.35, the sky's
+ * top stood lighter at 8:42 PM than at 8:27 (4, 42, 98 after 0, 29, 99, MEASURED on the phone).
+ * The lead's ruling D2346 on the seventh form (tint 0.4, 0.6, 1.3, the horizon whole): the fall is even, but 8:42 to
+ * 9:22 PM is a light, loud royal blue and the sea's band a loud blue. So the tint darkens (no channel over 1), and
+ * lowMost: the most of the dusk's brighter horizon (DUSK.low) a kind of this law has. The sea's own light takes the
+ * same floor (fills(), `even`): the near sea stood darkest at 9:22 PM and climbed 7 to 10 levels to 10:42 (MEASURED).
+ * tintOut: the power on the tint's way out (1 even by the sun's height, 2 most of it early): with 1 and slope 0.1 the
+ * page rose 0.4 between 9:37 and 9:52 PM as the red came back (sky top 7, 32, 70 to 16, 32, 64, MEASURED).
+ * tintDeg: the height down to which the tint is whole (it goes out from there, not from lowDeg).
+ * slopeDeg, slopeOut, slopeIn: the slope is whole down to slopeDeg and goes out by the power slopeOut to the night's
+ * full height; it comes in evenly from the horizon to slopeIn. AUTHORED by the phone's top third (rows 0 to 262,
+ * Rainbow, type on): it has to stand between 49.2 (8:27 PM) and 46.1 (10:42 PM) all evening, so the sky's top is
+ * nearly level and the page's fall comes from the horizon and the sea. MEASURED with these numbers at 8:27, 8:42,
+ * 9:02, 9:22, 9:37, 9:52, 10:07, 10:22, 10:42 PM: 49.2, 48.4, 48.0, 47.6, 47.6, 47.6, 47.5, 47.1, 46.1. Tries that
+ * broke it: slope 0.12 in from inDeg[1], 49.7 at 8:42; lowMost 0.3, 46.7 at 9:22 then 47.2 at 10:07.
+ * The dusk cannot stand deeper than the night without a rise after it: the night's own sky is 23, 31, 52 there
+ * (NIGHT and EXPOSURE_CURVE, kit tables, not touched).
+ * keep, the two night kinds: at their own hour (10 PM, the sun 13.5 under) main's sky meets their approved pictures
+ * and the law stood three times over them (MEASURED on Desktop, left sky at 20 to 30% of the height: Thunderstorm
+ * picture 5, 13, 24, main 4, 11, 22, the law 15, 27, 44; Partly Cloudy Night picture 3, 5, 18, main 4, 8, 20, the
+ * law 13, 20, 38), since their full night stands lighter than their 10 PM. Clear Night is the other way (picture
+ * 3, 8, 20, main 1, 2, 7, the law 5, 7, 19) and keeps the law.
+ */
+export const EVEN = {
+  inDeg: [0, -2.2] as readonly [number, number], rise: 2, lowDeg: -5,
+  tint: [0.5, 0.6, 0.86] as readonly [number, number, number], tintDeg: -3, tintOut: 2.2, slope: 0.1, slopeDeg: -8, slopeOut: 2, slopeIn: -3, lowMost: 0.5,
+  keep: ['snow', 'ice', 'thunderstorm', 'partly_cloudy_night'] as readonly string[],
+} as const;
+
+/**
  * The low sun's colour in the open sky, a FIRST FORM (the lead's fault of 4:41 PM MT, Dec 11, 2026: "no dusk colour 22
  * minutes before sunset on live Denver"). AUTHORED, not physics, as the low glow of D148 is: with the sun 3.5 degrees
  * up the model's one scatter draws a level violet blue from the top of the frame to a thin rose line (MEASURED on
