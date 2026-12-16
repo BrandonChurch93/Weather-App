@@ -10,11 +10,13 @@ import { loopBars, loopPhase } from '../../../motion/clock';
 import { HOVER_RIM } from '../../../motion/settings';
 import { copy } from '../../copy';
 import { TYPE_ROLES, typeClass, whiteAt } from '../../type';
+import { TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { typeWidth } from '../../type/width';
 import type { ScreenPart, Value, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { BEATS_PER_BAR, type Layer } from './mapPlaces';
 import type { Group3Layout } from './places';
+import { textSizeNow } from '../shared/textSize';
 
 // ------------------------------------------------------------------- the look
 
@@ -273,14 +275,18 @@ export function citiesNamed(values: Values, words: readonly (string | undefined)
   return names.filter((city) => said.some((text) => whole(without(text, city.name), city.name))).map((city) => city.id);
 }
 
-/** The width of a label with these words, CSS px at scale 1. */
-export function labelWidth(layout: Group3Layout, words: ChipWords, note: string | undefined): number {
+/**
+ * The width of a label with these words, CSS px at scale 1, at the text size factor `f` of R44. The type grows by
+ * the factor on the page; the label's ends and the gaps between its pieces do not. The placing is worked at the
+ * factor 1 at every text size, so a larger text size never costs a chip or a note (`chipGrows`).
+ */
+export function labelWidth(layout: Group3Layout, words: ChipWords, note: string | undefined, f = 1): number {
   const look = CHIP_LABEL[layout];
   const size = TYPE_ROLES.secondLine.size[layout];
-  let width = 2 * look.pad + typeWidth(words.name, size, 500);
-  if (words.value !== undefined) width += look.gap + typeWidth(words.value, size, VALUE_WEIGHT);
-  if (words.unit !== undefined) width += look.unitGap + typeWidth(words.unit, size, 500);
-  if (note !== undefined) width += look.gap + typeWidth(note, size, 500);
+  let width = 2 * look.pad + f * typeWidth(words.name, size, 500);
+  if (words.value !== undefined) width += look.gap + f * typeWidth(words.value, size, VALUE_WEIGHT);
+  if (words.unit !== undefined) width += look.unitGap + f * typeWidth(words.unit, size, 500);
+  if (note !== undefined) width += look.gap + f * typeWidth(note, size, 500);
   return width;
 }
 
@@ -424,6 +430,46 @@ function placeInOrder(input: ChipsInput): PlacedChip[] {
   return placed;
 }
 
+/** How near the margin line a chip may stand: a note keeps clear of it (D159), a chip with no note may stand to it (D170). */
+const marginClear = (layout: Group3Layout, kind: ChipKind, note: string | undefined): number =>
+  note === undefined ? CHIP_CLEAR_BARE : layout === 'iphone' && kind === 'selected' ? CHIP_CLEAR_SELECTED_NOTE_IPHONE : CHIP_CLEAR;
+
+/**
+ * R44 on the Map: the text size each chip's label is set at where it is under the page's own `f`, by the chip's id.
+ * FOUND Dec 15, 2026 at 393 x 852 at the text size 1.3: the chips were placed by their widths at the factor 1 and
+ * drawn wider, so Denver's note "Light rain" ended 12.2 px past the right margin, and on the recorded day of Dec 5
+ * "Wichita Falls 70°" lay on Phoenix's "61°". The placing stays the one of the factor 1: the same chips, sides and
+ * notes at every text size. A label grows away from its dot, as far as the room on that side holds it: to the margin
+ * line at the clear the placing keeps, to a block of `keepOut`, and to another chip beside it, `CHIP_CLEAR` before
+ * each; where the other chip grows toward this one the two share the room evenly. Never under 1, never over f.
+ */
+export function chipGrows(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, room: { keepOut: readonly Box[]; within: Box }, f: number): Map<string, number> {
+  const held = new Map<string, number>();
+  if (!(f > 1)) return held;
+  const clear = CHIP_CLEAR * scale;
+  for (const chip of chips) {
+    // What of the label's width is type: the part that grows.
+    const type = (labelWidth(layout, chip.words, chip.note, 2) - labelWidth(layout, chip.words, chip.note, 1)) * scale;
+    if (!(type > 0)) continue;
+    const right = chip.side === 'right';
+    const end = right ? chip.label.x + chip.label.width : chip.label.x;
+    const beside = (box: Box): boolean => box.y - clear < chip.body.y + chip.body.height && box.y + box.height + clear > chip.body.y;
+    /** The gap from the label's far end to a box that lies past it, or under 0 where the box does not. */
+    const gapTo = (box: Box): number => (right ? box.x - end : end - (box.x + box.width));
+    const edge = marginClear(layout, chip.kind, chip.note) * scale;
+    let free = right ? room.within.x + room.within.width - edge - end : end - room.within.x - edge;
+    for (const box of room.keepOut) if (beside(box) && gapTo(box) >= 0) free = Math.min(free, gapTo(box) - clear);
+    for (const other of chips) {
+      if (other === chip || !beside(other.body) || gapTo(other.body) < 0) continue;
+      const spare = gapTo(other.body) - clear;
+      free = Math.min(free, other.side !== chip.side ? spare / 2 : spare);
+    }
+    const grow = Math.max(1, Math.min(f, 1 + free / type));
+    if (grow < f) held.set(chip.id, Math.floor(grow * 1000) / 1000);
+  }
+  return held;
+}
+
 /** A chip's form: what a placing settles for a city besides where its dot stands. */
 export interface ChipForm {
   id: string;
@@ -561,14 +607,16 @@ export function crossFade(cross: ChipCross, chips: readonly PlacedChip[]): ChipF
   };
 }
 
-function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross, label = 1, dot = true }: { chip: PlacedChip; layout: Group3Layout; scale: number; over: number; strength?: number; swell?: number; cross?: { was: PlacedChip; share: number; bare?: boolean }; label?: number; dot?: boolean }): ReactNode {
+function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross, label = 1, dot = true, grow, f = 1 }: { chip: PlacedChip; layout: Group3Layout; scale: number; over: number; strength?: number; swell?: number; cross?: { was: PlacedChip; share: number; bare?: boolean }; label?: number; dot?: boolean; grow?: number; f?: number }): ReactNode {
   const look = CHIP_LABEL[layout];
   const k = scale;
   const { words, kind } = chip;
   const opening = chip.note === undefined && words.hover !== undefined && over > 0 && over < 1;
   const note = chip.note ?? (over > 0 ? words.hover : undefined);
   // The room the note takes at full, by the type's own width: its gap and its letters.
-  const room = opening ? (labelWidth(layout, words, note) - labelWidth(layout, words, undefined)) * k : 0;
+  // The text size the label's type is set at: the page's, or the chip's own where its room holds less (`chipGrows`).
+  const g = grow ?? f;
+  const room = opening ? (labelWidth(layout, words, note, g) - labelWidth(layout, words, undefined, g)) * k : 0;
   const height = look.height * k;
   const selected = kind === 'selected';
   const storm = kind === 'storm';
@@ -593,7 +641,7 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross, l
   const was = crossing?.was;
   const gap = look.gap * k;
   // How much wider the label that leaves is than the one that comes, CSS px of the frame; under 0 where the chip grows.
-  const wider = crossing && was ? (labelWidth(layout, was.words, was.note) - labelWidth(layout, words, chip.note)) * k : 0;
+  const wider = crossing && was ? (labelWidth(layout, was.words, was.note, g) - labelWidth(layout, words, chip.note, g)) * k : 0;
   const wide = crossing ? wider * (1 - crossing.share) : 0;
   // Nothing stands past the glass's end (fault of Dec 11, 2026: at Waurika the note that left, "Tornado", stood past the narrowing
   // glass for a few frames): what leaves a narrowing chip, and what comes into a growing one, is cut where the glass's room ends.
@@ -634,8 +682,9 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross, l
       />
       <span
         className={`${styles.chipLabel} ${typeClass('secondLine')}`}
-        style={{ height, padding: `0 ${look.pad * k}px`, gap: look.gap * k, borderRadius: height / 2, lineHeight: `${height}px`, background: selected ? SELECTED_GLASS : LABEL_GLASS, boxShadow: selected ? SELECTED_EDGE : LABEL_EDGE, opacity: label < 1 ? label : undefined }}
+        style={{ height, padding: `0 ${look.pad * k}px`, gap: look.gap * k, borderRadius: height / 2, lineHeight: `${height}px`, background: selected ? SELECTED_GLASS : LABEL_GLASS, boxShadow: selected ? SELECTED_EDGE : LABEL_EDGE, opacity: label < 1 ? label : undefined, ...(grow !== undefined ? { [TEXT_SIZE_VARIABLE]: grow } : null) }}
         data-chip-label=""
+        data-held-f={grow !== undefined ? '' : undefined}
         data-chip-label-fade={label < 1 ? Math.floor(label * 1000 + 0.5) / 1000 : undefined}
       >
         <span {...whiteAt(NAME_WHITE)} data-chip-name="">{words.name}</span>
@@ -710,7 +759,11 @@ const chipAt = (chip: PlacedChip): ScreenPart['at'] =>
  * that come stand at its share and the forms that leave stand under them at the rest of it, as
  * `own:chip-leaving:<id>`: drawn, never pressed, never read aloud. With a motion time the dots swell.
  */
-export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, over: (id: string) => boolean | number, press: (chip: PlacedChip) => void, fade?: ChipFade, motion?: ChipMotion, cross?: ChipCross): ScreenPart[] {
+export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, over: (id: string) => boolean | number, press: (chip: PlacedChip) => void, fade?: ChipFade, motion?: ChipMotion, cross?: ChipCross, room?: { keepOut: readonly Box[]; within: Box }): ScreenPart[] {
+  // R44: the page's text size, and each chip's own where the room beside it holds less (`chipGrows`); the chips that leave are held among themselves.
+  const f = textSizeNow();
+  const held = room ? chipGrows(chips, layout, scale, room, f) : undefined;
+  const heldLeaving = room && fade ? chipGrows(fade.leaving, layout, scale, room, f) : undefined;
   const swell = (chip: PlacedChip): number => (motion ? chipSwell(chip.id, chip.kind === 'selected', motion) : 0);
   const fading = fade !== undefined && fade.share < 1;
   const within = (chip: PlacedChip): { was: PlacedChip; share: number; bare?: boolean } | undefined => {
@@ -731,8 +784,8 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
         // A chip's type stands on the chip's own glass, not on the open scene (`block`, contract.ts).
         block: false as const,
         content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}>{turn(chip.id) !== null
-          ? <ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={chip.shown ?? 1} swell={swell(chip)} label={sideTurnLabel(fade.share, true)} dot={false} />
-          : <ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={(1 - fade.share) * (chip.shown ?? 1)} swell={swell(chip)} />}</span>,
+          ? <ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={chip.shown ?? 1} swell={swell(chip)} label={sideTurnLabel(fade.share, true)} dot={false} grow={heldLeaving?.get(chip.id)} f={f} />
+          : <ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={(1 - fade.share) * (chip.shown ?? 1)} swell={swell(chip)} grow={heldLeaving?.get(chip.id)} f={f} />}</span>,
       }))
     : [];
   return [
@@ -744,7 +797,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
       block: false as const,
       press: () => press(chip),
       spoken: chip.words.spoken,
-      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={(fading && fade.fresh.includes(chip.id) && turn(chip.id) === null ? fade.share : 1) * (chip.shown ?? 1)} swell={swell(chip)} cross={within(chip)} label={sideTurnLabel(turn(chip.id) ?? 1, false)} />,
+      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={(fading && fade.fresh.includes(chip.id) && turn(chip.id) === null ? fade.share : 1) * (chip.shown ?? 1)} swell={swell(chip)} cross={within(chip)} label={sideTurnLabel(turn(chip.id) ?? 1, false)} grow={held?.get(chip.id)} f={f} />,
     })),
   ];
 }

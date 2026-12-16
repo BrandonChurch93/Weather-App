@@ -289,6 +289,7 @@ const map: ScreenDefinition = {
           cross ? crossFade(cross, now.chips) : alone ?? now.fade,
           { bars: time.motionBars, reduced: props.reducedMotion, seed: loadConfig().seed },
           cross ?? kindCross,
+          room,
         )),
       );
       // The storm pointers (R25): a warned storm the view does not hold, at the edge of the map nearest to it, clear of the blocks and of the chips that stand.
