@@ -41,11 +41,17 @@ describe('the cloud over the place by the hour', () => {
     expect(cloudSizeAt({ cloudShare: CLOUD_BY_HOUR.clearUnder / 2, rainInHr: null })).toBeNull();
     expect(cloudSizeAt({ cloudShare: 1, rainInHr: 0 })).toBe(1);
     const half = cloudSizeAt({ cloudShare: 0.5, rainInHr: 0 })!;
-    expect(half).toBeCloseTo(CLOUD_BY_HOUR.leastSize + (1 - CLOUD_BY_HOUR.leastSize) * 0.5, 12);
+    expect(half).toBeCloseTo(CLOUD_BY_HOUR.leastSize + (1 - CLOUD_BY_HOUR.leastSize) * (0.5 / CLOUD_BY_HOUR.wholeAt), 12);
+    // Whole at the cover `wholeAt` and over it: one size, the box's own (LAB, Dec 15, 2026).
+    expect(CLOUD_BY_HOUR.wholeAt).toBeGreaterThan(0.5);
+    expect(CLOUD_BY_HOUR.wholeAt).toBeLessThanOrEqual(1);
+    expect(cloudSizeAt({ cloudShare: CLOUD_BY_HOUR.wholeAt, rainInHr: 0 })).toBe(1);
+    expect(cloudSizeAt({ cloudShare: (CLOUD_BY_HOUR.wholeAt + 1) / 2, rainInHr: 0 })).toBe(1);
+    expect(half).toBeLessThan(1);
     // The size grows with the share.
     expect(cloudSizeAt({ cloudShare: 0.2, rainInHr: 0 })!).toBeLessThan(half);
     // An hour that rains under a thin cover still has a cloud to fall from.
-    expect(cloudSizeAt({ cloudShare: 0, rainInHr: 0.1 })).toBeCloseTo(CLOUD_BY_HOUR.leastSize + (1 - CLOUD_BY_HOUR.leastSize) * CLOUD_BY_HOUR.rainShare, 12);
+    expect(cloudSizeAt({ cloudShare: 0, rainInHr: 0.1 })).toBeCloseTo(CLOUD_BY_HOUR.leastSize + (1 - CLOUD_BY_HOUR.leastSize) * Math.min(1, CLOUD_BY_HOUR.rainShare / CLOUD_BY_HOUR.wholeAt), 12);
   });
 
   it('with no word the Map is staged as before, object for object', () => {
@@ -138,6 +144,23 @@ describe("the Map at NOW, by the source's own values (D603)", () => {
       expect(isFallingKind(kind), kind).toBe(true);
     }
     expect(KINDS.some((kind) => !isFallingKind(kind))).toBe(true);
+  });
+
+  // LAB (Dec 15, 2026): approved 09 is drawn at the made day's own NOW, and its cloud is the showcase's own 0.60 m (the lead's
+  // ruling of Dec 7, 2026, 2:34 AM MT). So at that hour, by the source's own word, the staged cloud is its whole box.
+  it("the made day's own NOW: the cloud over the place is its whole box, the showcase's own width", async () => {
+    const address = '/map?mode=capture&layer=rain', parsed = parseAddress(address, config);
+    const source = createSource(config, parsed, {
+      shipped: (file) => fromDisk(join(ROOT, file)),
+      shippedBytes: async (file) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null),
+    });
+    await source.load(parsed);
+    const values = source.values(parsed, WORLD_MS), share = values.get(CLOUD_BY_HOUR.share)?.raw;
+    expect(typeof share).toBe('number');
+    expect(share as number).toBeGreaterThanOrEqual(CLOUD_BY_HOUR.wholeAt);
+    const told = cloudOf(frameOf(address, values as unknown as SceneValues))!, bare = cloudOf(frameOf(address, null))!;
+    expect(told.box).toEqual(bare.box);
+    expect(told.box[0] * told.at.scale[0]).toBeCloseTo(config.world.sculptureWidthM, 12);
   });
 
   for (const kind of Object.keys(config.kinds) as Kind[]) {

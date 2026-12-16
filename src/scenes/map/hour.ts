@@ -31,14 +31,14 @@ export const hourRains = (hour: MapHourTold): boolean => hour.rainInHr !== null 
 
 /**
  * The cloud's size by the hour, a share of its full box: 1 where no share is told (the kind's cloud, as before); null under a
- * clear sky (the share under `clearUnder` and no rain: no cloud is staged); else from `leastSize` at no cover to 1 at a
- * whole cover. An hour that rains has a cloud of `rainShare` of cover at least: rain does not fall from a wisp.
+ * clear sky (the share under `clearUnder` and no rain: no cloud is staged); else from `leastSize` at no cover to 1 at the
+ * cover `wholeAt` and over it. An hour that rains has a cloud of `rainShare` of cover at least: rain does not fall from a wisp.
  */
 export function cloudSizeAt(hour: MapHourTold): number | null {
   if (hour.cloudShare === null) return 1;
   const share = hourRains(hour) ? Math.max(hour.cloudShare, CLOUD_BY_HOUR.rainShare) : hour.cloudShare;
   if (share < CLOUD_BY_HOUR.clearUnder) return null;
-  return CLOUD_BY_HOUR.leastSize + (1 - CLOUD_BY_HOUR.leastSize) * share;
+  return CLOUD_BY_HOUR.leastSize + (1 - CLOUD_BY_HOUR.leastSize) * Math.min(1, share / CLOUD_BY_HOUR.wholeAt);
 }
 
 /**

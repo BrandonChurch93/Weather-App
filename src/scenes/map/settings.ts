@@ -225,8 +225,13 @@ export const CLOUD_LAYERS: readonly string[] = ['rain'];
  * the full box at a whole cover). `rainShare`: the cover an hour that rains has at least. `rain`: the rain staged where the
  * kind in view holds none and the hour rains (the rain kind's own id, part and unit). Working numbers of a first form, no
  * picture's: no approved picture shows the Map at another hour.
+ * `wholeAt` (LAB, Dec 15, 2026; lab only, not passed): the cover at which the cloud is its whole box, and over which it stays whole.
+ * It is the cover the made day tells at its own NOW, 0.7, the hour approved 09 is drawn at: the pictures' cloud is the showcase's
+ * own 0.60 m (the lead's ruling of Dec 7, 2026, 2:34 AM MT, over `CLOUD_HEIGHT_SHARE`). With the size running to 1 only at a whole
+ * cover, NOW's cloud was 0.835 of its box, MEASURED on main `b29e9fffa` about 194, 182 and 168 px wide on Desktop, iPad and iPhone
+ * where the pictures have 205, 202 and 239 and the ruled box draws 241.4, 228.4 and 213.4.
  */
-export const CLOUD_BY_HOUR = { share: 'map.cloud_share', rate: 'map.rain_rate', clearUnder: 0.125, leastSize: 0.45, rainShare: 0.5, rain: { id: 'world.rain', part: 'rain', unit: 'rain' } } as const;
+export const CLOUD_BY_HOUR = { share: 'map.cloud_share', rate: 'map.rain_rate', clearUnder: 0.125, leastSize: 0.45, wholeAt: 0.7, rainShare: 0.5, rain: { id: 'world.rain', part: 'rain', unit: 'rain' } } as const;
 export const CELL_WIDTH_SHARE = 1.11;
 export const CELL_HEIGHT_SHARE = 0.45;
 export const CELL_DEPTH_SHARE = 0.37;
