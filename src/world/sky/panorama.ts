@@ -110,6 +110,9 @@ void main(){
   vec4 r = uSoftShadeBlocks[int(gl_FragCoord.y)];
   float a = floor(gl_FragCoord.x / ${SHADE_NEED.down}.0), b = floor(gl_FragCoord.x) - a * ${SHADE_NEED.down}.0;
   vec3 d = shadeRay(r.xy + r.zw * vec2(a * ${(1 / (SHADE_NEED.across - 1)).toFixed(6)}, b * ${(1 / (SHADE_NEED.down - 1)).toFixed(6)}));
+  // The sun's disc is not read: it is smaller than the places' spacing, so it was met only in the minutes it stood
+  // on a place, and the whole field went deep for those minutes alone.
+  skyDiscOut = 1.0;
   // Under the horizon: the sky the sea mirrors there, the sea's share taken as 1.
   vec3 lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;
   // The power of two the brightest channel stands under, written from the middle of a byte.

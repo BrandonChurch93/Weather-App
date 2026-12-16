@@ -178,6 +178,9 @@ const float SKY_SUN_HAZE = ${f(1 + AIR.sunFarHazeKm / AIR.hazeLayerKm)};
 // sun on the rain) and not by the sharp sky's own draw, which shows the deck shut there (skyBreakSeen 0): with the sun
 // in frame the open hole stood as a white disc in a pale lamp where the approved pictures show cloud (fault 280).
 float skyBreakSeen = 1.0;
+// 1 while the light behind a type block is read for the soft shade's need (panorama.ts), 0 in every other draw:
+// the sun's disc is not in that light (SHADE_NEED's note in constants.ts).
+float skyDiscOut = 0.0;
 float skyBreak(vec3 d){ return skyBreakSeen * uBreakShape.z * smoothstep(uBreakShape.y, uBreakShape.x, dot(d, uBreakDir)); }
 float skyTwilight(){
   float d = -min(uSunDir.y, 0.0);
@@ -899,7 +902,7 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
   skyBreakSeen = 1.0 - stars;
   vec4 body = skyBody(up, soft, pass);
   float mu = max(dot(d, skySun()), 0.0);
-  vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
+  vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft) * (1.0 - skyDiscOut);
   vec3 col = body.rgb + disc * pass;
   // The stars stand behind everything: 0 while the night's share is 0, hidden by the sky's cloud as the night's
   // ground is, and by the haze over a clear night's on the sight line, as the ground's own veil is (their light is

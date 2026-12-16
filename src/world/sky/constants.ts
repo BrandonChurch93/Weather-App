@@ -1482,6 +1482,11 @@ export const LOW_VEIL = {
  * side's level is a ceiling a whole sky can stand at: 0.9, so that a place of another hue than the brightest (it
  * lands a little over the level, the curve not being one for every hue) and the grain still stand under the limit
  * (the lead's word of 1:27 PM MT, Dec 6, 2026). AUTHORED; the proof is the measured block beside the head.
+ * LAB ONLY (sky's own find of Dec 16, 2026): the sun's disc is left out of the light worked at the places. The disc
+ * is about 9 CSS px across on Desktop and the places stand 31 to 36 px apart along a line, so it was met only in the
+ * minutes its ball stood on a place, and for those minutes alone the whole field went to its deepest. MEASURED on
+ * main 5300c185, Hot, Desktop: the frame's mean of 0 to 255 100.4 at 7:32 AM, 95.9 at 7:33, 96.1 at 7:34 and 101.0 at
+ * 7:35 AM, and 102.0, 97.2, 97.8 and 103.8 at 7:42 to 7:45 AM, the ball a brown dot in the darker minutes.
  */
 export const SHADE_NEED = { across: 7, down: 4, steps: 14, under: 0.96, ovalUnder: 0.9 } as const;
 
