@@ -70,7 +70,10 @@ describe('the sun\'s ball behind the place lines', () => {
     // Restated on D2138 (old: 'skySunAura * (1.0 - by);', the glow shut whole where type stands): a share of it stays.
     expect(glsl).toContain('return mix(col, bare, open) + skySunOff + skySunAura * (1.0 - ' + String(1 - SUN_BALL.glowKeep) + ' * by);');
     // With nothing taken the hand-over's two shares are 1 of the sky's own disc and 0 of the ball.
-    expect(glsl).toContain('skySunOff = min(less * ' + String(1 / SUN_BALL.cross) + '.0, 1.0)');
+    // Restated on D2138, 3 (old: "'skySunOff = min(less * ' + String(1 / SUN_BALL.cross) + '.0, 1.0)'", the ball laid
+    // on at up to the whole disc's brightness, whose bloom was wider than main's): it ends at the share `whole`.
+    expect(SUN_BALL.whole).toBeGreaterThan(SUN_BALL.floor); expect(SUN_BALL.whole).toBeLessThanOrEqual(1);
+    expect(glsl).toContain('skySunOff = min(less * ' + String(SUN_BALL.whole / SUN_BALL.cross) + ', ' + String(SUN_BALL.whole) + ') * exp(-' + String(Math.log(SUN_BALL.whole / SUN_BALL.floor)) + ' * dim) * disc * pass;');
     expect(glsl).toContain('disc * pass * max(1.0 - less * ' + String(1 / SUN_BALL.cross) + '.0, 0.0)');
   });
 
