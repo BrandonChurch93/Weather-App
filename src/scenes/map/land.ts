@@ -38,7 +38,7 @@ import { LAND_FILES, LAND_READING } from '../../world/land/settings';
 import { rainLandCame } from '../../world/weather/setup';
 import { mapGroundOfPlane, mapSlabStaged, mapStagingOf } from './chips';
 import { fallHeardLeft, fallHeardNext, fallSeenIn, hearFall, mapFallHeard } from './fall';
-import { LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, MAP_SHOWCASE, RIDERS_FROM_SHARE, RIDES_THE_SLAB, SLAB_PART, UNDER_SUN_STEP_MS } from './settings';
+import { CLOUD_TOWARD_EYE_M, LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, MAP_SHOWCASE, RIDERS_FROM_SHARE, RIDES_THE_SLAB, SLAB_PART, SLAB_THICK_M, UNDER_SUN_STEP_MS } from './settings';
 
 export { mapFallHeard };
 
@@ -129,8 +129,19 @@ export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields'
   rides(object: WorldObject): WorldObject;
 }
 
-/** LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): the showcase standing as Denver's cloud, as the land reads it: the Map's own cloud, for the light and the rain's field under it. Any other object as it is. */
-export const landReads = (object: WorldObject): WorldObject => (object.unit === RIDES_THE_SLAB.unit && object.id === MAP_SHOWCASE.id && object.part === MAP_SHOWCASE.part ? { ...object, part: MAP_SHOWCASE.landReadsAs } : object);
+/**
+ * LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): the showcase standing as Denver's cloud, as the land reads it: the Map's own
+ * cloud, for the light and the rain's field under it. Carried whole it bears no arrival of its own, so the land's light under
+ * it would stand whole on the frame its name changes hands: here it comes as the body settles on its place, by how far its
+ * middle still is from its seat (`lightWithinM`: none at that far or farther, whole on the seat). Any other object as it is.
+ */
+export function landReads(object: WorldObject): WorldObject {
+  if (object.unit !== RIDES_THE_SLAB.unit || object.id !== MAP_SHOWCASE.id || object.part !== MAP_SHOWCASE.part) return object;
+  const seatY = SLAB_THICK_M + MAP_SHOWCASE.underOverLandM + (object.box[1] * object.at.scale[1]) / 2;
+  const off = Math.hypot(object.at.position[0], object.at.position[1] - seatY, object.at.position[2] - CLOUD_TOWARD_EYE_M);
+  const there = Math.max(0, 1 - off / MAP_SHOWCASE.lightWithinM), read = { ...object, part: MAP_SHOWCASE.landReadsAs };
+  return there >= 1 || object.arrival ? read : { ...read, arrival: { way: 'form', share: there, vapour: 1, glass: 1, opacity: 1, weatherBorn: true } };
+}
 
 /**
  * The riders' own `form` where the land is there by `share`: nothing of a rider is drawn while the land at its place is under

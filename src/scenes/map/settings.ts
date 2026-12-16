@@ -103,9 +103,10 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
  * `landReadsAs`: the part the land reads it as for the light and the rain's field it lays under Denver's cloud (./land.ts,
  * `landReads`), so the fall's light on the land is the Map's own. `underOverLandM`: its under face over the land's top, metres:
  * where the Map's own cloud has its under face at the opening hour (0.47 m over the stage's level 0), so the taller body does not
- * come down on Denver's chip. A starting number, none measured.
+ * come down on Denver's chip. A starting number, none measured. `lightWithinM`: how near its seat its middle is where the land's
+ * light under it begins, metres (./land.ts, `landReads`): about what is left of its way on the frame the names change hands.
  */
-export const MAP_SHOWCASE = { kinds: ['rainbow'], part: 'glass', parts: ['glass', 'glass-cloud'], heightShare: SHOWCASE_HEIGHT_SHARE, depthShare: SCULPTURE_DEPTH_SHARE, landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: 0.4 } as const;
+export const MAP_SHOWCASE = { kinds: ['rainbow'], part: 'glass', parts: ['glass', 'glass-cloud'], heightShare: SHOWCASE_HEIGHT_SHARE, depthShare: SCULPTURE_DEPTH_SHARE, landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: 0.4, lightWithinM: 0.045 } as const;
 export const CLOUD_MID_OVER_LAND_M = 0.55;
 export const CLOUD_TOWARD_EYE_M = 0.18;
 export const CLOUD_HEIGHT_SHARE = 0.6;
