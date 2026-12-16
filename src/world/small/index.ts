@@ -783,7 +783,7 @@ function workshop(context: PartContext) {
     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
     /** Draws one small thing whose middle and facing are `base`. */
-    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number], half = false, gather = false, lumpStands = false): Readout {
+    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number], half = false, gather = false, lumpStands = false, since?: number): Readout {
       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
@@ -813,7 +813,7 @@ function workshop(context: PartContext) {
       // The moon and cloud hour by night (settings: NIGHT_HOUR): its moon by the night moon's number, its cloud by its own, each draw by its key.
       if (code === NIGHT_HOUR.code && !mirrored) dressed.forEach((one, n) => one?.dress.rimTimes(nightHourLine(worn[n].key, where, pass.shared.light?.sunAltitudeDeg as number)));
       const start = startOf(context.seed, id), loop = loopOf(pass.frame.motionBars, start), fixed = loopOf(TEAR.still, start);
-      const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ...(half ? { half } : {}), ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg), sunDeg: pass.shared.light?.sunAltitudeDeg, ...(LAB_CLEARED()?.[id] !== undefined ? { since: (pass.frame.motionBars - LAB_CLEARED()![id]!) * MOTION.beatsPerBar } : {}) };
+      const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ...(half ? { half } : {}), ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg), sunDeg: pass.shared.light?.sunAltitudeDeg, ...(since !== undefined ? { since } : {}) };
       let triangles = 0, draws = 0;
       const shift = mirrored ? TITLE_GLYPH.left * boxM : 0;
       const lean = sightLean(code, base.elements, pass.camera.matrixWorld.elements, spanM);
@@ -1105,8 +1105,17 @@ const LAB_FORM = (): Readonly<Record<number, readonly [number, number]>> | undef
  * largest fall in a frame is 56, at the move's start, and 20 after it. The frame at rest is the same bytes (88004ca9e4). The stars now form inside their own outline as every other hour does.
  */
 const STEPPED_HOUR = (_code: string): boolean => false;
-// LAB (D1995 (1), look-only): the motion time, in bars, an hour's glass began to clear at, by the hour's id. THE MOVER HOLDS THIS CLOCK and hands it to no drawer yet; until it does, the look is seen only with this word set by hand. Unset: nothing changes.
-const LAB_CLEARED = (): Readonly<Record<string, number>> | undefined => (globalThis as { __labCleared?: Readonly<Record<string, number>> }).__labCleared;
+// LAB (D1995 (1), D2027 (3), look-only): THE HOUR'S OWN CLOCK is the stage's `arrival.clearBeats` (src/core/frame.ts): the beats since the hour's glass began to clear, under 0 before it. The stage names it only while the hour arrives
+// (MEASURED by the stage: to about 0.3 beat after the glass begins; then the hour stands whole and is handed no arrival), and the drops' clock is eased onto the loop's over TEAR.born.over beats: so the bar it began at is KEPT HERE, by the hour's id,
+// until those beats have gone. A memory in a drawer: for the look alone, until the stage names the clock for as long as the look needs it. No clock named and none kept: unset, and the lanes are the loop's own.
+const clearedAt = new Map<string, number>();
+function sinceOf(body: WorldObject, bars: number): number | undefined {
+  const beats = body.arrival?.clearBeats;
+  if (beats !== undefined) { clearedAt.set(body.id, bars - beats / MOTION.beatsPerBar); return beats; }
+  const at = clearedAt.get(body.id), since = at === undefined ? -1 : (bars - at) * MOTION.beatsPerBar;
+  if (at !== undefined && (since < 0 || since >= TEAR.born.over)) clearedAt.delete(body.id);
+  return since >= 0 && since < TEAR.born.over ? since : undefined;
+}
 const LAB_ROAD = (): 'B' | 'none' | undefined => (globalThis as { __labRoad?: 'B' | 'none' }).__labRoad;
 /** WAY B (LAB; settings: RING_FORM): the dress of the ball of vapour an hour forms from: nothing of the ball's own glass is ever drawn (its glass's share is 0 in every draw), only the glass's cover of light()'s colours (and it writes no depth, so the hour's bodies inside it are drawn after it and over it), soft from its middle to its outline and broken into lumps (`grain`); lit by the family's own numbers for a small body's vapour (its `ARRIVAL`, by import). `r`: the ball's radius, metres. */
 /** LAB (way B's stills, not for a tree): other numbers for the ball of vapour, by name, over RING_FORM's. */
@@ -1362,7 +1371,7 @@ export function createDomeWeatherDrawer(context: PartContext, part: string, arri
     const now = Number(body.values.index) === TONIGHT_NOW.index, lift = arrives && typeof body.values.phase === 'number' ? tonightHover(pass.frame.motionBars, body.values.phase, spanM, now, TONIGHT_NOW.others, px <= SMALL_PX, pass.frame.reducedMotion) * rest : 0;
     const readout = hand
       ? shop.draw(pass, base.makeTranslation(x + ox, y + oy + lift, z + oz), body.id, String(body.values.code), spanM, px, 'ring', false, grade, hand.joined, hand.rays, hand.form && seen < 1 ? [hand.form[0], hand.form[1], hand.form[2] * seen] : hand.form, undefined, !hand.asRing && !now)
-      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, gathering ? [gathering.glass, gathering.vapour, gathering.opacity] : undefined, undefined, arrives && !now, gathering !== undefined, lumpLeft > 0);
+      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, gathering ? [gathering.glass, gathering.vapour, gathering.opacity] : undefined, undefined, arrives && !now, gathering !== undefined, lumpLeft > 0, sinceOf(body, pass.frame.motionBars));
     // THE GLINT (settings: TONIGHT_GLINT; MOTION 7.3): a small star of light at the hour's foot as the tube's light passes under it, once a loop; only an hour that stands whole catches it.
     if (arrives && readout.drawn && isWhole(grade) && !gathering && typeof body.values.phase === 'number') {
       // Under the film's cue (settings: TONIGHT_CUE) the stars go by the cue, one hour each half beat from now, and the loop's own glint is off.
