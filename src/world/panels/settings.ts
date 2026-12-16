@@ -160,6 +160,13 @@ export const SHADOW = {
  * touched: at night, at dusk and under a blue sky the glass is what it was.
  */
 export const HOLD = { from: 0.09, most: 0.15 } as const;
+/**
+ * LAB, LOOK C (fault row 650, the lead's D2152 of Dec 16, 2026): the tab pill's glass and its lit fill hold a bright ground deeper than
+ * `HOLD`, TOGETHER, so the lit word's ground meets white's limit and the lit fill stays lighter than its pill. After `HOLD` the kept light of
+ * these two panels bends again at this level and never passes twice it (shaders.ts, `uTabHold`): x over it shows as TAB_HOLD * (2 - exp(1 - x / TAB_HOLD)).
+ * A scene whose kept light is under it (night, dusk, the approved 7:42 PM) is not touched. No other glass wears it.
+ */
+export const TAB_HOLD = 0.045;
 /** The shader's own line (shaders.ts, PANEL_FRAG), for a test: the kept light `x` as the glass shows it. */
 export function holdOf(x: number): number {
   return x > HOLD.from ? HOLD.from + (HOLD.most - HOLD.from) * (1 - Math.exp((HOLD.from - x) / (HOLD.most - HOLD.from))) : x;

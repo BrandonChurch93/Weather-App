@@ -57,6 +57,7 @@ uniform vec4 uRim;    // brightness, least, own colour, ceiling
 uniform vec4 uArc;    // the upper arc from, to (how far the rim faces up), the light's share, the inner glow's fall (CSS px)
 uniform vec4 uEdge;   // line, bend, reach (CSS px), lean to the eye
 uniform vec3 uShadow; // drop, soft (CSS px), dark
+uniform float uTabHold;  // LAB, look C (row 650): the tab pill's deeper hold of a bright ground: where the kept light bends again (0: none)
 uniform vec4 uRing;   // the ring of light of a press: the point touched (CSS px), its radius (CSS px), the light it adds
 uniform float uRingWide; // the band's half width, CSS px
 uniform vec3 uRingCol;
@@ -88,6 +89,9 @@ void main(){
   vec3 kept = soft * uBody.x;
   float held = lum(kept) * uExposure;
   if(held > ${HOLD.from.toFixed(3)}) kept *= (${HOLD.from.toFixed(3)} + ${(HOLD.most - HOLD.from).toFixed(3)} * (1.0 - exp((${HOLD.from.toFixed(3)} - held) / ${(HOLD.most - HOLD.from).toFixed(3)}))) / held;
+  // LAB, look C (row 650; settings.ts, TAB_HOLD): the tab pill's glass and its lit fill hold a bright ground deeper, together: the kept light bends again at uTabHold and never passes twice it.
+  float deep = lum(kept) * uExposure;
+  if(uTabHold > 0.0 && deep > uTabHold) kept *= uTabHold * (2.0 - exp(1.0 - deep / uTabHold)) / deep;
   vec3 body = kept + (uTint + uSheen * glow) / uExposure;
   // The ring of light of a press (MOTION 9.6): a band at its radius about the point touched, on the body, under the lit line. No ring: it adds nothing.
   float band = (length(p - uRing.xy) - uRing.z) / max(uRingWide, 1e-3);

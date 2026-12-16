@@ -14,7 +14,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { nearUniforms } from '../light/bodies';
 import { FULLSCREEN_VERT } from '../shared/glsl';
 import { exposureOf, setSky, skyUniforms } from '../sky';
-import { LOOKS, LOOKS_BY_PANEL, LOOK_DEFAULT, PANEL_PART, PANEL_PASS, RIM, RING, SHADOW, SOFT, type PanelLook } from './settings';
+import { LOOKS, LOOKS_BY_PANEL, LOOK_DEFAULT, PANEL_PART, PANEL_PASS, RIM, RING, SHADOW, SOFT, TAB_HOLD, type PanelLook } from './settings';
 import { BELL_FRAG, PANEL_FRAG, PANEL_VERT, SMALLER_FRAG } from './shaders';
 
 // `interface-panels` in parts/PARTS.json. Every panel the frame carries is drawn, in every view: where the page lays
@@ -131,7 +131,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
   const panelU = {
     uSoft: { value: null as Texture | null }, uFrame: { value: [1, 1] }, uTarget: { value: [1, 1] }, uRect: { value: [0, 0, 1, 1] },
     uRadius: { value: 0 }, uPhase: { value: 1 }, uExposure: { value: 1 }, uDim: { value: 0 }, uScale: { value: 1 }, uTint: { value: [0, 0, 0] }, uSheen: { value: [0, 0, 0] }, uFaint: { value: [RIM.faint[0], RIM.faint[1], RIM.faint[2]] }, uArc: { value: [RIM.arcFrom, RIM.arcTo, RIM.byLight, 1] },
-    uBody: { value: [1, 0, 1, 0] }, uRim: { value: [0, 0, 0, 1] }, uEdge: { value: [RIM.linePx, RIM.bendPx, RIM.reachPx, RIM.toEye] as number[] }, uShadow: { value: [SHADOW.dropPx, SHADOW.softPx, 0] }, uRing: { value: [0, 0, 0, 0] as number[] }, uRingWide: { value: 1 }, uRingCol: { value: [RING.colour[0], RING.colour[1], RING.colour[2]] },
+    uBody: { value: [1, 0, 1, 0] }, uRim: { value: [0, 0, 0, 1] }, uEdge: { value: [RIM.linePx, RIM.bendPx, RIM.reachPx, RIM.toEye] as number[] }, uShadow: { value: [SHADOW.dropPx, SHADOW.softPx, 0] }, uTabHold: { value: 0 }, uRing: { value: [0, 0, 0, 0] as number[] }, uRingWide: { value: 1 }, uRingCol: { value: [RING.colour[0], RING.colour[1], RING.colour[2]] },
     uRight: { value: [1, 0, 0] }, uUp: { value: [0, 1, 0] }, uBack: { value: [0, 0, 1] }, uEye: { value: [0, 0, 0] }, uQuad: { value: [0, 0, 1, 1] },
     uSunDir: { value: sunDir }, uGlowAt: { value: dark.uGlowAt.value }, uGlowCol: { value: dark.uGlowCol.value }, ...sky,
   };
@@ -212,6 +212,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
         panelU.uTint.value = [look.tint[0], look.tint[1], look.tint[2]];
         panelU.uSheen.value = [look.sheen[0], look.sheen[1], look.sheen[2]];
         panelU.uBody.value = [look.keep, look.sheenFallPx, look.sheenShape, look.inner];
+        panelU.uTabHold.value = one.id.includes('tab-pill') ? TAB_HOLD : 0;
         panelU.uArc.value = [RIM.arcFrom, RIM.arcTo, RIM.byLight, look.innerFallPx];
         panelU.uRim.value = [look.rim, look.rimLeast, RIM.ownColour, RIM.ceiling];
         panelU.uShadow.value = [SHADOW.dropPx, SHADOW.softPx, SHADOW.dark * look.shadow];
