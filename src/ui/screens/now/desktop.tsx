@@ -140,16 +140,18 @@ export interface NameEnd {
 
 /**
  * The room a name has, px of the frame from the block's corner: `clear` to 8 px before the control at its right;
- * `fixed` and `word` what the pill beside it takes of that (its gap and padding; its word, which grows by f).
+ * `fixed` and `word` what the pill beside it takes of that (its gap and padding; its word, which grows by f);
+ * `grows` what the control at its right takes for each 1 of text size over 1 (the tab pill: `TAB_PILL_HALF_GROWS`).
  */
 export interface NameRoom {
   clear: number;
   fixed: number;
   word: number;
+  grows?: number;
 }
 
 /** The width a name may have at a text size factor f, px of the frame. */
-export const nameRoomAt = (room: NameRoom, f: number): number => Math.max(0, room.clear - room.fixed - room.word * f);
+export const nameRoomAt = (room: NameRoom, f: number): number => Math.max(0, room.clear - room.fixed - room.word * f - (room.grows ?? 0) * (f - 1));
 
 /** The place's name as a layout writes it: with its state (the canonical form) or alone. */
 function placeWords(values: Values, as: 'canonical' | 'short'): string | null {
@@ -208,20 +210,24 @@ function nameRoom(frame: FrameLayout, seat: NameEnd, beside: boolean): NameRoom 
   const y0 = framed ? on.at.y : frame.y(on.at.y);
   const controls = controlPlaces(frame, 'now', false);
   const half = (frame.layout === 'short' ? SHORT_PILL_HALF : TAB_PILL_HALF) * frame.s;
-  const lefts: number[] = [];
+  const lefts: { left: number; grows: number }[] = [];
   const atHeight = (box: { y: number; height: number }): boolean => y0 < box.y + box.height && y0 + seat.high > box.y;
-  if (controls.tabPill && atHeight(controls.tabPill)) lefts.push(controls.tabPill.x - half);
-  if (controls.searchButton && atHeight(controls.searchButton)) lefts.push(controls.searchButton.x);
-  if (controls.searchField && atHeight(controls.searchField)) lefts.push(controls.searchField.x);
-  const after = lefts.filter((left) => left > x0);
-  if (after.length === 0) return null;
-  const clear = Math.min(...after) - SHORT_LINE_CLEAR * frame.s - x0;
-  if (!beside) return { clear, fixed: 0, word: 0 };
-  return { clear, fixed: (ADD.gap + 2 * ADD.pad) * frame.s, word: Math.max(lineWide(copy.action.add, seat.word), lineWide(copy.action.added, seat.word)) };
+  if (controls.tabPill && atHeight(controls.tabPill)) lefts.push({ left: controls.tabPill.x - half, grows: TAB_PILL_HALF_GROWS * frame.s });
+  if (controls.searchButton && atHeight(controls.searchButton)) lefts.push({ left: controls.searchButton.x, grows: 0 });
+  if (controls.searchField && atHeight(controls.searchField)) lefts.push({ left: controls.searchField.x, grows: 0 });
+  const after = lefts.filter((control) => control.left > x0).sort((a, b) => a.left - b.left)[0];
+  if (after === undefined) return null;
+  const clear = after.left - SHORT_LINE_CLEAR * frame.s - x0;
+  const grows = after.grows > 0 ? { grows: after.grows } : null;
+  if (!beside) return { clear, fixed: 0, word: 0, ...grows };
+  return { clear, fixed: (ADD.gap + 2 * ADD.pad) * frame.s, word: Math.max(lineWide(copy.action.add, seat.word), lineWide(copy.action.added, seat.word)), ...grows };
 }
 
-/** The name's room as the page reads it: the pill's word is wider by the text size factor f of R44. */
-const roomOnPage = (room: NameRoom): string => (room.word > 0 ? `max(0px, ${room.clear - room.fixed}px - ${room.word}px * ${F})` : `${Math.max(0, room.clear)}px`);
+/** The name's room as the page reads it: the pill's word, and the tab pill at its right, are wider by the text size factor f of R44. */
+const roomOnPage = (room: NameRoom): string => {
+  const grows = room.grows ?? 0;
+  return room.word + grows > 0 ? `max(0px, ${room.clear - room.fixed + grows}px - ${room.word + grows}px * ${F})` : `${Math.max(0, room.clear)}px`;
+};
 
 /** A name held to its room: one line, an ellipsis at its end. The padding keeps the letters' tails inside the cut box. */
 const cutName = (seat: NameEnd | null): { style?: CSSProperties } =>
@@ -429,6 +435,15 @@ function restAfter(whole: string, begins: string): string | null {
 export const TAB_PILL_HALF = 122;
 
 /**
+ * How far each half of the tab pill grows for 1 of text size, reference px (R44). MEASURED on live pages, Dec 15,
+ * 2026: the pill 243.8 px wide at the text size 1, 259.6 at 1.15 and 275.2 at 1.3 (1408 x 792 and 1194 x 834); on
+ * Short 261.5 at 1.3. Its three words grow (111.9 px of advance at the text size 1) and its padding does not; half
+ * of the words' advance, taken up. Until then a name kept room for the pill as it stands at 1: a name cut to its
+ * room ended 7.7 px under the pill at 1.3 (6.7 px on Short), by the room's own length and the pill as MEASURED.
+ */
+export const TAB_PILL_HALF_GROWS = 56;
+
+/**
  * The body's line as drawn over its width by the table (`lineWide`: the table's heavier weight; the body is lighter).
  * MEASURED on live pages, Dec 12, 2026: "Saturday, December 12 · 10:14 AM · No connection · Updated 8:45 AM" drawn 500 px
  * wide at 1408x792 for the table's 527 (0.949); "No connection · Updated 9:59 AM" 222 for 233.4 at 393x852 (0.951).
@@ -513,6 +528,9 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
           : !framed && controls.tabPill ? (controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null;
   // With the text size raised (R44) the line is wider by f, so its room in its own measure is less by f. FOUND on a
   // live still at 667 x 375 with f 1.3, Dec 12, 2026: "Saturday, December 12" ended 4 px before the tab pill.
+  // The tab pill is wider then too (`TAB_PILL_HALF_GROWS`), and the room is not made less by that: the table's widths
+  // run wide of the drawn line by about as much. MEASURED Dec 15, 2026 at 1.3 with a note: the line ended 16.4 px
+  // before the pill at 1194 x 834 and 10.7 px at 1024 x 768; counting the growth here took the time out of both.
   const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room / textSizeNow(), roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
   const line = fitted.line;
   const note = fitted.note;
