@@ -421,7 +421,10 @@ export const SET_MOVE_CARRIES_THE_FRAME = false;
 export const FILM_SCOUT_RATIO = 0.25;
 
 /** The hours the thumb carries the hour ring on from `hand:close` to `hand:turn` (kit/spec/FILM.md, part 4). */
-export const HAND_HOURS = 1.8;
+export const HAND_HOURS = 3;
+// LAB (D2170, D2177), Dec 16, 2026: Preview 25 is recorded with the kit's 3 hours (kit/spec/FILM.md, `hand:turn`), the
+// lead's default while Brandon has not answered; the other landings (1.8, 2.3, 3.3) stay stills. The note below is
+// why the lab stood at 1.8 before.
 // LAB (D1900, 3; D1901, a), Dec 14, 2026: 3 hours from the capture's 7:42 PM took the point across the 10 PM moon near
 // frame 1561 and rested it at 10:42 PM, hard by the 11 PM moon. 1.8 hours lands it at 9:30 PM, half way between the
 // 9 PM and the 10 PM icons: it never reaches the 10 PM moon. The spec's 3 hours stand for main; this is the lab's.
