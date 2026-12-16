@@ -273,11 +273,18 @@ export function citiesNamed(values: Values, words: readonly (string | undefined)
   return names.filter((city) => said.some((text) => whole(without(text, city.name), city.name))).map((city) => city.id);
 }
 
+/**
+ * The mark at the end of a name cut to its room. The width table holds no ellipsis and gave it 7 px at 12 px where the
+ * page draws it about 9 px wide (MEASURED Dec 15, 2026 at 393 x 852), so a label counts it as three full stops, a little
+ * over what is drawn, and the label never stands wider than it was placed.
+ */
+export const NAME_CUT = '\u2026';
+
 /** The width of a label with these words, CSS px at scale 1. */
 export function labelWidth(layout: Group3Layout, words: ChipWords, note: string | undefined): number {
   const look = CHIP_LABEL[layout];
   const size = TYPE_ROLES.secondLine.size[layout];
-  let width = 2 * look.pad + typeWidth(words.name, size, 500);
+  let width = 2 * look.pad + typeWidth(words.name.replace(NAME_CUT, '...'), size, 500);
   if (words.value !== undefined) width += look.gap + typeWidth(words.value, size, VALUE_WEIGHT);
   if (words.unit !== undefined) width += look.unitGap + typeWidth(words.unit, size, 500);
   if (note !== undefined) width += look.gap + typeWidth(note, size, 500);
@@ -303,8 +310,6 @@ function shape(input: ChipsInput, point: ChipPoint, kind: ChipKind, side: 'right
 }
 
 const SIDES = ['right', 'left'] as const;
-/** The mark at the end of a name cut to its room. */
-export const NAME_CUT = '\u2026';
 /** A cut name in its label: it gives way to the value beside it, with the page's own ellipsis. */
 const NAME_HELD = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 

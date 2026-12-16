@@ -12,7 +12,7 @@ import { frameLayout } from '../src/ui/layout/layout';
 import { chipRoom } from '../src/ui/screens/group3/chipRoom';
 import { TYPE_ROLES } from '../src/ui/type';
 import { typeWidth } from '../src/ui/type/width';
-import { chipParts, formOf, heldChips, NAME_CUT, placeChips, type ChipKind, type ChipsInput, type ChipWords, type PlacedChip } from '../src/ui/screens/group3/chips';
+import { chipParts, formOf, heldChips, labelWidth, NAME_CUT, placeChips, type ChipKind, type ChipsInput, type ChipWords, type PlacedChip } from '../src/ui/screens/group3/chips';
 
 const LONG = 'Rancho Santa Margarita';
 const wordsOf = (name: string, notes: readonly string[] = []): ChipWords => ({ name, value: '64°', notes, spoken: `${name}, 64 degrees`, opensStorm: false });
@@ -97,6 +97,11 @@ describe('the chip of the place in view under a long name', () => {
     const whole = html('Denver');
     expect(whole).not.toContain('max-width');
     expect(whole).not.toContain('text-overflow');
+  });
+
+  it('the label of a cut name counts its ellipsis as three full stops, so it is never drawn wider than it was placed', () => {
+    expect(labelWidth('iphone', wordsOf(`Rancho${NAME_CUT}`), undefined)).toBe(labelWidth('iphone', wordsOf('Rancho...'), undefined));
+    expect(labelWidth('iphone', wordsOf('Denver'), undefined)).toBeLessThan(labelWidth('iphone', wordsOf(`Denver${NAME_CUT}`), undefined));
   });
 
   it('a placing that stands keeps the cut name while the view moves, and a chip with its whole name keeps none', () => {
