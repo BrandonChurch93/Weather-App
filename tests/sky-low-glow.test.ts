@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { LOW_GLOW } from '../src/world/sky/constants';
 import { setSky, skyUniforms } from '../src/world/sky';
-import { exposureOf, glowHeld } from '../src/world/sky/air';
+import { exposureOf, farVisibilityKm, glowHeld } from '../src/world/sky/air';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
@@ -48,9 +48,13 @@ describe('the authored low glow', () => {
     expect(sun.altitudeDeg).toBeLessThan(LOW_GLOW.sunDeg[0]);
     expect(LOW_GLOW.sunDeg[1]).toBeGreaterThan(LOW_GLOW.sunDeg[0]);
     expect(at(sun.altitudeDeg)).toEqual(g.tint.map((t) => g.gain * t));
-    expect(at(LOW_GLOW.sunDeg[0])).toEqual(g.tint.map((t) => g.gain * t));
-    const mid = at((LOW_GLOW.sunDeg[0] + LOW_GLOW.sunDeg[1]) / 2);
-    for (let i = 0; i < 3; i++) expect(mid[i]).toBeCloseTo(g.gain * g.tint[i] * 0.5, 10);
+    // Restated on the look's branch (Dec 16, 2026): Desktop names a height now (levelDeg), so over it the light is the
+    // held one (glowHeld), no more than its own hour's.
+    const held = (deg: number) => glowHeld(g.levelDeg, deg, SHOWCASE_PLACE.heightM, farVisibilityKm('rainbow', undefined));
+    const first = at(LOW_GLOW.sunDeg[0]), keep = held(LOW_GLOW.sunDeg[0]);
+    for (let i = 0; i < 3; i++) { expect(first[i]).toBeCloseTo(g.gain * g.tint[i]! * keep[i]!, 10); expect(first[i]!).toBeLessThanOrEqual(g.gain * g.tint[i]!); }
+    const half = (LOW_GLOW.sunDeg[0] + LOW_GLOW.sunDeg[1]) / 2, mid = at(half), keepMid = held(half);
+    for (let i = 0; i < 3; i++) expect(mid[i]).toBeCloseTo(g.gain * g.tint[i]! * 0.5 * keepMid[i]!, 10);
     expect(at(LOW_GLOW.sunDeg[1])).toEqual([0, 0, 0]);
     expect(at(73.7)).toEqual([0, 0, 0]);
     let last = Infinity;
@@ -125,12 +129,17 @@ describe('the authored low glow', () => {
     expect(LOW_GLOW.byLayout.ipad.behindCloud).toBeLessThan(1);
     // On Desktop 01 the far streaks stand dark before the light: the cloud nearer than the glow hides the whole of it,
     // and the light is rose, not tan: its green is not turned up over its red.
-    expect(LOW_GLOW.byLayout.desktop.behindCloud).toBe(1);
-    expect(LOW_GLOW.byLayout.desktop.tint[1]).toBeLessThanOrEqual(LOW_GLOW.byLayout.desktop.tint[0]);
+    // Restated on the look's branch (Dec 16, 2026, D2280 a): the light is carried on under the cloud, so the streaks hide
+    // half of it, and it is lilac there: its blue stands far over its green, and its green a little over its red.
+    expect(LOW_GLOW.byLayout.desktop.behindCloud).toBe(0.5);
+    expect(LOW_GLOW.byLayout.desktop.tint[2]).toBeGreaterThan(8 * LOW_GLOW.byLayout.desktop.tint[1]);
+    expect(LOW_GLOW.byLayout.desktop.tint[1]).toBeLessThan(1.3 * LOW_GLOW.byLayout.desktop.tint[0]);
     // The type is the limit of the fit (the judge on rainbow's Now pages): Desktop's light stays under the summary's
     // second line (4.07 to 1 at height 2.3; 2.92 at 3.5 with this reach), and iPad's reach stops short of the hour
     // ring's 8 PM on the line (3.76 to 1 at 3.1; 3.22 at 3.6).
-    expect(LOW_GLOW.byLayout.desktop.heightDeg).toBeLessThanOrEqual(2.5);
+    // Restated on the look's branch: 3.3, half behind the streaks, the foot 28 degrees right; the kit's judge reads the
+    // summary's second line on 0.174 of its 0.183 at the kind's own hour (the lab of the look).
+    expect(LOW_GLOW.byLayout.desktop.heightDeg).toBeLessThanOrEqual(3.3);
     // Since row 618 (D1311) the limit is the kit's judge at the kind's own hour, under the soft shade: at reach 7.75 and
     // height 1.725 the ring's 8 PM stands on 0.117 of its 0.141 and the summary's second line on 0.139 of its 0.183; at
     // height 2.175 that line stood on 0.204 and failed, and at 1.83 it failed at 7:30 PM (0.196).
@@ -207,7 +216,7 @@ describe('the authored low glow', () => {
   it('keeps its own hour\'s light on iPad while the sun stands higher, and is as it was where no height is named (row 618)', () => {
     // The glow is drawn in the sun's band light, which as shown grows several times over from the kind's own hour to
     // 7:20 PM; on iPad the kit's judge read the summary's second line over its limit at 7:30 PM (constants.ts, levelDeg).
-    expect(LOW_GLOW.byLayout.desktop.levelDeg).toBe(0);
+    expect(LOW_GLOW.byLayout.desktop.levelDeg).toBe(LOW_GLOW.byLayout.ipad.levelDeg); // restated on the look's branch: Desktop holds its own hour's light too
     expect(LOW_GLOW.byLayout.iphone.levelDeg).toBe(0);
     const level = LOW_GLOW.byLayout.ipad.levelDeg;
     expect(level).toBeGreaterThan(sun.altitudeDeg);
