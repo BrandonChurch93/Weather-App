@@ -830,7 +830,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         // The glass's own line by night (settings: NIGHT_RIM), for a body with no light of its own; exactly 1 from the horizon up.
         const nightLine = 1 + (NIGHT_RIM[scale] - 1) * bySun(pass, nightShare);
         // The forming sun's fire told while its glass is not here (ARRIVAL_WEEK.sun[4]) falls with the night: by night the vapour's own light stood over the dark sky as a gold ball brighter than the sun it becomes (the lab's stills, 10 PM, f150 to f190).
-        const mistFire = ARRIVAL_WEEK.sun[4] * (1 - bySun(pass, nightShare));
+        const dark = bySun(pass, nightShare), mistFire = ARRIVAL_WEEK.sun[4] * (1 - dark);
         const places: Readonly<Record<string, readonly [number, number, number]>> = PLACES[code as PlateCode] ?? MOON_BALL.screen.places; // no code of its own: the Moon screen's ball, at its box's middle
         let triangles = 0, draws = 0;
         const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
@@ -886,7 +886,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
-          if (piece.fire) one.dress.fireLight(fire * (mistFire + (1 - mistFire) * glassHere(icon)));
+          if (piece.fire) one.dress.fireLight(fire * (mistFire + (1 - mistFire) * glassHere(icon) ** (1 + ARRIVAL_WEEK.night * dark)));
           // Told anew for each draw (one dress may draw several): a sun, a moon and a bolt keep their own line.
           one.dress.rimTimes(piece.fire || piece.inner || piece.pulse ? 1 : nightLine);
           triangles += one.triangles;

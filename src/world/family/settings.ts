@@ -62,7 +62,9 @@ export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
  *  by the sky at `sun[1]`, `sun[2]` and by the sun at `sun[3]`, and by its own fire (the glass's `arrival.fire`, `fire`), which is told at least `sun[4]` of its level while the
  *  glass is not here yet (at 0 the fire's vapour stood as a dark ball, MEASURED on the lab's stills f140 to f180, Desktop). The clouding stays at spread 0: at 1 the ball
  *  gathered as a ring with the sky through its middle (f145 to f155). */
-export const ARRIVAL_WEEK = { soft: 0.5, cloud: 1, sun: [0.833, 8, 0.13, 0.35, 0.25], fire: [1, 0.5, 0, 3, 1.6, 0.45, 2.5, 0.4, 0.6, 0.95] } as const;
+// Round 2 (the lead's D2247 wrong (2) and D2275, Dec 16, 2026): by night the fire's level told is the glass to the power 1 + `night`, so the vapour's own light does not stand as a gold
+// lamp on the night sky before the glass is here (SEEN at 10 PM, f190, Desktop: at power 1 a gold mist ball brighter than the sun it becomes; at 4 a dark soft ball, then the glass).
+export const ARRIVAL_WEEK = { soft: 0.5, cloud: 1, sun: [0.833, 8, 0.13, 0.35, 0.25], fire: [1, 0.5, 0, 3, 1.6, 0.45, 2.5, 0.4, 0.6, 0.95], night: 3 } as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
