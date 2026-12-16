@@ -1278,8 +1278,8 @@ export const CLOUD = {
   slideShare: 0.02 / 0.6, slideCycles: 1,
   /** The thunder cloud (I17) at medium size: smoke-dark glass, by what its wall takes of the light that crosses it twice (a starting number; never paint). A solid body was tried and read as black balls (the still of the first shapes); the picture's dark inside is vapour, which is the vapour builder's. */
   smokeAcross: [1.0, 1.0, 0.9],
-  /** LAB (I17 sitting 9): the dark cloud's own form at the medium scale: how roundly its lobes join (the white cloud's is `smoothShare`, 0.09): at 0.05 the lobes meet in creases, as approved I17's do. Set by builds: the lab page's `form` did not reach the mesh (0 px moved). */
-  smokeForm: { smoothShare: 0.05 },
+  // LAB (I17 sitting 9): the dark cloud's own form at the medium scale: how roundly its lobes join (the white cloud's is `smoothShare`, 0.09): at 0.05 the lobes meet in creases, as approved I17's do. Set by builds: the lab page's `form` did not reach the mesh (0 px moved).
+  // (give back after sitting 59: `smokeForm` { smoothShare 0.05 } is the vessel's own `smooth` 0.05 now; the lab page's `form` never reached the mesh and is gone)
   /**
    * LAB (I17 sitting 9; the lead's D1837: "one thin white outline with a finer inner line round a soft dark blob" where approved I17 is "thick lobed clear glass with dark twisting smoke, glints and
    * beads"): the dark cloud at the medium scale as a thick clear vessel. Its wall is 1.4 times as wide (`tube.smokeWidthShare` 0.0512 to 0.0717) and is carried round the foot (`footShare`, the white
@@ -1372,7 +1372,7 @@ export const CLOUD = {
   // hundredth): I33 0.7 to 7.0, I17 2.6 to 10.0, I19 3.7 to 11.3, the sea beside 17; at 0.5 and 1 black specks stand in the mass. By day nothing moves.
   // Sitting 51 (lab only): the wall's two lines closer, `tube.smokeWidthShare` 0.0717 to 0.053775 (three quarters): approved's wall is a thin tube, its two lines about a twentieth of the cloud's width apart.
   // Lab cells n1 to n4 (Desktop F300): at 0.55 the two lines are one band, at 0.4 one thin line. The head is cell n1.
-  vessel: { own: { rim: 2.5, rimThin: 1.5, glint: { gain: 1200, tight: 600 } }, tube: { amount: 1.5792, wideShare: 0.048, bandShare: 0, footShare: 0.7 }, wall: { rimTint: [1, 0.75, 0.55] as readonly [number, number, number], rimFar: { rgb: [1, 0.75, 0.55] as readonly [number, number, number], share: 1 }, sheen: 0, ior: 1.15, rimFacing: { share: 1, floor: 0.12 }, edgeCoverPx: 4 }, softShare: 0.5, drawIn: 0.6, sink: 0.2, joinTimes: 1.2, tileShare: 0.6328, milk: { depthAcross: 6, cover: 0.93, noise: 1, thinBright: 2, bright: 0.01, night: 0.25 } },
+  vessel: { own: { rim: 2.5, rimThin: 1.5, glint: { gain: 1200, tight: 600 } }, tube: { amount: 1.5792, wideShare: 0.048, bandShare: 0, footShare: 0.7 }, wall: { rimTint: [1, 0.75, 0.55] as readonly [number, number, number], rimFar: { rgb: [1, 0.75, 0.55] as readonly [number, number, number], share: 1 }, sheen: 0, ior: 1.15, rimFacing: { share: 1, floor: 0.12 }, edgeCoverPx: 4 }, softShare: 0.5, drawIn: 0.6, sink: 0.2, smooth: 0.05, joinTimes: 1.2, tileShare: 0.6328, milk: { depthAcross: 6, cover: 0.93, noise: 1, thinBright: 2, bright: 0.01, night: 0.25 } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed

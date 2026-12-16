@@ -19,7 +19,7 @@ import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
 import { ICE_PLATE } from '../water/ice';
-import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoLiquid, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonLine, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type CloudForm, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
+import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoLiquid, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonLine, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { MOTION } from '../shared/motion';
 import { barSlide, measuredLine, ribbonPasses, ribbonRun, strandClimb, curtainPass, armPoint, bowGleam, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, stormGlow, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
@@ -88,7 +88,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     const W = spanM * share, M = CLOUD.milk, C = clear ? NIGHT_CLOUD.wall : CLOUD, vessel = smoke && scale !== 'small' ? CLOUD.vessel : null, T = vessel ? { ...C.tube, ...vessel.tube } : C.tube; // LAB (I17 sitting 9): the dark cloud at the medium scale is a thick clear vessel (`CLOUD.vessel`)
     // LAB (I17 sitting 59): the vessel's smoke stands lower in its glass. The glass tells the wall's lobes from the smoke's masses about the mesh's own middle (`centreTimes`), so the mesh is told about a
     // middle `CLOUD.vessel.sink` of the cloud's width under the cloud's own (`up`) and a drawer stands the piece as much lower: the outline stays, the smoke is drawn in to the lower middle.
-    const up = vessel ? vessel.sink * W : 0, mesh = cloudMesh(W, scale, detail, vessel ? labI17().form ?? CLOUD.smokeForm : undefined, up);
+    const up = vessel ? vessel.sink * W : 0, mesh = cloudMesh(W, scale, detail, vessel ? vessel.smooth : undefined, up);
     // Each soft mass of the vapour: drawn in from its lobe's middle, with a soft radius that leaves the clear rim all round.
     const drawIn = vessel ? vessel.drawIn : smoke ? M.smokeDrawIn : M.drawIn; // the vessel's smoke is drawn further to the cloud's middle (`CLOUD.vessel.drawIn`); the wall's line is not (`centreTimes` below)
     const softShare = vessel ? vessel.softShare : smoke ? M.smokeSoftShare : M.softShare; // the vessel's smoke stands smaller in its middle (`CLOUD.vessel.softShare`); the wall's line keeps the lobes it had (`radiusTimes` below)
@@ -260,10 +260,10 @@ export const bySun = (pass: PartPass, of: (sunDeg: unknown) => number): number =
 const moonShareTo = (most: number | undefined) => (sunDeg: unknown): number => moonShare(sunDeg, most);
 
 /** LAB (D1751, I17 sitting 7; lands nowhere): a lab page's numbers laid over a piece's dress by the piece's name (`window.__LAB.dress`; `window.__LAB.times`: a number by its path times a share), and over the bolt's edge light (`window.__LAB.edge`; `legs`: the three still bands' shares). */
-type LabI17 = { form?: CloudForm; dress?: Record<string, Partial<GlassDressOptions>>; times?: Record<string, Record<string, number>>; edge?: Partial<Record<keyof typeof BOLT.edge, number>> & { legs?: readonly number[] }; storm?: Partial<Record<string, number | readonly number[]>> };
+type LabI17 = { dress?: Record<string, Partial<GlassDressOptions>>; times?: Record<string, Record<string, number>>; edge?: Partial<Record<keyof typeof BOLT.edge, number>> & { legs?: readonly number[] }; storm?: Partial<Record<string, number | readonly number[]>> };
 const labI17 = (): LabI17 => (globalThis as { __LAB?: LabI17 }).__LAB ?? {};
 const stormDay = (): number => { const day = labI17().storm?.day; return typeof day === 'number' ? day : STORM_GLOW.day; };
-const labTag = (): string => { const lab = labI17(); return lab.dress || lab.times || lab.form || lab.storm ? `|lab${JSON.stringify([lab.dress, lab.times, lab.form, lab.storm])}` : ''; };
+const labTag = (): string => { const lab = labI17(); return lab.dress || lab.times || lab.storm ? `|lab${JSON.stringify([lab.dress, lab.times, lab.storm])}` : ''; };
 const labDress = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => {
   const over = labI17().dress?.[piece.name] ?? {}, times = labI17().times?.[piece.name];
   if (!labI17().dress?.[piece.name] && !times) return dress;

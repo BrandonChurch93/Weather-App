@@ -495,21 +495,20 @@ export function boltMesh(heightM: number): FamilyMesh {
  * to `widthM` about the middle of its outline. A shell for the glass; `radius` is each vertex's lobe radius.
  * `detail`: how fine the builder cuts it (the cells across a lobe); a caller may pass its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud by its builder), the default is the scale's (`CLOUD.detail`), as before.
  */
-export function cloudMesh(widthM: number, scale: Scale, detail: number = CLOUD.detail[scale], form?: CloudForm, up = 0): FamilyMesh & { heightM: number; lobes: [number, number, number, number][] } {
-  const built = cloudBuilt(detail, form), k = widthM / built.width;
+export function cloudMesh(widthM: number, scale: Scale, detail: number = CLOUD.detail[scale], smooth: number = CLOUD.smoothShare, up = 0): FamilyMesh & { heightM: number; lobes: [number, number, number, number][] } {
+  const built = cloudBuilt(detail, smooth), k = widthM / built.width;
   const mesh = { positions: built.mesh.positions.map((v, i) => v * k + (i % 3 === 1 ? up : 0)), normals: built.mesh.normals, indices: built.mesh.indices, radius: built.mesh.radius.map((v) => v * k), along: built.mesh.along }; // LAB (I17 sitting 59): `up`, metres: the mesh and its balls told this far over their own middle
   // The balls the cloud is made of, in the mesh's own space: what its white body is summed through (METHOD part 2, no march).
   return { ...mesh, heightM: built.height * k, lobes: built.lobes.map((L) => [L[0] * k, L[1] * k + up, L[2] * k, L[3] * k]) };
 }
 
-/** LAB (I17 sitting 9; the jar lab's `CloudForm`, D1777 A): a cloud of another form by the same builder: how roundly the lobes join (`smoothShare`; `CLOUD.smoothShare` where none is given). */
-export type CloudForm = { smoothShare: number };
-const builtClouds = new Map<number | string, { mesh: FamilyMesh; width: number; height: number; lobes: Lobe[] }>();
-function cloudBuilt(detail: number, form?: CloudForm) {
-  const tag = form ? `${detail}|${form.smoothShare}` : detail, kept = builtClouds.get(tag);
+// LAB (I17 sitting 9; a give back after sitting 59: a number, where a `CloudForm` object stood): a cloud of another form by the same builder: how roundly the lobes join (`smooth`; `CLOUD.smoothShare` where none is given).
+const builtClouds = new Map<number, { mesh: FamilyMesh; width: number; height: number; lobes: Lobe[] }>();
+function cloudBuilt(detail: number, smooth: number) {
+  const tag = detail + smooth, kept = builtClouds.get(tag); // a whole number of cuts and a share under 1: one number tells both
   if (kept) return kept;
   const lobes = CLOUD.lobes.map((L): Lobe => [L[0] * CLOUD.builtWidthM, L[1] * CLOUD.builtWidthM, L[2] * CLOUD.builtWidthM, L[3] * CLOUD.builtWidthM]);
-  const { geometry } = buildCloudGeometry(lobes, (form ? form.smoothShare : CLOUD.smoothShare) * CLOUD.builtWidthM, detail);
+  const { geometry } = buildCloudGeometry(lobes, smooth * CLOUD.builtWidthM, detail);
   const p = geometry.getAttribute('position').array as Float32Array, nn = geometry.getAttribute('normal').array as Float32Array, rr = geometry.getAttribute('aRadius').array as Float32Array;
   // Weld: the builder gives each triangle its own corners; corners at one place become one vertex.
   const cell = CLOUD.weldM * 4, grid = new Map<string, number[]>();
