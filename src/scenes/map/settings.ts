@@ -104,12 +104,15 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
  * `landReads`), so the fall's light on the land is the Map's own. `underOverLandM`: its under face over the land's top, metres, BY
  * THE LAYOUT (the lead's D2093 item 4 b, "P3b": "raise the body so its under face clears Denver's dot and the fall shows", seated
  * to approved 09 within 3 px). One body of one real size hangs at a seat each layout places, as each layout places the land. On
- * approved 09 the cloud's foot stands 26.5, 28 and 3.8 px over the top of Denver's dot on Desktop, iPad and iPhone (by a 5 px
- * ruler at 7 to 1, give or take 2 px); at 0.40 m on all three the foot stood 16.5 px under it, 0.5 over and 8.5 under. It was
- * 0.4, a starting number. `layoutFirst`: the layout the land's reading takes before it has laid a frame. `lightWithinM`: how near its seat its middle is where the land's
+ * approved 09 the cloud's foot stands 25.5, 25.6 and 2.6 px over the top of the dark ring of Denver's dot on Desktop, iPad and
+ * iPhone (MEASURED off the rows of the dot's own column); at these seats the look's stands 24.8, 24.8 and 1.0 px over it. At 0.40 m
+ * on all three the foot stood under the dot's top on Desktop and iPhone. It was 0.4, a starting number. `fallShare`: the height
+ * of the fall's box under it as a share of that gap, by the layout, in place of `FALL_HEIGHT_SHARE` (the higher seat hides more of
+ * the fall behind the body's foot: at the Map's own 0.31 and 0.27 the hairs ended 18 and 11 px under the foot where the picture's
+ * stand 25 and 20 px strong and fade by 36; iPhone keeps 0.22, the picture tells no fall there). `layoutFirst`: the layout the land's reading takes before it has laid a frame. `lightWithinM`: how near its seat its middle is where the land's
  * light under it begins, metres (./land.ts, `landReads`): about what is left of its way on the frame the names change hands.
  */
-export const MAP_SHOWCASE = { kinds: ['rainbow'], part: 'glass', parts: ['glass', 'glass-cloud'], heightShare: SHOWCASE_HEIGHT_SHARE, depthShare: SCULPTURE_DEPTH_SHARE, landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, lightWithinM: 0.045, layoutFirst: 'desktop' as Layout } as const;
+export const MAP_SHOWCASE = { kinds: ['rainbow'], part: 'glass', parts: ['glass', 'glass-cloud'], heightShare: SHOWCASE_HEIGHT_SHARE, depthShare: SCULPTURE_DEPTH_SHARE, landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, fallShare: { desktop: 0.4, ipad: 0.39, iphone: 0.22 } as Readonly<Record<Layout, number>>, lightWithinM: 0.045, layoutFirst: 'desktop' as Layout } as const;
 export const CLOUD_MID_OVER_LAND_M = 0.55;
 export const CLOUD_TOWARD_EYE_M = 0.18;
 export const CLOUD_HEIGHT_SHARE = 0.6;

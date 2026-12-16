@@ -68,11 +68,11 @@ export const fallsOfWorld = (object: WorldObject): boolean => object.id.startsWi
  * or sleet (`FALL_PARTS`) under Denver's cloud, a driven fall (`FALL_DRIVEN_VALUE`, the blizzard's snow) with them, its wind kept. `under`: the middle of the cloud's under face; `cloudWidthM`: the cloud's width. The box's top is the
  * cloud's under face; its height is the layout's share (`FALL_HEIGHT_SHARE`) of the gap down to `FALL_FOOT_M`, so its floor stands over the land; it is `FALL_DEPTH_M` deep and
  * its middle stands `FALL_TOWARD_EYE_M` toward the eye of the cloud's; and it carries its own height as the rain's gap. The same object under the same id, so a move holds it as one; any other object
- * is handed back as it is.
+ * is handed back as it is. `share`: LAB, LOOK ONLY (D2093 item 4 b): the height's share where the showcase itself is the cloud (`MAP_SHOWCASE.fallShare`); none said, the layout's.
  */
-export function fallUnderCloud(object: WorldObject, under: readonly [number, number, number], cloudWidthM: number, layout: Layout): WorldObject {
+export function fallUnderCloud(object: WorldObject, under: readonly [number, number, number], cloudWidthM: number, layout: Layout, share: number = FALL_HEIGHT_SHARE[layout]): WorldObject {
   if (!fallsOfWorld(object) || !FALL_PARTS.includes(object.part)) return object;
-  const high = (under[1] - FALL_FOOT_M) * FALL_HEIGHT_SHARE[layout];
+  const high = (under[1] - FALL_FOOT_M) * share;
   return {
     ...object,
     at: { ...object.at, position: [under[0], under[1] - high / 2, under[2] + FALL_TOWARD_EYE_M] },
