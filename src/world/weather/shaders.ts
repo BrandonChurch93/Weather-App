@@ -302,9 +302,8 @@ void main(){
   // with no streak closes as a ball does, with at most this many of its widths above the ball.
   float speck = 1.0 - step(1e-4, vLead.x); float ball = max(vKind.x, speck);
   float tap = mix(vHead.x, min(vHead.x, mix(uLeadSky.w, uSpeckRound.x, speck * (1.0 - vKind.x))), ball);
-  float k0 = 1.0 - clamp(up / max(tap, 1e-3), 0.0, 1.0);
+  float upK = clamp(up / max(tap, 1e-3), 0.0, 1.0), k0 = 1.0 - upK;
   // The head narrows fast above its round end. A bead closes as a ball does, round above as below.
-  float upK = clamp(up / max(tap, 1e-3), 0.0, 1.0);
   // A fat drop is a teardrop (D217): round below, and above the ball its outline is drawn out thin to a point where
   // its thread begins. A speck closes as an egg does.
   float r = rs * mix(k0 * k0, safePow(max(1.0 - upK * upK, 0.0), mix(0.5, uBeadB.y, vKind.x)), ball);
@@ -380,19 +379,15 @@ void main(){
     swellIn = smoothstep(1.15, 0.95, abs(across)); // the swelling has a drop's clean outline, not a line's soft fall
   }
   // A speck that has let go of the belly keeps this share of its tail's light: with none it is a round dot.
-  hair *= mix(1.0, mix(1.0, uSpeckRound.y, smoothstep(0.0, 0.35, vHead.w)), speck);
+  hair *= mix(1.0, mix(1.0, uSpeckRound.y, letGo), speck);
   float sunSide = clamp(px / max(rs, 1e-3), -1.0, 1.0) * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0);
   float footR = 0.0, footRim = 0.0, footIn = 0.0, footCore = 0.0, footSun = 0.0, footLow = 0.0; vec2 fo = vec2(0.0);
   if (seen) {
     // The foot (the lead's order, piece 8): a share of the long streaks end in a round bead of the streak's own light,
     // by the streak's seed, of uneven size, a little wider than the line; the rest end as a line does.
     footR = vHead.y * footK;
-    float foot = smoothstep(1.4 * footR, 0.9 * footR, length(vec2(px, h - 1.25 * footR))) * footOn * vHead.z;
-    hair = max(hair, foot * (1.0 - uDropB.y)); // the one drop below takes the ball's place
-    // The bead at the foot has a dark rim (D193): a ball of water bends the light of what stands behind it away at its
-    // edge, so a thin ring about it, strongest under it, hides this share of the ground and adds no light.
-    float footD = length(vec2(px, h - 1.25 * footR));
-    footRim = smoothstep(0.85 * footR, 1.1 * footR, footD) * smoothstep(1.45 * footR, 1.15 * footR, footD) * smoothstep(0.5, 0.4, abs(px)) * footOn * vLead.y * uCore.z * (1.0 - uDropB.y); // no outline all round the one drop
+    // (The ball at the foot and its dark rim stood here, times one less RAIN.drop.on, which the law holds at 1: the
+    // one drop below takes the ball's place, so both were nought on every px.)
     // The drop at a thread's foot is a small lens (the lead's ruling of Dec 5, 11:31 PM MT): it shows what stands
     // behind it upside down, so its upper half is dark (the sea), its lower half bright and warm (the sky and the sun)
     // and one glint stands high on the sun's side. fo is the place in the drop, in its
@@ -489,7 +484,7 @@ void main(){
     beadCore = smoothstep(1.0, 0.5, length((fq - uBeadMark.xy) / uBeadMark.zw)) * smoothstep(1.0, 0.7, length(fq)) * vKind.x * body * step(hair, body) * min(vInfo.y, 1.0) * uLensB.w;
   }
   float coreHid = uFootLens.x * max(footCore, beadCore) * vLead.y * dropSeen;
-  float hid = max(max(footRim, fleck) * dropSeen, coreHid);
+  float hid = max(footRim * dropSeen, coreHid);
   // A mark takes light as well as gives it, as glass bends the sky away at its sides: its own light's shape moved uTake.y of its widths off the axis, uTake.x times, never over uTake.z, and none where the light shows no body.
   float take = min(uTake.x * dropLight * aHair * leadL * vLead.y * exp(min(uTake.y * (2.0 * abs(across) - uTake.y), 30.0)), uTake.z);
   gl_FragColor = vec4(col * a * (1.0 - hid) + sunLight.sun * lit * uLensB.x * coreHid, max(max(a * uAdd.x, take), hid));
@@ -515,7 +510,7 @@ void main(){
     float wHalf = max(uDropWedge.z * (1.0 - uDropWedgeB.y * clamp(wy, 0.0, 1.0)), 1e-3);
     float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropEdge.w, wy) * smoothstep(1.0, 1.0 - uDropEdge.w, wy) * uDropWedgeB.z;
     float dropLit = mix(uDropWedgeB.w, 1.0, dropRim); // the body's light falls from the sun's side to the far side
-    vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
+    vec3 dropCol = mix(dropBright * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
     dropCol += vNear * ${f(RAIN.near.body)}; // the body by the same small lights, by its own named share
     // Its outline is soft, and broken: the far side hides only a share of the ground, so the outline is lost there.
     float dropIn = max(inBall, inSwell);

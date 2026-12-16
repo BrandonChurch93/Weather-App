@@ -551,7 +551,7 @@ export const RAIN = {
   // it stands (`from`, `to`), the fall round the drop from the far side to the sun's side (`side`, the cosine of
   // the angle from `dir`, the rim's middle, x toward the sun's side and y upward). `swell`: from which share of the
   // thread's swelling to which the body of glass begins. `swellOwn`: the share of the swelling's older make that is
-  // kept under it. `on`: 1, the whole drop; 0 leaves the older make, for a look side by side.
+  // kept under it. `on`: 1, the whole drop, held at 1 by the tests; the older make's ball at the foot is no longer drawn, so 0 does not bring it back.
   // `bodyPx`: a body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): the width of the drop's
   // own water in px of the layout's frame, from which (no body: the drop is its thread's end only) to which (the
   // whole body). One rule for every size and scene: the three sizes and the Map's far cloud fall under it alike.
