@@ -214,10 +214,12 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // LAB (I17 sitting 13; settings: STORM_GLOW): the storm cloud's own slow light within (kit/spec/MOTION.md 2.2: "An object whose turn has not come keeps its slow inner light"; the icons' table,
   // I19: "A storm lit from inside at night"), one soft bell in the lightning's own colour that wanders inside the cloud once a loop. The medium scale alone (the small's row: "Bolt glow swells").
   const lit = (body: IconPiece, W: number): IconPiece => {
+    // LAB (I17 sitting 60, D2012 item 5): the light stands in the smoke's middle again. Sitting 59 put the mesh's middle `up` under the cloud's own, and the light, given about the mesh's middle,
+    // went down with it to the cloud's foot (seen at 10 PM). The smoke's masses are drawn in to `up` times `milk.smokeDrawIn` over the mesh's middle; the light is given there.
     // LAB (I17 sitting 31, D1973 term 4 at row size): the storm cloud's slow light at every scale; it was the medium's alone, and on iPhone at 10 PM the row's cloud stood a black knot (1st percentile of luma 2.3 where the sky behind is 13.3; with the light 10.2, the middle 18.5 to 41.8).
     return { ...body, climb: { own: LIGHTNING.rgb.map((v) => v * BOLT.pulse.rgbTimes) as unknown as readonly [number, number, number], under: 1, most: BOLT.pulse.most, lights: (loop, reduced, share): GlassInnerLight[] => {
       const G = { ...STORM_GLOW, ...(labI17().storm ?? {}) } as typeof STORM_GLOW, now = stormGlow(loop, reduced); // the lab page's numbers are read at the draw, so a lab cell changes no piece
-      return [{ at: [G.sway[0] * now.x * W, G.sway[1] * now.y * W, 0], radiusM: G.radius * W, amount: G.amount * now.level * share, along: [G.half * W, 0, 0] }];
+      return [{ at: [G.sway[0] * now.x * W, G.sway[1] * now.y * W + body.up! * CLOUD.milk.smokeDrawIn, 0], radiusM: G.radius * W, amount: G.amount * now.level * share, along: [G.half * W, 0, 0] }];
     } } };
   };
   if (code === 'I19') return [moonPiece(spanM * THUNDER_NIGHT.moonShare, scale, NIGHT_CLOUD.moon[scale], { ...NIGHT_CLOUD.glass, ...THUNDER_NIGHT.moon }), lit(cloud(THUNDER_NIGHT.cloudShare, true), spanM * THUNDER_NIGHT.cloudShare), bolt(spanM * THUNDER_NIGHT.boltShare)];
