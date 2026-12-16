@@ -113,9 +113,13 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
  * light under it begins, metres (./land.ts, `landReads`): about what is left of its way on the frame the names change hands. It was
  * 0.045 m of the whole way with the seat read by the layout; the body comes on one straight line, so its way toward the eye serves
  * every layout and the land's reading needs no layout (for the look's bytes).
+ * `fallAsideM` (the lead's D2146 item 4, LOOK ONLY): how far to the side of the cloud's middle the fall's box stands, metres, by the layout
+ * (under 0: to the left). On iPhone the cloud's middle stands over Denver's dot, so the fall's band (x 400 to 763 device px, MEASURED)
+ * crossed the dot and the label's left end where the picture's fall is densest left of its dot (x 370 to 560). 0.1 m moved the band
+ * 103 px; 0.13 m is the farthest left that keeps its left end under the cloud's own (x 268). The cloud's seat and size do not move.
  */
 export { SHOWCASE_HEIGHT_SHARE, SCULPTURE_DEPTH_SHARE as SHOWCASE_DEPTH_SHARE };
-export const MAP_SHOWCASE = { part: 'glass', parts: ['glass', 'glass-cloud'], landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, fallShare: { desktop: 0.4, ipad: 0.55, iphone: 0.62 } as Readonly<Record<Layout, number>>, lightWithinM: 0.02, fallAsideM: { desktop: 0, ipad: 0, iphone: -0.1 } as Readonly<Record<Layout, number>> } as const;
+export const MAP_SHOWCASE = { part: 'glass', parts: ['glass', 'glass-cloud'], landReadsAs: 'map-clouds', id: 'map.cloud.denver', underOverLandM: { desktop: 0.61, ipad: 0.545, iphone: 0.47 } as Readonly<Record<Layout, number>>, fallShare: { desktop: 0.4, ipad: 0.55, iphone: 0.62 } as Readonly<Record<Layout, number>>, lightWithinM: 0.02, fallAsideM: { desktop: 0, ipad: 0, iphone: -0.13 } as Readonly<Record<Layout, number>> } as const;
 export const CLOUD_MID_OVER_LAND_M = 0.55;
 export const CLOUD_TOWARD_EYE_M = 0.18;
 export const CLOUD_HEIGHT_SHARE = 0.6;
