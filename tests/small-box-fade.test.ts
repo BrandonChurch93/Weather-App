@@ -13,11 +13,11 @@ const smallBody = (o: GlassDressOptions): boolean =>
 
 describe('the small things: an icon box fades as a whole in a move', () => {
   it('LAB, look-only (D2027 (1)): asked, a cloud at rest names the glass\'s lineDown by the one setting and a code with no cloud names none; none of the 22 glyphs names it even asked; unasked (the door, the boxes, the ring) no dress names it', () => {
-    const [none, whole] = CLOUD_BASE.lineDown;
-    expect(none).toBeGreaterThanOrEqual(-1); expect(none).toBeLessThan(whole); expect(whole).toBeLessThanOrEqual(0); // a face that looks down, and no other
+    // By the scale, each pair: a face that looks down, and no other; a flat base keeps under a quarter of its lines.
+    for (const [none, whole] of Object.values(CLOUD_BASE.lineDown)) { const t = (-1 - none) / (whole - none); expect(none).toBeLessThan(whole); expect(whole).toBeLessThanOrEqual(0); expect(Math.max(0, t) ** 2 * (3 - 2 * Math.max(0, t))).toBeLessThan(0.25); }
     const named = new Set<string>();
     for (const scale of ['small', 'medium'] as const) for (const where of ['box', 'ring'] as const) for (const code of DRAWN_CODES as readonly string[]) {
-      for (const wear of wearOf(code, scale, where, false, WHOLE, false, true) ?? []) if (wear.opts.lineDown) { expect(wear.opts.lineDown, code).toEqual(CLOUD_BASE.lineDown); named.add(code); }
+      for (const wear of wearOf(code, scale, where, false, WHOLE, false, true) ?? []) if (wear.opts.lineDown) { expect(wear.opts.lineDown, code).toEqual(CLOUD_BASE.lineDown[scale]); named.add(code); }
       for (const wear of wearOf(code, scale, where, false, WHOLE) ?? []) expect(wear.opts.lineDown, code).toBeUndefined(); // unasked: as before
     }
     for (const code of ['I14', 'I09', 'I05']) expect(named.has(code), code).toBe(true); // rain, the moon and cloud, the cloud alone

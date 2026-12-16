@@ -664,11 +664,11 @@ interface Readout { id: string; code: string; drawn: boolean; scale: Scale | nul
 
 /** What one thing wears, piece by piece: the mesh and the dress of each of its draws, made when asked. The drawer's own make and the door's (./door.ts) are this one. */
 interface Worn { key: string; mesh: () => FamilyMesh; dress: () => GlassDressOptions; /** Its mesh names pieces (the glass's `GlassMesh.piece`): a joined body's does, and a mesh of lanes. */ pieced: boolean }
-function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirrored: boolean, grade: Grade, spanM: number, held: number, forms?: GlassDressOptions['arrival'], fades = false, base = false): Worn[] {
+function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirrored: boolean, grade: Grade, spanM: number, held: number, forms?: GlassDressOptions['arrival'], fades = false, base?: Scale): Worn[] {
   // LAB, road (ii): with `forms` the dress is the one at rest and names the glass's own forming; it is not clouded or thinned here.
   // `fades` (an icon box in a move, settings: BOX_FADE): the dress at rest with the glass's forming named (its own where it names one), so the whole body can be mixed over what is behind it by one share.
   // `base` (LAB, look-only; the lead's D2027 (1); settings: CLOUD_BASE): asked by the draw of a thing of the ring's kind that neither forms nor fades (Tonight's hours); its cloud (no glyph's) names the glass's `lineDown`, so its flat base is not lit whole as a rim where it stands a pixel tall (the pale line under the hour's cloud at rest).
-  const named = !(GLYPH_NAMES as readonly string[]).includes(code), fit = (worn: GlassDressOptions, cloud = false): GlassDressOptions => (fades ? fadingDress(mirrored ? mirrorDress(worn) : worn) : forms ? { ...(mirrored ? mirrorDress(worn) : worn), arrival: forms } : { ...arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held), ...(base && cloud && named ? { lineDown: CLOUD_BASE.lineDown } : {}) });
+  const named = !(GLYPH_NAMES as readonly string[]).includes(code), fit = (worn: GlassDressOptions, cloud = false): GlassDressOptions => (fades ? fadingDress(mirrored ? mirrorDress(worn) : worn) : forms ? { ...(mirrored ? mirrorDress(worn) : worn), arrival: forms } : { ...arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held), ...(base && cloud && named ? { lineDown: CLOUD_BASE.lineDown[base] } : {}) });
   const group = pieces.filter((piece) => piece.join), joint = group[0]?.join;
   // Each piece that stands alone is a draw of its own, in its order; then ONE DRAW of all the pieces that are joined (./join.ts): one mesh, one dress.
   const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare), piece.key === 'cloud'), pieced: piece.lanes !== undefined }));
@@ -682,7 +682,7 @@ export const fadingDress = (worn: GlassDressOptions): GlassDressOptions => ({ ..
 export function wearOf(code: string, scale: Scale, where: Where, mirrored: boolean, grade: Grade, joined = false, base = false): Wear[] | null {
   const px = scale === 'small' ? DOOR.smallPx : DOOR.mediumPx, spanM = px * DOOR.metresAPx;
   const pieces = piecesOf(code, spanM, scale, px, where, 1, joined);
-  return pieces && wornBy(pieces, code, 1, mirrored, grade, spanM, px, undefined, false, base).map((one) => ({ opts: one.dress(), pieced: one.pieced }));
+  return pieces && wornBy(pieces, code, 1, mirrored, grade, spanM, px, undefined, false, base ? scale : undefined).map((one) => ({ opts: one.dress(), pieced: one.pieced }));
 }
 /** A thing in the middle of its arrival, clouded over: the grade the door asks the ring's bodies' programs at (any grade whose glass is not clear names the same options). */
 export const CLOUDED: Grade = { glass: 0, here: ARRIVAL.levels };
@@ -798,7 +798,7 @@ function workshop(context: PartContext) {
       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
       // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
       // WAY B (LAB): `form` is the hour's glass, vapour and opacity as the stage hands them, unstepped; its dresses are the ones at rest with the glass's own forming named (`mistDress`), set before each draw.
-      const forms = form ? mistDress(spanM / 2).arrival : undefined, worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, form || fading ? WHOLE : grade, spanM, held, forms, fading, !form && !fading && where === 'ring'), dressed = worn.map((one) => wear(`${sized}|${one.key}${fading ? '|fd' : form ? '|f' : gradeKey(grade)}`, one.mesh, one.dress));
+      const forms = form ? mistDress(spanM / 2).arrival : undefined, worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, form || fading ? WHOLE : grade, spanM, held, forms, fading, !form && !fading && where === 'ring' ? scale : undefined), dressed = worn.map((one) => wear(`${sized}|${one.key}${fading ? '|fd' : form ? '|f' : gradeKey(grade)}`, one.mesh, one.dress));
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
       const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });

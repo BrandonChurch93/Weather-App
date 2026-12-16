@@ -335,9 +335,16 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
 /**
  * THE CLOUD'S BASE (LAB, look-only; the lead's D2027 (1), Dec 15, 2026): a small cloud's flat base is a face that looks down; where it stands a pixel tall the glass's sky lines light it whole, a pale line under the cloud
  * (MEASURED on approved main b29e9fffa, rainbow, 320 wide phone, Now to Tonight: a bright run of 17 to 23 px at frames 201 to 240). `lineDown`: the glass's own word (../glass/dress.ts): the lines are cut over these two
- * heights of the face's normal, none from the first down, whole from the second up. The numbers are the gathering cloud's own (the bar's cure). Named only where a thing of the ring's kind is drawn neither forming nor fading (Tonight's hours): not by the ring's own hours, not in a box's fade, not by the door's dresses, nor by any of the 22 glyphs (the hail glyph has a cloud of its own: left as it is).
+ * heights of the face's normal, none from the first down, whole from the second up. Named only where a thing of the ring's kind is drawn neither forming nor fading (Tonight's hours): not by the ring's own hours, not in a box's fade, not by the door's dresses, nor by any of the 22 glyphs (the hail glyph has a cloud of its own: left as it is).
  */
-export const CLOUD_BASE = { lineDown: [-0.9, -0.5] as readonly [number, number] } as const;
+export const CLOUD_BASE = {
+  /**
+   * THE SOFTER CUT (LAB, look-only; the lead's D2035, Dec 15, 2026): the first numbers (-0.9, -0.5 for all) took the base's rim far under the top rim where the approved pictures keep a rim round the whole cloud. By the hour's scale,
+   * each pair FITTED to one picture on one measure (the median along the base of the brightest px across it, 0 to 255, rainbow, Now to Tonight, frame 240): approved iPhone 01's ring cloud 192, approved iPad 01's 155; main 240 and 245.
+   * The band is narrow (whole from -0.8 up) so the body's lowest rows keep their lines. The small pair cuts the flat base to a share, not to nothing; the medium pair to nothing. No approved picture at the 320 wide phone: it takes the small pair.
+   */
+  lineDown: { small: [-1.04, -0.8], medium: [-0.98, -0.8] } as Readonly<Record<'small' | 'medium', readonly [number, number]>>,
+} as const;
 /**
  * THE MOON AND CLOUD HOUR BY NIGHT (I09; FAMILY's finding of Dec 11, 2026, 7:26 PM MT and KINDS' of 3:41 PM MT: on the ring its cloud and its moon stood dark on dark, near unseen, and in the list its
  * moon was not seen behind the cloud: a part a visitor does not see). A FIRST FORM, by the same means as MOON_LINE (the glass's own line times a number by night, exactly 1 from the horizon up; no lamp,
