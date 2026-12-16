@@ -16,9 +16,9 @@ const band = (kind: string, deg: number, layout?: 'desktop' | 'ipad' | 'iphone')
 describe('a band with sun heights and layout shares of its own', () => {
   const row = DECK_RELIEF.byKind.tornado!;
 
-  it('is named by Tornado alone, with heights in order and shares from 0 to 1', () => {
+  it('is named by Tornado and, for its heights and late gains alone, by Blizzard, with heights in order and shares from 0 to 1', () => {
     const named = Object.entries(DECK_RELIEF.byKind).filter(([, r]) => r.bandSun || r.bandSunBy || r.bandLate || r.bandByLayout).map(([kind]) => kind);
-    expect(named).toEqual(['tornado']);
+    expect(named.sort()).toEqual(['blizzard', 'tornado']);
     expect(row.bandSun![0]).toBeLessThan(row.bandSun![1]);
     for (const share of Object.values(row.bandByLayout!)) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
     expect(row.bandByLayout!.desktop).toBeUndefined();
@@ -55,6 +55,22 @@ describe('a band with sun heights and layout shares of its own', () => {
     for (const layout of ['ipad', 'iphone'] as const) {
       const got = band('tornado', 38, layout), share = row.bandByLayout![layout]!;
       for (let i = 0; i < 3; i += 1) expect(got[i], layout).toBeCloseTo(row.band[i]! * share, 9);
+    }
+  });
+
+  it('blizzard is whole from its second height up and three tenths of itself, by channel alike, from the horizon down (a look, Dec 16, 2026)', () => {
+    const own = DECK_RELIEF.byKind.blizzard!;
+    expect(own.bandSun).toEqual([0, 4]);
+    expect(own.bandSunBy).toBeUndefined();
+    expect(own.bandByLayout).toBeUndefined();
+    for (const deg of [4, 9.05, 28.15, 40]) expect(band('blizzard', deg), `${deg}`).toEqual([...own.band]);
+    for (const deg of [0, -1.91, -5.45, -14.62]) expect(band('blizzard', deg), `${deg}`).toEqual([...own.bandLate!]);
+    for (let i = 0; i < 3; i += 1) expect(own.bandLate![i]! / own.band[i]!, `${i}`).toBeCloseTo(0.3, 9);
+    let last: number[] | null = null;
+    for (let deg = 0; deg <= 4; deg += 0.25) {
+      const now = band('blizzard', deg);
+      if (last) for (let i = 0; i < 3; i += 1) { expect(now[i]!, `${deg} ${i}`).toBeGreaterThanOrEqual(last[i]!); expect(now[i]! - last[i]!, `${deg} ${i}`).toBeLessThan(own.band[i]! * 0.07); }
+      last = now;
     }
   });
 
