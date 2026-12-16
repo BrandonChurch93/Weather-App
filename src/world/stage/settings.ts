@@ -79,12 +79,13 @@ export const ROD = {
   inSea: { waterCut: { levelM: 0, softPx: 1 } },
   /**
    * LOOK only (the lead's D2329, Dec 16, 2026, 8:15 AM MT; the world's line, agreed by the stage): the sky's fill a forming pillar's
-   * vapour is lit by, the zenith's, the horizon's and the sea's shares of light(): 0.3 of the glass's own for a small body
-   * (63, 0.0105, 0.084: src/world/glass/settings.ts, milkFill times smallArrival.fill). MEASURED by knock-out on dfd3d719, Desktop,
-   * Tonight to This Week, frame 150, a 20 px box under a pillar's top: at 1 PM 245,245,246 and a bloom at the whole fill, 224 and
-   * no bloom at 0.3; at 10 PM 104,115,150 at the whole, 53,63,93 at 0.3 (the sky beside it 8,14,30).
+   * vapour is lit by, the zenith's, the horizon's and the sea's shares of light(): 0.1 of the glass's own for a small body
+   * (63, 0.0105, 0.084: src/world/glass/settings.ts, milkFill times smallArrival.fill). MEASURED, Desktop, Tonight to This Week,
+   * frame 150, a box under a pillar's top and the glow 6 to 14 px beside the column against the sky 40 px off (R): at 1 PM the
+   * whole fill 245 and +35; 0.3 (the lead's number, head 6a727e9a) 226 and +9, a thin glow left; 0.2 211 and +3; 0.1 193 to 200
+   * and none. At 10 PM the whole 104,115,150; 0.3 54,63,94; 0.1 22,29,51; the sky beside it 8,14,30.
    */
-  formFill: [18.9, 0.00315, 0.0252],
+  formFill: [6.3, 0.00105, 0.0084],
 } as const;
 
 /**
