@@ -896,6 +896,10 @@ export const FIELD = {
    * THE FALL UNDER A CLOUD BY THE HOUR: a glass cloud's fall on the land (its thrown light and its grains) is there where
    * the hour's picture rains over the place's own cell, a rate at or over `least` (./field.ts, `rainOver`; kit/FAULTS.md
    * row 579), and not there under it, so at an hour with no rain over the place the cloud throws no rain on the land.
+   * LAB of Dec 16, 2026, 1:12 AM MT (kit/FAULTS.md row 669, the lilac column over Denver; the lead's D2105 item 4 and D2135 item 3): the hour's picture
+   * was laid texel by texel, cut hard at `least`, so the shipped day's patch over Denver (16 cells wide by 56 tall in the data) stood as an upright
+   * lilac beam between the cloud and the town's dot. `soft`: the rate is laid soft first, the field's own box mean this many texels each way, three
+   * passes (./field.ts, `rainRates`), so the light lies as a soft field (a small step stays where the soft rate crosses `least`). 0: as before. SEEN at 2: still an upright smudge; at 4: a faint field.
    */
-  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: 0.1, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4] },
+  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: 0.1, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4], soft: 4 },
 } as const;

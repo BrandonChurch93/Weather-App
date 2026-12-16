@@ -51,6 +51,20 @@ describe('the rain of the hour on the land', () => {
     for (let c = 0; c < 3; c++) expect(at(5)[c]).toBeLessThanOrEqual(FIELD.rain.heavy[c]! + 1e-6);
   });
 
+  it('lays the rates soft by the reach asked: a lone patch is lower and wider, no rain is made, and none asked is as read (row 669)', () => {
+    const picture = pictureOf(0, { '3,1': 40, '4,1': 40, '3,2': 40, '4,2': 40 });
+    const hard = rainRates(picture, LAYER, 8, 4), soft = rainRates(picture, LAYER, 8, 4, 1);
+    expect(Array.from(rainRates(picture, LAYER, 8, 4, 0))).toEqual(Array.from(hard));
+    const sum = (rates: Float32Array): number => rates.reduce((all, rate) => all + rate, 0);
+    expect(Math.max(...soft)).toBeLessThan(Math.max(...hard));
+    expect(Array.from(soft).filter((rate) => rate > 0).length).toBeGreaterThan(Array.from(hard).filter((rate) => rate > 0).length);
+    expect(sum(soft)).toBeLessThanOrEqual(sum(hard) + 1e-4);
+    expect(Array.from(soft).every((rate) => rate >= 0)).toBe(true);
+    expect(Array.from(rainRates(picture, LAYER, 8, 4, 1))).toEqual(Array.from(soft));
+    expect(FIELD.rain.soft).toBeGreaterThanOrEqual(0);
+    expect(Number.isInteger(FIELD.rain.soft)).toBe(true);
+  });
+
   it('is the same light for the same rates', () => {
     const rates = rainRates(pictureOf(0, { '2,2': 9, '5,1': 30 }), LAYER, 8, 4);
     expect(Array.from(rainLight(rates))).toEqual(Array.from(rainLight(rates)));

@@ -554,7 +554,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             if (now) rainHeld = now;
             const far = rainCross(rainHeld !== null && on, pass.frame.motionBars, pass.frame.format.capture);
             if (!now && !(far > 0)) rainHeld = null;
-            const readOf = (of: Temp): { rates: Float32Array; data: Float32Array } => { const kept = fallsOf.get(of); if (kept && kept.light === light) return kept; const rates = rainRates(of.picture, of.layer, light.width, light.height), made = { light, rates, data: rainLight(rates) }; fallsOf.set(of, made); return made; };
+            const readOf = (of: Temp): { rates: Float32Array; data: Float32Array } => { const kept = fallsOf.get(of); if (kept && kept.light === light) return kept; const rates = rainRates(of.picture, of.layer, light.width, light.height, FIELD.rain.soft), made = { light, rates, data: rainLight(rates) }; fallsOf.set(of, made); return made; };
             const fallOf = (of: Temp): Float32Array => readOf(of).data;
             const mixed = now && left && left !== now ? fallBetween(left, now, span.share, fallOf) : null, held = rainHeld;
             light.fall(mixed ? mixed.of : held, () => (mixed ? mixed.data : fallOf(held!)), far * chartStands(object));

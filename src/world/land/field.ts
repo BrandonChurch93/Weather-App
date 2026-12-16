@@ -116,9 +116,10 @@ export function fieldLight(picture: Picture, layer: FieldLayer, width: number, h
 /**
  * THE RAIN'S RATE ON THE LAND (settings, `FIELD.rain`): one number a texel of the land's light picture, mm an hour, 0 where
  * the data's picture tells none. `picture` holds the rate in its first byte a cell (`layer.offset` + `layer.step` x byte;
- * `layer.noData`: no word), north row first, over the land's rectangle as the Temperature's picture is.
+ * `layer.noData`: no word), north row first, over the land's rectangle as the Temperature's picture is. `reach` (settings,
+ * `FIELD.rain.soft`; kit/FAULTS.md row 669): the rates laid soft, a box mean this many texels each way, three passes; 0 or none: as read.
  */
-export function rainRates(picture: Picture, layer: FieldLayer, width: number, height: number): Float32Array {
+export function rainRates(picture: Picture, layer: FieldLayer, width: number, height: number, reach = 0): Float32Array {
   const out = new Float32Array(width * height);
   const columns = Math.min(layer.columns, picture.width), rows = Math.min(layer.rows, picture.height);
   for (let v = 0; v < height; v++) for (let u = 0; u < width; u++) {
@@ -131,6 +132,7 @@ export function rainRates(picture: Picture, layer: FieldLayer, width: number, he
     }
     if (cells > 0) out[v * width + u] = Math.max(0, sum / cells);
   }
+  if (reach > 0) soften(out, new Float32Array(out.length), width, height, reach, 3);
   return out;
 }
 
