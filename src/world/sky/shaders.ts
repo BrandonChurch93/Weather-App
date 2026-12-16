@@ -128,6 +128,9 @@ uniform float uOzoneSeen;
 uniform float uDusk;
 // What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
 uniform vec3 uClearDay, uClearDayLow, uHeaps;
+// A clear kind's day with the sun before the camera (CLEAR_DAY.byKind's before and side): the share, then the cosines
+// of the two bearings from the sun's between which it leaves. 1 first: no share, and the sky is as it was to the bit.
+uniform vec3 uClearDaySide;
 // How much of the high cloud's streaks the kind has now (CIRRUS).
 uniform float uCirrus;
 // How much of the night's broken cloud the kind has (NIGHT_BROKEN).
@@ -166,6 +169,10 @@ const vec3 SKY_OZONE = ${v3(D.ozone)};
 uniform vec2 uSkyTurn;
 vec3 skyTurn(vec3 d){ return vec3(d.x * uSkyTurn.x - d.z * uSkyTurn.y, d.y, d.x * uSkyTurn.y + d.z * uSkyTurn.x); }
 vec3 skySun(){ return skyTurn(uSunDir); }
+// The clear day's share on the sun's side (uClearDaySide): whole within the nearer bearing of the sun's, none past the farther.
+float skyDaySide(vec3 up){
+  return uClearDaySide.x < 1.0 ? 1.0 - (1.0 - uClearDaySide.x) * smoothstep(uClearDaySide.y, uClearDaySide.z, dot(safeNormalize2(up.xz), safeNormalize2(skySun().xz))) : 1.0;
+}
 uniform sampler2D uAuroraMap;
 vec3 skyAurora(vec3 up);
 float skyShore(vec3 up);
@@ -761,7 +768,7 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // A kind of broken cloud (a share between) is seen through its gaps, which close toward the horizon (DECK_SHEET).
   if(uNightCloud.z < 1.0){
     float part = uNightCloud.z > 0.0 ? 1.0 - safePow(1.0 - uNightCloud.z, 1.0 / max(up.y, ${f(DECK_SHEET.slantLeast)})) : 0.0;
-    sky = mix(skyAir(up) * mix(uClearDay, uClearDayLow, exp(-max(up.y, 0.0) / ${f(CLEAR_DAY.lowUp)})), sky, part); cloud.a *= part;
+    sky = mix(skyAir(up) * mix(uClearDay, uClearDayLow, exp(-max(up.y, 0.0) / ${f(CLEAR_DAY.lowUp)})) * skyDaySide(up), sky, part); cloud.a *= part;
   }
   // The far wall of dust and of smoke and the low sun's air of a hot evening (DECK_WALL): the stretched field's soft
   // share between three gains by channel. After the clear branch, so that a clear kind's air can take it too.
