@@ -204,6 +204,16 @@ export const NIGHT = {
  * twilight arch, https://en.wikipedia.org/wiki/Twilight); how many times more on the horizon itself on the sun's own
  * bearing, the sine of the height over which that falls to 1/e, and how fast it falls with the bearing away from
  * the sun, as exp(-lowTight * (1 - cos)).
+ * lowOut: the brighter horizon stands whole while the dusk's share is at least 1/lowOut and goes out with the share
+ * from there, so it is gone when the dusk is. It multiplied the night by its whole gain while the share was over 0
+ * at all, and the frame dropped in one minute as the dusk ended (MEASURED on main be15c75e, Rainbow on Desktop, text
+ * off, Jun 18, the whole frame's mean 26.72 at 9:59 PM, sun 13.33 under, and 20.66 at 10:00 PM, its low sky 33.8 and
+ * 24.0, where the minutes either side rise by about 0.6). AUTHORED at 2: the share is 0.5 with the sun 11.7 under,
+ * so the horizon dims over the dusk's last 1.7 degrees (about 13 minutes in June) and every height over that stands
+ * to the bit. A first form at 5 (the last degree alone) took the drop away and left the frame falling for six
+ * minutes on a row that rises before and after (MEASURED, the same frames: 22.08 at 9:52 PM, 20.06 at 9:58 PM,
+ * 21.74 at 10:02 PM); at 2 the row has no fall. While the night's own ground is not in yet (the sun over 6 under:
+ * the dusk coming in) it is whole.
  * rose: the last of the sun's own colour low over the place where the sun went down, a small lilac patch and no band
  * (https://en.wikipedia.org/wiki/Belt_of_Venus names the band opposite; this is the bright side's): added last,
  * toward the sun's own bearing, so it stands where the sun truly is, and before the deck, since that light comes
@@ -231,7 +241,7 @@ export const DUSK = {
   fallDeg: [-10, -13.4] as readonly [number, number],
   most: 1,
   tint: [0.8, 0.95, 1.05] as readonly [number, number, number],
-  low: 2, lowUp: 0.15, lowTight: 5,
+  low: 2, lowUp: 0.15, lowTight: 5, lowOut: 2,
   rose: [0.01, 0.0045, 0.01] as readonly [number, number, number],
   roseUp: 0.04, roseTight: 14,
 } as const;
@@ -705,6 +715,12 @@ export const DECK_SHEET = {
  * ring's side labels stand on the gap itself, and kit/spec/SCREENS.md 8 gives up the picture's brightness under the
  * type before the type. FITTED on the type with the stage's soft shade on for this kind (look.shade.kinds); the
  * numbers are in the head's mail. Desktop keeps the whole band, to the bit at its own hour.
+ * iPad's share again, Dec 15, 2026 (the lead's D1992, item 4; the world seat's measure on main be15c75e): at 0.85 the
+ * kit's judge read the ring's "8 PM" on 0.178 of its 0.141 at frame 600 and 0.179 at frame 0. The word's box begins
+ * 1.5 CSS px over the horizon, and 161 of its 189 pixels over the limit are those three rows of sky (MEASURED on the
+ * judge's ground still). At 0.65 it read 0.160, at 0.4 0.130, at 0.45 0.136 at both frames: 0.45 is the largest of
+ * the three that passes. The gap over the word falls from 167, 166, 145 of 255 to 145, 147, 127 (MEASURED on the
+ * judge's ground stills at 0.85 and at 0.45, rows 900 to 920 of 1668). LACKS: the gap is now dimmer on iPad than on iPhone (0.7).
  */
 export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
@@ -719,7 +735,7 @@ export const DECK_RELIEF = {
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
     hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
-    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.85, iphone: 0.7 } },
+    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.45, iphone: 0.7 } },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
