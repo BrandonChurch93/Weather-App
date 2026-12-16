@@ -213,7 +213,11 @@ export const WALL_ROLL = { radiusM: 0.035, top: 0.3, foot: 0, evenPasses: 48, fo
 // to 595: 17, 72, 91): the dusk side's wall is a light grey and the night side's a dark teal, so `lit.keep` now lifts red and green on the dusk side (1.6, 1.18, 0.68; before 1, 1, 0.65).
 // LAB of Dec 15, 2026, 9:57 PM MT (the lead's D2086 a: by day the wall stood as a white milky band on iPad and iPhone): `share` 0.3 to 0.75. At 0.55 the wall was still as pale as the
 // ground; at 0.75 it is a dim rose glass darker than the ground with its white lights, and not the brown of 0.9 (`lit.keep` ends by day).
-export const WALL_DAY = { share: 0.75, from: 0.15, to: 0.3, lit: { keep: [1.4, 0.75, 0.5], from: 0.1, to: 0.5 } } as const;
+// LAB of Dec 16, 2026, 12:00 AM MT (the lead's D2086 item 2, "less blue" on iPad and iPhone at dusk, by measure first): `lit.from` 0.1 to -0.3, so about a third of the keep
+// reaches the night side's wall too. MEDIAN of the face in the same boxes, approved 09 against the trial: iPad 50, 77, 91 and 62, 97, 105 against 44, 75, 102 and 81, 101, 124
+// (before 40, 82, 118 and 79, 109, 139); iPhone 22, 66, 91 and 36, 74, 94 against 40, 70, 95 and 44, 75, 100 (before 36, 76, 110 and 40, 82, 116). Desktop's Gulf face goes
+// darker by it (7, 67, 96 approved; 4, 54, 88 before; 12, 48, 75 after): a cost, said in the mail. -0.6 moved 2 to 4 more only.
+export const WALL_DAY = { share: 0.75, from: 0.15, to: 0.3, lit: { keep: [1.4, 0.75, 0.5], from: -0.3, to: 0.5 } } as const;
 
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
