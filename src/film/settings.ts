@@ -64,10 +64,11 @@ export const PHONE_LOWER_TO_CUE = 'return:bow';
  * shots 2 and 3), `end` (the Now framing of the film's end, shot 20 and the last widening; not given: `now`), `side`,
  * `sidePage`, `drift`, `echo` (with `carry`: the pane's own outer strips carried to the frame's sides; `calm`: each
  * strip evened along its height over that share of the pane's height, so a thing of the page that stands in a strip,
- * such as a plate of the week's row, is not spread to the frame's side), `line` (D2024, 3: the kit's line of light
+ * such as a plate of the week's row, is not spread to the frame's side; with `cap` only the rows that stand paler
+ * than their neighbourhood by more than that many steps of 255 are evened, the rest of the strip is as it was), `line` (D2024, 3: the kit's line of light
  * at that strength wherever the pane's side is hard, with the still line of the edge under it).
  */
-export const LOOK: { now?: { scale: number; centreY: number }; end?: { scale: number; centreY: number }; week?: { scale: number; centreY: number }; ring?: { scale: number; centreY: number }; side?: number; echo?: Partial<{ width: number; blur: number; strength: number; light: number; saturate: number; carry: number; rows: number; calm: number }>; drift?: number; sidePage?: number; line?: number } = JSON.parse((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_FILM_LOOK || '{}');
+export const LOOK: { now?: { scale: number; centreY: number }; end?: { scale: number; centreY: number }; week?: { scale: number; centreY: number }; ring?: { scale: number; centreY: number }; side?: number; echo?: Partial<{ width: number; blur: number; strength: number; light: number; saturate: number; carry: number; rows: number; calm: number; cap: number }>; drift?: number; sidePage?: number; line?: number } = JSON.parse((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_FILM_LOOK || '{}');
 export const PHONE_FRAMING = {
   rows: [[0.0746, 0.121], [0.1451, 0.2428], [0.2629, 0.287], [0.2963, 0.3107], [0.3369, 0.745], [0.773, 0.92], [0.92, 0.98]] as readonly (readonly [number, number])[],
   // LAB (D1989, 4 a to c; Dec 15, 2026): on Preview 23 the framing of 1.55 began at the temperature (the place name

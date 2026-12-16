@@ -170,6 +170,7 @@ async function start(): Promise<void> {
         // the sky's and the sea's own fall along the height stays, a thing shorter than that reach does not.
         const high = Math.max(1, Math.round(tall));
         const reach = Math.max(1, Math.round((high * calm) / 2));
+        const cap = LOOK.echo?.cap;
         const sides: [number, number, number][] = [[inset, 0, mid], [from.width - inset - strip, mid, width - mid]];
         for (const [sx, dx, dw] of sides) {
           const col = document.createElement('canvas');
@@ -183,15 +184,30 @@ async function start(): Promise<void> {
           const data = ink.getImageData(0, 0, 1, high);
           const was = new Uint8ClampedArray(data.data);
           const pile: number[] = [];
-          for (let y = 0; y < high; y += 1) {
-            const a = Math.max(0, y - reach);
-            const b = Math.min(high - 1, y + reach);
-            for (let c = 0; c < 3; c += 1) {
-              pile.length = 0;
-              for (let k = a; k <= b; k += 1) pile.push(was[k * 4 + c]!);
-              pile.sort((p, q) => p - q);
-              data.data[y * 4 + c] = pile[pile.length >> 1]!;
+          const middleOf = (y: number, value: (k: number) => number): number => {
+            pile.length = 0;
+            for (let k = Math.max(0, y - reach); k <= Math.min(high - 1, y + reach); k += 1) pile.push(value(k));
+            pile.sort((p, q) => p - q);
+            return pile[pile.length >> 1]!;
+          };
+          // `cap` given (D2037, 2 b): only a row that stands paler than its neighbourhood is evened. A row is such a
+          // row where its light stands over the neighbourhood's middle light by more than `cap` steps of 255 and by
+          // more than three times the neighbourhood's own middle distance from that middle (so the sea's own bands,
+          // which make that distance, stay); it and the two rows each side of it take the evened value. Every other
+          // row is as the strip gave it.
+          let paler: Uint8Array | null = null;
+          if (cap !== undefined) {
+            const light = (k: number) => 0.299 * was[k * 4]! + 0.587 * was[k * 4 + 1]! + 0.114 * was[k * 4 + 2]!;
+            paler = new Uint8Array(high);
+            for (let y = 0; y < high; y += 1) {
+              const middle = middleOf(y, light);
+              const spread = middleOf(y, (k) => Math.abs(light(k) - middle));
+              if (light(y) > middle + Math.max(cap, 3 * spread)) for (let k = Math.max(0, y - 2); k <= Math.min(high - 1, y + 2); k += 1) paler[k] = 1;
             }
+          }
+          for (let y = 0; y < high; y += 1) {
+            if (paler !== null && paler[y] === 0) continue;
+            for (let c = 0; c < 3; c += 1) data.data[y * 4 + c] = middleOf(y, (k) => was[k * 4 + c]!);
           }
           ink.putImageData(data, 0, 0);
           pen.drawImage(col, 0, 0, 1, high, dx, top, dw, tall);
