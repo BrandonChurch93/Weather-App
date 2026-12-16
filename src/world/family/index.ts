@@ -923,7 +923,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const led = piece.fire === true && pass.name === 'mirror';
           // A sun's fire is dressed whole and its level told for each draw (the glass's `fireLight`): the level is no part of the key, so a step of it makes no dress (the lead's ruling of Dec 7, 2026, 10:18 PM MT).
           // Only a fire wears another shape and dress on the row (`rowSun`, `rowSunDress`): every other piece is keyed as the week's, so the frame the sun becomes the week's alone makes no dress.
-          const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
+          const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, ((worn) => code === 'I19' && piece.name === 'cloud' && worn.arrival ? { ...worn, arrival: { ...worn.arrival, disc: THUNDER_NIGHT.through.disc, discRim: THUNDER_NIGHT.through.rim } } : worn)(carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led))), keeps);
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
           if (piece.fire) one.dress.fireLight(fire * glassHere(icon));
@@ -933,6 +933,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // The piece's forming, told anew for each icon (one dress may draw several); a dress that names no `arrival` (a shell) waits for the glass.
           // A piece that is less than whole (`opacity`: I09's clear cloud) is told so with its forming: the glass's own third number, times the piece's.
           if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(icon); one.dress.arrival(glass, vapour, opacity * (piece.opacity ?? 1) * share * moon); } else if (!way.open && glassHere(icon) <= 0) continue;
+          // I19: the crescent, drawn first, shows through the cloud dimmed, the cloud's rim line across it (`THUNDER_NIGHT.through`; the world's half of the joint look, D2180 item 3).
+          if (code === 'I19' && piece.name === 'cloud' && one.arrives) { const m = places.moon; one.dress.disc(x + m[0] * span + leanAcross(icon, m[2] * span), y + m[1] * span, z + m[2] * span, THUNDER_NIGHT.through.radiusShare * span); }
           if (piece.place === 'drop') {
             // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
             if (!cloud) continue;

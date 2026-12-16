@@ -1700,6 +1700,8 @@ export const THUNDER_NIGHT = {
   // (its sky beside it 91); ours on the night row at frame 600, the upper horn, 65 at 0.03, 104 at 0.1, 128 at 0.2 (our sky beside it 6). The nearest is 0.2. By eye it is a flat tan body, not thick clear glass.
   moon: { lightShare: 0.2, sheen: 2 },
   looks: { moon: [0, 1], bolt: [1, 1] },
+  /** The crescent through the cloud (the lead's D2180 item 3; the world's half, the glass's `arrival.disc` and `discRim`): a ball at the crescent's place, `radiusShare` of the span; inside it the cloud is left at `disc[0]` of itself, coming back from `disc[1]` of the ball's radius; `rim`: the cloud's outline stays whole across it where its face turns from the eye under this. */
+  through: { radiusShare: 0.23, disc: [0.5, 0.6], rim: 0.95 },
 } as const;
 
 /** Where the three ball moons stand over the plate, in shares of the span from the icon's middle. */
