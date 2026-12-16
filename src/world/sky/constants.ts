@@ -738,7 +738,8 @@ export const DECK_RELIEF = {
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
     // LAB ONLY (D2243): the band's gains toward the picture's warm grey behind the fall (183, 180, 177 of 255 by the rain seat's window, where main reads 159, 169, 178); 9.4, 7.8, 5.5 on main.
     // Only the hue is taken: the three gains keep the band's luminance at main's, because the type stands on the bank on all three sizes and the kit judge read more words over with the level raised (14.4, 9.6, 5.4: Desktop 8 of 59 where main has 6; 18, 11.6, 6.2: Desktop 8, iPad 3 of 69 where main has 0, iPhone 2 of 56 where main has 1; MEASURED Dec 16, 2026).
-    hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [12.2, 7.3, 4.7], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
+    // 12.2, 7.3, 4.7 read rose beside the picture's cream (147, 140, 139 where the picture's bank is 200, 198, 193 and 213, 207, 197, MEASURED): the green is kept and the blue taken instead.
+    hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [10.8, 7.68, 4.4], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.45, iphone: 0.7 } },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
