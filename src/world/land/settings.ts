@@ -288,7 +288,9 @@ export const LAND_GLASS = {
   // LAB of Dec 15, 2026, 9:15 PM MT (D2062): the lights stand by the wall's facing now (the glass's lab text), crisp and thin at the coast's bends; `upright.bands.depth` 0.4 to 0.85 (the
   // face is lit and dimmed more from one facing to the next); the rim's line is thin (`slabLine.width` 0.04 to 0.015: the wide one stood as a soft pale band a fifth of the way down); the
   // dark band lies on the whole face (`slabEdge.band.width` 0.25 to 1), so the wall is dim glass under its line and the lights stand on it. `upright.lean[1]` is NOT READ now either.
-  slabSparkle: { amount: 10, sky: 70, cellM: 0.008, share: 0.45, size: 0.3, depthM: 0, least: 0.05, tall: 40, top: { cells: 1, times: 0 }, upright: { lean: [0.7, 1.4], along: [0.2, 0.55], bend: [0.2, 0.6], bands: { depth: 0.85, perM: 63 } } },
+  // LAB of Dec 15, 2026, 11:52 PM MT (the land's own step after D2086 b): `sky` 70 to 25. The zenith's strokes stood as pale blue lines on the south-west's lilac face and as
+  // white ticks by day (SEEN on Desktop Map Rain at NOW and at the day hour); at 25 they stay as quiet cyan strokes on the Gulf, at 8 they were gone.
+  slabSparkle: { amount: 10, sky: 25, cellM: 0.008, share: 0.45, size: 0.3, depthM: 0, least: 0.05, tall: 40, top: { cells: 1, times: 0 }, upright: { lean: [0.7, 1.4], along: [0.2, 0.55], bend: [0.2, 0.6], bands: { depth: 0.85, perM: 63 } } },
   slabLine: { share: 5, tilt: 0.3, width: 0.015, footTilt: -1, warm: 0 },
 } as const;
 
