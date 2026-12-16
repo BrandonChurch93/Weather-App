@@ -58,20 +58,17 @@ describe('a band with sun heights and layout shares of its own', () => {
     }
   });
 
-  it('blizzard is whole from its second height up and two tenths of itself, by channel alike, from 1 degree down (a look, Dec 16, 2026)', () => {
+  it('blizzard keeps its whole band at every height and its share at the right falls to leanLate from 1 degree down (a look, Dec 16, 2026)', () => {
     const own = DECK_RELIEF.byKind.blizzard!;
     expect(own.bandSun).toEqual([1, 4]);
-    expect(own.bandSunBy).toBeUndefined();
-    expect(own.bandByLayout).toBeUndefined();
-    for (const deg of [4, 9.05, 28.15, 40]) expect(band('blizzard', deg), `${deg}`).toEqual([...own.band]);
-    for (const deg of [1, 0.51, -1.91, -5.45, -14.62]) expect(band('blizzard', deg), `${deg}`).toEqual([...own.bandLate!]);
-    for (let i = 0; i < 3; i += 1) expect(own.bandLate![i]! / own.band[i]!, `${i}`).toBeCloseTo(0.2, 9);
-    let last: number[] | null = null;
-    for (let deg = 1; deg <= 4; deg += 0.25) {
-      const now = band('blizzard', deg);
-      if (last) for (let i = 0; i < 3; i += 1) { expect(now[i]!, `${deg} ${i}`).toBeGreaterThanOrEqual(last[i]!); expect(now[i]! - last[i]!, `${deg} ${i}`).toBeLessThan(own.band[i]! * 0.11); }
-      last = now;
-    }
+    expect(own.bandLate).toEqual([...own.band]);
+    for (const deg of [-14.62, -1.91, 0.51, 1, 2.5, 4, 28.15]) for (let i = 0; i < 3; i += 1) expect(band('blizzard', deg)[i], `${deg} ${i}`).toBeCloseTo(own.band[i]!, 9);
+    const lean = (deg: number) => { const u = skyUniforms(); setSky(u, { sunDirection: [0, Math.sin(deg * RAD), -Math.cos(deg * RAD)], sunAltitudeDeg: deg, loop01: 0, kind: 'blizzard' }); return u.uDeckLean.value as number; };
+    for (const deg of [4, 9.05, 28.15]) expect(lean(deg), `${deg}`).toBe(own.lean);
+    for (const deg of [1, 0.51, -1.91, -14.62]) expect(lean(deg), `${deg}`).toBe(own.leanLate);
+    expect(own.leanLate!).toBeLessThan(own.lean!);
+    let last = lean(1);
+    for (let deg = 1.25; deg <= 4; deg += 0.25) { const now = lean(deg); expect(now, `${deg}`).toBeGreaterThanOrEqual(last); last = now; }
   });
 
   it('leaves every other kind\'s band as it is at every height and layout', () => {
