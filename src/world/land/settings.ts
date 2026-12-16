@@ -154,7 +154,11 @@ export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
  * LAND_GLASS (`slabLine`) were never drawn on it. `radiusM`: the wall's own radius; `top`, `foot`: the upward part of the
  * normal at the wall's top and at its foot, so the tilt runs from one to the other down the wall.
  */
-export const WALL_ROLL = { radiusM: 0.035, top: 0.8, foot: -0.8 } as const;
+// LOOK ONLY (LAB, Dec 15, 2026, the stage's builder by the lead's D1996 (2); a foreign line in the land's file, lab only, not passed,
+// never in a head: the land's seat writes its own): `foot` -0.8 to 0. With the foot looking down the wall's lowest rows took the low
+// warm light and stood as an orange line along the south-west foot, wider the thicker the slab (MEASURED at a slab of 0.14 m on
+// iPhone, column 240 of 1179: 188,114,88 over a sea of 17,18,33; at 0 the same rows are 101,92,139). Approved 09 has no such line.
+export const WALL_ROLL = { radiusM: 0.035, top: 0.8, foot: 0 } as const;
 
 /**
  * THE WALL BY THE SUN'S HEIGHT (the glass's `slabTop.light.wallDay`, src/world/glass/shaders.ts SLAB_WALL_DAY). The rolled
