@@ -182,8 +182,18 @@ export const WALL_ROLL = { radiusM: 0.035, top: 0.5, foot: -0.3 } as const;
  * approved 09 shows the wall at dusk alone). The wall keeps 1 less `share` of its colour as the sine of the sun's altitude
  * goes from `from` to `to`: nothing at NOW (the sun about 8 degrees up, 0.14), the whole of it from about 27 degrees up.
  * A SCALE, not a cap. A START.
+ *
+ * THE WALL BY THE LIGHT OF ITS PLACE (`lit`, the glass's SLAB_WALL_LIT, the world seat's lab line of Dec 15, 2026). The wall
+ * takes the light of its place as the top does, so on the Map's dusk side it stood lavender where approved Desktop 09 holds
+ * it a light grey (MEASURED Dec 15, 2026, 4:54 PM MT on the wall's face at column 330, rows 530 to 536 of 1408x792: the
+ * picture 131,132,132 to 132,144,155; ours 113,115,141 at row 536 with blue keeping 0.8 of itself).
+ * Where the place's light stands over `lit.to` the wall keeps `lit.keep` of its three colours, under `lit.from` all of
+ * them, so the night side's wall is as it was. A dark `keep` (0.2, 0.3, 0.3 and 0.4, 0.42, 0.26 were tried) made the dusk
+ * side's wall half as light as the picture's. Less blue turns the wall brown under a full day's pink light, so `share`
+ * above went from 0.8 to 0.9 with it: by day the wall is a dark quiet edge. No approved picture shows the wall by day.
+ * A START. LAB ONLY.
  */
-export const WALL_DAY = { share: 0.8, from: 0.15, to: 0.3 } as const;
+export const WALL_DAY = { share: 0.9, from: 0.15, to: 0.3, lit: { keep: [1, 1, 0.8], from: 0.1, to: 0.5 } } as const;
 
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
