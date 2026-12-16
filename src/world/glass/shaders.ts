@@ -447,7 +447,7 @@ ${FIRE_SWIRL_TEXT}    }
 const ALONG = /* glsl */ `
   { vec3 tdx = dFdx(N), tdy = dFdy(N); vec3 tax = cross(N, dot(tdx, tdx) > dot(tdy, tdy) ? tdx : tdy); float tva = dot(V, tax);
     rimS = 2.0 * R * min(abs(dot(N, V)) * inversesqrt(max(1.0 - tva * tva / max(dot(tax, tax), 1e-12), 1e-4)), 1.0) - tubeAt; tubeIn = rimS / max(uBodyTube.z * R, 1e-6);
-    if(tubeIn < 0.0){
+    if(tubeIn <= 0.0){
 #if ROUTE == 1
       trans += env(V) * (uBodyTube.y * exp(tubeIn));
 #else
