@@ -1109,12 +1109,13 @@ const STEPPED_HOUR = (_code: string): boolean => false;
 // (MEASURED by the stage: to about 0.3 beat after the glass begins; then the hour stands whole and is handed no arrival), and the drops' clock is eased onto the loop's over TEAR.born.over beats: so the bar it began at is KEPT HERE, by the hour's id,
 // until those beats have gone. A memory in a drawer: for the look alone, until the stage names the clock for as long as the look needs it. No clock named and none kept: unset, and the lanes are the loop's own.
 const clearedAt = new Map<string, number>();
-function sinceOf(body: WorldObject, bars: number): number | undefined {
+export function sinceOf(body: Pick<WorldObject, 'id' | 'arrival'>, bars: number): number | undefined {
   const beats = body.arrival?.clearBeats;
   if (beats !== undefined) { clearedAt.set(body.id, bars - beats / MOTION.beatsPerBar); return beats; }
-  const at = clearedAt.get(body.id), since = at === undefined ? -1 : (bars - at) * MOTION.beatsPerBar;
-  if (at !== undefined && (since < 0 || since >= TEAR.born.over)) clearedAt.delete(body.id);
-  return since >= 0 && since < TEAR.born.over ? since : undefined;
+  const since = (bars - (clearedAt.get(body.id) ?? bars + 1)) * MOTION.beatsPerBar;
+  if (since >= 0 && since < TEAR.born.over) return since;
+  clearedAt.delete(body.id);
+  return undefined;
 }
 const LAB_ROAD = (): 'B' | 'none' | undefined => (globalThis as { __labRoad?: 'B' | 'none' }).__labRoad;
 /** WAY B (LAB; settings: RING_FORM): the dress of the ball of vapour an hour forms from: nothing of the ball's own glass is ever drawn (its glass's share is 0 in every draw), only the glass's cover of light()'s colours (and it writes no depth, so the hour's bodies inside it are drawn after it and over it), soft from its middle to its outline and broken into lumps (`grain`); lit by the family's own numbers for a small body's vapour (its `ARRIVAL`, by import). `r`: the ball's radius, metres. */
@@ -1369,10 +1370,9 @@ export function createDomeWeatherDrawer(context: PartContext, part: string, arri
     const px = hand ? hand.px : (spanM * pass.frame.camera.focalPx) / (Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1);
     // THE HOUR NOW (settings: TONIGHT_NOW; MOTION 7.3): Tonight's hours hover, a wave along the row, the hour now whole and the others at half, with their events at half rate.
     const now = Number(body.values.index) === TONIGHT_NOW.index, lift = arrives && typeof body.values.phase === 'number' ? tonightHover(pass.frame.motionBars, body.values.phase, spanM, now, TONIGHT_NOW.others, px <= SMALL_PX, pass.frame.reducedMotion) * rest : 0;
-    const since = sinceOf(body, pass.frame.motionBars);
     const readout = hand
-      ? shop.draw(pass, base.makeTranslation(x + ox, y + oy + lift, z + oz), body.id, String(body.values.code), spanM, px, 'ring', false, grade, hand.joined, hand.rays, hand.form && seen < 1 ? [hand.form[0], hand.form[1], hand.form[2] * seen] : hand.form, undefined, !hand.asRing && !now, false, false, since)
-      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, gathering ? [gathering.glass, gathering.vapour, gathering.opacity] : undefined, undefined, arrives && !now, gathering !== undefined, lumpLeft > 0, since);
+      ? shop.draw(pass, base.makeTranslation(x + ox, y + oy + lift, z + oz), body.id, String(body.values.code), spanM, px, 'ring', false, grade, hand.joined, hand.rays, hand.form && seen < 1 ? [hand.form[0], hand.form[1], hand.form[2] * seen] : hand.form, undefined, !hand.asRing && !now)
+      : shop.draw(pass, base.makeTranslation(x, y + lift, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade, false, 1, gathering ? [gathering.glass, gathering.vapour, gathering.opacity] : undefined, undefined, arrives && !now, gathering !== undefined, lumpLeft > 0, sinceOf(body, pass.frame.motionBars));
     // THE GLINT (settings: TONIGHT_GLINT; MOTION 7.3): a small star of light at the hour's foot as the tube's light passes under it, once a loop; only an hour that stands whole catches it.
     if (arrives && readout.drawn && isWhole(grade) && !gathering && typeof body.values.phase === 'number') {
       // Under the film's cue (settings: TONIGHT_CUE) the stars go by the cue, one hour each half beat from now, and the loop's own glint is off.

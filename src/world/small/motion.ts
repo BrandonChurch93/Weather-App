@@ -75,13 +75,19 @@ export const boltGlow = (loop: number, reduced = false, half = false): number =>
 export const floored = (size: number, acrossPx: number): number => (size > 0 ? size + (1 - size) * Math.min(1, FINEST_PX / acrossPx) : 0);
 
 /** A lane's thing at the small size (MOTION 4.4; the hang, settings: TEAR.from's doc): it comes in over the first `appear` of its cycle at its rest place (`rest`: the share of the fall's time already gone there, the first lane's alone, the others rest at the foot; rain's own: TEAR.rest), rests whole, and from `from` falls, ever faster, to the cycle's end; the lanes `apart` of a cycle after one another, the centre first; `lanes`: the list's own spacing and phase (settings: TEAR.list) or a row's own (UNDER). The family's count of cycles a loop times this folder's own (settings: TEAR.times): MOTION 4.4's 8 a lane a loop. */
+/** LAB (look-only; settings: TEAR.born): the lanes' turns a beat, and their turns `since` beats after the hour's glass began to clear: `hang` (the share a lane hangs whole) and what has run since, eased onto the loop's own `turns` over `born.over` beats, never back by more than `back` of a turn. One line for `tearAt` and `dropSince`. */
+const perBeat = (reduced: boolean): number => lanePeriods(reduced) / (MOTION.loopBars * MOTION.beatsPerBar);
+function bornTurns(since: number, turns: number, rate: number, hang: number, back: number): number {
+  const s = Math.max(0, since), x = s / TEAR.born.over, ahead = fract(turns - since * rate - hang);
+  return hang + s * rate + (ahead > 1 - back ? ahead - 1 : ahead) * x * x * (3 - 2 * x);
+}
 export function tearAt(lane: number, loop: number, reduced = false, lanes: { apart: number; phase?: number; from?: number; rest?: number } = TEAR, since?: number): { fall: number; size: number } {
   const turns = lanePeriods(reduced) * TEAR.times * loop + (lanes.phase ?? 0);
   let u = fract(turns - lane * lanes.apart);
   // LAB (the lead's D1995 (1), look-only; settings: TEAR.born): `since`, the beats since the hour's glass began to clear (under 0 before it). MOTION 9.1: "The object's own weather starts as the glass clears." Until then every lane rests whole; the first lane's
   // rest begins as the glass does and each lane after it waits whole for its own turn; the lanes' clock is eased onto the loop's own over `over` beats (never back, never stopped), and from there on it is the loop's to the bit.
   if (since !== undefined && since < TEAR.born.over) {
-    const rate = (lanePeriods(reduced) * TEAR.times) / (MOTION.loopBars * MOTION.beatsPerBar), run = Math.max(0, since) * rate, x = Math.max(0, since) / TEAR.born.over, ahead = fract(turns - since * rate - TEAR.appear), raw = TEAR.appear + run + (ahead > 0.5 ? ahead - 1 : ahead) * x * x * (3 - 2 * x) - lane * lanes.apart;
+    const raw = bornTurns(since, turns, perBeat(reduced) * TEAR.times, TEAR.appear, 0.5) - lane * lanes.apart;
     u = raw < TEAR.appear ? TEAR.appear : fract(raw);
   }
   const from = lanes.from ?? TEAR.from, x = Math.min(1, u / TEAR.appear), f = Math.max(lane ? 0 : lanes.rest ?? TEAR.rest, (u - from) / (1 - from));
@@ -97,8 +103,8 @@ export function tearAt(lane: number, loop: number, reduced = false, lanes: { apa
 export function dropSince(lane: number, loop: number, reduced = false, since?: number): { fall: number; size: number } {
   const own = loop * (lanePeriods(reduced) / DROPS.cycles), over = TEAR.born.over;
   if (since === undefined || since >= over) return dropAt(lane, own);
-  const start = DROPS.lanes[lane]!.start, hang = DROPS.swellShare, rate = lanePeriods(reduced) / (MOTION.loopBars * MOTION.beatsPerBar), run = Math.max(0, since) * rate, x = Math.max(0, since) / over;
-  const back = Math.max(0, Math.min(0.5, (rate * over) / 2, rate * over - Math.max(...DROPS.lanes.map((one) => one.start)))), ahead = fract(lanePeriods(reduced) * loop - since * rate - hang), raw = hang + run + (ahead > 1 - back ? ahead - 1 : ahead) * x * x * (3 - 2 * x) - start;
+  const start = DROPS.lanes[lane]!.start, hang = DROPS.swellShare, rate = perBeat(reduced);
+  const back = Math.max(0, Math.min(0.5, (rate * over) / 2, rate * over - Math.max(...DROPS.lanes.map((one) => one.start)))), raw = bornTurns(since, lanePeriods(reduced) * loop, rate, hang, back) - start;
   return raw < hang ? { fall: 0, size: 1 } : dropAt(lane, (fract(raw) + start) / DROPS.cycles);
 }
 

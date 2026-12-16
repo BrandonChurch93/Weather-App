@@ -14,13 +14,13 @@ import { KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
 import { VAPOUR, kindSet } from '../src/world/vapour/settings';
 import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
-import { createDomeWeatherDrawer, fallTravel } from '../src/world/small';
+import { createDomeWeatherDrawer, fallTravel, piecesOf, sinceOf } from '../src/world/small';
 import { lumpLight } from '../src/world/small';
 import { dropSince, lanePeriods, tearAt } from '../src/world/small/motion';
 import { dropAt } from '../src/world/family/motion';
 import { DROPS } from '../src/world/family/settings';
 import { MOTION } from '../src/world/shared/motion';
-import { TEAR, TONIGHT_GATHER, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
+import { TEAR, TONIGHT_GATHER, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, UNDER } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -192,6 +192,56 @@ describe('LAB: an hour of Tonight that gathers under vapour', () => {
       expect(now.size).toBeGreaterThanOrEqual(size - 1e-12); expect(now.size).toBeLessThanOrEqual(pose.size + 1e-12); size = now.size; // it only grows, to its own size
     }
     expect(size).toBeCloseTo(pose.size, 12);
+  });
+
+  it('LAB, look-only (D2058 (1)): the hour\'s clock is the stage\'s while it is named; after it the bar it began at is kept until the named beats have gone, then forgotten; an hour never named has none', () => {
+    const over = TEAR.born.over, perBar = MOTION.beatsPerBar, named = (id: string, clearBeats: number) => ({ id, arrival: { way: 'cloud' as const, share: 0.5, vapour: 1, glass: 0.5, opacity: 1, weatherBorn: true, clearBeats } }), bare = (id: string) => ({ id });
+    // Never named: no clock, whatever the bar.
+    for (const bars of [0, 3.5, 7.9]) expect(sinceOf(bare('kept.none'), bars)).toBeUndefined();
+    // Named: the stage's own figure to the bit, before the glass begins (under 0) and after.
+    for (const beats of [-0.164, 0, 0.302]) expect(sinceOf(named('kept.a', beats), 3.4 + beats / perBar)).toBe(beats);
+    // No longer named: the beats run on from the bar it began at, one beat a beat.
+    const began = 3.4, last = 0.302;
+    expect(sinceOf(named('kept.a', last), began + last / perBar)).toBe(last);
+    for (const beats of [0.336, 0.5, 1, over - 0.01]) expect(sinceOf(bare('kept.a'), began + beats / perBar)).toBeCloseTo(beats, 9);
+    // Another hour keeps its own bar.
+    expect(sinceOf(named('kept.b', 0.1), 5 + 0.1 / perBar)).toBe(0.1);
+    expect(sinceOf(bare('kept.b'), 5 + 0.6 / perBar)).toBeCloseTo(0.6, 9);
+    expect(sinceOf(bare('kept.a'), began + 1.2 / perBar)).toBeCloseTo(1.2, 9);
+    // The named beats gone: none, and forgotten (an earlier bar asked after it has none either).
+    expect(sinceOf(bare('kept.a'), began + over / perBar + 1e-6)).toBeUndefined();
+    expect(sinceOf(bare('kept.a'), began + 1 / perBar)).toBeUndefined();
+    // The clock run back before the bar it began at: none, and forgotten.
+    expect(sinceOf(bare('kept.b'), 4.9)).toBeUndefined();
+    expect(sinceOf(bare('kept.b'), 5 + 0.6 / perBar)).toBeUndefined();
+  });
+
+  it('LAB, look-only (D2058 (1)): the showers hour\'s own drops (settings: UNDER) are on the hour\'s clock: they stand as the cut has them until its glass begins to clear, and after the named beats, or with no clock, they are the loop\'s to the bit; a row with a beat of its own stays the loop\'s', () => {
+    const over = TEAR.born.over, px = 60, span = 1;
+    const lanesOf = (code: string, scale: 'small' | 'medium') => { const piece = piecesOf(code, span, scale, px, 'ring')!.find((one) => one.key === 'under')!; return (loop: number, since?: number) => piece.lanes!({ loop, px, windMph: null, ...(since === undefined ? {} : { since }) }); };
+    for (const scale of ['small', 'medium'] as const) {
+      const lanes = lanesOf('I14', scale), at = UNDER.I14.at;
+      let moved = 0;
+      for (let k = 0; k < 40; k++) {
+        const loop = k / 40 + 0.0123, own = lanes(loop);
+        // Before the glass clears and on the frame it begins: every drop whole where the cut has it, whatever the loop says.
+        for (const since of [-3, -0.01, 0]) {
+          const now = lanes(loop, since);
+          expect(now).toEqual(lanes(0.777, since));
+          now.forEach((pose, n) => { expect(pose).not.toBeNull(); expect(pose!.y).toBeCloseTo(at[n]![1], 9); });
+        }
+        // From the named beats on, and with no clock: the loop's own, to the bit.
+        for (const since of [over, over + 0.5, 40]) expect(lanes(loop, since)).toEqual(own);
+        // No jump where the hour's clock meets the loop's.
+        lanes(loop, over - 1e-9).forEach((pose, n) => { expect(pose === null).toBe(own[n] === null); if (pose && own[n]) { expect(pose.y).toBeCloseTo(own[n]!.y, 5); expect(pose.size).toBeCloseTo(own[n]!.size, 5); } });
+        // The clock reaches these lanes: just after the glass begins they still stand, where the loop alone has them elsewhere.
+        if (own.some((pose, n) => pose === null || Math.abs(pose.y - at[n]![1]) > 1e-3)) moved += 1;
+      }
+      expect(moved).toBeGreaterThan(0);
+    }
+    // A row with a beat of its own is left on the loop.
+    const beaten = (Object.entries(UNDER) as [string, { drop?: { beat?: number } }][]).filter(([, row]) => row.drop?.beat !== undefined).map(([code]) => code);
+    for (const code of beaten) { const lanes = lanesOf(code, 'small'); for (const loop of [0.11, 0.52]) for (const since of [-1, 0, 0.4, over]) expect(lanes(loop, since)).toEqual(lanes(loop)); }
   });
 
 });
