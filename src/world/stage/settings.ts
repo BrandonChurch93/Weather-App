@@ -333,9 +333,11 @@ export const STAR = {
  * into one streak about six tenths of the radius wide. At 0.5, 4 and 0.2 the whole tube burnt white (level 240, MEASURED); at 1, 1.5
  * and 0.05 the streak stood only where the tube lies square to the eye (iPhone's left end: 158 over 100; none on Desktop and iPad,
  * MEASURED), since a tube that leans to the eye never shows its middle face on. Starting numbers.
+ * THE WORLD'S LINE (LAB LOOK, the lead's D2155, Dec 16, 2026; LOOK ONLY, NOT PASSED): `along`, the glass's word for a tube that leans to the sight: the inner line by the tube's own
+ * cross measure, so ONE thin line stands on the tube's middle along its whole seen length (`inShare` 1, `wideShare` 0.015, `amount` 1.5). The world's starting numbers.
  */
 export const RIBBON = {
-  part: 'ribbon', sides: 24, steps: 4, round: 1, body: { blur: 0.35, rim: 1, tube: { inShare: 0.8, amount: 2.2, wideShare: 0.08 } },
+  part: 'ribbon', sides: 24, steps: 4, round: 1, body: { blur: 0.35, rim: 1, tube: { inShare: 1, amount: 1.5, wideShare: 0.015, along: true } },
   /**
    * THE GOLD AT THE SUNRISE END (kit/spec/MOTION.md 7.3: "Gold begins where sunrise (5:32 AM) falls on the line"; "The gold glow at
    * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light

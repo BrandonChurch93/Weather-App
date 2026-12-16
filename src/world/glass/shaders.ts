@@ -438,6 +438,13 @@ ${FIRE_SWIRL_TEXT}    }
     }
   }
 `;
+// A tube that leans to the sight (the dress's `tube.along`; LAB LOOK, the lead's D2155, Dec 16, 2026; LOOK ONLY, NOT PASSED): the inner line is placed by the tube's own cross
+// measure, the face's turn from the eye in the plane across the tube's axis, so it holds along a tube's length where a ball's chord never reaches the middle. The axis is the face's own:
+// across the normal and the way the normal turns over the pixel. Compiled only where a dress names the word; every other body's text is as it was.
+const ALONG = /* glsl */ `
+  { vec3 tdx = dFdx(N), tdy = dFdy(N); vec3 tax = cross(N, dot(tdx, tdx) > dot(tdy, tdy) ? tdx : tdy); float tva = dot(V, tax);
+    rimS = 2.0 * R * min(abs(dot(N, V)) * inversesqrt(max(1.0 - tva * tva / max(dot(tax, tax), 1e-12), 1e-4)), 1.0) - tubeAt; tubeIn = rimS / max(uBodyTube.z * R, 1e-6); }
+`.slice(1);
 // A body with a tube (the dress's `tube`; the lead's D145: the cloud is a clear shell with a thick rim, not a solid lens)
 // is hollow inside its rim: past the tube's inner line the sight goes straight on, so the middle shows what is behind
 // it where it stands (a solid ball would show the sky upside down there), and only the rim bends. No tube: as before.
@@ -448,6 +455,7 @@ const HOLLOW = /* glsl */ `
   float tubeX = uBodyTube.x;
   float tubeAt = 2.0 * R * sqrt(max(tubeX * (2.0 - tubeX), 0.0)); float tubeIn = (2.0 * R * abs(dot(N, V)) - tubeAt) / max(uBodyTube.z * R, 1e-6);
   float rimS = 2.0 * R * abs(dot(N, V)) - tubeAt;
+  // ALONG
   // LOBE_RIM
   if(!isSlab && uBodyTube.y > 0.0){
     float hollow = smoothstep(0.0, 1.5, tubeIn); hollowIn = hollow;
@@ -475,7 +483,7 @@ const lobeRim = (lobes: number): string => /* glsl */ `
   }
 `.slice(1);
 const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
-${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1).replace('  // LOBE_RIM\n', own.body > 0 ? lobeRim(own.body) : '').replace('    // MILK_SOFT\n', own.body > 0 ? '    // The vapour does not start at the inner line as a cut edge: it comes in over a named share of the radius (uMilkFill.w; 0: at the line).\n    if(uMilkFill.w > 0.0) hollowIn = smoothstep(0.0, uMilkFill.w * R, rimS);\n' : '')}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body, own.tint, own.unlit, own.flow ?? '', own.streak === true, own.grey === true)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them). The lines of the sky take about a third of the tube and the lines of the sun all of it, so the tube is brightest on the side that looks to the sun.\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube * uTubeSun; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35; }'}
+${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1).replace('  // ALONG\n', own.along ? ALONG : '').replace('  // LOBE_RIM\n', own.body > 0 ? lobeRim(own.body) : '').replace('    // MILK_SOFT\n', own.body > 0 ? '    // The vapour does not start at the inner line as a cut edge: it comes in over a named share of the radius (uMilkFill.w; 0: at the line).\n    if(uMilkFill.w > 0.0) hollowIn = smoothstep(0.0, uMilkFill.w * R, rimS);\n' : '')}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body, own.tint, own.unlit, own.flow ?? '', own.streak === true, own.grey === true)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them). The lines of the sky take about a third of the tube and the lines of the sun all of it, so the tube is brightest on the side that looks to the sun.\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube * uTubeSun; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35; }'}
 `;
 // A small body's own cover at its outline (the lead's D127 item 4: the rims' stair-steps). A small body is a few tens
 // of pixels wide and its brightest light sits on its outline, many times white: a pixel there is all line or none,
@@ -772,6 +780,7 @@ export interface GlassOwn {
   flow?: 'up' | 'out';
   /** The body's light stands in streaks (`milk.streak`, ./dress.ts). A word of the text. */
   streak?: boolean;
+  along?: boolean;
   /** A body of vapour by formula only: its light gives up a named share of its colour (uMilkGrey; ./dress.ts, `milk.grey`). Left out: none, and the text is as before. */
   grey?: boolean;
   /** How many of a tinted body's first masses only cover and carry none of its heart's light (`milk.unlit`, ./dress.ts). A word of the text, with `tint` alone. */
