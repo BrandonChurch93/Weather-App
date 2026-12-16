@@ -108,7 +108,9 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, g
  * half of the land on a phone at the low level's ratio 1, a white band for a third of the move to the Map (MEASURED:
  * brightest row 228 of 255, 42 of 852 rows over 200); at 2.4 (5.65 texels) it is gone there and at ratio 1.5 (162, none).
  */
-export const TOP_PICTURE = { size: [2048, 1206], bellTexels: 2.4, shoreAtTexels: 0.5, tilt: [0.2, 0.5], lineColour: [2.4, 2.2, 2.3], lineShare: 0.5, linePx: [0.45, 1.0], normalSpread: 8 } as const;
+// LAB of Dec 15, 2026, 7:58 PM MT (D2042, the top outline's steps): `shoreAtTexels` 0.5 to 1.5. Half a texel in, the slab's outline cut the shore's line into dashes
+// (SEEN at 3 to 1 on Desktop Map Rain, the Texas Gulf); a texel further in it runs whole.
+export const TOP_PICTURE = { size: [2048, 1206], bellTexels: 2.4, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [2.4, 2.2, 2.3], lineShare: 0.5, linePx: [0.45, 1.0], normalSpread: 8 } as const;
 
 /**
  * THE EDGE OF NIGHT (kit/03-METHOD.md part 13; kit/sheets/map.md 4.6; src/world/land/night.ts): the share of its own colour
@@ -204,9 +206,10 @@ export const WALL_ROLL = { radiusM: 0.035, top: 0.3, foot: 0, evenPasses: 48, fo
  */
 // LAB of Dec 15, 2026, 7:02 PM MT (D2026 a: by day the wall read as a dark brown copper cliff): `share` 0.9 to 0.3, and the glass's lab text ends `lit.keep` by day (it
 // falls with the sun's height over `from` to `to`), so by day the wall is pale and takes the zenith's light. No brown.
+// LAB of Dec 15, 2026, 7:58 PM MT (D2042, the body toward the sea's tone at dusk): `lit.keep` 1.6, 1.18, 0.68 to 1.2, 1.02, 0.78.
 // LAB (Dec 15, 2026, 6:21 PM MT; approved Desktop 09, the south-west wall's face, x 322 to 338, rows 527 to 535 of 1408x792: its middle light 101, 115, 128; the Gulf's, x 740 to 790, rows 590
 // to 595: 17, 72, 91): the dusk side's wall is a light grey and the night side's a dark teal, so `lit.keep` now lifts red and green on the dusk side (1.6, 1.18, 0.68; before 1, 1, 0.65).
-export const WALL_DAY = { share: 0.3, from: 0.15, to: 0.3, lit: { keep: [1.6, 1.18, 0.68], from: 0.1, to: 0.5 } } as const;
+export const WALL_DAY = { share: 0.3, from: 0.15, to: 0.3, lit: { keep: [1.2, 1.02, 0.78], from: 0.1, to: 0.5 } } as const;
 
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
@@ -253,7 +256,7 @@ export const LAND_GLASS = {
   glint: { gain: 6, tight: 10, crest: { gain: 1.4, tight: 2 } },
   // LAB (the wall as clear glass, D2001 item 3; Dec 15, 2026, 6:21 PM MT): the edge's light falls to 0.3 of itself at the foot and the dark band stands at the level foot (`band.tilt` 0), so the face
   // is clear at its top and dark toward the water; a little more of the horizon's light in it (`fill` 9, 2; before 12, 0.3).
-  slabEdge: { share: 0.18, footShare: 0.3, times: 1.5, fill: [9, 2, 0], band: { share: 0.7, tilt: 0, width: 0.25 } },
+  slabEdge: { share: 0.08, footShare: 0.3, times: 1.5, fill: [9, 2, 0], band: { share: 0.7, tilt: 0, width: 0.25 } },
   // LAB (the wall's glints and its one line, Dec 15, 2026, 4:27 PM MT; the slab 0.14 m thick): the glints were many short ticks; approved 09 has
   // fewer upright strokes that stand most of the wall's height, so the cells are 1.4 cm wide and 9 times as tall, 4 in 10 of them lit. The rim's
   // line stood a third of the way down the thicker wall as a second pale line under the shore's (SEEN on Desktop and iPad Map Rain at NOW), and the
@@ -273,8 +276,10 @@ export const LAND_GLASS = {
   // `sky` now weigh a few BROAD glints, warm (the sun's colour) and cyan (the zenith's), of unequal width and spacing, held to the wall; `upright.bands.depth` is the share by
   // which the wall's face is lit and dimmed between them (0.4; 0.15 by day). `cellM`, `share`, `size`, `least`, `tall`, `upright.lean[0]`, `along`, `bend` and `bands.perM` are
   // NOT READ on the wall now. The rim's line is 5 times as bright and a third wider (`share` 5, `width` 0.04): approved 09 has ONE bright line along the wall's top.
+  // LAB of Dec 15, 2026, 7:58 PM MT (D2042): the foot's line is off (`footTilt` -1: no face of the wall has that tilt). On Florida's west coast it stood as bright blue blocks
+  // at the wall's foot (SEEN on Desktop Map Rain at NOW); without it the face falls dark into the sea. `slabEdge.share` 0.18 to 0.08: less of the sky's fill in the body.
   slabSparkle: { amount: 10, sky: 70, cellM: 0.008, share: 0.45, size: 0.3, depthM: 0, least: 0.05, tall: 40, top: { cells: 1, times: 0 }, upright: { lean: [0.7, 1.4], along: [0.2, 0.55], bend: [0.2, 0.6], bands: { depth: 0.4, perM: 63 } } },
-  slabLine: { share: 5, tilt: 0.3, width: 0.04, footTilt: 0.04, warm: 0 },
+  slabLine: { share: 5, tilt: 0.3, width: 0.04, footTilt: -1, warm: 0 },
 } as const;
 
 /**
