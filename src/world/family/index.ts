@@ -134,7 +134,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const glow = (boltM: number): NonNullable<IconPiece['pulse']> => {
     // LAB (D1751, 2): the brightest light runs along the bolt's RIGHT EDGE down to the tip and the middle stays clear. Three thin bands lie just inside the right edge's three sides
     // (top right to the notch, the notch out to the wing, the wing to the tip); the running light is a short band on the same line, by its length. No bell on the middle line.
-    const P = BOLT.pulse, rgb = LIGHTNING.rgb, pts = BOLT.edge.path;
+    const P = BOLT.pulse, rgb = LIGHTNING.rgb, pts = [...BOLT.outline].reverse(); // the right edge: the outline's last four corners, from the top down (a give back: `BOLT.edge.path` and `BOLT.edgeLeft` said the outline's own numbers again)
     return { own: [rgb[0] * P.rgbTimes, rgb[1] * P.rgbTimes, rgb[2] * P.rgbTimes], most: P.most, lights: (at, level, share) => {
       if (scale === 'small') return [{ at: [P.path[1][0] * boltM, P.path[1][1] * boltM, 0], radiusM: P.wholeRadius * boltM, amount: P.amount * level * share }]; // at row size main's one bell on the middle, swelling (the edge bands are the medium's; D1973 term 5)
       const E = { ...BOLT.edge, ...(labI17().edge ?? {}) } as typeof BOLT.edge, shares = E.legs;
@@ -142,7 +142,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
       const whole = legs[0].l + legs[1].l + legs[2].l;
       const band = (leg: { a: number[]; w: number[]; l: number }, from: number, to: number, amount: number): GlassInnerLight => ({ at: [(leg.a[0] + leg.w[0] * (from + to) / 2) * boltM, (leg.a[1] + leg.w[1] * (from + to) / 2) * boltM, 0], along: [leg.w[0] * (to - from) / 2 * boltM, leg.w[1] * (to - from) / 2 * boltM, 0], radiusM: E.radius * boltM, amount });
       // The right edge's three sides carry still bands by their shares (`legs`); the left edge's three the same at a share (`BOLT.edge.leftShare`; `BOLT.edgeLeft`), so the bolt has a bright rim all round and the right edge keeps the brightest.
-      const still = [...legs.map((leg, n) => band(leg, 0, leg.l, rest * shares[n])), ...side(BOLT.edgeLeft, -1).map((leg) => band(leg, 0, leg.l, rest * E.leftShare))];
+      const still = [...legs.map((leg, n) => band(leg, 0, leg.l, rest * shares[n])), ...side(BOLT.outline, -1).map((leg) => band(leg, 0, leg.l, rest * E.leftShare))];
       if (at === null) return still;
       let d = at * whole, n = 0; while (n < 2 && d > legs[n].l) { d -= legs[n].l; n++; }
       return [...still, band(legs[n], Math.max(0, d - E.half), Math.min(legs[n].l, d + E.half), P.amount * level * share)];
@@ -215,7 +215,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // I19: "A storm lit from inside at night"), one soft bell in the lightning's own colour that wanders inside the cloud once a loop. The medium scale alone (the small's row: "Bolt glow swells").
   const lit = (body: IconPiece, W: number): IconPiece => {
     // LAB (I17 sitting 31, D1973 term 4 at row size): the storm cloud's slow light at every scale; it was the medium's alone, and on iPhone at 10 PM the row's cloud stood a black knot (1st percentile of luma 2.3 where the sky behind is 13.3; with the light 10.2, the middle 18.5 to 41.8).
-    return { ...body, climb: { own: LIGHTNING.rgb.map((v) => v * STORM_GLOW.rgbTimes) as unknown as readonly [number, number, number], under: STORM_GLOW.under, most: STORM_GLOW.most, lights: (loop, reduced, share): GlassInnerLight[] => {
+    return { ...body, climb: { own: LIGHTNING.rgb.map((v) => v * BOLT.pulse.rgbTimes) as unknown as readonly [number, number, number], under: STORM_GLOW.under, most: BOLT.pulse.most, lights: (loop, reduced, share): GlassInnerLight[] => {
       const G = { ...STORM_GLOW, ...(labI17().storm ?? {}) } as typeof STORM_GLOW, now = stormGlow(loop, reduced); // the lab page's numbers are read at the draw, so a lab cell changes no piece
       return [{ at: [G.sway[0] * now.x * W, G.sway[1] * now.y * W, 0], radiusM: G.radius * W, amount: G.amount * now.level * share, along: [G.half * W, 0, 0] }];
     } } };

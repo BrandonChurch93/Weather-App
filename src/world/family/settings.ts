@@ -1627,12 +1627,12 @@ export const BOLT = {
   // LAB (I17 sitting 29, bytes): `wall`: the outline's cover in pixels (was `coverPx`), the mirror image on the face (`sheen`) and what the glass takes of the light a metre, the same of every colour (was `takesPerM` 50), handed to the dress as they are.
   // Sitting 50 (lab only): the edge light graded, thin on the left and on the barb's top, bright down the right edge to the tip (D1751 item 2, D1973 term 3): `legs` 0.6, 1, 1.1 to 0.6, 0.15, 1.2,
   // `leftShare` 0.6 to 0.15, `radius` 0.025 to 0.02, `runRadius` 0.03 to 0.02. Lab cells q1 to q8 (Desktop F300, week 1 PM and Now 10 PM); the head is cell q5.
-  edge: { path: [[0.28, 0.5], [0.06, 0.1], [0.3, 0.1], [-0.24, -0.5]], inset: 0.035, radius: 0.02, legs: [0.6, 0.15, 1.2], leftShare: 0.15, rest: 2, half: 0.12, cover: 0.03, wall: { edgeCoverPx: 2.5, sheen: 3, absorbPerM: [50, 50, 50] as readonly [number, number, number] } },
+  edge: { inset: 0.035, radius: 0.02, legs: [0.6, 0.15, 1.2], leftShare: 0.15, rest: 2, half: 0.12, cover: 0.03, wall: { edgeCoverPx: 2.5, sheen: 3, absorbPerM: [50, 50, 50] as readonly [number, number, number] } },
   // Sitting 20 (D1973 item 3: "the bolt's edges smooth at 3 to 1, its body clear, rim light on both edges and brighter on the right"): the outline's own bright line was the stepped hairline (`edge.rim` 52 to 0:
   // the rim's light is the still bands' alone), the outline fades over more pixels (`edge.coverPx` 2.5 for the small bodies' 1.5), the bands lie nearer the outline (`edge.inset` 0.03 to 0.02) and the left
   // edge carries them too at 0.45 of the right's.
-  /** LAB (I17 sitting 20): the left edge, top left to the wing, in to the notch, down to the tip (the outline's own corners), for the left side's still bands (`edge.leftShare` of the right's). */
-  edgeLeft: [[-0.1, 0.5], [-0.3, -0.06], [-0.04, -0.06], [-0.24, -0.5]],
+  // (was the word of `edgeLeft`) LAB (I17 sitting 20): the left edge, top left to the wing, in to the notch, down to the tip (the outline's own corners), for the left side's still bands (`edge.leftShare` of the right's).
+  // Give back (lab only, after sitting 59): `edge.path` and `edgeLeft` out: they were the outline's last four corners from the top down and its first four; the light reads `outline`. No pixel moves.
   pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
@@ -1688,7 +1688,7 @@ export const BOLT = {
 // `under` 1). LAB cells B (Desktop F300, Now at 10 PM): the band on the outer lobes is gone, a soft light stands round and between the smoke's layers; the cloud's darkest hundredth 2.9 to 14.0 beside a sky
 // of 29.3; its brightest hundredth 107 to 115. At `amount` 0.5 and 1 a pale fog. By day (`day` 0.1) no change seen.
 // Sitting 47 (lab only): the light kept inside the wall. At sway 0.12 and half 0.15 it stood past the inner line as a lilac haze on the clear glass (the smoke is in the middle since sitting 44); `amount` 0.1 to 0.14 keeps the knot's luma.
-export const STORM_GLOW = { rgbTimes: 2.5, sway: [0.04, 0.03] as readonly [number, number], radius: 0.12, half: 0.05, amount: 0.14, day: 0.1, breath: 0.05, most: 64, under: 1 } as const; // sitting 23: the lit wall's numbers (`ring`, `ringHalf`, `run`, `footUp`, `footHalf`, `footShare`) and its path are gone; nothing read them since sitting 21
+export const STORM_GLOW = { sway: [0.04, 0.03] as readonly [number, number], radius: 0.12, half: 0.05, amount: 0.14, day: 0.1, breath: 0.05, under: 1 } as const; // give back after sitting 59: `rgbTimes` 2.5 and `most` 64 out, they were the bolt's own (`BOLT.pulse`), which the cloud's light now reads; // sitting 23: the lit wall's numbers (`ring`, `ringHalf`, `run`, `footUp`, `footHalf`, `footShare`) and its path are gone; nothing read them since sitting 21
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
