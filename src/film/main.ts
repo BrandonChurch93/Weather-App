@@ -11,7 +11,7 @@ import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
 import { createLayer } from './layer';
-import { STAGE, HOME_SCREEN, appPixelRatio, snappedPane, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, FILM_SCOUT_RATIO, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
+import { LOOK, STAGE, HOME_SCREEN, appPixelRatio, snappedPane, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, FILM_SCOUT_RATIO, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
 import { interfaceShown, withCaptureNames } from './names';
 import { cuesForTheApp, filmEventCues, filmHand, filmHolds, type FilmEventCue, type FilmHand, type FilmHold } from './events';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
@@ -143,6 +143,29 @@ async function start(): Promise<void> {
     const pen = echo.getContext('2d');
     if (from === null || from.width === 0 || from.height === 0 || pen === null || appBox.style.visibility !== 'visible') return null;
     const { width, height } = echoSize();
+    const carry = LOOK.echo?.carry;
+    if (carry && paneShown) {
+      // LOOK SWITCH (D1998; LAB, look-only): the stage is the page's own sky and sea carried to the frame's sides. Each
+      // row of the pane stands at its own height on the frame; left of the pane's middle lies the pane's outer left
+      // strip (`carry` of its width) spread to the frame's side, right of it the outer right strip.
+      const past = 2 * STAGE.echo.blur;
+      const rows = LOOK.echo?.rows ?? 270;
+      echo.width = width;
+      echo.height = rows;
+      const kx = width / (FILM_PAGE.width + 2 * past);
+      const ky = rows / (FILM_PAGE.height + 2 * past);
+      const top = (paneShown.y + past) * ky;
+      const tall = paneShown.height * ky;
+      const mid = (paneShown.x + paneShown.width / 2 + past) * kx;
+      const strip = Math.max(1, from.width * carry);
+      pen.imageSmoothingEnabled = true;
+      pen.imageSmoothingQuality = 'high';
+      // The strips stand `inset` in from the canvas's own sides: in a change of size its last columns are not drawn.
+      const inset = Math.ceil(from.width * 0.01);
+      pen.drawImage(from, inset, 0, strip, from.height, 0, top, mid, tall);
+      pen.drawImage(from, from.width - inset - strip, 0, strip, from.height, mid, top, width - mid, tall);
+      return echo;
+    }
     echo.width = width;
     echo.height = height;
     pen.imageSmoothingEnabled = true;

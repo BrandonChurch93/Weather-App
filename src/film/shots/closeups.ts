@@ -94,7 +94,7 @@ export function shotState(frame: number): ShotState {
     const at = frame === cueFrame('closeups:ipad') ? 0.5 : u;
     const size = widening(at);
     // D1922: from the iPad on the frame closes in as the pane narrows, to the ruled framing of iPhone Now.
-    const pane = framed(size.width, size.height, framingThroughSizes(at, PHONE_FRAMING.now));
+    const pane = framed(size.width, size.height, framingThroughSizes(at, PHONE_FRAMING.end));
     if (frame > desktop) {
       // The frosted stage shows round the pane again as it narrows; its corner goes from the desktop's to the phone's.
       layer.stage = { corner: (lerp(STAGE.corner.desktop, STAGE.corner.iphone, share(frame, desktop, iphone)) * pane.height) / size.height, line: pane.height > FILM_PAGE.height + 0.5 ? 0 : 1, fall: stepFall('closeups', frame) };
@@ -109,7 +109,7 @@ export function shotState(frame: number): ShotState {
   }
   // LAB, street-free (D1815): the pane stays in the frame at iPhone size, on the frosted stage, to `return:hand`. No phone, no street.
   const size = sizeOf('iphone');
-  const pane = framed(size.width, size.height, PHONE_FRAMING.now);
+  const pane = framed(size.width, size.height, PHONE_FRAMING.end);
   layer.stage = { corner: (STAGE.corner.iphone * pane.height) / size.height, line: 0 };
   layer.standIns = ['frosted stage', APP_STAND_IN];
   return state(frame, 'closeups', shot.shot, {

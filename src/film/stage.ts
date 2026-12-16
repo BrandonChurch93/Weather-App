@@ -3,7 +3,7 @@
 // the pane's edge once per loop. Slow drifts of light across the frost." First forms, Dec 12, 2026: the stage was one
 // still dark picture with a still line round the pane. Each is a function of the frame's bars and of the app's own
 // picture of that frame; nothing is kept between frames.
-import { FILM_PAGE, STAGE } from './settings';
+import { FILM_PAGE, LOOK, STAGE } from './settings';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 /** The share of a loop of `per` bars that `bars` has run, 0 to 1. */
@@ -64,7 +64,8 @@ export function edgeCss(shown = 1): string {
  * and foot where a shot asks for its own. Null: no feather is asked for.
  */
 export function featherCss(pane: { x: number; y: number; width: number; height: number }, perPx: number, ownFall?: number): string | null {
-  const side = STAGE.feather.side;
+  // LOOK SWITCH (LAB, look-only): `sidePage` is the fall in the page's own px (it grows with the page), else the stage's film px.
+  const side = LOOK.sidePage ? LOOK.sidePage * perPx : STAGE.feather.side;
   const end = STAGE.feather.end;
   if (side <= 0 && end <= 0) return null;
   const within = (n: number, most: number) => Math.max(0, Math.min(most, n));

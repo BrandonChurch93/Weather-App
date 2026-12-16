@@ -13,7 +13,7 @@ export function shotState(frame: number): ShotState {
   const across = share(frame, cueFrame('return:hand'), wide);
   const size = widening(swell(across));
   // D1922: the phone's page stands in the ruled framing of iPhone Now; the frame eases back as the pane widens.
-  const pane = framed(size.width, size.height, framingThroughSizes(swell(across), PHONE_FRAMING.now));
+  const pane = framed(size.width, size.height, framingThroughSizes(swell(across), PHONE_FRAMING.end));
   const meets = pane.width >= FILM_PAGE.width - 0.5;
   const layer = emptyLayer();
   layer.stage = meets ? null : { corner: (lerp(STAGE.corner.iphone, STAGE.corner.desktop, across) * pane.height) / size.height, line: pane.height > FILM_PAGE.height + 0.5 ? 0 : 1, fall: stepFall('return', frame) };

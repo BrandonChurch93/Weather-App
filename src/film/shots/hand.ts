@@ -4,7 +4,7 @@
 // at the page's foot and holds there to `sizes:phone` (D1922; a join, not a cut). No phone, no street, no thumb.
 
 import { cueFrame, shotAt } from '../timeline';
-import { FILM_PAGE, HAND_HOURS, NOW_TAP, PHONE_FRAMING, STAGE, TOUCH_RING } from '../settings';
+import { FILM_PAGE, HAND_HOURS, LOOK, NOW_TAP, PHONE_FRAMING, STAGE, TOUCH_RING } from '../settings';
 import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, framed, framingBetween, lerp, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
 
 /**
@@ -19,7 +19,7 @@ import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, framed, framin
 // about 0.5415 the two are even and both wider: 0.025 at the start of the drift, 0.020 at its end (59 and 49 film
 // px), and the frame's top stays under the line "Feels like" (0.3107). The soft fall at the frame's top and foot
 // (STAGE.feather.end, 0.012 of the page here) reaches no label.
-export const RING_CLOSE = { scale: 2.18, centreY: 0.5415 } as const;
+export const RING_CLOSE: { scale: number; centreY: number } = LOOK.ring ?? { scale: 2.18, centreY: 0.5415 };
 
 /** The hours the ring stands ahead of now: carried 3 hours on by the thumb, then run back over the bar from the tap. */
 export function hoursAhead(frame: number): number {

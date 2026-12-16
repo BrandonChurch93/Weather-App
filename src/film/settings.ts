@@ -58,6 +58,13 @@ export const PHONE_LOWER_TO_CUE = 'return:bow';
  * `travel`: in the one phone shot of 4 bars (the ring of hours), the frame travels once from the ring to `week`,
  * eased at both ends: it starts `fromBeats` after `fromCue` (the bow is at rest there) and takes `beats`.
  */
+/**
+ * LOOK SWITCH (D1998, D2014; LAB, look-only, never the film's own): a look's numbers, given at build time as JSON in
+ * VITE_FILM_LOOK. Not given (the default): every number is Preview 24's. Keys: `now`, `week`, `ring` (framings of
+ * shots 2 and 3), `end` (the Now framing of the film's end, shot 20 and the last widening; not given: `now`), `side`,
+ * `sidePage`, `drift`, `echo` (with `carry`: the pane's own outer strips carried to the frame's sides).
+ */
+export const LOOK: { now?: { scale: number; centreY: number }; end?: { scale: number; centreY: number }; week?: { scale: number; centreY: number }; ring?: { scale: number; centreY: number }; side?: number; echo?: Partial<{ width: number; blur: number; strength: number; light: number; saturate: number; carry: number; rows: number }>; drift?: number; sidePage?: number } = JSON.parse((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_FILM_LOOK || '{}');
 export const PHONE_FRAMING = {
   rows: [[0.0746, 0.121], [0.1451, 0.2428], [0.2629, 0.287], [0.2963, 0.3107], [0.3369, 0.745], [0.773, 0.92], [0.92, 0.98]] as readonly (readonly [number, number])[],
   // LAB (D1989, 4 a to c; Dec 15, 2026): on Preview 23 the framing of 1.55 began at the temperature (the place name
@@ -65,8 +72,10 @@ export const PHONE_FRAMING = {
   // 6000, 6192). Both framings are now the whole page, as tall as the frame: from the place name to the bar at the
   // foot, the week's row whole, the ring's lowest hour far from the foot. The page is 249 px wide of 960. The one
   // close framing left is the ring's (RING_CLOSE, src/film/shots/hand.ts).
-  now: { scale: 1, centreY: 0.5 },
-  week: { scale: 1, centreY: 0.5 },
+  now: (LOOK.now ?? { scale: 1, centreY: 0.5 }) as { scale: number; centreY: number },
+  week: (LOOK.week ?? { scale: 1, centreY: 0.5 }) as { scale: number; centreY: number },
+  /** The Now framing of the film's end (closeups' narrowing, the hold, the last widening): `now` unless a look gives its own. */
+  end: (LOOK.end ?? LOOK.now ?? { scale: 1, centreY: 0.5 }) as { scale: number; centreY: number },
   whole: { scale: 1, centreY: 0.5 },
   travel: { fromCue: 'hand:bow', fromBeats: 2, beats: 6 },
 } as const;
@@ -600,7 +609,7 @@ export const STAGE = {
    * its lines, as before.
    */
   feather: {
-    side: 28,
+    side: (LOOK.side ?? 28) as number,
     end: 28,
     endInTravel: 150,
     /**
@@ -621,11 +630,11 @@ export const STAGE = {
    * the whole stage (its rows keep their heights; its columns are spread to the frame's sides), blurred by `blur`
    * film px, at `light` of its brightness and `strength` over the frost. The stage was a still dark picture.
    */
-  echo: { width: 64, blur: 70, strength: 0.85, light: 0.74, saturate: 1.2 },
+  echo: { ...{ width: 64, blur: 70, strength: 0.85, light: 0.74, saturate: 1.2 }, ...(LOOK.echo ?? {}) },
   /** "A line of light runs round the pane's edge once per loop": one run of light, `share` of the way round, `width` film px wide, once round in `bars` bars. */
   line: { bars: 8, colour: '255,255,255', strength: 0.9, share: 0.14, width: 2.5 },
   /** "Slow drifts of light across the frost": one soft band, `width` of the frame wide to each side of its middle, across once in `bars` bars. */
-  drift: { bars: 8, colour: '168,186,240', strength: 0.07, width: 0.4 },
+  drift: { bars: 8, colour: '168,186,240', strength: (LOOK.drift ?? 0.07) as number, width: 0.4 },
 } as const;
 
 /**
