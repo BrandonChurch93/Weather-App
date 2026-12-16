@@ -38,7 +38,7 @@ import { LAND_FILES, LAND_READING } from '../../world/land/settings';
 import { rainLandCame } from '../../world/weather/setup';
 import { mapGroundOfPlane, mapSlabStaged, mapStagingOf } from './chips';
 import { fallHeardLeft, fallHeardNext, fallSeenIn, hearFall, mapFallHeard } from './fall';
-import { LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, RIDERS_FROM_SHARE, RIDES_THE_SLAB, SLAB_PART, UNDER_SUN_STEP_MS } from './settings';
+import { LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, MAP_SHOWCASE, RIDERS_FROM_SHARE, RIDES_THE_SLAB, SLAB_PART, UNDER_SUN_STEP_MS } from './settings';
 
 export { mapFallHeard };
 
@@ -125,7 +125,12 @@ export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields'
    * is never further here than that. So it is not there while the land is not, and it comes over the same beats.
    */
   riding(object: WorldObject): WorldObject;
+  /** LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): the same for the stage's other drawers, the object's part left its own (`riding` is the land's reading: `landReads`). */
+  rides(object: WorldObject): WorldObject;
 }
+
+/** LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): the showcase standing as Denver's cloud, as the land reads it: the Map's own cloud, for the light and the rain's field under it. Any other object as it is. */
+export const landReads = (object: WorldObject): WorldObject => (object.unit === RIDES_THE_SLAB.unit && object.id === MAP_SHOWCASE.id && object.part === MAP_SHOWCASE.part ? { ...object, part: MAP_SHOWCASE.landReadsAs } : object);
 
 /**
  * The riders' own `form` where the land is there by `share`: nothing of a rider is drawn while the land at its place is under
@@ -354,7 +359,8 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
       hearFall(fallHeardNext(mapFallHeard(), { share: there, born: there >= 1 || ridersForm(there).weatherBorn, bars: frame.motionBars, seen: fallSeenIn(frame.objects, mapFallHeard()) }));
     },
     cameShare: () => share,
-    riding: (object) => ridingAt(object, share),
+    riding: (object) => landReads(ridingAt(object, share)),
+    rides: (object) => ridingAt(object, share),
     fields: () => fields,
     underSun(frame, object) {
       const stepMs = Math.floor(mapShownMs(frame, object) / UNDER_SUN_STEP_MS) * UNDER_SUN_STEP_MS;

@@ -501,7 +501,7 @@ registerPart('map-slab', (context) => {
     ...drawer,
     // After every frame: the read ahead, and once it has begun one slice of the land's work ahead in each frame at rest.
     ahead: (frame) => { given.ahead(frame); if (given.mayWarm(frame)) drawer.warm(frame); },
-    riding: (object) => given.riding(object),
+    riding: (object) => given.rides(object),
     info: () => ({ ...drawer.info?.(), readAhead: given.aheadInfo() }),
   };
 });
