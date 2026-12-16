@@ -17,11 +17,25 @@ beforeAll(async () => {
 });
 
 describe('film-events', () => {
-  it('every event cue of the cut list is handed over on its own bar, in frame order, and the home icon is the film\'s own', () => {
+  it('every event cue of the cut list is handed over on its own bar, in frame order, and the five cues of the first eight bars fire the app\'s events', () => {
     const cues = events.filmEventCues();
     const raw = JSON.parse(readFileSync('cut/CUTLIST.json', 'utf8')).cues as { id: string; fires?: string; on?: string; frame: number }[];
-    expect(cues.length).toBe(29);
-    expect(cues.find((cue) => cue.cue === 'home:glint')).toBeUndefined();
+    // RESTATED Dec 16, 2026 (the film seat, by D2115, 1; was: 29 cues, and `home:glint` not a cue of the app): 29 was the
+    // street cut's count. With the street cut the first eight bars are the app's own picture, and five of their cues fire
+    // the app's events on the rainbow. Each is named here with its event, not counted alone.
+    expect(cues.length).toBe(34);
+    const firstBars = ['street:drops', 'street:rain', 'home:wake', 'home:glint', 'home:tap'];
+    expect(cues.slice(0, 5).map((cue) => cue.cue)).toEqual(firstBars);
+    expect(firstBars.map((id) => { const cue = cues.find((one) => one.cue === id); return [id, cue?.name, cue?.on, cue?.instant]; })).toEqual([
+      ['street:drops', 'drip', 'rainbow', 'let-go'],
+      ['street:rain', 'gust', 'rainbow', 'start'],
+      ['home:wake', 'sunbreak', 'rainbow', 'start'],
+      ['home:glint', 'gust', 'rainbow', 'start'],
+      ['home:tap', 'drip', 'rainbow', 'let-go'],
+    ]);
+    // The other 29 are the cues from `opens:arrive` on, none of them from the first eight bars.
+    expect(cues.slice(5)).toHaveLength(29);
+    expect(cues.slice(5).some((cue) => cue.cue.startsWith('street:') || cue.cue.startsWith('home:'))).toBe(false);
     for (const cue of cues) {
       const from = raw.find((one) => one.id === cue.cue)!;
       expect(cue.name).toBe(from.fires);
@@ -52,7 +66,24 @@ describe('film-events', () => {
 
   it('every hold of the cue sheet names an event and ends on the cue that fires it', () => {
     const holds = events.filmHolds();
-    expect(holds.length).toBe(7);
+    // RESTATED Dec 16, 2026 (the film seat, by D2115, 1; was: 7 holds): the eighth is `street:open` (1.1), which holds the
+    // bow from the film's first frame until `opens:bow` launches it. Every hold is named here with its event.
+    expect(holds.length).toBe(8);
+    expect(holds.map((hold) => `${hold.cue} holds ${hold.name}`)).toEqual([
+      'street:open holds bow.shoot',
+      'opens:arrive holds bow.shoot',
+      'tour:week holds lightning.glow',
+      'tour:map holds lightning.strike',
+      'tour:map holds lightning.glow',
+      'desk:gather holds lightning.strike',
+      'desk:gather holds lightning.glow',
+      'closeups:back holds bow.shoot',
+    ]);
+    const open = holds.find((hold) => hold.cue === 'street:open')!;
+    expect(open.name).toBe('bow.shoot');
+    expect(open.fromBars).toBe(moves.motionBars(timeline.cueFrame('street:open')));
+    expect(open.fromBars).toBe(0);
+    expect(open.untilBars).toBe(moves.motionBars(timeline.cueFrame('opens:bow')));
     const bow = holds.find((hold) => hold.cue === 'opens:arrive')!;
     expect(bow.name).toBe('bow.shoot');
     expect(bow.untilBars).toBe(moves.motionBars(timeline.cueFrame('opens:bow')));
@@ -70,11 +101,11 @@ describe('film-events', () => {
     expect(hand.landBars).toBeLessThan(hand.backBars);
   });
 
-  it('the 29 cues as the app takes them: each can be placed, and on its own bar the runtime fires it, by the cue', async () => {
+  it('the 34 cues as the app takes them: each can be placed, and on its own bar the runtime fires it, by the cue', async () => {
     const motion = await import('../src/motion/events');
     const forTheApp = events.cuesForTheApp();
     const cues = events.filmEventCues();
-    expect(forTheApp).toHaveLength(29);
+    expect(forTheApp).toHaveLength(34);
     forTheApp.forEach((cue, index) => {
       // RESTATED Dec 12, 2026 (the small things' builder; was: every length null): `tour:hours` runs its whole bar, "one on each half beat of the bar"; every other cue keeps the event's written length.
       // RESTATED Dec 12, 2026 (the week icons' builder; was: 4 for `tonight, hour sculptures` alone): `tour:drip` runs its whole bar too, "the second on 22.3" falls and sinks inside it.
@@ -101,8 +132,12 @@ describe('film-events', () => {
     const cues = events.filmEventCues();
     const bars = (id: string) => moves.motionBars(timeline.cueFrame(id));
     const of = (id: string) => forTheApp[cues.findIndex((cue) => cue.cue === id)];
-    // The bow: held from `opens:arrive` until `opens:bow`, not held before `hand:bow`, held from `closeups:back` until `closeups:bow`.
-    expect(of('opens:bow').heldFromBars).toBe(bars('opens:arrive'));
+    // The bow: held from `street:open` until `opens:bow`, not held before `hand:bow`, held from `closeups:back` until `closeups:bow`.
+    // RESTATED Dec 16, 2026 (the film seat, by D2115, 1; was: held from `opens:arrive`, bar 8): two holds end in `opens:bow` now,
+    // `street:open` (1.1) and `opens:arrive` (9.1); the first of them is handed, as for the strikes below.
+    expect(of('opens:bow').heldFromBars).toBe(bars('street:open'));
+    expect(bars('street:open')).toBe(0);
+    expect(bars('street:open')).toBeLessThan(bars('opens:arrive'));
     expect(of('hand:bow').heldFromBars).toBeUndefined();
     expect(of('closeups:bow').heldFromBars).toBe(bars('closeups:back'));
     // Several holds that end in one cue: the first of them.
