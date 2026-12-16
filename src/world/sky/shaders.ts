@@ -118,6 +118,7 @@ uniform vec3 uSunGlowNear;
 uniform vec3 uWallDark, uWallMid, uWallLight, uWallLean, uWallGrain;
 // The wall's own many-times light as the sun falls (FAR_AIR.swallow): 0, 0, 0 by the pictures' hour and in a kind with none.
 uniform vec3 uWallOwn;
+uniform float uWallHold;
 uniform vec3 uDeckDusk;
 // The sheet's late light (DECK_SHEET.late): 0, 0, 0 by the pictures' hour and in a kind with none.
 uniform vec3 uDeckLate;
@@ -779,7 +780,8 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   if(uWallLight.x > 0.0){
     vec2 q = vec2(up.x, max(up.y, 0.0)) * uWallGrain.xy;
     float wide = texture(uNoise, vec3(q, 0.31)).r;
-    float t = clamp(uWallGrain.z * (mix(wide, texture(uNoise, vec3(q * ${f(DECK_WALL.fine[0])} + vec2(0.0, ${f(DECK_WALL.fine[2])} * wide), 0.53)).r, ${f(DECK_WALL.fine[1])}) - 0.5) + dot(uWallLean, vec3(up.x, max(up.y, 0.0), 1.0)), 0.0, 1.0);
+    vec2 hold = (vec2(up.x, up.y) - vec2(${DECK_WALL.hold.at.map(f).join(', ')})) / vec2(${DECK_WALL.hold.wide.map(f).join(', ')});
+    float t = clamp(uWallGrain.z * (mix(wide, texture(uNoise, vec3(q * ${f(DECK_WALL.fine[0])} + vec2(0.0, ${f(DECK_WALL.fine[2])} * wide), 0.53)).r, ${f(DECK_WALL.fine[1])}) - 0.5) + dot(uWallLean, vec3(up.x, max(up.y, 0.0), 1.0)) - uWallHold * exp(-dot(hold, hold)), 0.0, 1.0);
     sky += uWallOwn;
     sky *= mix(mix(uWallDark, uWallMid, min(2.0 * t, 1.0)), uWallLight, max(2.0 * t - 1.0, 0.0));
   }
