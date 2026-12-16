@@ -294,7 +294,10 @@ export const LAND_GLASS = {
   // dark band lies on the whole face (`slabEdge.band.width` 0.25 to 1), so the wall is dim glass under its line and the lights stand on it. `upright.lean[1]` is NOT READ now either.
   // LAB of Dec 15, 2026, 11:52 PM MT (the land's own step after D2086 b): `sky` 70 to 25. The zenith's strokes stood as pale blue lines on the south-west's lilac face and as
   // white ticks by day (SEEN on Desktop Map Rain at NOW and at the day hour); at 25 they stay as quiet cyan strokes on the Gulf, at 8 they were gone.
-  slabSparkle: { amount: 10, sky: 25, cellM: 0.008, share: 0.45, size: 0.3, depthM: 0, least: 0.05, tall: 40, top: { cells: 1, times: 0 }, upright: { lean: [0.7, 1.4], along: [0.2, 0.55], bend: [0.2, 0.6], bands: { depth: 0.85, perM: 63 } } },
+  // LAB of Dec 16, 2026, 12:36 AM MT (the lead's D2105 item 2: the dead words out, to make room): `depthM` (0, the dress's own none), `least` and `tall` (read only by the cells' points,
+  // which are off on the wall and, by `top.times` 0, on the flat faces) and `upright.lean`, `along`, `bend` and `bands.perM` (read by no text) are GONE. `cellM`, `share` and `size`
+  // stay: the dress's type asks for them (the world's line), though the wall shows no point of theirs.
+  slabSparkle: { amount: 10, sky: 25, cellM: 0.008, share: 0.45, size: 0.3, top: { cells: 1, times: 0 }, upright: { bands: { depth: 0.85 } } },
   slabLine: { share: 5, tilt: 0.3, width: 0.015, footTilt: -1, warm: 0 },
 } as const;
 
