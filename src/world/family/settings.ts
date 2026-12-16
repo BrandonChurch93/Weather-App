@@ -1341,6 +1341,7 @@ export const CLOUD = {
   // (`tileShare` 0.19775 to 0.3164), so three broad strands stand in the cloud for the many patches. Cells U, V, W (Desktop F300, 19 cells): no lean and no wave gave straight slanted hatching; a level line (lean
   // -0.2 to 0.15) brush strokes; this cell the three curved strands. `wisps.milk` is handed to the glass as it stands (the names are the glass's own).
   // Sitting 56 (lab only, a give back): the bolt's running band takes the still bands' radius (`BOLT.edge.radius` 0.02; its own `runRadius` stood at the same 0.02 since sitting 50 and is out).
+  // Give back after sitting 59: `joinTimes` 1.2 out, the vessel's `tube.joinShare` is 0.054 (the cloud's 0.045 times 1.2); STORM_GLOW's `under` 1 out, the piece says 1. No pixel moves.
   // Sitting 59 (lab only; at equal size approved's smoke rests on the cloud's foot, its middle about 0.62 of the cloud's height down, and the top lobe is clear; ours stood in the top lobe, about 0.45
   // down): `sink` 0.2: the mesh is told about a middle 0.2 of the cloud's width under the cloud's own, so the smoke, drawn in by `drawIn` 0.6, stands 0.08 of the width lower; the outline does not move.
   // Scratch builds sMA (0.125: 0.05 lower, half way) and sMB (0.2: this). The small icons' drawer places the same piece: it needs the piece's `up` taken off its y too (D1994: that seat's yes first).
@@ -1372,7 +1373,7 @@ export const CLOUD = {
   // hundredth): I33 0.7 to 7.0, I17 2.6 to 10.0, I19 3.7 to 11.3, the sea beside 17; at 0.5 and 1 black specks stand in the mass. By day nothing moves.
   // Sitting 51 (lab only): the wall's two lines closer, `tube.smokeWidthShare` 0.0717 to 0.053775 (three quarters): approved's wall is a thin tube, its two lines about a twentieth of the cloud's width apart.
   // Lab cells n1 to n4 (Desktop F300): at 0.55 the two lines are one band, at 0.4 one thin line. The head is cell n1.
-  vessel: { own: { rim: 2.5, rimThin: 1.5, glint: { gain: 1200, tight: 600 } }, tube: { amount: 1.5792, wideShare: 0.048, bandShare: 0, footShare: 0.7 }, wall: { rimTint: [1, 0.75, 0.55] as readonly [number, number, number], rimFar: { rgb: [1, 0.75, 0.55] as readonly [number, number, number], share: 1 }, sheen: 0, ior: 1.15, rimFacing: { share: 1, floor: 0.12 }, edgeCoverPx: 4 }, softShare: 0.5, drawIn: 0.6, sink: 0.2, smooth: 0.05, joinTimes: 1.2, tileShare: 0.6328, milk: { depthAcross: 6, cover: 0.93, noise: 1, thinBright: 2, bright: 0.01, night: 0.25 } },
+  vessel: { own: { rim: 2.5, rimThin: 1.5, glint: { gain: 1200, tight: 600 } }, tube: { amount: 1.5792, wideShare: 0.048, bandShare: 0, footShare: 0.7, joinShare: 0.054 }, wall: { rimTint: [1, 0.75, 0.55] as readonly [number, number, number], rimFar: { rgb: [1, 0.75, 0.55] as readonly [number, number, number], share: 1 }, sheen: 0, ior: 1.15, rimFacing: { share: 1, floor: 0.12 }, edgeCoverPx: 4 }, softShare: 0.5, drawIn: 0.6, sink: 0.2, smooth: 0.05, tileShare: 0.6328, milk: { depthAcross: 6, cover: 0.93, noise: 1, thinBright: 2, bright: 0.01, night: 0.25 } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
@@ -1688,7 +1689,7 @@ export const BOLT = {
 // `under` 1). LAB cells B (Desktop F300, Now at 10 PM): the band on the outer lobes is gone, a soft light stands round and between the smoke's layers; the cloud's darkest hundredth 2.9 to 14.0 beside a sky
 // of 29.3; its brightest hundredth 107 to 115. At `amount` 0.5 and 1 a pale fog. By day (`day` 0.1) no change seen.
 // Sitting 47 (lab only): the light kept inside the wall. At sway 0.12 and half 0.15 it stood past the inner line as a lilac haze on the clear glass (the smoke is in the middle since sitting 44); `amount` 0.1 to 0.14 keeps the knot's luma.
-export const STORM_GLOW = { sway: [0.04, 0.03] as readonly [number, number], radius: 0.12, half: 0.05, amount: 0.14, day: 0.1, breath: 0.05, under: 1 } as const; // give back after sitting 59: `rgbTimes` 2.5 and `most` 64 out, they were the bolt's own (`BOLT.pulse`), which the cloud's light now reads; // sitting 23: the lit wall's numbers (`ring`, `ringHalf`, `run`, `footUp`, `footHalf`, `footShare`) and its path are gone; nothing read them since sitting 21
+export const STORM_GLOW = { sway: [0.04, 0.03] as readonly [number, number], radius: 0.12, half: 0.05, amount: 0.14, day: 0.1, breath: 0.05 } as const; // give back after sitting 59: `rgbTimes` 2.5 and `most` 64 out, they were the bolt's own (`BOLT.pulse`), which the cloud's light now reads; // sitting 23: the lit wall's numbers (`ring`, `ringHalf`, `run`, `footUp`, `footHalf`, `footShare`) and its path are gone; nothing read them since sitting 21
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
