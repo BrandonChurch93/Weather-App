@@ -159,10 +159,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const grey = clear ? 0 : deckGrey(kind, state.sunAltitudeDeg);
   u.uDeckGrey.value = grey;
   const lit = fillsWithLate(day, late, DECK.cover * deck), fillsBy = DECK_SHEET.grey.fillsByKind[kind], greyBy = grey * (fillsBy ?? DECK.cover * deck);
-  // The ring's late light (DECK_SHEET.late.ringByKind): what the light from the horizon's ring lacks of its hold; 0, 0, 0 in a kind not named.
-  const ringLate = clear ? ([0, 0, 0] as [number, number, number]) : deckLateLight(kind, state.sunAltitudeDeg, heightM, visibilityKm, day.horizon, true);
-  const ring = ringLate[0] > 0 || ringLate[1] > 0 || ringLate[2] > 0 ? (lit.horizon.map((v, i) => v + ringLate[i]!) as [number, number, number]) : lit.horizon;
-  const whole = grey > 0 ? { zenith: greyed(lit.zenith, greyBy), horizon: greyed(ring, grey * (fillsBy ?? 0)), seaUp: greyed(lit.seaUp, greyBy) } : ring === lit.horizon ? lit : { ...lit, horizon: ring };
+  const whole = grey > 0 ? { zenith: greyed(lit.zenith, greyBy), horizon: greyed(lit.horizon, grey * (fillsBy ?? 0)), seaUp: greyed(lit.seaUp, greyBy) } : lit;
   const fill = { zenith: kept(whole.zenith), horizon: kept(whole.horizon), seaUp: kept(whole.seaUp) };
   put(u.uSunCol, (NEAR_SUN.afterAir ? sunAfterAir : sunDirect)(state.sunAltitudeDeg, heightM, visibilityKm));
   // The sun as it is seen, for what shows or mirrors it (D218): the same sun after the fitted low air, whatever the key takes.

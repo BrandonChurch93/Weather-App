@@ -577,14 +577,7 @@ export const DECK_SHEET = {
   // 8 to 45 %, Jan 15). Its hold stands under its own hour's sun (28 degrees up), so its picture is as it was to the
   // bit; it ends at the row's end, since its night has no picture to keep. With it and the grey's share below:
   // 47, 66, 86, then 39, 64, 101, 28, 49, 72, 22, 38, 58 and 31, 39, 61 (MEASURED on the page). FITTED by eye.
-  // ringByKind (LAB ONLY, fault 447's rest, Dec 16, 2026): the same hold for the light from the horizon's ring, by the
-  // kind's share; a kind not named has none and its ring is as it was. Blizzard's ring as the frame shows it lost two
-  // thirds in the ten minutes after sunset (its green 0.062 at 5:00 PM, 0.023 at 5:10 PM, 0.009 at 5:30 PM against
-  // 0.092 by day, MEASURED from setSky, Jan 15) and the frame fell with it: 57, 73, 97 to 48, 61, 74 (MEASURED on a
-  // lab build with fillsByKind alone, Desktop Now, the whole frame).
-  // ringFall: the ring's own power of the fall; at the sheet's 0.25 the ring stood high to 5:50 PM and fell to the
-  // night's in the next forty minutes (its green as shown 0.047 at 5:50 PM, 0.008 at 6:30 PM, MEASURED from setSky).
-  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1, tornado: 1, blizzard: 1 } as Readonly<Record<string, number>>, ringByKind: { blizzard: 1 } as Readonly<Record<string, number>>, ringFall: 0.5, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1,
+  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1, tornado: 1, blizzard: 1 } as Readonly<Record<string, number>>, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1,
     own: { thunderstorm: { outDeg: -12, fall: 0.25 }, heavy_rain: { fall: 0.25 }, tornado: { holdDeg: 30, outDeg: -12, fall: 0.25 }, blizzard: { holdDeg: 25, fall: 0.25 } } as Readonly<Record<string, { readonly holdDeg?: number; readonly outDeg?: number; readonly fall?: number }>> },
   // The sheet at sunset loses its blue (air.ts deckGrey, uDeckGrey), a first form FITTED on the page; no measurement
   // is claimed. The closed air's light from overhead and from the horizon's ring turns to blue alone as the sun
@@ -605,6 +598,8 @@ export const DECK_SHEET = {
   // 5:30 PM while its red went 0.072, 0.086, 0.054, 0.016, 0.006, and the blue from overhead 0.028, 0.019, 0.035,
   // 0.015, 0.011 (MEASURED from setSky without this row, Jan 15): a blue swell to sunset and a fall after it, seen
   // most on the bodies the fills light (the hero's cloud and the week's turned violet).
+  // A hold of the ring after sunset was tried with it and left out (look aa7c6849): by the kit judge it put 1, 3 and
+  // 1 more words over the limit at 5:10, 5:30 and 5:50 PM on Desktop (8, 5, 2 against main's 7, 2, 1).
   grey: { byKind: { thunderstorm: 0.65, heavy_rain: 0.8, tornado: 0.8, rain: 0.5, cloudy: 0.4, blizzard: 0.8 } as Readonly<Record<string, number>>, fillsByKind: { blizzard: 1 } as Readonly<Record<string, number>>, inDeg: [16, 7] as readonly [number, number], outDeg: [-12, -7] as readonly [number, number] },
 } as const;
 
