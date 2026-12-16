@@ -324,9 +324,12 @@ export const STAR = {
  * `steps` how many rings stand between two pieces' joints, on a smooth line through the joints, so the tube has no corner.
  * `round`: the tube's section, 1 a true round (the small icons' `taperTube` takes how far it is pressed flat).
  * Its dress is the rod's, as it stands. Starting numbers.
+ * LAB LOOK (the lead's D2112 item 7, the world's tube look A, Dec 16, 2026; LOOK ONLY, NOT PASSED): `body`, the tube held clear
+ * (never darker than what stands behind it) with a body as the Sun's arch has one (`ARCH.body`, above): `blur` the share seen
+ * through it that is soft light and no image, `rim` the amount of its bright lines. The world's figures.
  */
 export const RIBBON = {
-  part: 'ribbon', sides: 24, steps: 4, round: 1,
+  part: 'ribbon', sides: 24, steps: 4, round: 1, body: { blur: 0.35, rim: 1 },
   /**
    * THE GOLD AT THE SUNRISE END (kit/spec/MOTION.md 7.3: "Gold begins where sunrise (5:32 AM) falls on the line"; "The gold glow at
    * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light
