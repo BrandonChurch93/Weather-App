@@ -823,10 +823,12 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // The dusk (DUSK): the ground and what hides it take the blue hour's colour and stand brighter toward the horizon,
   // most on the sun's side, and the last of the sun's colour lies low over the place where the sun went down. Nothing of it
   // is worked while the dusk's share is 0, so the day and the deep night keep their values to the bit.
+  // The brighter horizon goes out with the dusk's last share (DUSK.lowOut) and not at once at its end; while the night's
+  // own ground is not in yet (the dusk coming in after sunset) it stands whole, as it did.
   if(uDusk > 0.0){
     float low = max(up.y, 0.0);
     float toward = dot(safeNormalize2(up.xz), safeNormalize2(skySun().xz));
-    night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), min(uDusk * ${f(1 / DUSK.most)}, 1.0)) * (1.0 + ${f(DUSK.low)} * exp(-low / ${f(DUSK.lowUp)}) * exp(-${f(DUSK.lowTight)} * (1.0 - toward)));
+    night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), min(uDusk * ${f(1 / DUSK.most)}, 1.0)) * (1.0 + ${f(DUSK.low)} * min(uDusk * ${f(DUSK.lowOut)} + step(skyNightOwn(), 0.0), 1.0) * exp(-low / ${f(DUSK.lowUp)}) * exp(-${f(DUSK.lowTight)} * (1.0 - toward)));
     night += uDusk * vec3(${DUSK.rose.map(f).join(', ')}) * exp(-low / ${f(DUSK.roseUp)}) * exp(-${f(DUSK.roseTight)} * (1.0 - toward));
   }
   // The northern lights stand behind the sky's cloud; the dark shore stands before everything (AURORA, SHORE).
