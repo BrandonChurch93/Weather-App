@@ -809,6 +809,8 @@ export interface GlassOwn {
   slabFoot?: boolean;
   /** A small solid whose dress names `arrival` (./dress.ts): it may be drawn forming, by a cover of light()'s colours (SMALL_ARRIVAL). Left out: the text is as before. */
   smallArrival?: boolean;
+  /** With a ball behind the body (SMALL_ARRIVAL, uSmallDisc): the body stays whole where its face turns from the eye, under this measure of the turn, so its rim line crosses what shows through the ball (./dress.ts, arrival.discRim). Left out: the text is as before. */
+  discRim?: number;
   /** A forming small solid with a fire lights its own vapour (FIRE_MIST; ./dress.ts, `arrival.fire`). Left out: the text is as before. */
   fireMist?: boolean;
   /** A small solid with a body that carries a fire (the small sun): a coloured body with one inner light inside a clear ball about the mesh's own origin. */
@@ -961,6 +963,7 @@ const SMALL_ARRIVAL_MIRROR = /* glsl */ `
     gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) / max(arrAll, 1e-6), clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0) * arrAll * uSmallArrival.z); return;
   }
 `;
+const discRim = (turn: number): string => `  arrBody = mix(uSmallArrival.z, arrBody, smoothstep(0.0, ${glslFloat(turn)}, abs(dot(N, V))));\n`;
 const SMALL_ARRIVAL_OUT = /* glsl */ `
   gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) * arrBody, (arrGlass + arrMist.a * (1.0 - arrGlass)) * arrBody);
 `;
@@ -1770,7 +1773,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1).replace('    // FIRE_MIST\n', own.fireMist ? FIRE_MIST.slice(1) : '') : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
+${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1).replace('    // FIRE_MIST\n', own.fireMist ? FIRE_MIST.slice(1) : '') + (own.discRim ? discRim(own.discRim) : '') : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
 ${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + (own.slabWallDay ? SLAB_WALL_DAY : '') + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif
