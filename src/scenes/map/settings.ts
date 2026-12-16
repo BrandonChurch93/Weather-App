@@ -232,6 +232,16 @@ export const CLOUD_LAYERS: readonly string[] = ['rain'];
  * where the pictures have 205, 202 and 239 and the ruled box draws 241.4, 228.4 and 213.4.
  */
 export const CLOUD_BY_HOUR = { share: 'map.cloud_share', rate: 'map.rain_rate', clearUnder: 0.125, leastSize: 0.45, wholeAt: 0.7, rainShare: 0.5, rain: { id: 'world.rain', part: 'rain', unit: 'rain' } } as const;
+/**
+ * LOOK ONLY (LAB, Dec 15, 2026, the lead's D1996 (1); not for main, not passed): THE CLOUD'S MAKE BY LAYOUT, a share of the
+ * showcase's own width. Two makes, the kit's own form for a piece whose pictures differ (the Storm's sculpture, SP33): one on
+ * Desktop and iPad, one on iPhone. Read by eye on stills against lines every 10 CSS px (about 6 px either way), the whole box
+ * draws the glass 228, 214 and 199 px wide where approved 09 has 205, 202 and 239: shares of 0.90, 0.94 and 1.20. Desktop and
+ * iPad take the one between theirs. It BREAKS `rigid-glass` as it stands (kit/spec/MOTION.md 12.15 and line 1410; the lead's
+ * ruling of Dec 7, 2026, 2:34 AM MT kept one 0.60 m cloud): no make of the Map's cloud is named in the kit, and the showcase's
+ * glass is not this size at the Map's end of the carry. A change of the kit's law is Brandon's alone.
+ */
+export const CLOUD_MAKE: Readonly<Record<Layout, number>> = { desktop: 0.92, ipad: 0.92, iphone: 1.2 };
 export const CELL_WIDTH_SHARE = 1.11;
 export const CELL_HEIGHT_SHARE = 0.45;
 export const CELL_DEPTH_SHARE = 0.37;

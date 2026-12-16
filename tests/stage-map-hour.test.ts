@@ -11,7 +11,7 @@ import { createSource } from '../src/data/source';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
 import { cloudSizeAt, fallsAt, mapHourTold } from '../src/scenes/map/hour';
-import { CLOUD_BY_HOUR, CLOUD_HEIGHT_SHARE, FALL_PARTS } from '../src/scenes/map/settings';
+import { CLOUD_BY_HOUR, CLOUD_HEIGHT_SHARE, CLOUD_MAKE, FALL_PARTS } from '../src/scenes/map/settings';
 import { fromDisk } from './dataSet';
 import { readJson } from './helpers';
 
@@ -160,7 +160,8 @@ describe("the Map at NOW, by the source's own values (D603)", () => {
     expect(share as number).toBeGreaterThanOrEqual(CLOUD_BY_HOUR.wholeAt);
     const told = cloudOf(frameOf(address, values as unknown as SceneValues))!, bare = cloudOf(frameOf(address, null))!;
     expect(told.box).toEqual(bare.box);
-    expect(told.box[0] * told.at.scale[0]).toBeCloseTo(config.world.sculptureWidthM, 12);
+    // LOOK ONLY (LAB, the lead's D1996 (1)): times the layout's own make; this file stages Desktop.
+    expect(told.box[0] * told.at.scale[0]).toBeCloseTo(config.world.sculptureWidthM * CLOUD_MAKE.desktop, 12);
   });
 
   for (const kind of Object.keys(config.kinds) as Kind[]) {

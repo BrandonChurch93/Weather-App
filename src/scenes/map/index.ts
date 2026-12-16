@@ -18,7 +18,7 @@ import { airOf, box, worldOf } from '../shared';
 import { CELL_HANDED } from '../../motion/travellers';
 import { LAND_HIGH_SHARE } from '../../world/land/settings';
 import { STORM_BODY } from '../../world/stage/settings';
-import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CELL_MID_OVER_LAND_M, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_LAYERS, CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, HURRICANE, MAP_HEADING_DEG, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_PART, SLAB_THICK_M, STORM_PLACE_VALUES } from './settings';
+import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CELL_MID_OVER_LAND_M, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_LAYERS, CLOUD_MAKE, CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, HURRICANE, MAP_HEADING_DEG, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_PART, SLAB_THICK_M, STORM_PLACE_VALUES } from './settings';
 
 const UNIT = 'map';
 
@@ -35,7 +35,8 @@ function cloudSeat(input: SceneInput): { middle: [number, number, number]; width
     return { middle: over, widthM: widthM * HURRICANE.widthShare, under: [over[0], over[1] - HURRICANE.thickM / 2, over[2]] };
   }
   // By the hour (./hour.ts): the cloud is as large as the share of sky the values tell, about the same middle; with no word, whole.
-  const size = cloudSizeAt(mapHourTold(input.values)) ?? 1;
+  // LOOK ONLY (LAB, the lead's D1996 (1)): times the layout's own make (`CLOUD_MAKE` of ./settings.ts says what it breaks).
+  const size = (cloudSizeAt(mapHourTold(input.values)) ?? 1) * CLOUD_MAKE[input.format.layout];
   const middle: [number, number, number] = [0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M];
   return { middle, widthM: widthM * size, under: [middle[0], middle[1] - (widthM * size * CLOUD_HEIGHT_SHARE) / 2, middle[2]] };
 }
