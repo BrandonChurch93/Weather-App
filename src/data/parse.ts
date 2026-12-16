@@ -149,6 +149,10 @@ function observation(p: Json, shape: string): Observation {
   // none. SEEN from the sources, Dec 15, 2026, 11:23 PM MT: Greeley KGXY 160556Z 33021G26KT 03/M05 came with 2.8 °C and
   // a null wind, and Now read 37° in a wind of 24 mph with no feels like; Leadville KLXV 160553Z 31022G42KT, 18° the same.
   const windSaid = quantity(p.windSpeed) === null && !!said?.windSpeed;
+  // And with a heat index when the HUMIDITY is worked from the report: the source works a heat index from its own
+  // decoded humidity and had none. SEEN from the sources, Dec 15, 2026: Los Angeles KLAX 152153Z 23/01 came with
+  // 23.3 °C and a null dew point, humidity and heat index.
+  const humiditySaid = quantity(p.relativeHumidity) === null && relativeHumidity !== null;
   return {
     stationId: station,
     time,
@@ -164,7 +168,7 @@ function observation(p: Json, shape: string): Observation {
     visibility: quantity(p.visibility),
     relativeHumidity,
     windChill: quantity(p.windChill) ?? (fromReport || windSaid ? windChillOf(temperature, windSpeed) : null),
-    heatIndex: quantity(p.heatIndex) ?? (fromReport ? heatIndexOf(temperature, relativeHumidity) : null),
+    heatIndex: quantity(p.heatIndex) ?? (fromReport || humiditySaid ? heatIndexOf(temperature, relativeHumidity) : null),
     precipitationLastHour: quantity(p.precipitationLastHour),
   };
 }
