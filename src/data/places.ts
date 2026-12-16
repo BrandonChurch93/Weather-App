@@ -183,14 +183,30 @@ const plainNames = (places: Places): string[] => {
  * the text, then names where a later word starts with it; inside each group the larger population first, places
  * with none after all others by land area; ties by name, then state code. Text after a comma filters by state
  * code or state name. The marks of a name are not asked of the visitor (`plain`): "st louis" finds St. Louis.
+ * Nor is the comma, where the text with no comma finds nothing: "boise idaho" finds Boise, Idaho.
  */
 export function searchPlaces(places: Places, typed: string, stateNames: Readonly<Record<string, string>> = {}): number[] {
   const comma = typed.indexOf(',');
-  const text = fold(comma < 0 ? typed : typed.slice(0, comma));
-  const filter = comma < 0 ? '' : fold(typed.slice(comma + 1));
+  if (comma >= 0) return searchRows(places, fold(typed.slice(0, comma)), fold(typed.slice(comma + 1)), stateNames);
+  const text = fold(typed);
+  const rows = searchRows(places, text, '', stateNames);
+  const said = words(text).split(' ');
+  // Text that names no place, typed with no comma: its last words may be the state ("boise idaho", "kansas city mo").
+  // Never where the text is itself the start of a state's name: "west virginia" is not West Point, Virginia.
+  if (rows.length > 0 || said.length < 2 || Object.values(stateNames).some((name) => words(fold(name)).startsWith(said.join(' ')))) return rows;
+  for (let n = Math.min(3, said.length - 1); n >= 1; n -= 1) {
+    const inState = searchRows(places, said.slice(0, -n).join(' '), said.slice(-n).join(' '), stateNames);
+    if (inState.length > 0) return inState;
+  }
+  return rows;
+}
+function searchRows(places: Places, text: string, filter: string, stateNames: Readonly<Record<string, string>>): number[] {
   if (text.length < SEARCH_FROM_LETTERS) return [];
   const names = foldedNames(places);
-  const stateFits = (code: string): boolean => filter === '' || code.toLowerCase() === filter || fold(stateNames[code.toUpperCase()] ?? '').startsWith(filter);
+  const stateFits = (code: string): boolean => {
+    const name = fold(stateNames[code.toUpperCase()] ?? '');
+    return filter === '' || code.toLowerCase() === filter || name.startsWith(filter) || words(name).startsWith(filter);
+  };
   const found: { i: number; group: number }[] = [];
   // The typed words, from the start of a word of the name. A mark typed last closes its word: "st." is not Stockton.
   const typedWords = words(text);
