@@ -1251,9 +1251,13 @@ export const CLEAR_DAY = {
   // share is 0.55 (at 0.6 the judge read "101°" on 0.184 of 0.183 at 8:00 AM on Desktop and on 0.189 at 8:30 AM on
   // iPhone), and the row names no layout, so iPad and iPhone have it too: on main at 8:30 AM the judge read 9 of the
   // sky's runs over on iPad and 8 on iPhone (D2004 b; MEASURED on main b29e9fff).
+  // LOOK ONLY (D2034, the lead's of Dec 15, 2026: at 0 and 75 the frame is "about 9 to 10 levels darker than main
+  // overall and darker than main at the far right"): the side is 0 and 60, so the share is gone before the frame's
+  // far right. With the type off the sky's band then read left to right 119 to 95 at 8:30 AM where 0 and 75 read 119
+  // to 88 and main 146 to 96 (MEASURED in the lab of the look).
   byKind: {
     cold: { deepen: [1.6, 2.4, 2.75], deepenLow: [4.2, 4.3, 4.0], sunDeg: [6, 16] },
-    hot: { deepen: [0.9, 1.76, 2.42], deepenLow: [4.3, 5.4, 6.85], sunDeg: [16, 24], before: { deg: [16, 25, 32, 55], least: 1, before: { deg: [16, 25, 32, 55], least: 0.55 } }, side: [0, 75] },
+    hot: { deepen: [0.9, 1.76, 2.42], deepenLow: [4.3, 5.4, 6.85], sunDeg: [16, 24], before: { deg: [16, 25, 32, 55], least: 1, before: { deg: [16, 25, 32, 55], least: 0.55 } }, side: [0, 60] },
   } as Readonly<Record<string, { deepen: readonly [number, number, number]; deepenLow: readonly [number, number, number]; sunDeg: readonly [number, number]; before?: { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }; side?: readonly [number, number] }>>,
 };
 
