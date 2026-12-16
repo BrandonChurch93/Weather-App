@@ -219,6 +219,12 @@ export interface WorldArrival {
   opacity: number;
   /** Whether the object's own weather is being born. What is in the air finishes its fall. */
   weatherBorn: boolean;
+  /**
+   * LAB (the lead's D2023 (4), look-only): the beats of motion time since this body's glass began to clear: under 0 before
+   * it, 0 on that instant, then the beats since. Handed only where the mover knows it (today the first hour gathered from
+   * the showcase, Now to Tonight); unset elsewhere, and with no arrival the body cleared long since.
+   */
+  clearBeats?: number;
   /** LAB (the ring's entrance): the staging's own word for this move; the mover hands the object on as staged. */
   own?: boolean;
 }

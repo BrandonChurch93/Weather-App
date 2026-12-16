@@ -28,10 +28,10 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { HOVER_ID_START, HOVER_NOT_PARTS } from '../scenes/settings';
 import { clamp01, timeScaleAcross, type Share } from './clock';
-import { form, unform } from './ease';
+import { ease, form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CARRIED_BY_VALUE, CARRIED_UNDER_VAPOUR, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf, type VapourPair } from './travellers';
-import type { MoveState, TravellerState } from './moves';
+import { TONIGHT_SHOWCASE_BEATS, type MoveState, type TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
 export type ObjectArrival = WorldArrival;
@@ -263,6 +263,21 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
 /** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
 export interface MovePlaces { from: string; to: string }
 
+/**
+ * LAB (the lead's D2023 (4), look-only: `arrival.clearBeats`): the beats since a body carried under vapour began to clear its glass.
+ * `clearsAt`: the way of its traveller at which the glass begins. The traveller's place is its word's ease of its own share of time, so
+ * the share at `clearsAt` is found by halving (the eases rise) and the beats are the two shares' difference over the traveller's written
+ * beats (`CLEAR_SPANS`, by its name). Undefined where the traveller or its beats are not known, or the move is one run backward.
+ */
+const CLEAR_SPANS: Readonly<Record<string, readonly [number, number]>> = { 'showcase-to-first-hour': TONIGHT_SHOWCASE_BEATS };
+const CLEAR_HALVINGS = 30;
+function clearSince(state: MoveState, traveller: string, clearsAt: Share): number | undefined {
+  const one = state.travels.find((each) => each.name === traveller), span = CLEAR_SPANS[traveller];
+  if (!one || !span || state.forward || one.word === 'form' || one.word === 'unform') return undefined;
+  let low = 0, high = 1;
+  for (let n = 0; n < CLEAR_HALVINGS; n++) { const middle = (low + high) / 2; if (ease(one.word, middle) < clearsAt) low = middle; else high = middle; }
+  return (one.share - high) * (span[1] - span[0]);
+}
 const WHOLE: ObjectArrival = { way: 'form', share: 1, vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
 /** An arrival carried in from an earlier move that still runs, taken on toward whole by this move's place, so that it never steps. */
 function carriedOn(arrival: ObjectArrival | undefined, place: Share): ObjectArrival | undefined {
@@ -570,8 +585,10 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // (`sized`), so the new body's box eases only while it is vapour alone and is its own from its first glass. The old body's box eases by the same share, so the
       // two vapours stay one size where both stand; the places go by the whole way as before.
       const { sized, body } = drawnBack(old, to, way, far.clouds);
+      // LAB (D2023 (4)): the new body's own clock, from the instant its glass begins (`willGlass` leaves 0 where `off` is `both`).
+      const clearedFor = clearSince(state, far.clouds.traveller, at + over * both);
       if (was > 0) objects.push(withArrival(body, off <= -1 ? carriedOn(old.arrival, way) : { way: 'cloud', share: state.share, vapour: was, glass: wasGlass, opacity: 1, weatherBorn: true }));
-      if (will > 0) objects.push(withArrival({ ...objectBetween({ ...old, box: large(old.box) }, to, way, true), box: sized >= 1 ? to.box : mixVec(large(old.box), to.box, sized), id: to.id }, off >= 1 ? undefined : { way: 'cloud', share: state.share, vapour: will, glass: willGlass, opacity: 1, weatherBorn: true }));
+      if (will > 0) objects.push(withArrival({ ...objectBetween({ ...old, box: large(old.box) }, to, way, true), box: sized >= 1 ? to.box : mixVec(large(old.box), to.box, sized), id: to.id }, off >= 1 ? undefined : { way: 'cloud', share: state.share, vapour: will, glass: willGlass, opacity: 1, weatherBorn: true, ...(clearedFor === undefined ? {} : { clearBeats: clearedFor }) }));
       continue;
     }
     if (far) {
