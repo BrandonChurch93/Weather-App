@@ -148,8 +148,9 @@ function observation(p: Json, shape: string): Observation {
   return {
     stationId: station,
     time,
-    icon: text(p.icon),
-    textDescription: text(p.textDescription),
+    // The report's sky stands in only where the record gives no picture; the app decides day or night itself (4.2).
+    icon: text(p.icon) ?? (said?.code ? `/icons/land/day/${said.code}` : null),
+    textDescription: text(p.textDescription) ?? (text(p.icon) === null ? (said?.words ?? null) : null),
     temperature,
     dewpoint,
     windDirection: quantity(p.windDirection) ?? said?.windDirection ?? null,

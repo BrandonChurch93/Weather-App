@@ -19,6 +19,10 @@ export interface MetarValues {
   windGust: Quantity | null;
   barometricPressure: Quantity | null;
   seaLevelPressure: Quantity | null;
+  /** The sky or the weather the report names, as the source's own code (`skyOf` below); null where it names none this file has measured. */
+  code: string | null;
+  /** The source's words for the rain or the snow of `code` ("Light Rain", "Snow"), which carry its strength; else null. */
+  words: string | null;
 }
 
 const KT_TO_KMH = 1.852;
@@ -40,8 +44,9 @@ export function readMetar(message: string, timeMs: number): MetarValues | null {
   const stamp = `${two(at.getUTCDate())}${two(at.getUTCHours())}${two(at.getUTCMinutes())}Z`;
   const start = words.indexOf(stamp);
   if (start < 0) return null;
-  const out: MetarValues = { temperature: null, dewpoint: null, windDirection: null, windSpeed: null, windGust: null, barometricPressure: null, seaLevelPressure: null };
+  const out: MetarValues = { temperature: null, dewpoint: null, windDirection: null, windSpeed: null, windGust: null, barometricPressure: null, seaLevelPressure: null, code: null, words: null };
   let remarks = false;
+  const body: string[] = [];
   // One report only: some records hold the message twice over, the second begun by a second time group.
   for (const word of words.slice(start + 1)) {
     if (word === stamp) break;
@@ -67,6 +72,7 @@ export function readMetar(message: string, timeMs: number): MetarValues | null {
       if (inches && out.barometricPressure === null) out.barometricPressure = { value: (Number(inches[1]) / 100) * INHG_TO_PA, unit: PA };
       const hectos = /^Q(\d{4})$/.exec(word);
       if (hectos && out.barometricPressure === null) out.barometricPressure = { value: Number(hectos[1]) * 100, unit: PA };
+      body.push(word);
       continue;
     }
     // Remarks: the pair to a tenth of a degree, and the pressure at sea level to a tenth of a hectopascal.
@@ -82,7 +88,53 @@ export function readMetar(message: string, timeMs: number): MetarValues | null {
       out.seaLevelPressure = { value: (n >= 50 ? 900 + n : 1000 + n) * 100, unit: PA };
     }
   }
+  Object.assign(out, skyOf(body));
   return out;
+}
+
+// THE SKY AND THE WEATHER OF A RECORD READ FROM ITS REPORT. About half the records that carry a report carry no
+// picture and no words (`icon` null, `textDescription` empty): the source sends the picture on a second record a few
+// minutes off, and at times on none. SEEN from the sources, Dec 16, 2026, 3:54 AM MT, Goodland, Kansas, under a Snow
+// Squall Warning: its station's newest report said "-SN BR" and the page said "Windy" over a cloud, from a "Cloudy"
+// record 59 minutes old. MEASURED that hour: of 157 stations with a record under 90 minutes old, 62 had no picture
+// on any record under 90 minutes.
+//
+// The rule below is the source's own, MEASURED the same hour on 2,872 records of 149 stations that carry a report
+// and a picture both (tests/fixtures/report-sky.json): 2,806 give the source's very code; 63 more are the source's
+// wind codes, which this app works from the wind itself (codes.ts, `kindOf`); 1 differs ("-RASN", which the source
+// once called snow). A report that names anything outside the measured words gives no code, and the station ladder
+// goes on as before (2 of the 2,872). Weather said to be in the vicinity ("VC") is not the station's.
+//   snow with rain or drizzle: rain_snow; snow: snow; rain or drizzle: rain; fog or mist: fog;
+//   else the fullest cloud layer: CLR and SKC skc, FEW few, SCT sct, BKN bkn, OVC ovc.
+// Haze, unknown precipitation and squalls leave the sky's code, as the source does. A "-" before the rain or the snow
+// is the source's "Light", a "+" its "Heavy".
+const COVERS = ['CLR', 'SKC', 'FEW', 'SCT', 'BKN', 'OVC'];
+const COVER_CODES = ['skc', 'skc', 'few', 'sct', 'bkn', 'ovc'];
+const MEASURED_WEATHER = 'RA DZ SN UP BR FG HZ SQ';
+/** The code and the words of a report's body (its words before the remarks), by the rule above. */
+export function skyOf(body: readonly string[]): Pick<MetarValues, 'code' | 'words'> {
+  let top = -1;
+  let unsure = false;
+  const sign: Record<string, string> = {};
+  for (const word of body) {
+    const cover = /^(CLR|SKC|FEW|SCT|BKN|OVC)(\d{3})?(CB|TCU)?$/.exec(word);
+    if (cover) {
+      top = Math.max(top, COVERS.indexOf(cover[1]!));
+      continue;
+    }
+    const said = /^([+-]?)(VC)?(MI|PR|BC|DR|BL|SH|TS|FZ)?((?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC|SS|DS)*)$/.exec(word);
+    if (!said || (!said[3] && !said[4]) || said[2]) continue;
+    const names = said[4]!.match(/../g) ?? [];
+    const plain = said[3] === undefined || said[3] === 'MI' || said[3] === 'BC' || (said[3] === 'FZ' && said[4] === 'FG');
+    if (!plain || names.some((name) => !MEASURED_WEATHER.includes(name))) unsure = true;
+    for (const name of names) sign[name] ??= said[1]!;
+  }
+  if (unsure) return { code: null, words: null };
+  const rain = sign.RA ?? sign.DZ;
+  const fall = sign.SN ?? rain;
+  const code = sign.SN !== undefined ? (rain !== undefined ? 'rain_snow' : 'snow') : rain !== undefined ? 'rain' : sign.FG !== undefined || sign.BR !== undefined ? 'fog' : (COVER_CODES[top] ?? null);
+  const words = code === 'snow' || code === 'rain' ? `${fall === '-' ? 'Light ' : fall === '+' ? 'Heavy ' : ''}${code === 'snow' ? 'Snow' : 'Rain'}` : null;
+  return { code, words };
 }
 
 /** Humidity from the pair, by the source's own rule (the Magnus form; MEASURED on TJPS, 26 and -35 give its 0.93867769). */
