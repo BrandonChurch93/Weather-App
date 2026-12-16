@@ -3,7 +3,7 @@
 // middle. Authored shares of the sheet's seen light; the fills do not take them.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL } from '../src/world/sky/constants';
+import { DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, SUN_BALL } from '../src/world/sky/constants';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
 import showcase from '../config/showcase.json';
 
@@ -200,7 +200,8 @@ describe('a day sheet\'s relief', () => {
     // Restated on D2088 part 2 (old: 'return mix(col, bare, open);'): the sun's ball the row takes (SUN_BALL) is laid
     // on after the field, nothing of it with nothing taken.
     // Restated on D2100 (old: 'return mix(col, bare, open) + skySunOff;'): the ball's own glow beside it.
-    expect(sharp).toContain('return mix(col, bare, open) + skySunOff + skySunAura * (1.0 - by);');
+    // Restated on D2138 (old: 'skySunAura * (1.0 - by);'): a share of the ball's glow stays where type stands.
+    expect(sharp).toContain('return mix(col, bare, open) + skySunOff + skySunAura * (1.0 - ' + String(1 - SUN_BALL.glowKeep) + ' * by);');
     expect(sharp).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
   });
 
