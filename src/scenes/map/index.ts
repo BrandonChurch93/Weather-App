@@ -13,6 +13,8 @@ import { cameraConfig, fitScale, onLayout } from '../camera';
 import { fallByCloud, fallUnderCloud, mapAir, mapFallHeard } from './fall';
 import { cloudSizeAt, fallsAt, mapHourTold } from './hour';
 import { mapCamera, mapGround, mapSeenBox, mapSlabStaged, mapStagingOf, mapViewAsked } from './chips';
+import { SCULPTURE_DEPTH_SHARE } from '../now/settings';
+import { SCULPTURE_HEIGHT_SHARE as SHOWCASE_HEIGHT_SHARE } from '../rainbow/settings';
 import { CAMERA_FAR_M, CAMERA_NEAR_M, SHOWCASE_KIND } from '../settings';
 import { airOf, box, worldOf } from '../shared';
 import { CELL_HANDED } from '../../motion/travellers';
@@ -38,8 +40,9 @@ function cloudSeat(input: SceneInput): { middle: [number, number, number]; width
   // LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): the showcase itself is whole at its one real size, and its under face is its own box's.
   const whole = showcaseStays(input);
   const size = whole ? 1 : cloudSizeAt(mapHourTold(input.values)) ?? 1;
-  const middle: [number, number, number] = [0, whole ? SLAB_THICK_M + MAP_SHOWCASE.underOverLandM[mapStagingOf(input.format, input.config)] + (widthM * MAP_SHOWCASE.heightShare) / 2 : SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M];
-  return { middle, widthM: widthM * size, under: [middle[0], middle[1] - (widthM * size * (whole ? MAP_SHOWCASE.heightShare : CLOUD_HEIGHT_SHARE)) / 2, middle[2]] };
+  const half = (widthM * size * (whole ? SHOWCASE_HEIGHT_SHARE : CLOUD_HEIGHT_SHARE)) / 2;
+  const middle: [number, number, number] = [0, whole ? SLAB_THICK_M + MAP_SHOWCASE.underOverLandM[mapStagingOf(input.format, input.config)] + half : SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M];
+  return { middle, widthM: widthM * size, under: [middle[0], middle[1] - half, middle[2]] };
 }
 /** LAB, LOOK ONLY (D2081 item 2; `MAP_SHOWCASE`): whether the showcase itself stays as Denver's cloud on this address. */
 const showcaseStays = (input: SceneInput): boolean => (MAP_SHOWCASE.kinds as readonly string[]).includes(input.address.kind ?? SHOWCASE_KIND);
@@ -78,7 +81,7 @@ export default defineScene({
     // A hurricane is its own body over its own place (a first form, Dec 11, 2026): the glass spiral of Now's hurricane laid flat over
     // the land, turning, with the kind's rain under it; Denver's cloud and the warned storms' cells are not staged beside it.
     if (hurricane && CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.hurricane', 'hurricane-spiral', seat.middle, [cloudWidth, cloudWidth * HURRICANE.heightShare, HURRICANE.thickM], { place: HURRICANE.place, phase: 0 }, HURRICANE.turnDeg));
-    else if (clouded && CLOUD_LAYERS.includes(address.layer) && showcaseStays(input)) objects.push(box(UNIT, MAP_SHOWCASE.id, MAP_SHOWCASE.part, seat.middle, [cloudWidth, cloudWidth * MAP_SHOWCASE.heightShare, cloudWidth * MAP_SHOWCASE.depthShare], { place: address.place, phase: 0 }));
+    else if (clouded && CLOUD_LAYERS.includes(address.layer) && showcaseStays(input)) objects.push(box(UNIT, MAP_SHOWCASE.id, MAP_SHOWCASE.part, seat.middle, [cloudWidth, cloudWidth * SHOWCASE_HEIGHT_SHARE, cloudWidth * SCULPTURE_DEPTH_SHARE], { place: address.place, phase: 0 }));
     else if (clouded && CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', seat.middle, [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
     // The storm cells, named stand-ins, on the Rain layer alone: one for each warned storm of the values whose place they tell, over
