@@ -23,8 +23,10 @@ const asker = (called: string[], change: (properties: Record<string, unknown>) =
   called.push(address);
   const file = byAddress.get(address);
   if (!file) return null;
-  const reply = JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) as { properties?: Record<string, unknown> };
+  const reply = JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) as { properties?: Record<string, unknown>; features?: { properties: Record<string, unknown> }[] };
   if (address.endsWith('/observations/latest') && reply.properties) change(reply.properties);
+  // A station's list is read as well as its newest record (tests/list-fresh.test.ts): the change is made in both.
+  if (address.includes('/observations?') && reply.features) for (const record of reply.features) change(record.properties);
   return reply;
 };
 const kindOfCall = (a: string): string => (a.includes('/points/') ? 'point' : a.endsWith('/stations') ? 'stations' : a.endsWith('/observations/latest') ? 'reading' : a.endsWith('/forecast/hourly') ? 'hours' : 'other');

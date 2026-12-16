@@ -8,6 +8,7 @@ import { LAYOUT_RULES, type FrameLayout } from '../../layout/layout';
 import { TYPE_ROLES } from '../../type';
 import { typeWidth, type MeasuredWeight } from '../../type/width';
 import type { Place } from '../contract';
+import { textSizeNow } from '../shared/textSize';
 import type { Box } from './chips';
 import { MAP_PLACES, MAP_SHORT } from './mapPlaces';
 import type { Group3Layout } from './places';
@@ -130,9 +131,11 @@ export function balancedLines(text: string, size: number, weight: MeasuredWeight
 /**
  * The places of the Map's blocks. Short: the same blocks in the frame's own px (two columns, the text in the
  * left one). On a phone the legend stands under the line: the pictures' line is one line (iPhone 09 to 12),
- * and a line that takes more moves the legend down by its further lines.
+ * and a line that takes more moves the legend down by its further lines. At a raised text size (R44) the block's
+ * type grows and the legend goes down by that growth too (FOUND Dec 14, 2026 by the frame seat on the reference
+ * phone at the text size 1.3: the legend's bar ran through the line's second row): `f`, the text size in hand.
  */
-export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'line' | 'note'> = {}): MapBlockPlaces {
+export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'headline' | 'line' | 'note'> = {}, f: number = textSizeNow()): MapBlockPlaces {
   const layout = group3Layout(frame);
   const phone = layout === 'iphone';
   const short = frame.layout === 'short';
@@ -143,12 +146,17 @@ export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'l
   // On a phone narrower than the reference frame the bar keeps its margins and closes up its steps.
   const measure = at.headline.width === undefined ? undefined : Math.min(at.headline.width, room - 2 * at.headline.left);
   const lineSize = TYPE_ROLES.line.size[layout];
-  const further = phone && !short && words.line !== undefined && measure !== undefined ? linesIn(words.line, lineSize, LINE_WEIGHT, measure) - 1 : 0;
+  const under = phone && !short && words.line !== undefined && measure !== undefined;
+  const g = under ? f : 1;
+  // The line's rows at the text size in hand, each g times as tall, less the one row the pictures give it.
+  const further = under ? linesIn(words.line!, lineSize * g, LINE_WEIGHT, measure) * g - 1 : 0;
+  // What the stamp's row and the headline's rows grow by over their height at the text size 1.
+  const grown = (g - 1) * (TYPE_ROLES.label.size[layout] + (words.headline === undefined ? 0 : (at.headline.measure === undefined ? 1 : balancedLines(words.headline, TYPE_ROLES.headline.size[layout], HEAVY, at.headline.measure).length) * (TYPE_ROLES.headline.lineHeight ?? TYPE_ROLES.headline.size)[layout]));
   // A note of `source-down` is the last line of the headline block (R49). On the phone the legend stands under that
   // block, so where the line stands and the note follows it the legend goes down by the note's row, as it does by a
   // further row of the line. With no line the note stands in the line's own room and the legend keeps its place.
-  const noteRow = phone && !short && words.line !== undefined && words.note !== undefined ? TYPE_ROLES.body.size[layout] * MAP_LINE_PITCH : 0;
-  const legendTop = at.legend.top + further * lineSize * MAP_LINE_PITCH + noteRow;
+  const noteRow = phone && !short && words.line !== undefined && words.note !== undefined ? TYPE_ROLES.body.size[layout] * MAP_LINE_PITCH * g : 0;
+  const legendTop = at.legend.top + further * lineSize * MAP_LINE_PITCH + noteRow + grown;
   const barWidth = short ? Math.min(at.bar.width, frame.W - 2 * frame.margin) : phone ? Math.min(at.bar.width, room - 2 * at.bar.left) : at.bar.width;
   return {
     headline: short
@@ -222,7 +230,8 @@ export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: B
     const width = place.headline.width ?? at.headline.width ?? 0;
     const height = words.headline === undefined && words.line === undefined ? at.headline.stamp + size('label') : at.headline.line + PHONE_LINES * size('line') * LINE_PITCH;
     // The note is the block's last line: one line of body type under what stands.
-    keepOut.push(boxAt(frame, place.headline, width, height + (words.note !== undefined ? size('body') * LINE_PITCH : 0)));
+    // At a raised text size the block is taller: it is kept clear down to the legend, which stands under it.
+    keepOut.push(boxAt(frame, place.headline, width, Math.max(height + (words.note !== undefined ? size('body') * LINE_PITCH : 0), place.legend.y > at.legend.top && frame.layout !== 'short' ? place.legend.y - place.headline.y : 0)));
   } else {
     const width = Math.max(wide(words.stamp, 'label') * 1.1, wide(words.headline, 'headline'), wide(words.line, 'line'));
     const height = words.line !== undefined ? at.headline.line + size('line') : words.headline !== undefined ? at.headline.headline + size('headline') : at.headline.stamp + size('label');

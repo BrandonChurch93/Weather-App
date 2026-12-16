@@ -24,6 +24,13 @@ export const GLASS_PASSES: readonly GlassPass[] = ['mirror', 'glass-back', 'glas
  */
 export const GLASS_OVER_PASS = 'over-glass';
 
+/**
+ * The bodies drawn this frame whose dress names the glow's bed (`glowBed`): each one's geometry, its model, the camera it was
+ * drawn with, and whether its bed reaches past it (`near`). The pipeline draws them white into small copies the post pass reads,
+ * and empties the list.
+ */
+export const GLOW_BED: { geometry: THREE.BufferGeometry; model: THREE.Matrix4; camera: THREE.Camera; near: boolean }[] = [];
+
 export interface GlassMesh {
   /** Object space, metres. Closed, outward normals, counter-clockwise faces. */
   positions: Float32Array;
@@ -274,6 +281,16 @@ export interface GlassDressOptions {
    * its cloud's vapour swung clear and white with the scale): the fire's ball and the vapour's masses go by the model's own scale in each draw. Absent: both as dressed, whatever the model's scale.
    */
   sized?: true;
+  /**
+   * The glow's bed (the lead's D2006 of Dec 15, 2026: the Map's land, whose bright lines and lit ridges spread a glow over the
+   * dark sea beside them that approved 09 does not have). The glow is cut from the whole finished scene and knows no draw; in a
+   * frame where a body names this, the glow is added only on the bed: each such body is drawn once more, in plain white with no
+   * depth, into a small copy (pipeline.ts, drawGlow), and the post pass adds the glow by it (light/post.ts, uBed). `own`: the
+   * body's footprint to its edge (the land). `near`: the footprint and a soft margin round it, one bell of the glow's widest copy
+   * (a cloud of the Map, whose halo may reach past the land's edge). With no such body in the frame the glow is added whole, as
+   * before.
+   */
+  glowBed?: 'own' | 'near';
 }
 
 export interface GlassDress {
@@ -694,6 +711,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       });
     }
     renderer.render(scene, pass.camera);
+    if (opts.glowBed && as === 'glass') GLOW_BED.push({ geometry: object.geometry, model: object.matrix.clone(), camera: pass.camera, near: opts.glowBed === 'near' });
     if (ringPx > 0 && as === 'glass') {
       // A forming body's grown ring reaches as far as the body has formed (the lesser of its glass and its opacity):
       // none while the glass has not begun to clear, whole on the whole body, so the ring grows with the body and
