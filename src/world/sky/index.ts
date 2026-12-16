@@ -130,7 +130,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uDeckBand, relief ? (highRow?.band ?? relief.band).map((v, i) => bandDay * bandOn * (v * (relief.bandSunBy && bandLevel < 1 ? Math.pow(bandLevel, relief.bandSunBy[i]!) : bandLevel) + (relief.bandLate && bandLevel < 1 ? relief.bandLate[i]! * (1 - bandLevel) : 0))) : [0, 0, 0]);
   // The lit masses stand where no type stands, which only a frame with a shade can say (look.shade.kinds): a kind with its high sun's sheet has none of them.
   u.uDeckLit.value = relief && !(upShare > 0) ? relief.lit : 1;
-  u.uDeckLean.value = highRow?.lean ?? relief?.lean ?? DECK_RELIEF.lean;
+  // A row's share kept at the right under its first sun height (leanLate), level to its lean at the second: the lean itself where it names none.
+  const leanDay = highRow?.lean ?? relief?.lean ?? DECK_RELIEF.lean;
+  u.uDeckLean.value = relief?.leanLate === undefined ? leanDay : relief.leanLate + (leanDay - relief.leanLate) * bandLevel;
   // A heavy deck over its slot (DECK_RELIEF heavy): 0, 0, 0 and 1, 1, 1 in a kind with none.
   const heavy = relief?.heavy;
   put(u.uDeckHeavy, heavy ? [heavy.edge, heavy.finer, heavy.slot] : [0, 0, 0]);

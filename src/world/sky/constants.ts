@@ -723,6 +723,11 @@ export const DECK_SHEET = {
  * tenths the kit judge still read "in" on 0.116 and "PM" on 0.111 of 0.109 at 4:55 PM (MEASURED, a trial of
  * this branch, b6768e2c), and main's worst minute is 5:00 PM (0.251), not 4:55 PM.
  * LACKS: the night's band is two tenths too, so the hours after sunset are not as they were to the bit.
+ * A SECOND FORM of Blizzard's (Dec 16, 2026, the lead's D2280 b: the pale band kept where no type stands): the
+ * band's late gains are the day's own, so the band is whole at every height, and the row names leanLate, the share
+ * of the band kept at the frame's right at the first height and under (the row's lean over the second, level
+ * between). The readings stand at the right, so the ground is held under them and the band stays at the left and
+ * the middle. 0.16 is the first form's two tenths of the row's lean of 0.8, the same ground under the readings.
  * bandSunBy, the power the share between the heights is raised to, by channel (1, 1, 1 where a row names none): the
  * blue goes first and the red last, as the low sun's light does through its long way in the air
  * ( https://en.wikipedia.org/wiki/Sunset#Colors ), so the gap turns from pale to amber as it goes. AUTHORED.
@@ -761,8 +766,8 @@ export const DECK_RELIEF = {
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
-    blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8, bandSun: [1, 4], bandLate: [4.4, 1.9, 1.26] },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
+    blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8, bandSun: [1, 4], bandLate: [22, 9.5, 6.3], leanLate: 0.16 },
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; leanLate?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**
