@@ -711,6 +711,16 @@ export const DECK_SHEET = {
  * lowest 1.75; iPhone 2, the lowest 2.12; MEASURED on main 144dc33d, tests/standin-type-at.mjs). A gap under a
  * storm's base is lit by the sun's own light from the clear air beyond the storm, so it goes with the sun (STATED;
  * the heights are AUTHORED, not measured from a picture: there is no approved picture of this kind at dusk).
+ * Blizzard names them too (a LOOK, Dec 16, 2026, the lead's D2216 part 2), for the type and not for a picture: its
+ * band is a gain of up to 23 on the sheet's low sky, and as the sun goes down that low sky brightens under the gain.
+ * MEASURED on main ca95d560 by the kit judge, Desktop Now, the reading "in" of the pressure on its limit of 0.109:
+ * 0.104 at 4:40 PM (the sun 2.8 degrees up), 0.114 at 4:45 PM (2.0), 0.231 at 4:55 PM (0.5), 0.206 at 5:10 PM (1.9
+ * under), 0.169 at 5:30 PM, 0.112 at 5:50 PM; 9 of 63 words over at 4:55 PM and 7 at 5:10 PM. With the band out
+ * (a lab build, never on a branch) the same word read 0.03 and no word was over. So the band is whole from 4 degrees
+ * up (4:35 PM and every hour before it is as it was to the bit) and three tenths of itself, by channel alike, from
+ * the horizon down: the least cut of one share that keeps the worst word under at 4:55 PM by the line 0.03 + share *
+ * 0.2 (READ from the two measures, not fitted on a picture: no approved picture of this kind exists at dusk).
+ * LACKS: the night's band is three tenths too, so the hours after sunset are not as they were to the bit.
  * bandSunBy, the power the share between the heights is raised to, by channel (1, 1, 1 where a row names none): the
  * blue goes first and the red last, as the low sun's light does through its long way in the air
  * ( https://en.wikipedia.org/wiki/Sunset#Colors ), so the gap turns from pale to amber as it goes. AUTHORED.
@@ -749,7 +759,7 @@ export const DECK_RELIEF = {
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
-    blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8 },
+    blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8, bandSun: [0, 4], bandLate: [6.6, 2.85, 1.9] },
   } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
