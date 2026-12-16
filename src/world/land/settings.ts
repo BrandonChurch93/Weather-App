@@ -211,7 +211,9 @@ export const WALL_ROLL = { radiusM: 0.035, top: 0.3, foot: 0, evenPasses: 48, fo
 // LAB of Dec 15, 2026, 7:58 PM MT (D2042, the body toward the sea's tone at dusk): `lit.keep` 1.6, 1.18, 0.68 to 1.2, 1.02, 0.78.
 // LAB (Dec 15, 2026, 6:21 PM MT; approved Desktop 09, the south-west wall's face, x 322 to 338, rows 527 to 535 of 1408x792: its middle light 101, 115, 128; the Gulf's, x 740 to 790, rows 590
 // to 595: 17, 72, 91): the dusk side's wall is a light grey and the night side's a dark teal, so `lit.keep` now lifts red and green on the dusk side (1.6, 1.18, 0.68; before 1, 1, 0.65).
-export const WALL_DAY = { share: 0.3, from: 0.15, to: 0.3, lit: { keep: [1.4, 0.75, 0.5], from: 0.1, to: 0.5 } } as const;
+// LAB of Dec 15, 2026, 9:57 PM MT (the lead's D2086 a: by day the wall stood as a white milky band on iPad and iPhone): `share` 0.3 to 0.75. At 0.55 the wall was still as pale as the
+// ground; at 0.75 it is a dim rose glass darker than the ground with its white lights, and not the brown of 0.9 (`lit.keep` ends by day).
+export const WALL_DAY = { share: 0.75, from: 0.15, to: 0.3, lit: { keep: [1.4, 0.75, 0.5], from: 0.1, to: 0.5 } } as const;
 
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
