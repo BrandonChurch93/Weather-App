@@ -620,6 +620,17 @@ export const CLOUD_LOBES = [
   [-0.03, 0.4, -0.02, 0.11],
 ];
 
+// The hero cloud of the Now page has a list of its own (a LOOK, D2278): the back row as CLOUD_LOBES, the front row
+// unlike in size, read off approved Desktop 01 at 1 to 1: a small left lobe, a high large centre, a large right; the
+// last lobe is the underside, set back. The Map clouds of the land keep CLOUD_LOBES (src/world/land/clouds.ts).
+export const HERO_LOBES = [
+  ...CLOUD_LOBES.slice(0, 4),
+  [-0.155, 0.34, 0.03, 0.082],
+  [0.085, 0.357, 0.025, 0.111],
+  [-0.041, 0.389, 0.05, 0.115],
+  [-0.01, 0.385, -0.03, 0.15],
+];
+
 /**
  * The swirl inside a body of fire (the family's sheets 47 to 49, its numbers as they ran; the lead's order of Dec 7,
  * 2026, 3:38 AM MT: the world builds the seam, the look's numbers by dress are the family's: `fire.swirl`, ./dress.ts).

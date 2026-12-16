@@ -10,7 +10,7 @@ import { FULLSCREEN_VERT, COPY_FRAG } from './shared/glsl';
 import { MOTION } from './shared/motion';
 import { buildNoise } from './shared/noise';
 import { STAND_INS, NOT_BUILT } from './shared/standins';
-import { GLASS, CLOUD_LOBES } from './glass/settings';
+import { GLASS, HERO_LOBES } from './glass/settings';
 import { VAPOUR, vapourUniforms, updateVapourUniforms, setVapourProgram } from './vapour';
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
@@ -409,7 +409,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const rungsHeld = [...new Set(levelsHeld.flatMap((at) => [...rungsAt(at)]))].sort((a, b) => a - b);
   const detailOf = (rung: number) => Math.round(GLASS.meshDetail * GLASS.meshRungs[rung]);
   const detail = detailOf(rungsHeld[0]);
-  let lobes = stretchLobes(fitLobes(CLOUD_LOBES as Lobe[], GLASS.smoothK, W, LOW), heightM);
+  let lobes = stretchLobes(fitLobes(HERO_LOBES as Lobe[], GLASS.smoothK, W, LOW), heightM);
   let cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
   // The box is a seen box (MOTION 12.2): the mesh is measured as the rest camera sees it, and the lobes are set again
   // until its top and its low point stand on the box's rows. Depth matters: a lobe behind the axis is seen lower.
