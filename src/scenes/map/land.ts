@@ -225,6 +225,8 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
   let share = 1;
   // Whether the device asks for reduced motion, by the last frame seen (it does not change from one frame to the next).
   let reduced = false;
+  // LAB, LOOK ONLY (D2093 item 4 b): the layout of the frame the land last laid or heard of, for the showcase's seat by the layout (`landReads`).
+  let staged: Layout = MAP_SHOWCASE.layoutFirst;
 
   // The one way to a layout's laying, a frame's and the work ahead's (`layingOf`): made once a layout.
   const layOf = (layout: Layout, grid: FieldGrid): LandLay => {
