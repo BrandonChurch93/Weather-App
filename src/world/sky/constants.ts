@@ -398,9 +398,16 @@ export const SUN_GLOW = {
  *   passes its left end with any share an eye can see; 0.2 is kept by eye, and the date line's minutes are named
  *   with the look. An older glow with no end (e-fold 6.4 px), kept at 0.35, read 0.147 on the date line at 7:33.
  *   AUTHORED by eye on a strip of one frame each two minutes; no approved picture exists at a morning hour.
+ * - `whole` (D2138, 3: "The glow wider than main's at 7:47: say why, or pull it back to main's"): the ball laid on
+ *   after the field is at most this share of the sky's own disc. Why: the sky's own disc stands under the type's
+ *   field and the laid-on ball does not, so at the whole disc's brightness its bloom was wider than main's for the
+ *   minutes the two change hands. MEASURED on Desktop frames, the ring 8 to 12 px from the ball's middle over the
+ *   sky 40 to 60 px out, as a share of white: main 5300c185 0.298 to 0.321 at every minute 7:25 to 7:52 AM; at 1
+ *   the look read 0.436 at 7:26 and 0.452 at 7:49 AM; at 0.45 a lab build read 0.361 and 0.381. `floor` is still
+ *   the ball's share at its dimmest, so the fall between is by `whole` over `floor`.
  */
 export const SUN_BALL = {
-  floor: 0.2, cross: 0.25, glow: 0.45, glowFall: 64, glowOff: 40, glowKeep: 0.2,
+  floor: 0.2, whole: 0.4, cross: 0.25, glow: 0.45, glowFall: 64, glowOff: 40, glowKeep: 0.2,
   byKind: { hot: { deg: [13.8, 15.8, 20.1, 24.5], least: 1, layouts: ['desktop'], before: { deg: [17.1, 17.85, 20.5, 22], least: 0 } } } as Readonly<Record<string, { readonly deg: readonly [number, number, number, number]; readonly least: number; readonly layouts?: readonly string[]; readonly before?: { readonly deg: readonly [number, number, number, number]; readonly least: number } }>>,
 } as const;
 

@@ -920,7 +920,7 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
   // ball falls away from its middle and has no hard rim. With nothing taken every term is the old one to the bit.
   float less = uDiscLess * stars, dim = max(less * ${f(1 / (1 - SUN_BALL.cross))} - ${f(SUN_BALL.cross / (1 - SUN_BALL.cross))}, 0.0);
   vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, mix(${f(AIR.discCos[1])}, ${f(2 - AIR.discCos[0])}, dim), mu) * (1.0 - soft);
-  skySunOff = min(less * ${f(1 / SUN_BALL.cross)}, 1.0) * exp(-${f(-Math.log(SUN_BALL.floor))} * dim) * disc * pass;
+  skySunOff = min(less * ${f(SUN_BALL.whole / SUN_BALL.cross)}, ${f(SUN_BALL.whole)}) * exp(-${f(Math.log(SUN_BALL.whole / SUN_BALL.floor))} * dim) * disc * pass;
   float end = dim * max(1.0 - ${f(SUN_BALL.glowFall)} * sqrt(max(2.0 - 2.0 * mu, 0.0)), 0.0);
   skySunAura = uSunSeen * (${f(SUN_BALL.glow)} * end * end * (1.0 - soft)) * pass;
   vec3 col = body.rgb + disc * pass * max(1.0 - less * ${f(1 / SUN_BALL.cross)}, 0.0);
