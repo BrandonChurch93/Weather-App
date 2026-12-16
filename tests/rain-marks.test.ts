@@ -93,7 +93,7 @@ describe('the rain\'s marks', () => {
     expect(RAIN_FRAG).toContain('uSwell'); expect(RAIN_FRAG).toContain('uBeadGlint'); expect(RAIN_FRAG).toContain('uBeadGlass');
     // The lead's order of Dec 6, 3:37 AM MT: the foot is glass, not a lamp. Seen through inside, one rim on the
     // sun's side, the sky's fill whole in the swelling, and no layout number hides the warmth on iPhone.
-    expect(RAIN.lead.foot.swellLight).toBeLessThan(0.3); expect(RAIN_FRAG).toContain('swellRim'); expect(RAIN_FRAG).toContain('footLit');
+    expect(RAIN.lead.foot.swellLight).toBeLessThan(0.3); expect(RAIN.drop.swellOwn).toBe(0); expect(RAIN_FRAG).toContain('footLit');
     expect(RAIN_FRAG).toContain('edgeK *= 1.0 - max(swell, swellB)'); expect(RAIN.layoutSun.iphone).toBe(1);
     expect(RAIN.lead.sun).toBeLessThan(0.6); expect(RAIN.lead.edge.sun).toBeLessThan(1.4);
     expect(RAIN.lead.foot.share).toBeLessThan(0.5); // most threads are bare (the picture: 32 % end in a drop)
