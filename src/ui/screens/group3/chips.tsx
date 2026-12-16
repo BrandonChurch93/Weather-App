@@ -305,6 +305,8 @@ function shape(input: ChipsInput, point: ChipPoint, kind: ChipKind, side: 'right
 const SIDES = ['right', 'left'] as const;
 /** The mark at the end of a name cut to its room. */
 export const NAME_CUT = '\u2026';
+/** A cut name in its label: it gives way to the value beside it, with the page's own ellipsis. */
+const NAME_HELD = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
 /**
  * R24: the chips of a frame. A city is taken in its order; its label is tried to the right of its dot with the
@@ -627,6 +629,10 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross, l
   const fromDot = (of: ChipKind): number => CHIP_FROM_DOT[of] * k - chip.slide - chip.dot.size / 2;
   const lead = turning ? fromDot(turning.was.kind) + (fromDot(kind) - fromDot(turning.was.kind)) * turning.share : fromDot(kind);
   const led = storm || turning !== undefined;
+  // A cut name's label keeps the width it was placed at: at a larger text size (R44) the name gives way further and
+  // the label does not grow past its room. FOUND Dec 15, 2026 at 393 x 852 at the text size 1.3: the cut chip, placed
+  // to the left margin at the factor 1 and drawn wider, ran off the window's left edge.
+  const held = words.name.endsWith(NAME_CUT);
   const dotLeft = turning ? `0 0 0 ${CHIP_DOT.ring * k}px ${DOT_RING}, ${storm ? DOT_GLOW : STORM_GLOW}` : undefined;
   return (
     <span
@@ -652,11 +658,11 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross, l
       />
       <span
         className={`${styles.chipLabel} ${typeClass('secondLine')}`}
-        style={{ height, padding: `0 ${look.pad * k}px`, gap: look.gap * k, borderRadius: height / 2, lineHeight: `${height}px`, background: selected ? SELECTED_GLASS : LABEL_GLASS, boxShadow: selected ? SELECTED_EDGE : LABEL_EDGE, opacity: label < 1 ? label : undefined }}
+        style={{ height, padding: `0 ${look.pad * k}px`, gap: look.gap * k, borderRadius: height / 2, lineHeight: `${height}px`, background: selected ? SELECTED_GLASS : LABEL_GLASS, boxShadow: selected ? SELECTED_EDGE : LABEL_EDGE, opacity: label < 1 ? label : undefined, maxWidth: held ? chip.label.width + Math.max(0, wide) : undefined }}
         data-chip-label=""
         data-chip-label-fade={label < 1 ? Math.floor(label * 1000 + 0.5) / 1000 : undefined}
       >
-        <span {...whiteAt(NAME_WHITE)} data-chip-name="">{words.name}</span>
+        <span className={whiteAt(NAME_WHITE).className} style={{ ...whiteAt(NAME_WHITE).style, ...(held ? NAME_HELD : undefined) }} data-chip-name="">{words.name}</span>
         {crossing && was ? (
           <span style={{ position: 'relative', display: 'flex', flex: 'none', alignItems: 'center', gap, height, marginLeft: bare ? -gap : undefined, marginRight: wide }} data-chip-cross={Math.floor(crossing.share * 1000 + 0.5) / 1000}>
             <span style={{ display: 'flex', flex: 'none', alignItems: 'center', gap, opacity: crossing.bare ? undefined : crossing.share, clipPath: cutNow }} data-chip-tail="now">{tail}</span>

@@ -5,12 +5,14 @@
 // "Rancho Santa Margarita 64°" is wider than the room on either side of the dot even with no note, and the placing
 // left such a chip out with its dot. The place in view now takes its name cut to the longest that stands, with an
 // ellipsis; every other chip is placed as before, and a name that stands whole is never cut.
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { frameLayout } from '../src/ui/layout/layout';
 import { chipRoom } from '../src/ui/screens/group3/chipRoom';
 import { TYPE_ROLES } from '../src/ui/type';
 import { typeWidth } from '../src/ui/type/width';
-import { formOf, heldChips, NAME_CUT, placeChips, type ChipKind, type ChipsInput, type ChipWords, type PlacedChip } from '../src/ui/screens/group3/chips';
+import { chipParts, formOf, heldChips, NAME_CUT, placeChips, type ChipKind, type ChipsInput, type ChipWords, type PlacedChip } from '../src/ui/screens/group3/chips';
 
 const LONG = 'Rancho Santa Margarita';
 const wordsOf = (name: string, notes: readonly string[] = []): ChipWords => ({ name, value: '64°', notes, spoken: `${name}, 64 degrees`, opensStorm: false });
@@ -80,6 +82,21 @@ describe('the chip of the place in view under a long name', () => {
     const input = inputOf(393, 852, 202.8, 439.8, 'Denver');
     const long: ChipsInput = { ...input, points: [...input.points, { id: 'far', x: 200, y: 600, inFrame: true }], words: (id) => (id === 'far' ? wordsOf(LONG) : input.words(id)) };
     expect(placeChips(long).map((chip) => chip.id)).toEqual(['here', 'town']);
+  });
+
+  it('a cut name is drawn in a label held to the width it was placed at, so a larger text size cannot push it past its room; a whole name is drawn as before', () => {
+    const html = (name: string): string => {
+      const chips = placeChips(inputOf(393, 852, 202.8, 439.8, name));
+      const part = chipParts(chips, 'iphone', 1, () => false, () => undefined).find((one) => one.name === 'chip:here')!;
+      return renderToStaticMarkup(createElement(Fragment, null, part.content));
+    };
+    const cut = html(LONG);
+    const here = placeChips(inputOf(393, 852, 202.8, 439.8, LONG))[0]!;
+    expect(cut).toContain(`max-width:${here.label.width}px`);
+    expect(cut).toMatch(/min-width:0;overflow:hidden;text-overflow:ellipsis" data-chip-name=""/);
+    const whole = html('Denver');
+    expect(whole).not.toContain('max-width');
+    expect(whole).not.toContain('text-overflow');
   });
 
   it('a placing that stands keeps the cut name while the view moves, and a chip with its whole name keeps none', () => {
