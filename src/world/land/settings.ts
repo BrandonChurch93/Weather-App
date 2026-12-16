@@ -180,8 +180,9 @@ export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
 // picture lay on the wall's upper two fifths (the glass takes a face for the top from an upward part of 0.3: a dark band with a teal line under it, SEEN on Desktop Map Rain);
 // a foot that looks down (-0.8 on main, -0.3 here before) drew a warm orange line on the sea at the south-west foot (the stage seat's find of 5:49 PM, its look at foot 0).
 // `evenPasses`: the wall's outward directions are evened along the coast this many times (each the mean of its own twice and its two neighbours'), so the face turns
-// smoothly round a bay and does not stand as flat panels (SEEN on Florida's west coast).
-export const WALL_ROLL = { radiusM: 0.035, top: 0.3, foot: 0, evenPasses: 16 } as const;
+// smoothly round a bay and does not stand as flat panels (SEEN on Florida's west coast). LAB of Dec 15, 2026, 7:02 PM MT (D2026 b, the scalloped foot): 48 passes, and
+// `footEvenM`: the wall's foot moves level toward the outline evened as often, 3 cm at most, so the foot's line runs smooth where the top's edge steps.
+export const WALL_ROLL = { radiusM: 0.035, top: 0.3, foot: 0, evenPasses: 48, footEvenM: 0.03 } as const;
 
 /**
  * THE WALL BY THE SUN'S HEIGHT (the glass's `slabTop.light.wallDay`, src/world/glass/shaders.ts SLAB_WALL_DAY). The rolled
@@ -201,9 +202,11 @@ export const WALL_ROLL = { radiusM: 0.035, top: 0.3, foot: 0, evenPasses: 16 } a
  * above went from 0.8 to 0.9 with it: by day the wall is a dark quiet edge. No approved picture shows the wall by day.
  * A START. LAB ONLY.
  */
+// LAB of Dec 15, 2026, 7:02 PM MT (D2026 a: by day the wall read as a dark brown copper cliff): `share` 0.9 to 0.3, and the glass's lab text ends `lit.keep` by day (it
+// falls with the sun's height over `from` to `to`), so by day the wall is pale and takes the zenith's light. No brown.
 // LAB (Dec 15, 2026, 6:21 PM MT; approved Desktop 09, the south-west wall's face, x 322 to 338, rows 527 to 535 of 1408x792: its middle light 101, 115, 128; the Gulf's, x 740 to 790, rows 590
 // to 595: 17, 72, 91): the dusk side's wall is a light grey and the night side's a dark teal, so `lit.keep` now lifts red and green on the dusk side (1.6, 1.18, 0.68; before 1, 1, 0.65).
-export const WALL_DAY = { share: 0.9, from: 0.15, to: 0.3, lit: { keep: [1.6, 1.18, 0.68], from: 0.1, to: 0.5 } } as const;
+export const WALL_DAY = { share: 0.3, from: 0.15, to: 0.3, lit: { keep: [1.6, 1.18, 0.68], from: 0.1, to: 0.5 } } as const;
 
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
@@ -266,8 +269,12 @@ export const LAND_GLASS = {
   // 8 mm wide and 40 times as tall, so a stroke is a thin line the wall's whole height, 45 in 100 of them lit and unevenly (`least` 0.05); no depth under the face (`depthM` 0: with
   // the roll's normal it added lean). `upright.bands`: soft upright bands of light and dark across the face, as a mirroring edge has. The rim's line stands at the roll's top (0.3)
   // and the foot's at the waterline (`footTilt` 0.04), both thin (`width` 0.03).
-  slabSparkle: { amount: 2.5, sky: 45, cellM: 0.008, share: 0.45, size: 0.3, depthM: 0, least: 0.05, tall: 40, top: { cells: 1, times: 0 }, upright: { lean: [0.7, 1.4], along: [0.2, 0.55], bend: [0.2, 0.6], bands: { depth: 0.6, perM: 63 } } },
-  slabLine: { share: 1, tilt: 0.3, width: 0.03, footTilt: 0.04, warm: 0 },
+  // LAB of Dec 15, 2026, 7:02 PM MT (D2026 a, b): the thin even strokes read as a picket fence, so the cells' points are off on the wall (the glass's lab text) and `amount` and
+  // `sky` now weigh a few BROAD glints, warm (the sun's colour) and cyan (the zenith's), of unequal width and spacing, held to the wall; `upright.bands.depth` is the share by
+  // which the wall's face is lit and dimmed between them (0.4; 0.15 by day). `cellM`, `share`, `size`, `least`, `tall`, `upright.lean[0]`, `along`, `bend` and `bands.perM` are
+  // NOT READ on the wall now. The rim's line is 5 times as bright and a third wider (`share` 5, `width` 0.04): approved 09 has ONE bright line along the wall's top.
+  slabSparkle: { amount: 10, sky: 70, cellM: 0.008, share: 0.45, size: 0.3, depthM: 0, least: 0.05, tall: 40, top: { cells: 1, times: 0 }, upright: { lean: [0.7, 1.4], along: [0.2, 0.55], bend: [0.2, 0.6], bands: { depth: 0.4, perM: 63 } } },
+  slabLine: { share: 5, tilt: 0.3, width: 0.04, footTilt: 0.04, warm: 0 },
 } as const;
 
 /**
