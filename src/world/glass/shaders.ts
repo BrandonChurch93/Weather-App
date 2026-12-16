@@ -284,11 +284,17 @@ const slabRoll = (text: string): string => {
 // uSlabSparkUpMore.x, .y, .w (the dress's lean[0], along, bend, bands.perM): to be dropped or renamed if the look passes. The numbers in the text are a trial's.
 // LAB of Dec 15, 2026, 7:58 PM MT (the lead's D2042: the glints stood as blocks the wall's whole height): the two colours now stand by the face's upward tilt (suH, from 0.1
 // to 0.28 of the roll's 0 at the foot to 0.3 at the top), so a glint is short and lies near the top edge, and their edges are softer (the field from 0.35 and 0.45 to 0.9, 0.95).
+// LAB of Dec 15, 2026, 9:15 PM MT (the lead's D2062: crisp glints in place of smudged tiles): the field of the place is GONE. The lights now stand by the wall's own FACING: suG is
+// the sine of 9 times the level angle of the face's normal, so a light stands where the coast turns through one of 9 directions: thin on a sharp bend, wide on a slow one, none on a
+// straight run, and it holds to the wall. The sun's colour stands where suG passes 0.95 to 0.985, with a soft skirt (0.2 of its 8th power); the zenith's the same on -suG; what the
+// wall shows is lit and dimmed by uSlabSparkUpMore.z of suG, so the face reads as facets. By day 0.04 of the zenith's lies on the whole wall (0.12 stood as a white band). A light
+// follows the wall's own upright lines, which lean on the screen toward the point under the eye: the upright move of the place is no longer in this text, and uSlabSparkUp is
+// NOT READ at all (a trial that stood the lights upright by the screen's own slopes of the normal broke into specks: the wall's faces are 2 to 3 pixels wide). A trial's numbers.
 const SLAB_UPRIGHT_UNIFORMS = 'uniform vec4 uSlabSparkUp; uniform vec4 uSlabSparkUpMore;\n';
 const SLAB_UPRIGHT_AT = 'vec3 sq = so + dg * (uSlabSparkMore.x / max(cg, 0.3)); trans += ';
 const slabUpright = (text: string): string => {
   if (text.split(SLAB_UPRIGHT_AT).length !== 2) throw new Error('glass: the words the upright points stand on are not in the small solid\'s text once');
-  return text.replace(SLAB_UPRIGHT_AT, 'vec3 sq = so + dg * (uSlabSparkMore.x / max(cg, 0.3)); float suK = 1.0; if(!isSlab){ vec3 suT = safeNormalize(vec3(-N.z, 0.0, N.x)); vec3 suE = vWp - cameraPosition; vec3 suR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec3 suF = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); vec3 suW = suR * dot(suE, suF) - suF * dot(suE, suR); float suD = dot(suT, suW); sq -= suT * (clamp(-suW.y / (abs(suD) > 1e-4 ? suD : 1e-4), -uSlabSparkUp.y, uSlabSparkUp.y) * sq.y); float suG = sin((sq.x + sq.z) * 26.0) * sin((sq.x - sq.z) * 41.0 + 1.3); suK = 0.0; float suY = smoothstep(0.15, 0.3, L.sunDir.y); trans *= 1.0 + (uSlabSparkUpMore.z - 0.25 * suY) * suG; float suH = smoothstep(0.1, 0.28, N.y); trans += sunNow * (uSlabSpark.x * suH * smoothstep(0.35, 0.9, suG)) + L.zenith * (uSlabSparkMore.y * (0.12 * suY + suH * smoothstep(0.45, 0.95, -suG))); } trans += suK * ');
+  return text.replace(SLAB_UPRIGHT_AT, 'vec3 sq = so + dg * (uSlabSparkMore.x / max(cg, 0.3)); float suK = 1.0; if(!isSlab){ suK = 0.0; float suY = smoothstep(0.15, 0.3, L.sunDir.y); float suG = sin(safeAtan(N.z, N.x) * 9.0); float suH = smoothstep(0.1, 0.28, N.y); trans *= 1.0 + (uSlabSparkUpMore.z - 0.25 * suY) * suG; trans += sunNow * (uSlabSpark.x * suH * (smoothstep(0.95, 0.985, suG) + 0.2 * safePow(max(suG, 0.0), 8.0))) + L.zenith * (uSlabSparkMore.y * (0.04 * suY + suH * (smoothstep(0.95, 0.985, -suG) + 0.2 * safePow(max(-suG, 0.0), 8.0)))); } trans += suK * ');
 };
 
 const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : String(v));
