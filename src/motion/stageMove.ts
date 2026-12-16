@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, CLOUD_OVER_FALL, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -578,6 +578,12 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
     // LAB (the ring's entrance): an object whose staging brings its own arrival for this move is handed on as staged, on its own clock.
     if (old.arrival?.own) { objects.push(old); continue; }
+    if (stops && old.part === CLOUD_OVER_FALL.part && state.oldWeatherEndedBeats !== null && from.objects.some(fallsIn)) {
+      // A LOCAL LOOK (D2148; settings.ts, `CLOUD_OVER_FALL`): the Map's cloud over a fall that stops. Its glass clouds over as every leaving thing's does and its vapour stands whole while what is in the air lands, then thins.
+      const thinned = clamp01((state.oldWeatherEndedBeats - CLOUD_OVER_FALL.standsBeats) / CLOUD_OVER_FALL.thinsBeats);
+      if (thinned < 1) objects.push(withArrival(old, { way: 'unform', share: leaving, vapour: (1 - thinned) * (old.arrival?.vapour ?? 1), glass: unform(leaving * FORM_BEATS).glass * (old.arrival?.glass ?? 1), opacity: old.arrival?.opacity ?? 1, weatherBorn: false }));
+      continue;
+    }
     if (leaving >= 1) continue;
     const glass = unform(leaving * FORM_BEATS);
     const carried = old.arrival;

@@ -301,3 +301,15 @@ export const LIFT_HEIGHT_SHARE = 1;
  * (src/world/family/index.ts, the group's shear). kit/spec/MOTION.md, 9.2, M11.
  */
 export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
+
+/**
+ * THE MAP'S CLOUD STANDS OVER ITS FALL (A LOCAL LOOK ONLY, the lead's D2148, Dec 16, 2026; nothing of it lands without a ruling).
+ * In a move that stops a fall the Map's cloud (`part`) is only the old side's where the new kind has none. It left as every such
+ * thing does, by `unform` squeezed into the move's first beat: glass gone at half a beat, vapour thinned away over the next half,
+ * out at beat 1, while the drops born before the stop were still in the air (STATED by the stage's probe on main 5300c185, Desktop,
+ * rainbow to sunny: the cloud not seen at frame 50, the last drops landing near frame 75). Here its glass clouds over as before
+ * and its vapour stands whole until `standsBeats` after the old weather stopped, then thins away over `thinsBeats` (the length
+ * its thinning had). kit/spec/MOTION.md 9.1: "Nothing new is born from the object once `unform` starts; what is already in the
+ * air finishes its fall at its own speed."
+ */
+export const CLOUD_OVER_FALL = { part: 'map-clouds', standsBeats: 1.25, thinsBeats: 0.5 } as const;
