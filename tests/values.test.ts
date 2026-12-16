@@ -50,9 +50,10 @@ describe('the recorded day 20261205T0639Z', () => {
     expect(text(d, 'now.temp')).toBe('36°');
     expect(d.values['now.temp']?.station).toBe('KBJC');
     expect(d.values['now.temp']?.raw).toBeCloseTo(35.6, 6);
-    // KBJC sends no icon at this instant: the words step down the ladder.
-    expect(text(d, 'now.condition')).toBe('Clear');
-    expect(d.values['now.condition']?.station).toBe('KAPA');
+    // KBJC's newest record address sends no icon at this instant; the same record in its list has it, and the list is
+    // read (tests/list-fresh.test.ts). It was 'Clear' from KAPA while only the newest record address was read.
+    expect(text(d, 'now.condition')).toBe('Partly cloudy');
+    expect(d.values['now.condition']?.station).toBe('KBJC');
     expect(text(d, 'now.feels')).toBe('32°');
     // The moon is under the horizon at this instant: the moon rule gives the stars (4.7).
     expect(d.kind).toBe('stars');
@@ -270,7 +271,8 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
   });
   it('9, 14, 18: column 1 of each hour chart is the reading itself', () => {
     for (const p of day.places) {
-      expect(`${text(p, 'hour[0].wind')} mph`.replace('Calm mph', 'Calm')).toBe(text(p, 'wind.speed'));
+      // A calm (New York, read from Central Park's own list) is 0 in the chart's column and the word on the reading.
+      expect(`${text(p, 'hour[0].wind')} mph`.replace(/^(0|Calm) mph$/, 'Calm')).toBe(text(p, 'wind.speed'));
       expect(`${text(p, 'hour[0].hum')}%`).toBe(text(p, 'hum.value'));
       expect(`${text(p, 'hour[0].pres')} in`).toBe(text(p, 'pres.value'));
     }
@@ -379,7 +381,7 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
       expect(slot.of(p.id)?.get('now.condition_short')?.text, p.id).toBe(now.short);
       expect(now.short!.length).toBeLessThanOrEqual(now.text.length);
     }
-    expect(day.places.map((p) => text(p, 'now.condition'))).toEqual(['Clear', 'Clear', 'Cloudy', 'Fog', 'Light rain']);
+    expect(day.places.map((p) => text(p, 'now.condition'))).toEqual(['Partly cloudy', 'Clear', 'Cloudy', 'Fog', 'Light rain']);
   });
   it('3: now.feels is one value, written by the units module from its own number', () => {
     for (const p of day.places) {
