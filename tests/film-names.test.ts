@@ -59,23 +59,45 @@ describe('film-names', () => {
     expect(names.withCaptureNames('/now?kind=thunderstorm&size=desktop', dive)).toBe('/now?kind=thunderstorm&size=desktop');
   });
 
-  it('the ring is carried 3 hours on by the drag and stands on now again after the tap', () => {
+  it('the ring is carried HAND_HOURS on by the drag and stands on now again after the tap', async () => {
+    const settings = await import('../src/film/settings');
     const close = timeline.cueFrame('hand:close');
     const turn = timeline.cueFrame('hand:turn');
     expect(names.captureNames(close).touch).toEqual({ control: 'ring', state: 'down' });
     expect(names.captureNames(close + 1).touch).toEqual({ control: 'ring', state: 'drag' });
     expect(names.captureNames(close).ahead).toBeNull();
-    expect(names.captureNames(turn).ahead).toBe(3);
+    expect(names.captureNames(turn).ahead).toBe(settings.HAND_HOURS);
     expect(names.captureNames(turn).touch).toBeNull();
     expect(names.captureNames(timeline.cueFrame('hand:now')).touch).toEqual({ control: 'now', state: 'down' });
     expect(names.captureNames(timeline.cueFrame('hand:push')).ahead).toBeNull();
   });
 
-  it('no interface is asked through the close-ups and nowhere before them', () => {
+  it('no interface is asked through the close-ups, nor before the app opens on 9.1 (D1815: the film opens on the app\'s own cloud)', () => {
     expect(names.captureNames(timeline.cueFrame('closeups:first')).noInterface).toBe(true);
     expect(names.captureNames(timeline.cueFrame('closeups:back') - 1).noInterface).toBe(true);
     expect(names.captureNames(timeline.cueFrame('desk:dive')).noInterface).toBe(false);
-    expect(names.captureNames(0).noInterface).toBe(false);
+    expect(names.captureNames(0).noInterface).toBe(true);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive') - 1).noInterface).toBe(true);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive')).noInterface).toBe(false);
+  });
+
+  it('from the last kick the interface leaves by degrees over two beats and is never asked off at once', async () => {
+    const { BARE_WORLD } = await import('../src/film/settings');
+    const hand = timeline.cueFrame('return:hand');
+    const bow = timeline.cueFrame('return:bow');
+    expect(names.interfaceShown(hand - 1)).toBe(1);
+    expect(names.interfaceShown(hand)).toBe(1);
+    let last = 1;
+    for (let frame = hand + 1; frame <= bow; frame += 1) {
+      const now = names.interfaceShown(frame);
+      expect(now).toBeLessThanOrEqual(last);
+      expect(last - now).toBeLessThan(0.06);
+      last = now;
+    }
+    expect(names.interfaceShown(bow)).toBe(BARE_WORLD.share);
+    expect(names.interfaceShown(timeline.FILM_FRAMES - 1)).toBe(BARE_WORLD.share);
+    // `ui=0` is never asked there: a change of `ui` itself costs the app a frame of about a minute (settings: INTERFACE_RETURNS).
+    for (let frame = hand; frame < timeline.FILM_FRAMES; frame += 7) expect(names.captureNames(frame).noInterface).toBe(false);
   });
 
   it('the close shots of one kind are asked from the world\'s own close view, and the two that join the Desktop frame are not', async () => {
@@ -87,7 +109,16 @@ describe('film-names', () => {
     expect(names.captureNames(timeline.cueFrame('closeups:first')).closeView).toBe(false);
     expect(names.captureNames(4525).closeView).toBe(false);
     expect(names.captureNames(timeline.cueFrame('closeups:back')).closeView).toBe(false);
-    expect(names.captureNames(0).closeView).toBe(false);
+    // The opening, bars 1 to 8 (D1900, D1907): the app's own travelling close view, from the close-up to short of the week's plates.
+    const { OPENING_VIEW } = await import('../src/film/settings');
+    expect(names.captureNames(0).closeView).toBe(true);
+    expect(names.captureNames(0).closeShare).toBe(1);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive') - 1).closeShare).toBe(OPENING_VIEW.to);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive')).closeView).toBe(false);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive')).closeShare).toBeNull();
+    expect(names.captureNames(5142).closeShare).toBeNull();
+    expect(names.withCaptureNames('/now?size=desktop', 0)).toBe('/now?size=desktop&diag=closeup&closeup=1&ui=0');
+    expect(names.withCaptureNames('/now?size=desktop', timeline.cueFrame('opens:arrive') - 1)).toBe(`/now?size=desktop&diag=closeup&closeup=${OPENING_VIEW.to}&ui=0`);
     // The enlarged frame is named a stand-in where it stands, and nowhere else.
     const named = async (frame: number) => (await import('../src/film/shots')).shotState(frame).layer.standIns;
     expect(await named(4525)).toContain('close view by the Desktop frame enlarged');
@@ -112,10 +143,11 @@ describe('film-names', () => {
     expect(shots.shotState(4525).camera.pane!.width).toBeGreaterThan(1920 * 1.9);
   });
 
-  it('the names are added to the address in one order, and an address with none is left as it is', () => {
+  it('the names are added to the address in one order, and an address with none is left as it is', async () => {
+    const settings = await import('../src/film/settings');
     expect(names.withCaptureNames('/now?size=iphone', timeline.cueFrame('opens:arrive'))).toBe('/now?size=iphone&opening=0');
     // The hours are the scripted hand's (HAND_SCRIPT_IN_THE_APP): `ahead=` is left out and the touch alone is named.
-    expect(names.captureNames(timeline.cueFrame('hand:turn') - 1).ahead).toBeGreaterThan(2.9);
+    expect(names.captureNames(timeline.cueFrame('hand:turn') - 1).ahead).toBeGreaterThan(settings.HAND_HOURS * 0.96);
     expect(names.withCaptureNames('/now?size=iphone', timeline.cueFrame('hand:turn') - 1)).toBe('/now?size=iphone&touch=ring,drag');
     expect(names.withCaptureNames('/now?size=desktop', timeline.cueFrame('tour:map'))).toBe('/now?size=desktop');
   });

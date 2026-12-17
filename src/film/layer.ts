@@ -9,6 +9,7 @@ import type { Rect, ShotState } from './shots/common';
 import { DEVICE_LABELS, layerTexts } from './texts';
 import { drawGlass, drawPlate, plateLight } from './street/draw';
 import { RIPPLE } from './street/settings';
+import { LOOK, NOW_TAP, TOUCH_RING } from './settings';
 import { touchPlace } from './shots/bodies';
 import { drawPhoneSolid } from './phone/draw';
 import { glassShine, paneCorner } from './phone/solid';
@@ -16,7 +17,7 @@ import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './ho
 
 import { deskFront, mirrorCss, mirrorSoft } from './mirror';
 import { carriedPoint, roomFlash, wallWash } from './wash';
-import { driftCss, echoCss, lineCss } from './stage';
+import { driftCss, echoCss, lineCss, sideLinesCss } from './stage';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -257,7 +258,25 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         );
       }
       // The line of light that runs round the pane's edge on the stage, over the pane.
-      if (layer.stage && stage && stage.pane) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars), 'stage-line');
+      // LAB (D1989, 4 d): with the pane's edge soft (STAGE.feather) there is no edge for the line to run on.
+      // LOOK SWITCH (D2024, 3; LAB, look-only): with `line` given and the pane's sides hard, the line runs on every
+      // frame of the stage, a shot's own `line: 0` or not (where the pane's top and foot stand outside the frame the
+      // run of light shows on its sides), over the still line of the edge (STAGE.edge), which the soft edge's mask took.
+      const lineShown = LOOK.line !== undefined ? LOOK.line : (layer.stage?.line ?? 1);
+      const sidesHard = STAGE.feather.side <= 0 && !LOOK.sidePage;
+      // LOOK SWITCH (D2092, 4 b; LAB, look-only): `lineIn` given with `line`: the line on the pane's edge only where that
+      // edge stands inside the frame. A side of the pane on the frame's own edge (the head and the foot of the closer
+      // look; all four as the pane widens to the frame) carries none, and a side nearer the frame's edge than `lineIn`
+      // film px carries it at that share, so it is gone by the frame's edge and does not flare there.
+      const linesIn = LOOK.lineIn !== undefined && LOOK.line !== undefined && LOOK.line > 0 && sidesHard && layer.stage && stage && stage.pane ? stage.pane : null;
+      if (linesIn) {
+        const near = (px: number) => Math.max(0, Math.min(1, px / LOOK.lineIn!));
+        const css = sideLinesCss(stage!.bars, lineShown, [near(linesIn.y), near(FILM_PAGE.width - linesIn.x - linesIn.width), near(FILM_PAGE.height - linesIn.y - linesIn.height), near(linesIn.x)]);
+        box(over, linesIn, css.edge, 'stage-edge');
+        box(over, linesIn, css.line, 'stage-line');
+      }
+      if (!linesIn && layer.stage && stage && stage.pane && LOOK.line !== undefined && LOOK.line > 0 && sidesHard) box(over, stage.pane, `box-shadow:inset 0 0 0 1px ${STAGE.edge};pointer-events:none;`, 'stage-edge');
+      if (!linesIn && layer.stage && stage && stage.pane && lineShown > 0 && sidesHard) box(over, stage.pane, lineCss(LOOK.line !== undefined ? 0 : layer.stage.corner, stage.bars, lineShown), 'stage-line');
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;
@@ -265,6 +284,44 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         const size = 2 * pane.width * (RIPPLE.radius[0] + (RIPPLE.radius[1] - RIPPLE.radius[0]) * layer.touch.share);
         const strength = RIPPLE.strength * (1 - layer.touch.share);
         box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;border:3px solid rgba(255,255,255,${strength});box-shadow:0 0 18px rgba(255,255,255,${strength * 0.6}),inset 0 0 18px rgba(255,255,255,${strength * 0.4});`, 'touch');
+      } else if (layer.touch && stage && stage.pane && ['drag', 'release', 'gather', 'tap'].includes(layer.touch.kind)) {
+        // LAB (D1816, 4; D1900, 3; D1901, a): no finger, no cursor, no light. One hollow ring (TOUCH_RING), drawn
+        // over the picture as it is: it presses onto the ring's point (`drag`, `press`), rides it, and lets go where
+        // it lands (`release`); on NOW it closes over the beat before the tap (`gather`) and opens from the tap
+        // (`tap`). The film page moves it onto the app's own mark of the part it touches.
+        const pane = stage.pane;
+        const { kind, share: run } = layer.touch;
+        const swellOf = (t: number) => t * t * (3 - 2 * t);
+        let radius = 0;
+        let strength = 0;
+        if (kind === 'drag') {
+          const pressed = swellOf(layer.touch.press ?? 1);
+          radius = TOUCH_RING.pressFrom + (TOUCH_RING.radius - TOUCH_RING.pressFrom) * pressed;
+          strength = TOUCH_RING.strength * (0.35 + 0.65 * pressed);
+        } else if (kind === 'release') {
+          radius = TOUCH_RING.radius + (TOUCH_RING.releaseTo - TOUCH_RING.radius) * (1 - (1 - run) ** 2);
+          strength = TOUCH_RING.strength * (1 - run) ** 1.5;
+        } else if (kind === 'gather') {
+          const [far, close] = NOW_TAP.gather.radius;
+          radius = far + (close - far) * (1 - (1 - run) ** 2);
+          strength = TOUCH_RING.strength * run ** 1.5;
+        } else {
+          const out = Math.min(1, run / NOW_TAP.lasts);
+          radius = NOW_TAP.gather.radius[1] + (NOW_TAP.radius[1] - NOW_TAP.gather.radius[1]) * (1 - (1 - out) ** 2);
+          strength = TOUCH_RING.strength * (1 - out) ** 1.5;
+        }
+        if (strength > 0) {
+          const size = 2 * pane.width * radius;
+          const at = touchPlace(pane, null, kind === 'drag' ? run : 0);
+          const c = TOUCH_RING.colour;
+          const dark = (strength * TOUCH_RING.shade).toFixed(4);
+          box(
+            over,
+            { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size },
+            `border-radius:50%;pointer-events:none;box-sizing:border-box;border:${px(pane.width * TOUCH_RING.line)} solid rgba(${c},${strength.toFixed(4)});background:rgba(${c},${(strength * TOUCH_RING.fill).toFixed(4)});box-shadow:0 0 0 ${px(1)} rgba(0,0,0,${dark}),inset 0 0 0 ${px(1)} rgba(0,0,0,${dark});`,
+            'touch',
+          );
+        }
       }
       if (layer.bodies && layer.bodies.thumb) {
         // The thumb, a point over the glass: at rest on the lower right, carried to each touch by the frame's state.

@@ -4,7 +4,7 @@
 
 import type { StreetFrame } from '../street';
 import { CUTLIST, cueFrame } from '../timeline';
-import { APP_FRAMES, BODIES_SHOWN, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
+import { STAGE, APP_FRAMES, BODIES_SHOWN, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_FRAMING, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
 
 /** Film px on the page of 1920 by 1080. */
 export interface Rect {
@@ -64,7 +64,9 @@ export interface FilmLayer {
   /** `scale`: the desk's size on the frame against the desk at rest. `feet`: the small feet under the iPad and the phone. */
   desk: { stand: Rect[]; feet: Rect[]; pools: { rect: Rect; colour: string }[]; flash: number; scale: number } | null;
   /** The frosted stage round the pane that changes size, and the pane's corner in film px. */
-  stage: { corner: number } | null;
+  /** `line`: the share of the pane's line of light that is shown, 1 when not given (0 where the pane's top and foot are outside the frame). */
+  /** `fall`: the soft fall at the frame's top and foot in film px, where it is not the stage's own (STAGE.feather.end). */
+  stage: { corner: number; line?: number; fall?: number } | null;
   /** The stage's frost coming over the street behind the phone, 0 to 1, where the camera goes into or comes out of its screen. */
   frost: number | null;
   /** Flat boxes for devices that carry no app yet. */
@@ -85,7 +87,7 @@ export interface FilmLayer {
     opacity: number;
   } | null;
   /** The thumb, as the cue sheet names its touches. */
-  touch: { kind: string; share: number } | null;
+  touch: { kind: string; share: number; /** The press of a carried touch, 0 on its first frame to 1 pressed (TOUCH_RING). */ press?: number } | null;
   /** The real-data line: its words and its strength, 0 to 1. Null on every frame that does not show it. */
   line: { textKey: 'film.realDataLine'; text: string; opacity: number } | null;
   /** The names of the stand-ins in this frame. */
@@ -163,6 +165,37 @@ export function phoneBody(pane: Rect): Rect {
 /** An app frame of `width` by `height` CSS px, as tall as the film frame and centred. */
 export function fillsHeight(width: number, height: number): Rect {
   return placed((FILM_PAGE.height * width) / height, FILM_PAGE.height);
+}
+
+/** A framing of a page: how many times the film frame's height the page stands, and the share of its height held on the frame's middle. */
+export type Framing = { readonly scale: number; readonly centreY: number };
+
+/** A page of `width` by `height` in a framing (settings: PHONE_FRAMING): centred across, `centreY` of it on the frame's middle. */
+export function framed(width: number, height: number, framing: Framing): Rect {
+  const tall = FILM_PAGE.height * framing.scale;
+  return placed((tall * width) / height, tall, { x: 0.5, y: framing.centreY }, CENTRE);
+}
+
+/** Between two framings: the scale by its logarithm, so the move is even to the eye. */
+export function framingBetween(a: Framing, b: Framing, t: number): Framing {
+  return { scale: Math.exp(lerp(Math.log(a.scale), Math.log(b.scale), t)), centreY: lerp(a.centreY, b.centreY, t) };
+}
+
+/**
+ * The framing through a change of size: `u` is the widening's share (0 the phone, 0.5 the iPad, 1 the desktop). The
+ * phone's page stands in `phone`; the frame eases back as the pane widens and the page is as tall as the frame from
+ * the iPad on, so the pane never passes the frame's sides and meets them at the desktop as before.
+ */
+export function framingThroughSizes(u: number, phone: Framing): Framing {
+  return framingBetween(phone, PHONE_FRAMING.whole, swell(clamp01(u * 2)));
+}
+
+/** The fall at the frame's top and foot through a change of size, film px (settings: STAGE.feather.steps). */
+export function stepFall(step: keyof typeof STAGE.feather.steps, frame: number): number {
+  const [cue, from, to] = STAGE.feather.steps[step];
+  const at = cueFrame(cue);
+  const ramp = STAGE.feather.stepRamp;
+  return STAGE.feather.endInStep * swell(share(frame, at + from - ramp, at + from)) * (1 - swell(share(frame, at + to, at + to + ramp)));
 }
 
 /** An address of the app: a route and its queries, in the order given. */

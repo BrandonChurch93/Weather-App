@@ -67,14 +67,14 @@ describe('film-street', () => {
     expect(street.walkAt(timeline.cueFrame('home:tap'))).toBe(0);
   });
 
-  it('on street:pocket the phone begins to rise toward the eye, and the cut on 5.1 is one step nearer', () => {
-    const pocket = timeline.cueFrame('street:pocket');
-    const held = street.streetFrame(pocket).phone!.pane.height;
-    const last = street.streetFrame(timeline.cueFrame('home:phone') - 1).phone!.pane.height;
-    expect(last).toBeGreaterThan(held * 1.1);
-    const cut = shots.shotState(timeline.cueFrame('home:phone'));
-    expect(cut.layer.phone!.pane.height).toBeGreaterThan(last * 1.2);
-    expect(cut.layer.phone!.pane.y + cut.layer.phone!.pane.height).toBeLessThan(1080);
+  it('no shot draws the street (D1815: the street, the phone in the air and every street plate are cut from the film)', () => {
+    // What stands below is the street module's own arithmetic, which no frame of the film asks for any more.
+    // It waits for the kit's correction: the module and this file leave together.
+    for (let frame = 0; frame < timeline.FILM_FRAMES; frame += 13) {
+      const layer = shots.shotState(frame).layer;
+      expect(layer.street).toBeNull();
+      expect(layer.phone).toBeNull();
+    }
   });
 
   it('the screen lights through bar 5 and is whole on home:wake', () => {
@@ -152,40 +152,19 @@ describe('film-street', () => {
     expect(settings.SKY).toEqual({ blueOverRed: 1.5, edgePx: 2 });
   });
 
-  it('on bar 46 the phone sinks out of the frame and the bow is whole on return:bow, then stands', () => {
+  it('on bar 46 the street module\'s own bow is whole on return:bow, then stands (no shot draws it)', () => {
     const hand = timeline.cueFrame('return:hand');
     const bow = timeline.cueFrame('return:bow');
     expect(street.streetFrame(hand - 1).bow).toBeNull();
     expect(street.streetFrame(hand).bow).toEqual({ light: 0, thinned: 0 });
-    // On the cue the sun is out and the rain is half thinned: the bow stands, the whole arc, short of its most.
     expect(street.streetFrame(bow).bow!.light).toBeGreaterThan(settings.BOW.inFullRain);
     expect(street.streetFrame(bow).bow!.light).toBeLessThan(1);
     expect(street.streetFrame(6599).bow).toEqual({ light: 1, thinned: 1 });
-    expect(street.streetFrame(bow - 1).standIns).toContain('phone solid');
-    expect(street.streetFrame(bow).standIns).not.toContain('phone solid');
-    expect(shots.shotState(bow - 1).layer.phone!.pane.y).toBeGreaterThan(900);
+    expect(shots.shotState(bow - 1).layer.phone).toBeNull();
     expect(shots.shotState(bow).layer.phone).toBeNull();
-    expect(street.streetFrame(6599).plate.scale).toBeGreaterThan(street.streetFrame(bow).plate.scale);
   });
 
-  it('the plate comes sharp by degrees over the beat before return:bow: no step, sharp on the cue', () => {
-    const bow = timeline.cueFrame('return:bow');
-    // return:hand to return:bow is two beats of the track.
-    const beat = Math.ceil((settings.STREET.sharpensOverBeats * (bow - timeline.cueFrame('return:hand'))) / 2);
-    expect(shots.shotState(bow - beat - 1).layer.street!.plate.softness).toBe(1);
-    let last = 1;
-    let largest = 0;
-    for (let frame = bow - beat - 1; frame <= bow; frame += 1) {
-      const plate = shots.shotState(frame).layer.street!.plate;
-      expect(plate.softness).toBeLessThanOrEqual(last);
-      expect(plate.soft).toBe(plate.softness > 0);
-      largest = Math.max(largest, last - plate.softness);
-      last = plate.softness;
-    }
-    expect(largest).toBeLessThan(0.08);
-    expect(shots.shotState(bow).layer.street!.plate.softness).toBe(0);
-    expect(shots.shotState(6599).layer.street!.plate.softness).toBe(0);
-    // A yes or no is still read: the plate behind the phone is whole soft.
+  it('a yes or no is still read by the street module: the plate behind a phone is whole soft (no shot asks)', () => {
     expect(street.streetFrame(1000, true).plate.softness).toBe(1);
     expect(street.streetFrame(1000, false).plate.soft).toBe(false);
   });
