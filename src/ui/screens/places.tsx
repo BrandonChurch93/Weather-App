@@ -675,7 +675,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     });
   });
 
-  const footY = layout === 'short' ? frame.H - 20 : frame.y(FOOT[size], 'bottom');
+  const footY = layout === 'short' ? frame.H - Math.max(20, frame.foot + 8) : frame.y(FOOT[size], 'bottom');
   if (pages > 1) {
     // The page dots (R33, D66): one control of the frame's, read aloud by the copy's words.
     out.push({

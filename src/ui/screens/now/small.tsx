@@ -197,8 +197,8 @@ export function shortColumnDown(f: number, room: number): { hero: number; readin
 export function shortRoomUnder(frame: ScreenProps['frame']): number {
   const s = frame.s;
   const readingsFoot = frame.top + SHORT_ROWS.readingsFoot * s;
-  const footY = frame.H - 60 * s;
-  return ((footY >= readingsFoot + 8 * s ? footY - 8 * s : frame.H - frame.margin) - readingsFoot) / s;
+  const footY = frame.H - 60 * s - Math.max(0, frame.foot - 16 * s);
+  return ((footY >= readingsFoot + 8 * s ? footY - 8 * s : frame.H - frame.foot) - readingsFoot) / s;
 }
 
 /** Short: the hero block and the four readings in the left column, six hours in one row under the tab pill, seven days along the foot. */
@@ -212,7 +212,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   // row clears the readings by 8 px, day over high and low on one line; on a lower frame the row keeps to the right of
   // the left column, the low under the high.
   const readingsFoot = top + SHORT_ROWS.readingsFoot * s;
-  const footY = frame.H - 60 * s;
+  const footY = frame.H - 60 * s - Math.max(0, frame.foot - 16 * s);
   const weekAlongFoot = footY >= readingsFoot + 8 * s;
   // At a raised text size the hero and the readings go down after the lines over them, inside the room under the
   // readings (`shortColumnDown`); the week row stays where it stands at text size 1.

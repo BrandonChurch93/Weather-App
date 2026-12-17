@@ -142,7 +142,7 @@ export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'h
   const at = MAP_PLACES[layout];
   const column = LAYOUT_RULES.short.column - frame.margin;
   const room = frame.area.width / frame.s;
-  const foot = frame.H - frame.margin - MAP_SHORT.barOverFoot - at.bar.height;
+  const foot = frame.H - frame.foot - MAP_SHORT.barOverFoot - at.bar.height;
   // On a phone narrower than the reference frame the bar keeps its margins and closes up its steps.
   const measure = at.headline.width === undefined ? undefined : Math.min(at.headline.width, room - 2 * at.headline.left);
   const lineSize = TYPE_ROLES.line.size[layout];
@@ -244,6 +244,6 @@ export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: B
   const controls = interfacePanels({ route: 'map', ui: true }, frame, null, (word, lit) => typeWidth(word, rowWord.size[layout], lit ? HEAVY : 500));
   for (const panel of controls.panels) if (panel.id === 'tab-pill' || panel.id === 'search-field' || panel.id === 'search-button') keepOut.push(panel.rect);
 
-  const within = { x: frame.margin, y: Math.max(frame.margin, frame.insets.top), width: frame.W - 2 * frame.margin, height: frame.H - Math.max(frame.margin, frame.insets.top) - Math.max(frame.margin, frame.insets.bottom) };
+  const within = { x: frame.margin, y: Math.max(frame.foot, frame.insets.top), width: frame.W - 2 * frame.margin, height: frame.H - Math.max(frame.foot, frame.insets.top) - Math.max(frame.foot, frame.insets.bottom) };
   return { keepOut, within };
 }
