@@ -31,7 +31,7 @@ describe('a phone on its side keeps the page\'s size and widens its margin', () 
   it('the controls stand clear of both sides', () => {
     const frame = frameLayout(852, 393, SIDE);
     const map = controlPlaces(frame, 'map', false);
-    expect(map.searchButton!.x + map.searchButton!.width).toBe(852 - 65);
+    expect(map.searchButton!.x + (map.searchButton!.width ?? 0)).toBe(852 - 65);
     expect(map.tabPill!.x).toBe(426);
     const storm = controlPlaces(frame, 'storm', true);
     expect(storm.backPill!.x).toBe(65);
