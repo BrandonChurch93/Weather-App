@@ -114,8 +114,32 @@ export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzar
  * kind, not by need.
  */
 export const NEAR_ROW_LIGHT_KINDS: readonly string[] = ['dust'];
+/**
+ * A unit inside a box of that near ground (a reading on Now on a phone on its side, `NEAR_SHORT_KINDS`): the wide
+ * shadow by the unit's own size reaches half as far as its number's, and a pale band of the horizon shows at the
+ * unit's edge. MEASURED live on main 304ddf4d under Hurricane at 640x360, text size 1.15: "mph" 3.94 to 1 (ground
+ * 0.136). So the unit's wide shadow is this many em by its own size, about its number's reach; the layers and the
+ * shares are the row's. MEASURED there in three trials: 0.8 em 4.82 to 1 (ground 0.096), 0.6 em 4.53, eight wide
+ * layers at 0.4 em 4.15. Wider cures it, heavier does not.
+ */
+export const NEAR_ROW_UNIT_WIDE_EM = 0.8;
 /** The parts that wear it: the days of the week row on Now. */
 export const NEAR_ROW_PARTS = /^day:\d+$/;
+/**
+ * The low of a day on a phone on its side under these kinds: the row stands low on the sea there, and the white line
+ * of a breaking wave passes behind it. The low is the row's dimmest word (74% white), so it falls first. MEASURED in
+ * capture on main f21aa1e8 at text size 1, every 10th frame of the sea's round of 480: Blizzard at 560 x 320, a week
+ * row word under 3 to 1 in 5 frames of 48 ("17°" 2.03 at frame 340, ground 0.369 of 0.109); Windy at 3 PM in 2
+ * ("62°" 2.62 at frame 350); Hurricane at 667 x 375 in 1 ("80°" 2.78 at frame 370); every one a low. Tornado: none
+ * under 4.5 in 48. So the low there wears the row's shadow with this many close layers in place of two. MEASURED at
+ * those frames: with 8 on the low alone, Blizzard 3.22, 4.32 and 4.01 where it read 2.03, 2.54 and 2.81; Windy 4.63
+ * where 2.62; Hurricane 5.15 where 2.78; no word under 3. Eight on every word of the row gave the same figures, so
+ * the highs and the day names keep their rim. On main 304ddf4d's build, the same sea: with 6, Blizzard frame 340 read
+ * 2.75; a wider shadow did not cure it (0.8 em on the low: Windy 2.69 where 2.62). The white line is the water's;
+ * this is what type can do under it.
+ */
+export const NEAR_ROW_DEEP_CLOSE_TIMES = 8;
+export const NEAR_ROW_DEEP_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard'];
 /**
  * The week row on a phone held on its side (the Short layout), in a kind whose low sun lights the ground: there the
  * row stands along the foot of the page, on the ground's lit band, and a day's words fall on the glow itself. MEASURED
@@ -142,13 +166,21 @@ export const NEAR_SHORT_ROW_LIGHT_KINDS: readonly string[] = ['dust'];
  * Hurricane 2; at 667 x 375 Tornado 9 (the lowest "in" 1.42), Snow 4, Ice 4, Hurricane 3, Rainbow 1, Heavy rain 1;
  * at 560 x 320 Tornado 10, Ice 6, Hurricane 1. On iPhone, iPad and Desktop no reading of those kinds stood under 3 to 1.
  * The shares of white keep their order, as in the week row.
+ * Windy and Blizzard joined Dec 14, 2026 (the words a visitor reads): there the sea's moving light passes behind the
+ * readings' small units. MEASURED on live pages of main 304ddf4d at 560 x 320, text size 1, one page read 12 times
+ * 1.5 s apart: Windy at 3 PM "PM" and "in" under 4.5 to 1 in 2 of 12 each (the least 3.56), and single takes at "in"
+ * 2.14 and "PM" 2.92; Blizzard "in" 2.78 in 1 of 12 and "PM" 3.90. With this ground on the readings and the unit's
+ * wide shadow (`NEAR_ROW_UNIT_WIDE_EM`) no reading stood under 4.5 in 12 of 12, Windy at 560 x 320, 640 x 360 and
+ * 852 x 393 (the least 5.08), Blizzard at 560 x 320. Both kinds' days rows wear the full rim, so their readings do:
+ * every kind of `NEAR_ROW_KINDS` now has its readings on this layout on the row's ground.
  */
-export const NEAR_SHORT_KINDS: readonly string[] = ['tornado', 'snow', 'ice', 'hurricane', 'rainbow', 'heavy_rain'];
+export const NEAR_SHORT_KINDS: readonly string[] = ['tornado', 'snow', 'ice', 'hurricane', 'rainbow', 'heavy_rain', 'windy', 'blizzard'];
 /**
  * Of those kinds, the ones whose days row and small line beside the readings are bare (not in `NEAR_ROW_KINDS`): there
  * the full rim read heavier than the type above and below it (the lead's word, D684, Dec 12, 2026), so the four
  * readings wear a lighter rim, half the week row's (`NEAR_SHORT_LIGHT_SHADOW`), all four alike. Tornado and Hurricane,
- * whose days row wears the full rim, keep it. MEASURED by the judge in a trial on the readings' head, frame 600, the
+ * whose days row wears the full rim, keep it (Windy and Blizzard, of the same days row, joined them later).
+ * MEASURED by the judge in a trial on the readings' head, frame 600, the
  * lowest reading word: at 667 x 375 Snow 3.62, Ice 3.78, Rainbow 5.34, Heavy rain 5.64; under Tornado the same half
  * rim read 3.02 there and 2.93 at 560 x 320, which is why Tornado keeps the full one. A rim by need (each reading by
  * its own ground) was tried and left: two rimmed and two bare readings read as two weights of type in one block.

@@ -818,6 +818,14 @@ export const PLATE = {
  * `PLATE_THICK_SHARES`), so a third of the thickness is 0.0433, 0.0497 and 0.051 of the width against the roll's 0.05: the cap would thin Desktop's lip by 13% and iPad's by 0.7%, on plates fitted to their pictures.
  */
 export const PLATE_THIN: PlateTurn = { steps: PLATE.steps, arcSteps: PLATE.arcSteps, rimSteps: PLATE.rimSteps, rimMostThickShare: 1 / 3 };
+/**
+ * A THIN PLATE'S LIT RIM (the land seat's find of Dec 14, 2026, 9:46 PM MT, on the lead's D1919: "the white stepped disc with jagged edges" under the fog jar on iPad). A row other than the Week's (the jars'
+ * base steps, drawn once a step by src/world/land/dome-plates.ts) took the Week's plate's lit rim, `PLATE.rim` 0.6: on a thin step every face is rim, so under Fog at 1:00 PM the whole step read white over
+ * the fog, and at dusk it read pale blue, about twice the approved iPad 16's dark blue glass. Found by knock-out on iPad (the edge's fill and share, the top's fill, the sheen, the points and the top's
+ * mirror gave no such change; the rim at 0 took the white away). 0.1: the step is grey glass in the fog and dark blue glass at dusk, its warm points kept; at 0 the steps ran into one dark slab at dusk. The Week's own plate
+ * keeps `PLATE.rim`. By eye, iPad, 16 lab stills.
+ */
+export const PLATE_THIN_RIM = 0.1;
 
 // The icon over a plate. MEASURED by eye on approved Desktop 01 Now, the row as the app shows it, at full size with a
 // ruled grid (about 2 CSS px either way): the plates are 129 to 134 CSS px wide; the sun is 91 px from ray tip to ray
@@ -1172,7 +1180,11 @@ export const KIND_SUNS = {
   // Desktop's close view (the band was 29 to 32 px).
   // The rays' middle line (the lead's order (a), his yes to the look r16 at 8:09 AM MT, Dec 7, 2026; the glass's `fire.rayLine`, its text agreed with the world at 8:11): a ray was an empty cone in a white outline where the picture's is clear glass with
   // fire down its middle. `rayLine` `amount` 24, `thin` 10 (tried by eye on the close view, frame 600: 3 to 24 and 6 to 30); with it the ray's outline thinner (`rayRimThin` 0.6 to 2), so the body clears to dark glass and the line is seen in it.
-  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.2, 1.38, 6.5], glow: 0.14, bodyShare: 0.425, reachTimes: 3, shape: { ...SUN_SHAPE, reach: SUNNY_REACH }, look: { ...SUN_LOOK, rim: 16, ballRim: 45, blur: 0.9, skinTimes: 4, glint: { gain: 600, tight: 300 }, rayRimThin: 2, raySide: 0.3, ballRimThin: 10, bubbles: SWIRL_BUBBLES }, fire: { rayLine: { amount: 24, thin: 10 }, coreReach: 0.5, coreLeast: 0.1, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 16, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }, wall: { in: 0.94, rise: 0.015, topIn: 0.955, top: 0.6, tint: [1, 0.93, 0.88] } } },
+  // LAB CELL, row 622 (the lead's D1631 and D1647, Dec 14, 2026): `rayLine` amount 24, thin 10 to amount 6, thin 6, width and strength together. Cause, MEASURED on main 304ddf4d4 by knock-outs: at thin 10 the
+  // line was thinner than a px near a ray's tip; an upright ray's line fell on one px column, went white-hot, the bloom took it and a glow swelled and dropped once in 6 frames on Desktop (rays' ring, px moving
+  // over 24 levels a frame pair, F228 to F240: most 1,837 against a median of 786; with these 693 against 558; at the seam 1,108 against 636, with these 553 against 521). Tried in this cell and dropped: 7 and
+  // 2.4, 8 and 4, 4 and 2.4 (filled cream cones), 8 and 10 (still stepped, 1.78 times the median). The look (a soft middle line where the picture's ray is clear glass with a warm rim) is not closed by this.
+  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.2, 1.38, 6.5], glow: 0.14, bodyShare: 0.425, reachTimes: 3, shape: { ...SUN_SHAPE, reach: SUNNY_REACH }, look: { ...SUN_LOOK, rim: 16, ballRim: 45, blur: 0.9, skinTimes: 4, glint: { gain: 600, tight: 300 }, rayRimThin: 2, raySide: 0.3, ballRimThin: 10, bubbles: SWIRL_BUBBLES }, fire: { rayLine: { amount: 6, thin: 6 }, coreReach: 0.5, coreLeast: 0.1, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 16, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }, wall: { in: 0.94, rise: 0.015, topIn: 0.955, top: 0.6, tint: [1, 0.93, 0.88] } } },
   // Hot (kit/spec/MOTION.md 3.17: "a bright gold swirling core", "the 12 rays in glare"): Sunny's body, a tighter core, its body wider and a deeper orange (the amber takes more green and blue; a stronger light, `glow` 3 to 5, read as a white or salmon disc).
   // With the swirl (sheet 49; carried as a DIFFERENCE by the lead's word of 4:06 AM MT): Sunny's threads in yellow on a body that takes far more blue (`tint` [1.1, 1.2, 30]). MEASURED on the sheet: the body's darks keep 82 of blue
   // where the picture has 43, and the sun of light() is a white cap on its top.

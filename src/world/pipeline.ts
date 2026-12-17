@@ -15,7 +15,7 @@ import { VAPOUR, vapourUniforms, updateVapourUniforms, setVapourProgram } from '
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
-import { GLASS_OVER_PASS, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
+import { GLASS_OVER_PASS, GLOW_BED, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
 import { CAP, capMesh } from './glass/cap';
 import { backDress, backMesh } from './glass/back';
 import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
@@ -40,7 +40,7 @@ import { glassHere, plateDiscs, plateShares, slushLies, standDepths } from './wa
 import { standTight } from './water/stand'; // the small things' line, apart so the line above stays the water's whole
 import { slabEdge, standFoot, standSlab, standWeek, weekQuietBand } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
 import { footRings } from './water/feet';
-import { rainField } from './water/field';
+import { fallSeen, rainField } from './water/field';
 import { seaShore } from './water/shore';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
@@ -264,6 +264,10 @@ export function towerBody(objects: readonly WorldObject[]): FlashBody | null {
   return anvil && column && at ? { middle: [at[0], anvil.lowM + anvil.tallM / 2, at[2]], widthM: anvil.wideM, heightM: anvil.tallM, waterY: column.lowM } : null;
 }
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
+// The tiling noise is its seed's alone (shared/noise.ts) and took 206 to 236 ms a pipeline to make (MEASURED Dec 14,
+// 2026). The first pipeline of a seed makes it; a later one takes a twin that reads the same numbers and is its own to
+// dispose.
+const noiseFirst = new Map<number, THREE.Data3DTexture>();
 
 /** The least side of a pass's picture, in pixels: a target is never made with nothing in it. */
 export const PASS_LEAST_PX = 2;
@@ -274,7 +278,12 @@ export const PASS_LEAST_PX = 2;
  * which the direct light goes through nothing; `apartDeg`, how far apart the two suns must stand for that. Exported so a part
  * that follows the change (the land) reads the world's numbers and holds no copy.
  */
-export const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 } as const;
+// `least`: the least the direct light falls to at the change (D1820, Dec 14, 2026). At nothing, whatever reads the direct light's LEVEL through a gate
+// answers the last step alone: the lines' hue goes out under GLASS.lineHue.dark of light() (the glass's text, `uLineHueDark`), so the week row's plates
+// turned to the sky's own blue for the one frame that landed on the hand (MEASURED iPad at 0.5, Denver to Nampa, px over 24 of 255 into that frame and
+// out of it: 2,340 and 1,924 with 234 and 264 beside; PROVEN by knock-out, the sun's colour alone and that gate alone). So the light stops at a
+// thousandth, and that gate's level falls with the hand (below, `hand`): the lines keep their hue through the change and nothing is lit that was dark.
+export const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1, least: 0.001 } as const;
 
 /** What `passSizePx` needs of a frame: its layout, level and whether it is a capture, its size in CSS pixels and the page's pixel ratio. */
 export interface PassSizeOf { layout: Layout; level: Level; capture: boolean; width: number; height: number; pixelRatio: number }
@@ -424,7 +433,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cloudBy = new Map(rungsHeld.map((rung, n) => [rung, n === 0 ? cloud : buildCloudGeometry(lobes, GLASS.smoothK, detailOf(rung))]));
   const meshAt = (at: Level) => ({ outline: cloudBy.get(rungsAt(at)[0])!, mirror: cloudBy.get(rungsAt(at)[1])!, others: cloudBy.get(rungsAt(at)[2])! });
   let meshNow = meshAt(level);
-  const noise = buildNoise(seed);
+  const noiseMade = noiseFirst.get(seed);
+  const noise = noiseMade ? noiseMade.clone() : buildNoise(seed);
+  if (!noiseMade) noiseFirst.set(seed, noise);
 
   // Slots.
   // The count at a level: how many slots the list holds for it, and how many of them are in use. A drop's birth and
@@ -637,7 +648,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const seaCards = seaLight(layout, capture); // the water's: a live iPad or iPhone draws the stamps and the crowns as cards, the crowns in one run (./water/cost.ts)
   const ringShape = ringStampShape(seaCards); // the water's: the stamp's flat ring, so the calm disc inside a ring is not drawn
   ringGeo.setIndex(ringShape.index); ringGeo.setAttribute('position', new THREE.BufferAttribute(ringShape.position, 3)); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
-  ringMat.uniforms.uRingOut = { value: ringShape.out };
+  ringMat.uniforms.uRingOut = { value: ringShape.out }; ringMat.uniforms.uRingSeen = { value: 1 }; // D1411 (a head by D1449): the rain's rings fade with the leaving fall
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
   const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
   bgMat.uniforms.uBeadRing = { value: feetRings.bead }; // the water's line (Dec 12, 2026): the ring where Humidity's bead lands (./water/feet.ts, ./water/bead.ts)
@@ -661,7 +672,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   };
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
-    uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uLand: rainOwn.uLand, uCrownLife: { value: CROWN.lifeS }, uKept: rainOwn.uKept, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) }, uCrownNear: { value: 0 }, uCrownStill: { value: 0 }, uBoltFoot: bgMat.uniforms.uBoltFoot, uSwing: rainOwn.uSwing, uBurst: rainOwn.uBurst } }); // seam (pipeline): the crowns read the bolt's foot; seam (rain): the span's uniform, the rain's own object
+    uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uLand: rainOwn.uLand, uCrownLife: { value: CROWN.lifeS }, uKept: rainOwn.uKept, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uFallSeen: ringMat.uniforms.uRingSeen, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) }, uCrownNear: { value: 0 }, uCrownStill: { value: 0 }, uBoltFoot: bgMat.uniforms.uBoltFoot, uSwing: rainOwn.uSwing, uBurst: rainOwn.uBurst } }); // seam (pipeline): the crowns read the bolt's foot; seam (rain): the span's uniform, the rain's own object
   // The crowns' geometry holds only the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`): about one slot in 15.
   // The water's: on a live page a level draws a share of them, the first of each run's own (./water/cost.ts); a capture draws all.
   const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;
@@ -725,7 +736,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
   const sCopy = single(new THREE.Mesh(quad, copyMat));
   const postMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false,
-    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) }, uBloom: { value: 0 }, uBloom1: { value: null as THREE.Texture | null }, uBloom2: { value: null as THREE.Texture | null }, uBloom3: { value: null as THREE.Texture | null } } });
+    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) }, uBloom: { value: 0 }, uBloom1: { value: null as THREE.Texture | null }, uBloom2: { value: null as THREE.Texture | null }, uBloom3: { value: null as THREE.Texture | null }, uBed: { value: 0 }, uBloomBed: { value: null as THREE.Texture | null }, uBloomNear: { value: null as THREE.Texture | null } } });
   const sPost = single(new THREE.Mesh(quad, postMat));
   // The small bodies' boxes drawn again, softened (./light/post.ts, SOFT): two triangles a box in one draw; the material reads the
   // last pass's own uniforms and the picture's size. A pixel is drawn whole or not at all, and a box past the picture's edge is cut
@@ -793,10 +804,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cutMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: BLOOM_CUT_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uStep: { value: new THREE.Vector2() }, uCut: { value: new THREE.Vector2(1, glow ? glow.threshold : 1) } } });
   const blurMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: BLOOM_BLUR_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: null as THREE.Texture | null }, uStep: { value: new THREE.Vector2() } } });
   const sCut = single(new THREE.Mesh(quad, cutMat)), sBlur = single(new THREE.Mesh(quad, blurMat));
-  if (glow) { postMat.uniforms.uBloom.value = glow.strength; glowRT.forEach((t, i) => { postMat.uniforms['uBloom' + (i + 1)].value = t[0].texture; }); }
+  if (glow) { postMat.uniforms.uBloom.value = glow.strength; glowRT.forEach((t, i) => { postMat.uniforms['uBloom' + (i + 1)].value = t[0].texture; }); postMat.uniforms.uBloomBed.value = glowRT[0][1].texture; postMat.uniforms.uBloomNear.value = glowRT[2][1].texture; }
+  // The glow's bed (glass/dress.ts, `glowBed`; D2006), white on black, in the copies' scratch once the blurs are done with it: the bodies that hold the
+  // glow to their own footprint in the first copy's, the ones whose bed reaches past them in the widest copy's, each softened by one bell. The post pass
+  // takes the first from its half up (none at the body's edge, whole a few pixels in: the copy is coarser than the frame, and a hard edge of it stood
+  // as steps along the coast's wall, SEEN) and 2.5 times the second (whole to the body's edge, gone about two of the bell's sigmas out). This pipeline's
+  // own two-line text, not one of three's materials (tests/world-three-chunks.test.mjs).
+  const bedMesh = new THREE.Mesh<THREE.BufferGeometry>(quad, mat({ name: 'glow-bed', vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }', depthTest: false, depthWrite: false })), sBed = single(bedMesh);
+  let bedDay = 1; // the day's share of the frame (the sky's line's own measure, set where the frame reads it)
   // Draws the glow's soft copies from the finished scene; the post pass adds them.
   function drawGlow(r: THREE.WebGLRenderer) {
-    if (!glow) return;
+    if (!glow) { GLOW_BED.length = 0; return; }
     cutMat.uniforms.uCut.value.x = postMat.uniforms.uExposure.value;
     cutMat.uniforms.uStep.value.set(1 / glowRT[0][0].width, 1 / glowRT[0][0].height);
     r.setRenderTarget(glowRT[0][0]); r.render(sCut, cam);
@@ -810,6 +828,23 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       blurMat.uniforms.uTex.value = b.texture;
       blurMat.uniforms.uStep.value.set(0, wide / a.height); r.setRenderTarget(a); r.render(sBlur, cam);
     }
+    // The bed's weight (D2036): how far its own body stands out of the sea, by its own model (the world top of its geometry over that top in the
+    // body's own frame: none while it is all under, whole at its rest), times the day's share (the towns' halo at night is theirs). So no glow is
+    // cut whole in one frame of a move that raises or sinks the land (MEASURED on 70a7a3c3: 135,778 px at frame 4 of Now to Map).
+    let out = 0;
+    for (const one of GLOW_BED) if (!one.near) { const g = one.geometry, m = one.model.elements; if (!g.boundingBox) g.computeBoundingBox(); out = Math.max(out, Math.min(1, m[5]! + m[13]! / g.boundingBox!.max.y)); }
+    out *= bedDay; postMat.uniforms.uBed.value = out > 0 ? out : 0;
+    if (!(out > 0)) { GLOW_BED.length = 0; return; }
+    const own = glowRT[0][1], across = glowRT[1][1], near = glowRT[2][1];
+    for (const soft of [false, true]) {
+      r.setRenderTarget(soft ? near : own); r.clear(true, false, false);
+      for (const one of GLOW_BED) if (one.near === soft) { bedMesh.geometry = one.geometry; bedMesh.matrix.copy(one.model); bedMesh.matrixWorld.copy(one.model); r.render(sBed, one.camera); }
+    }
+    for (const [bed, step] of [[near, 1], [own, 0.5]] as const) {
+      blurMat.uniforms.uTex.value = bed.texture; blurMat.uniforms.uStep.value.set(step / bed.width, 0); r.setRenderTarget(across); r.render(sBlur, cam);
+      blurMat.uniforms.uTex.value = across.texture; blurMat.uniforms.uStep.value.set(0, step / bed.height); r.setRenderTarget(bed); r.render(sBlur, cam);
+    }
+    GLOW_BED.length = 0;
   }
 
   const momentMin = parseInstant(kind.testTime) / 60000;
@@ -858,6 +893,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The water's: the deep colour takes the light there is, for every reader of it (see WATER.deepLight). By day it is the fitted colour to the bit.
     let deep = deepShare(sun.altitudeDeg, air.kind ?? null, miles(air)), lift = farLiftRise(sun.altitudeDeg); // the water's: the night's dark band under the line (see WATER.farLift); nothing by day
     skyCross = null;
+    let hand = 1; // how much of the direct light the change of hands leaves (SUN_HANDS): whole outside it
     if (ends) {
       // The sky crosses over: each end's sky by its own light at its own instant, place and heading, turned from its own
       // rest; the frame's own gliding sun is not the sky's here. The exposure and the water's two numbers by the sun's
@@ -871,7 +907,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       sunTo.fromArray(to.sky.sunDirection); sunFrom.fromArray(from.sky.sunDirection);
       const part = skyCross.fromPart, holds = ends.share > SUN_HANDS.at, held = holds ? from : to;
       if (sunTo.dot(sunFrom) < Math.cos(rad(SUN_HANDS.apartDeg))) {
-        const of = holds ? skyCross.from : skyCross.to, k = (holds ? part : 1 - part) * Math.min(1, Math.abs(ends.share - SUN_HANDS.at) / SUN_HANDS.wide);
+        hand = Math.max(SUN_HANDS.least, Math.min(1, Math.abs(ends.share - SUN_HANDS.at) / SUN_HANDS.wide));
+        const of = holds ? skyCross.from : skyCross.to, k = (holds ? part : 1 - part) * hand;
         for (const name of SUN_NAMES) skyCross.light[name] = (of[name] as number[]).map((v) => v * k);
         skyGive(skyU, skyCross.light);
         sunOne.copy(holds ? sunFrom : sunTo);
@@ -881,6 +918,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       deep = from.deep * part + to.deep * (1 - part);
       lift = from.lift * part + to.lift * (1 - part);
     } else setSky(skyU, own);
+    glassU.uLineHueDark.value = GLASS.lineHue.dark * hand; // the lines' hue does not see the hand: its dark level falls with it
     postMat.uniforms.uExposure.value = skyCross ? skyCross.exposure : exposureOf(sun.altitudeDeg);
     envU.uDeep.value.fromArray(WATER.deep).multiplyScalar(deep);
     (bgMat.uniforms.uFarLift.value as THREE.Vector3).x = lift;
@@ -1368,6 +1406,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
     // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
     const night = GLASS.nearLine.night, dayShare = byAlt((deg) => THREE.MathUtils.smoothstep(deg, night.sunDeg[0], night.sunDeg[1]));
+    bedDay = dayShare;
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
     cloudWallU.uClearBlue.value = GLASS.clearBlue.gain * byAlt((deg) => 1 - (1 - GLASS.clearBlue.day) * THREE.MathUtils.smoothstep(deg, GLASS.clearBlue.sunDeg[0], GLASS.clearBlue.sunDeg[1])); // whole at dusk and after, its day share with the sun high
     // Fog's pale patch at dusk (the world's builder, Dec 13, 2026, on the lead's ruling of 2:36 PM MT): in fog the sky above is the air's own pale, not a
@@ -1375,7 +1414,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // by the air's own share of fog's drops (the sky's measure, ./sky/air.ts dropShare of the far visibility: 1 in fog, exactly 0 in clear air, so no other kind at rest moves),
     // between a move's two kinds by the share of the way.
     const fogOf = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, frame.air.visibilityM == null ? null : mToMiles(frame.air.visibilityM)));
-    const fogHere = typeof airBetween.kindFrom === 'string' && typeof airBetween.kindTo === 'string' && typeof airBetween.kindShare === 'number' ? fogOf(airBetween.kindFrom) * (1 - airBetween.kindShare) + fogOf(airBetween.kindTo) * airBetween.kindShare : fogOf(frame.air.kind);
+    const fogBetween = typeof airBetween.kindFrom === 'string' && typeof airBetween.kindTo === 'string' && typeof airBetween.kindShare === 'number' ? fogOf(airBetween.kindFrom) * (1 - airBetween.kindShare) + fogOf(airBetween.kindTo) * airBetween.kindShare : fogOf(frame.air.kind);
+    // The lead's D1434: a move hands ONE eased reading for both its kinds, which crosses fog's two ends only near the move's end: the patch formed with the arriving
+    // cloud and then faded (MEASURED, sunny to fog). The cloud is drawn once in a cross-over, so it goes as the one sun goes (O27, SUN_HANDS): the leaving end's own share
+    // (its own kind and its own reading, the rest's very numbers) until the hands change, in the beat the sculpture is all vapour, and the arriving end's after it,
+    // crossed over SUN_HANDS.wide to either side so that no frame steps. By the two skies' own parts the blue was still 0.29 of itself with the cloud clear again (MEASURED: 1.36).
+    const fogEnd = (end: WorldSkyEnd) => dropShare(farVisibilityKm(end.air.kind ?? null, end.air.visibilityM == null ? null : mToMiles(end.air.visibilityM)));
+    const leaving = frame.skyEnds ? THREE.MathUtils.smoothstep(frame.skyEnds.share, SUN_HANDS.at - SUN_HANDS.wide, SUN_HANDS.at + SUN_HANDS.wide) : 0;
+    const fogHere = frame.skyEnds ? fogEnd(frame.skyEnds.from) * leaving + fogEnd(frame.skyEnds.to) * (1 - leaving) : fogBetween;
     cloudWallU.uClearBlue.value *= 1 - (1 - GLASS.clearBlue.fog) * fogHere;
     // The same day (the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face (GLASS.faceSky.gain) by the same share of the air: it keeps GLASS.faceSky.fog of itself in fog,
     // times exactly 1 in clear air. It is the frame's own glass (every body reads this very number), as the air is the frame's own.
@@ -1406,7 +1452,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // holder uPlace; the height is not moved, the drops land on the water). The rings follow by the water's rectangle.
     rainOwn.uPlace.value.set(rain?.at.position[0] ?? 0, rain?.at.position[2] ?? 0);
     ringRect.x = rainOwn.uPlace.value.x; ringRect.y = rainOwn.uPlace.value.y;
-    ringRect.z = RINGS.squareM; if (!rain) ringRect.copy(feetRings.square); // the water's: with no rain the rings' square stands about the feet (./water/feet.ts, footSquare)
+    ringMat.uniforms.uRingSeen.value = fallSeen(rain); // D1411 (a head by D1449): the rain's rings and crowns fade with the leaving fall
+    ringRect.z = RINGS.squareM; if (!rain || feetRings.glide.share > 0) ringRect.copy(feetRings.square); // the water's: with no rain the rings' square stands about the feet (./water/feet.ts, footSquare)
     // The water's: a rain that lands on its box's floor (the rain's births, `atSea` false: the Storm's) lands nowhere on the sea, so it raises no ring and no crown there, and neither scene is drawn (the ring target is still cleared).
     sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;
     rainFieldOwn.set(rain, rainBirthsNow, envU.uLoop.value, loopSec); // the water's line (Dec 12, 2026): the field's rings gather and thin with the rain's veil
@@ -1508,7 +1555,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     postMat.uniforms.uBloom.value = glow && frame.format.diagnostic !== NO_GLOW_VIEW ? glow.strength : 0;
     // `diag=raw` and a layer drawn alone: the scene as it stands, before the glow, the tone curve, the grade and the grain.
     const plain = view === RAW_VIEW || layer !== undefined;
-    if (!plain) drawGlow(r);
+    if (!plain) drawGlow(r); else GLOW_BED.length = 0;
     r.setRenderTarget(keep.target);
     const own = r.getPixelRatio();
     r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(plain ? sRaw : sPost, cam);

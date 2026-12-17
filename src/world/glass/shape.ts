@@ -54,7 +54,22 @@ export function buildCloudGeometry(lobes: Lobe[], k: number, detail: number) {
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), R = new Float32Array(n);
   const e = 1e-4;
   let yMin = 1e3, yMax = -1e3;
+  // One walk a corner: the icosahedron names a corner again for each triangle that meets it, with the same three
+  // numbers bit for bit. A corner met before takes that first corner's place, normal and radius as they stand.
+  const bits = new Uint32Array(pos.buffer, pos.byteOffset, n * 3);
+  const mask = (1 << (32 - Math.clz32(n * 2))) - 1, first = new Int32Array(mask + 1).fill(-1);
   for (let i = 0; i < n; i++) {
+    const b0 = bits[i * 3], b1 = bits[i * 3 + 1], b2 = bits[i * 3 + 2];
+    let h = Math.imul(b0, 0x9e3779b1) ^ Math.imul(b1, 0x85ebca6b) ^ Math.imul(b2, 0xc2b2ae35);
+    h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; h &= mask;
+    let j = first[h];
+    while (j >= 0 && (bits[j * 3] !== b0 || bits[j * 3 + 1] !== b1 || bits[j * 3 + 2] !== b2)) { h = (h + 1) & mask; j = first[h]; }
+    if (j >= 0) {
+      for (let c = 0; c < 3; c++) { P[i * 3 + c] = P[j * 3 + c]; N[i * 3 + c] = N[j * 3 + c]; }
+      R[i] = R[j];
+      continue;
+    }
+    first[h] = i;
     let dx = pos[i * 3], dy = pos[i * 3 + 1], dz = pos[i * 3 + 2];
     const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
     let t = 0.8, x = 0, y = 0, z = 0;

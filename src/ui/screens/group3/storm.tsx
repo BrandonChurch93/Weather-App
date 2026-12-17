@@ -10,15 +10,17 @@ import { copy } from '../../copy';
 import { typeClass, unitClass } from '../../type';
 import { TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { limitUnder } from '../../frame/ink';
-import { labelWide, roleHigh } from '../../frame/typeBox';
+import { labelWide, roleHigh, roleSize, roleWide } from '../../frame/typeBox';
+import { typeWidth } from '../../type/width';
 import { controlPlaces } from '../../controls/places';
 import type { FrameLayout, ScreenPart, ScreenProps, Value, Values } from '../contract';
 import { factPieces, StateNote } from '../reading/parts';
 import { stormFraming } from '../../../scenes/storm/framing';
 import { SCULPTURE_BOXES, type SculptureBox } from '../../../scenes/storm/settings';
 import { stagedOn, type Staged } from '../shared/staged';
+import { textSizeIn } from '../shared/textSize';
 import styles from './group3.module.css';
-import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_TOP, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout, type HeadingPlaces } from './places';
+import { HEADING, STORM_PLACES, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_TOP, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout, type HeadingPlaces } from './places';
 
 const ONE = { lineHeight: 1 } as const;
 /** Short: a third line's share of white, the label's. MEASURED Dec 13, 2026 at 568 x 320 and 640 x 360: at 0.74 the ground's bright end under it gave 3.79 and 3.70 to 1. */
@@ -68,11 +70,14 @@ export function headingAt(layout: Group3Layout, grow: number): HeadingPlaces {
 /**
  * The heading block. `px` turns reference px into px of the frame. A line with no words is left out; the lines keep
  * their places. `grow`: the text size its lines stand apart by (`headingAt`). `eventGrow`: the text size the
- * warning's name is held at where the page's would carry it too far (the Warning sheet's close button).
+ * warning's name is held at where the page's would carry it too far (the Warning sheet's close button). `cut`: the
+ * room a name too long for one line at that size is cut to, with an ellipsis, reference px.
  */
-export function Heading({ words, layout, px, grow = 1, eventGrow }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number; grow?: number; eventGrow?: number }): ReactNode {
+export function Heading({ words: given, layout, px, grow = 1, eventGrow, cut, show = 'all' }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number; grow?: number; eventGrow?: number; cut?: number; show?: 'all' | 'name' }): ReactNode {
   const at = headingAt(layout, grow);
-  const event = <span className={typeClass('label', { lit: true })} style={ONE}>{words.event}</span>;
+  // `show`: 'name' draws the warning's line alone (the Warning sheet holds it at its top once its words scroll).
+  const words: HeadingWords = show === 'name' ? { event: given.event, place: undefined, end: undefined, ended: given.ended, note: null } : given;
+  const event = <span className={typeClass('label', { lit: true })} style={cut === undefined ? ONE : { ...ONE, display: 'block', maxWidth: px(cut), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} data-heading-cut={cut === undefined ? undefined : ''}>{words.event}</span>;
   return (
     <span className={styles.block} style={{ minHeight: px(at.height) }} data-heading="">
       {words.event !== undefined ? (
@@ -121,11 +126,11 @@ export function stormFacts(values: Values, short: boolean): StormFact[] {
  * One fact: the label, the value with its unit set small, and a third line when it has one. `lit`: the third line
  * at the label's share of white, for the Short layout, whose lower facts stand on the lit ground (fault 598).
  */
-export function FactBlock({ fact, value, third, lit = false }: { fact: StormFact; value: number; third: number; lit?: boolean }): ReactNode {
+export function FactBlock({ fact, value, third, lit = false, figure }: { fact: StormFact; value: number; third: number; lit?: boolean; figure?: number }): ReactNode {
   return (
     <span className={styles.block} data-storm-fact={fact.id}>
       <span className={`${styles.row} ${typeClass('label')}`} style={ONE} data-fact-label="">{fact.label}</span>
-      <span className={`${styles.row} ${styles.value} ${typeClass('value')}`} style={{ marginTop: value, ...ONE }} data-fact-value="">
+      <span className={`${styles.row} ${styles.value} ${typeClass('value')}`} style={{ marginTop: value, ...ONE, ...(figure === undefined ? null : { [TEXT_SIZE_VARIABLE]: figure }) }} data-fact-value="">
         {factPieces(fact.texts.join(' ')).map((piece, i) =>
           piece.unit ? <span key={i} className={unitClass()}>{piece.text}</span> : <span key={i}>{piece.text}</span>,
         )}
@@ -135,6 +140,142 @@ export function FactBlock({ fact, value, third, lit = false }: { fact: StormFact
       ) : null}
     </span>
   );
+}
+
+/** The most a fact takes at the text size 1: the widest of its lines, reference px (the value at its own size, its unit counted as large as its number). */
+export function factWide(fact: StormFact, layout: Group3Layout): number {
+  return Math.max(labelWide(fact.label, layout), roleWide(fact.texts.join(' '), 'value', layout), roleWide(fact.third, 'secondLine', layout));
+}
+
+/**
+ * A fact's widest line at the text size 1 as it is set, reference px: the value's number at the value's size and
+ * weight and each unit at the unit's, 3 px after it; the third line at its own weight. `factWide` is the safe box of
+ * the same lines (every line at the heavier weight, the unit as large as its number); a row is closed up by this one.
+ */
+export function factLine(fact: StormFact, layout: Group3Layout): number {
+  return Math.max(factRest(fact, layout), factFigure(fact, layout));
+}
+
+/** A fact's widest line other than its value, as set at the text size 1: the label, or the third line at its own weight. */
+export function factRest(fact: StormFact, layout: Group3Layout): number {
+  return Math.max(labelWide(fact.label, layout), typeWidth(fact.third ?? '', roleSize('secondLine', layout), 500));
+}
+
+/** A fact's value as it is set at the text size 1, reference px: the number at the value's size and weight, each unit at the unit's, 3 px after it. */
+export function factFigure(fact: StormFact, layout: Group3Layout): number {
+  return factPieces(fact.texts.join(' ')).reduce((sum, piece) => sum + (piece.unit ? 3 + typeWidth(piece.text, roleSize('unit', layout), 500) : typeWidth(piece.text, roleSize('value', layout), 600)), 0);
+}
+
+/**
+ * The value figures alone. Where one row holds the facts at a size g under f (the phone: two rows would stand on the
+ * picture), the labels and the third lines stay at g and the values grow to the largest size up to f at which the row
+ * still closes: the first fact at its place, each as far before the next as the nearest two stand at g (`FACT_CLEAR`
+ * at most), the last ending by `end`, where the row ends at g. `lefts`: each fact's left at g; `rest`: its widest
+ * line other than the value, at g; `figure`: its value's width at 1. A row whose facts meet at g is left as it is.
+ * FOUND Dec 14, 2026, on 320 wide: the row as written leaves 7 px between the first fact and the second.
+ */
+export function figuresAt(given: { lefts: readonly number[]; rest: readonly number[]; figure: readonly number[]; end: number; g: number; f: number }): { grow: number; lefts: number[] } {
+  const { lefts, rest, figure, end, g, f } = given;
+  const wide = (v: number): number[] => rest.map((r, i) => Math.max(r, figure[i]! * v));
+  const out = lefts.slice();
+  const held = wide(g);
+  const clear = Math.min(FACT_CLEAR, ...out.slice(1).map((x, i) => x - out[i]! - held[i]!));
+  const fits = (v: number): boolean => wide(v).reduce((sum, w) => sum + w + clear, out[0]! - clear) <= end + 1e-6;
+  if (out.length === 0 || f <= g || clear < 0 || !fits(g)) return { grow: g, lefts: out };
+  let grow = fits(f) ? f : g;
+  for (let step = (f - g) / 2, k = 0; grow < f && k < 12; k += 1, step /= 2) if (fits(grow + step)) grow += step;
+  const at = wide(grow);
+  for (let i = out.length - 1, limit = end; i >= 0; i -= 1) {
+    out[i] = Math.min(lefts[i]!, limit - at[i]!);
+    limit = out[i]! - clear;
+  }
+  return { grow, lefts: out };
+}
+
+export const FACT_CLEAR = 8;
+export const FACT_COLUMN_GAP = 16;
+/** From the foot of a fact to the top of the fact under it, at the text size 1: iPad's picture has 71.8 from top to top and 53.4 of fact. */
+export const FACT_ROW_GAP = 18;
+
+export interface FactsAt {
+  /** The top left of each fact, in order. */
+  places: readonly (readonly [number, number])[];
+  /** The tops of the value and of the third line under the label's top. */
+  value: number;
+  third: number;
+  /** The text size the facts are drawn at: f, or under it where two columns at f are wider than the room. */
+  grow: number;
+  /** How many rows they stand in. */
+  rows: number;
+}
+
+/**
+ * The facts' places at the text size f (R44). At 1 they are the layout's own, to the bit. Over 1 a fact's lines stand
+ * apart as its type grows, and the facts keep their row where each at f ends `FACT_CLEAR` before the next and the
+ * last ends inside `room`; else they stand two by two, as iPad's picture has them, the right column `FACT_COLUMN_GAP`
+ * after the widest fact of the left one. FOUND Dec 13, 2026 on stills at 1.3: on iPhone 393 wide the four in one row
+ * left 4 px between the first fact's third line and the second fact, the last fact's label ended on the frame's
+ * edge, and on every layout the label, the value and the third line met.
+ * `tops`: the facts hang from the heading (Desktop, iPad, Short) and go down by `drop`, the heading's own growth;
+ * else they stand on the foot of the frame (iPhone) and the last row keeps its foot, the rows growing upward.
+ * `xs`: each written place's left, `ys` its top; `wide`: each fact's width at 1; `room`: the right edge the facts keep inside.
+ * `floor`: where facts hang from the heading, the lowest their foot may stand (Short: the frame's foot less its margin);
+ * facts that would pass it are drawn at the largest size under f that keeps them over it, never under 1.
+ * A row closes up before it breaks: each fact stands as near its written place as the next one, or the room's edge,
+ * lets it at f. FOUND Dec 14, 2026, on iPhone 393 wide at 1.15: one row held the four, 8 px apart, and they stood two
+ * by two.
+ * `ceiling`: where facts stand on the frame's foot, the highest their top may stand (the phone: the foot of the
+ * picture's room). Two rows that would pass it are not drawn: the one row is, at the largest size under f that holds
+ * it, never under 1. FOUND Dec 14, 2026, on 320 x 640 at 1.3: the upper row of two lay across the hail.
+ */
+export function factsAt(given: { layout: Group3Layout; f: number; xs: readonly number[]; ys: readonly number[]; wide: readonly number[]; room: number; tops: boolean; drop: number; floor?: number; ceiling?: number }): FactsAt {
+  const { layout, f, xs, ys, wide, room, tops, drop, floor, ceiling } = given;
+  const at = STORM_PLACES[layout];
+  const n = wide.length;
+  const written = wide.map((_, i): readonly [number, number] => [xs[i]!, ys[i]!]);
+  const rowsWritten = new Set(written.map(([, y]) => y)).size;
+  // At 1 the written places; under a heading that has grown (facts held at 1 by the floor) they still go down by its growth.
+  if (f <= 1 || n === 0) return { places: tops && drop !== 0 ? written.map(([x, y]): readonly [number, number] => [x, y + drop]) : written, value: at.value, third: at.third, grow: f, rows: rowsWritten };
+  const high = at.third + roleHigh('secondLine', layout);
+  const first = Math.min(...ys.slice(0, n));
+  const last = Math.max(...ys.slice(0, n));
+  /** `laid` where its foot keeps over the floor; else the same facts at the size that does. `tall`: from the first top to the foot at 1. */
+  const held = (laid: FactsAt, tall: number): FactsAt => {
+    if (!tops || floor === undefined || laid.grow <= 1 || first + drop + tall * laid.grow <= floor) return laid;
+    return factsAt({ layout, f: Math.max(1, Math.min(laid.grow, (floor - first - drop) / tall)), xs, ys, wide, room, tops, drop });
+  };
+  /** The written rows closed up at the size g: each fact's left, or null where a row's first fact would leave its place. */
+  const closed = (g: number): number[] | null => {
+    const out = xs.slice(0, n);
+    for (const y of new Set(ys.slice(0, n))) {
+      let limit = room;
+      for (const i of out.map((_, k) => k).filter((k) => ys[k] === y).sort((p, q) => xs[q]! - xs[p]!)) {
+        out[i] = Math.min(xs[i]!, limit - wide[i]! * g);
+        if (out[i]! < Math.min(...xs.slice(0, n)) - 1e-6) return null;
+        limit = out[i]! - FACT_CLEAR;
+      }
+    }
+    return out;
+  };
+  /** The written rows at the size g, closed up to `lefts`: they stand apart as the type grows. */
+  const rowsAt = (lefts: readonly number[], g: number): FactsAt => ({ places: lefts.map((x, i): readonly [number, number] => (tops ? [x, first + drop + (ys[i]! - first) * g] : [x, last + high - high * g - (last - ys[i]!) * g])), value: at.value * g, third: at.third * g, grow: g, rows: rowsWritten });
+  const row = closed(f);
+  if (row !== null) return held(rowsAt(row, f), (last - first) + high);
+  const left = Math.max(...wide.filter((_, i) => i % 2 === 0));
+  const right = Math.max(0, ...wide.filter((_, i) => i % 2 === 1));
+  const x0 = xs[0]!;
+  const grow = textSizeIn(left + right, room - x0 - FACT_COLUMN_GAP, f);
+  const x1 = x0 + left * grow + FACT_COLUMN_GAP;
+  const step = (high + FACT_ROW_GAP) * grow;
+  const rows = Math.ceil(n / 2);
+  const top = tops ? first + drop : last + high - high * grow - (rows - 1) * step;
+  const places = wide.map((_, i): readonly [number, number] => [i % 2 === 0 ? x0 : x1, top + Math.floor(i / 2) * step]);
+  if (!tops && ceiling !== undefined && rows > rowsWritten && top < ceiling) {
+    const g = Math.max(1, Math.min(f, (room - x0 - (n - 1) * FACT_CLEAR) / wide.reduce((sum, one) => sum + one, 0)));
+    const one = g > 1 ? closed(g - 1e-9) : null;
+    return one !== null ? rowsAt(one, g) : { places: written, value: at.value, third: at.third, grow: 1, rows: rowsWritten };
+  }
+  return held({ places, value: at.value * grow, third: at.third * grow, grow, rows }, (rows - 1) * (high + FACT_ROW_GAP) + high);
 }
 
 export interface RodMark {

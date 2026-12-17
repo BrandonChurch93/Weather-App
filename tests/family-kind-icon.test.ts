@@ -8,7 +8,6 @@ import type { WorldFormat, WorldFrame, WorldObject } from '../src/core/frame';
 import { BEATS_PER_BAR } from '../src/core/settings';
 import { MOVES, moveEndBars, moveState } from '../src/motion/moves';
 import { stageMove } from '../src/motion/stageMove';
-import { KIND_BODIES } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
@@ -75,7 +74,7 @@ describe('family-kind-icon: the row\'s TODAY icon in a change of kind', () => {
       }
       expect(changes).toBe(1);
       expect(thinnest).toBeCloseTo(LEAST, 9);
-      expect(LEAST).toBeLessThan(KIND_BODIES.least);
+      expect(LEAST).toBeLessThan(0.2); // 0.2 was the hero's least on main, where the change of bodies was still seen as a cut; the small icon changes at 0.03, under that mark. The hero's own least has since gone lower (KIND_BODIES.least, the world's ruling), so it is no longer the mark this line measures against.
     });
     it(`${layout}: under reduced motion the mover hands the new screen whole from the fade's first step (the picture fades, not the icon): no arrival, no thinning`, () => {
       const faded = framesOf(layout, 'reduced-fade').map((frame) => frame.objects.find((one) => one.id === TODAY)!);

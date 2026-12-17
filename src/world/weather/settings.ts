@@ -526,11 +526,8 @@ export const RAIN = {
   // `point`: the power its outline above the ball is raised to (0.5: an egg; higher: drawn out to a point);
   // `low`: how much of the gradient across it goes to its low end against its sun's side; `sun`: the share of
   // light().sun its body takes where that gradient is full (the low sun on a ball of water: its cream).
-  // `fleck`: the dark mark, a thin arc along the edge away from the sun. `hide`: the share of the ground it hides
-  // (it adds no light); `at`: the arc's distance from the ball's middle and `wide` its half width, as shares of the
-  // ball's half width; `up`: how far the arc's middle is turned upward from the side away from the sun, and `tall`
-  // its half length, in radians (well under a quarter of the body); `rag`: how far its width wanders along it by
-  // the drop's seed.
+  // `fleck`: the dark mark, a thin arc along the edge away from the sun. `hide`: the share of the ground it hides,
+  // held at 0 by the lead's ruling (no black dot), so the arc's own text and numbers are out of the program.
   // The first look (fault 70: grey teardrop pellets): `draw` is 1.7, from 2.6, so a fat drop is a small bead.
   // The share of large to small (the lead's order of Dec 6, 5:14 AM MT): the sizes come from the one law of the
   // slots, where a lone drop is 1 mm and over and half of them are under 1.25 mm, so one `draw` made even beads.
@@ -586,7 +583,7 @@ export const RAIN = {
   land: { from: 0.8 },
   drop: { horizon: 6.0, warm: 0.75, far: 0.45, sea: 1.6, brown: 0.02, wedge: { at: [-0.1, -0.6], wide: 0.48, tall: 3.0, soft: 0.45, ends: 0.2, taper: 0.75, dark: 1.0 }, edge: { far: 0.35, soft: 2.0, slim: 0.85 }, seen: [0.05, 0.25], bodyPx: [0.95, 1.25], layoutBody: { desktop: 1.0, ipad: 1.7, iphone: 1.0 }, hide: 0.9, rim: { light: 0.5, from: -0.6, to: 0.9, side: [-0.9, 0.6], dir: [0.7, -0.7] }, swell: [0.05, 0.6], swellOwn: 0.0, on: 1.0 },
   bead: { fromMm: 1.0, draw: 2.6, drawSmall: 1.3, drawMm: [1.0, 1.9], dark: 0.55, cover: 2.0, white: 0.15, round: 1.95, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.5, -0.35], size: 0.36, light: 0.9 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
-    fleck: { hide: 0.0, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
+    fleck: { hide: 0.0 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
   head: 1.4,
@@ -1009,11 +1006,15 @@ export const EMBERS = {
  * back where it stands to the sun's side of its pillar; `fill`, `far`: on the other side, the share of light()'s
  * zenith and the share of that sun's share (warm too, only less). `lift`: how far toward the eye a speck is drawn, in
  * pillar's widths, so it clears its own pillar's glass and is still hidden by what stands nearer.
+ * `out` (LAB, D1625, row 565): a pillar that is still rising or sinking holds fewer and fainter specks. By how far its
+ * crown stands out of the water (its top over its own height: 0 at the water line, 1 at rest), `born` is the share of
+ * the specks that are there at all and `light` the share of their light, each eased between its two shares of the way.
  */
 export const BUBBLES = {
   perM: 6400, pool: 2640, most: 14000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
   climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0003, 0.00072] as const, light: [0.08, 1] as const, skew: 5,
   ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front',
+  out: { born: [0, 1] as const, light: [0, 1] as const },
 };
 
 /**
