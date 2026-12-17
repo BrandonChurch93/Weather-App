@@ -616,3 +616,81 @@ describe('a drawer draws an event only on the kind it names', () => {
     expect(motion.eventsForDrawers(bow, ['thunderstorm', undefined, undefined])).toHaveLength(0);
   });
 });
+
+describe("reduced motion's slow glow, `lightning.swell` (3.8; row 628 of kit/FAULTS.md)", () => {
+  const BEATS = SCHEDULE * 4;
+  const SEEDS = [SEED, ...Array.from({ length: 200 }, (_, n) => n * 7919 + 1)];
+  const MARK: Readonly<Record<string, string>> = { 'lightning.glow': 'G', 'lightning.strike': 'S', gust: 'U', 'lightning.swell': 'W' };
+  /** One mark a beat: a capital on the beat an event starts, small while it runs on, `#` where two stand, `.` where none. */
+  const row = (kind: string, reducedMotion: boolean): string => {
+    let out = '';
+    for (let beat = 0; beat < BEATS; beat += 1) {
+      const marks = at(motion.barsOfBeats(beat), { kind, reducedMotion }).filter((one) => MARK[one.name]).map((one) => (one.share === 0 ? MARK[one.name]! : MARK[one.name]!.toLowerCase()));
+      out += marks.length === 0 ? '.' : marks.length === 1 ? marks[0] : '#';
+    }
+    return out;
+  };
+  const glows = (seed: number, kind: string) => motion.eventSchedule(seed, `showcase:${kind}`, motion.linesFor(kind, false)).filter((one) => one.name === 'lightning.glow').map((one) => one.startBeat);
+
+  it('the 32 beats of thunderstorm and of tornado, full motion beside the ask', () => {
+    // Full motion, as it stood on main ca95d560c (the same two rows there, MEASURED Dec 16, 2026).
+    expect(row('thunderstorm', false)).toBe('Gg....Gg.....Gg..Gg.Ss..Gg......');
+    expect(row('tornado', false)).toBe('.Uuu.............Gg....G#uuGg...');
+    // The ask: a swell where each glow stood, no strike; and tornado, whose block keeps no glow (3.19), holds nothing.
+    expect(row('thunderstorm', true)).toBe('Ww....Ww.....Ww..Ww.....Ww......');
+    expect(row('tornado', true)).toBe('................................');
+  });
+
+  it('under the ask every glow of the full schedule is one swell on its own beat, 2 beats long, on every seed', () => {
+    for (const seed of SEEDS) {
+      const slow = motion.slowGlowsOf(seed, 'thunderstorm', true);
+      expect(slow.map((one) => one.startBeat), `seed ${seed}`).toEqual(glows(seed, 'thunderstorm'));
+      expect(slow.length).toBe(5);
+      expect(slow.every((one) => one.name === 'lightning.swell' && one.lengthBeats === 2)).toBe(true);
+    }
+  });
+
+  it('under the ask no frame of thunderstorm holds a glow, a strike or a gust, and a swell is handed as the schedule hands an event', () => {
+    const found = new Set<string>();
+    for (let b = 0; b < SCHEDULE; b += FRAME) for (const one of at(b, { kind: 'thunderstorm', reducedMotion: true })) {
+      found.add(one.name);
+      expect(one).toMatchObject({ name: 'lightning.swell', strength: 1, by: 'schedule', fade: false, on: 'thunderstorm' });
+      expect(one.share).toBeGreaterThanOrEqual(0);
+      expect(one.share).toBeLessThan(1);
+    }
+    expect([...found]).toEqual(['lightning.swell']);
+  });
+
+  it('only a kind whose block says more keeps a slow glow: thunderstorm alone, and tornado none', () => {
+    for (const kind of Object.keys(motion.KIND_EVENT_LINES)) expect(motion.slowGlowsOf(SEED, kind, true).length, kind).toBe(kind === 'thunderstorm' ? 5 : 0);
+    expect(glows(SEED, 'tornado').length).toBe(3);
+    expect(motion.slowGlowsOf(SEED, null, true)).toEqual([]);
+  });
+
+  it('without the ask no kind is handed a swell, and every full schedule stands as it stood on main ca95d560c', () => {
+    let sum = 0;
+    let count = 0;
+    for (const kind of Object.keys(motion.KIND_EVENT_LINES)) {
+      expect(motion.slowGlowsOf(SEED, kind, false)).toEqual([]);
+      for (let beat = 0; beat < BEATS; beat += 1) expect(at(motion.barsOfBeats(beat), { kind }).some((one) => one.name === 'lightning.swell'), `${kind} beat ${beat}`).toBe(false);
+      for (const seed of [SEED, 1, 7920, 15839]) for (const one of motion.eventSchedule(seed, `showcase:${kind}`, motion.linesFor(kind, false))) {
+        count += 1;
+        sum = (sum * 31 + one.startBeat * 7 + one.name.length + one.lengthBeats * 13) % 1000000007;
+      }
+    }
+    // The same two numbers on main ca95d560c (MEASURED Dec 16, 2026, by the same sum there).
+    expect([count, sum]).toEqual([832, 60731513]);
+  });
+
+  it('a move holds a swell off as it holds the schedule off, and the film\'s cues bring none', () => {
+    const [first, second] = glows(SEED, 'thunderstorm');
+    const spec = motion.MOVES['kind-to-kind'];
+    const move: motion.EventMove = { startBars: motion.barsOfBeats(second! - 1), endBars: motion.barsOfBeats(second! + 1), spec, fromKind: 'thunderstorm', toKind: 'thunderstorm', reduced: true };
+    const swells = (bars: number, more: Partial<motion.EventsInput> = {}) => at(bars, { kind: 'thunderstorm', reducedMotion: true, ...more }).filter((one) => one.name === 'lightning.swell');
+    expect(swells(motion.barsOfBeats(second!)).length).toBe(1);
+    expect(swells(motion.barsOfBeats(second!), { moves: [move] })).toEqual([]);
+    expect(swells(motion.barsOfBeats(second! + 1), { moves: [move] })).toEqual([]);
+    expect(swells(motion.barsOfBeats(first!), { moves: [move] }).length).toBe(1);
+    expect(swells(motion.barsOfBeats(first!), { cues: [] })).toEqual([]);
+  });
+});

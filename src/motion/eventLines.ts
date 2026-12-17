@@ -25,7 +25,7 @@
 import type { Beats, EventInstant, EventLine, EventName } from './clock';
 import {
   CROWN_EVENT_BEATS, DRIP_BEATS, FROST_GROW_BEATS, FUNNEL_BURST_BEATS, GUST_BEATS, LIGHTNING_EVENT_BEATS, LIGHTNING_GAP_BEATS, RAINBOW_DRIPS, RAINBOW_GUSTS, RAINBOW_SUNBREAKS,
-  RING_EVENT_BEATS, STORM_PAGE_FLASHES, STORM_STRIKE_APART_BEATS, SUNBREAK_BEATS, SUNBREAK_UP_BEATS, TWINKLE_APART_BEATS,
+  RING_EVENT_BEATS, SLOW_GLOW_BEATS, STORM_PAGE_FLASHES, STORM_STRIKE_APART_BEATS, SUNBREAK_BEATS, SUNBREAK_UP_BEATS, TWINKLE_APART_BEATS,
 } from './settings';
 
 type Instants = Partial<Record<EventInstant, Beats>>;
@@ -68,6 +68,8 @@ export const EVENT_FORMS = Object.fromEntries([
   // 3.8.
   line('lightning.glow', LIGHTNING_EVENT_BEATS),
   line('lightning.strike', LIGHTNING_EVENT_BEATS),
+  // 3.8, Reduced motion: the inner light swells and fades over 2 beats. On no kind's line: the runtime hands it where a glow would have started (`slowGlowsOf`, src/motion/events.ts).
+  line('lightning.swell', SLOW_GLOW_BEATS),
   // 3.6: launches on one beat, lands on the next, at rest on the third.
   line('bow.shoot', 2, { launch: 0, landing: 1 }),
 ].map((one) => [one.name, one])) as Readonly<Record<EventName, EventLine>>;

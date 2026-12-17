@@ -190,6 +190,17 @@ export const FUNNEL_BURST_BEATS = 1;
 export const FROST_GROW_BEATS = 4;
 /** `lightning.glow` and `lightning.strike` (3.8): the strokes, then an afterglow fading over 1 beat. The beat the strokes stand in is this file's own number. */
 export const LIGHTNING_EVENT_BEATS = 2;
+/**
+ * Reduced motion's slow glow, `lightning.swell` (kit/spec/MOTION.md 3.8, Reduced motion: "no stroke and no bolt. The inner light swells and fades
+ * over 2 beats, by less than 10% of full brightness"; row 628 of kit/FAULTS.md, the lead's ruling of Dec 16, 2026): its length in beats. How bright
+ * it is drawn is the world's.
+ */
+export const SLOW_GLOW_BEATS = 2;
+/**
+ * The kinds whose block keeps a slow glow under reduced motion (2.1: no event that flashes fires "unless its block says more"). `thunderstorm`
+ * says more (3.8). `tornado` says less (3.19, Reduced motion: "no `lightning.glow`"), so it is not here and keeps none.
+ */
+export const SLOW_GLOW_KINDS: readonly string[] = ['thunderstorm'];
 /** The Storm page's own lightning (kit/spec/MOTION.md, 8.3): `lightning.strike` and `lightning.glow`, each this many per schedule. */
 export const STORM_PAGE_FLASHES = 8;
 /** The Storm page's strikes, "never two within 3 beats" (8.3): the least beats between two of their starts. */

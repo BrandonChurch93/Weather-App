@@ -165,10 +165,13 @@ export function streamTravel(phase: Share, patternsPerLoop: number): number {
 
 export type EventName =
   | 'lightning.strike' | 'lightning.glow' | 'gust' | 'lull' | 'flare' | 'ring' | 'crown' | 'drip' | 'twinkle' | 'pulse'
-  | 'glint' | 'burst' | 'sheet' | 'sunbreak' | 'aurora.surge' | 'funnel.touch' | 'frost.grow' | 'mercury.set' | 'bow.shoot';
+  | 'glint' | 'burst' | 'sheet' | 'sunbreak' | 'aurora.surge' | 'funnel.touch' | 'frost.grow' | 'mercury.set' | 'bow.shoot'
+  | 'lightning.swell';
 export const EVENT_NAMES: readonly EventName[] = [
   'lightning.strike', 'lightning.glow', 'gust', 'lull', 'flare', 'ring', 'crown', 'drip', 'twinkle', 'pulse',
   'glint', 'burst', 'sheet', 'sunbreak', 'aurora.surge', 'funnel.touch', 'frost.grow', 'mercury.set', 'bow.shoot',
+  // Reduced motion's slow glow (3.8; row 628 of kit/FAULTS.md): a name of its own, so that nothing that draws a flash by `lightning.glow` draws one for it.
+  'lightning.swell',
 ];
 /** An instant of an event that a cue of the film can stand on a beat (kit/spec/FILM.md, the column Instant). */
 export type EventInstant = 'start' | 'peak' | 'let-go' | 'overshoot' | 'touch' | 'launch' | 'landing';
