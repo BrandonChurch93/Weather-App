@@ -131,9 +131,9 @@ export function sheetFromLeft(layout: FrameLayout['layout']): boolean {
  * under the controls and rose from the foot: MEASURED on stills, CAPTURE, 852 x 393 and 704 x 396).
  */
 export const SHORT_PANEL = { top: 60, share: 0.42, least: 320, most: 430 } as const;
-export function shortPanel(frame: Pick<FrameLayout, 'W' | 'H' | 'margin'>): { x: number; y: number; width: number; height: number } {
+export function shortPanel(frame: Pick<FrameLayout, 'W' | 'H' | 'margin' | 'foot'>): { x: number; y: number; width: number; height: number } {
   const width = Math.min(SHORT_PANEL.most, Math.max(SHORT_PANEL.least, Math.round(frame.W * SHORT_PANEL.share)), Math.max(0, frame.W - 2 * frame.margin));
-  return { x: frame.margin, y: SHORT_PANEL.top, width, height: Math.max(0, frame.H - SHORT_PANEL.top - frame.margin) };
+  return { x: frame.margin, y: SHORT_PANEL.top, width, height: Math.max(0, frame.H - SHORT_PANEL.top - frame.foot) };
 }
 
 /**

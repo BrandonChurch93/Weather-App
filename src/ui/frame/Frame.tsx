@@ -781,7 +781,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         />
       ) : null}
       {noPicture !== null ? (
-        <NoPicture words={noPicture} left={frame.area.x + frame.margin} width={frame.area.width - 2 * frame.margin} top={frame.top} bottom={frame.margin} />
+        <NoPicture words={noPicture} left={frame.area.x + frame.margin} width={frame.area.width - 2 * frame.margin} top={frame.top} bottom={frame.foot} />
       ) : null}
       {deviceBarsNow && deviceBarsNow.statusTop !== null ? (
         <div className={styles.statusBar} style={{ top: deviceBarsNow.statusTop }} data-chrome="status-bar" aria-hidden="true">

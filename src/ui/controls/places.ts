@@ -98,7 +98,7 @@ export function rowFit(wide: readonly number[], room: number, gap: number, least
 }
 
 export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean): ControlPlaces {
-  const { layout, s, W, H, margin, top, area } = frame;
+  const { layout, s, W, H, margin, foot, top, area } = frame;
   const none: ControlPlaces = { tabPill: null, backPill: null, searchField: null, searchButton: null, cancel: null, bottomRow: null };
   if (layout === 'glance') return none;
   const pill = CONTROL.pillHeight * s;
@@ -154,7 +154,7 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
     searchField: route === 'search' ? { x: margin, y: shortTop, width: CONTROL.searchPhone, height: pill, centred: false } : null,
     searchButton: route === 'search' ? null : { x: W - margin - CONTROL.searchButton, y: shortTop, width: CONTROL.searchButton, height: CONTROL.searchButton, centred: false },
     cancel: route === 'search' ? { x: margin + CONTROL.searchPhone + CONTROL.cancelGap, y: shortTop, width: CONTROL.cancelWidth, height: pill, centred: false } : null,
-    bottomRow: reading ? { x: margin, y: H - margin - CONTROL.rowTypePhone * 1.4, width: null, height: CONTROL.rowTypePhone * 1.4, centred: false } : null,
+    bottomRow: reading ? { x: margin, y: H - foot - CONTROL.rowTypePhone * 1.4, width: null, height: CONTROL.rowTypePhone * 1.4, centred: false } : null,
   };
 }
 
