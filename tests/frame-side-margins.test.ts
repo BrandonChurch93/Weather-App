@@ -1,0 +1,46 @@
+// A phone on its side (kit/spec/SCREENS.md 2, R02): a Short or a Glance frame keeps the page's size and its margin clears
+// the covered sides and bottom (src/ui/layout/layout.ts, `coveredMargin`). Look only, lab only.
+import { describe, expect, it } from 'vitest';
+import { NO_INSETS, coveredMargin, frameLayout } from '../src/ui/layout/layout';
+import { controlPlaces } from '../src/ui/controls/places';
+
+const SIDE = { top: 0, right: 59, bottom: 21, left: 59 };
+
+describe('a phone on its side keeps the page\'s size and widens its margin', () => {
+  it('the margin is the layout\'s own where nothing is covered further than it', () => {
+    expect(coveredMargin(NO_INSETS, 12)).toBe(12);
+    expect(coveredMargin({ top: 59, right: 0, bottom: 0, left: 0 }, 12)).toBe(12);
+    expect(coveredMargin({ top: 0, right: 4, bottom: 10, left: 0 }, 12)).toBe(12);
+    expect(frameLayout(852, 393).margin).toBe(12);
+  });
+  it('a covered side stands the margin at its inset + 6 px; the bottom inset alone at the inset', () => {
+    expect(coveredMargin(SIDE, 12)).toBe(65);
+    expect(coveredMargin({ top: 0, right: 0, bottom: 0, left: 47 }, 12)).toBe(53);
+    expect(coveredMargin({ top: 0, right: 0, bottom: 21, left: 0 }, 12)).toBe(21);
+  });
+  it('the Short frame at 852 by 393 keeps the page\'s width and height, its top and its scale', () => {
+    const plain = frameLayout(852, 393);
+    const frame = frameLayout(852, 393, SIDE);
+    expect(frame.layout).toBe('short');
+    expect([frame.W, frame.H, frame.s, frame.top]).toEqual([plain.W, plain.H, plain.s, plain.top]);
+    expect(frame.area).toEqual(plain.area);
+    expect(frame.margin).toBe(65);
+    expect(frame.x(100, 'left')).toBe(plain.x(100, 'left'));
+    expect(frame.y(100, 'bottom')).toBe(plain.y(100, 'bottom'));
+  });
+  it('the controls stand clear of both sides', () => {
+    const frame = frameLayout(852, 393, SIDE);
+    const map = controlPlaces(frame, 'map', false);
+    expect(map.searchButton!.x + map.searchButton!.width).toBe(852 - 65);
+    expect(map.tabPill!.x).toBe(426);
+    const storm = controlPlaces(frame, 'storm', true);
+    expect(storm.backPill!.x).toBe(65);
+  });
+  it('the Glance frame takes the same margin; Desktop, iPad and Phone upright keep theirs', () => {
+    expect(frameLayout(500, 300, SIDE).layout).toBe('glance');
+    expect(frameLayout(500, 300, SIDE).margin).toBe(65);
+    for (const [W, H] of [[1408, 792], [1194, 834], [393, 852]] as const) {
+      expect(frameLayout(W, H, SIDE).margin).toBe(frameLayout(W, H).margin);
+    }
+  });
+});

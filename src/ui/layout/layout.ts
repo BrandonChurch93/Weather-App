@@ -206,6 +206,17 @@ export interface FrameLayout {
   px(n: number): number;
 }
 
+/**
+ * The margin of a Short or a Glance frame on a device that covers its left, its right or its bottom (a phone on its
+ * side): the larger of the layout's own margin, the wider covered side + 6 px (as things at the top do, R02) and the
+ * bottom inset. The frame has one margin for its sides and its foot, so the foot rises with the sides. With no side
+ * and no bottom covered further than the margin it is the layout's own.
+ */
+export function coveredMargin(insets: Insets, own: number): number {
+  const side = Math.max(insets.left, insets.right);
+  return Math.max(own, side > 0 ? side + LAYOUT_RULES.clearOfInset : 0, insets.bottom);
+}
+
 export function frameLayout(W: number, H: number, insets: Insets = NO_INSETS, before: LayoutName | null = null, as?: LayoutName): FrameLayout {
   // `as`: the layout named, not picked: the end of a size move is laid in its own layout on the frame of the instant (MOTION 12.12).
   const layout = as ?? pickLayout(W, H, before);
@@ -215,8 +226,11 @@ export function frameLayout(W: number, H: number, insets: Insets = NO_INSETS, be
     layout === 'desktop' || layout === 'ipad' || layout === 'iphone'
       ? REFERENCES[layout]
       : { width: W, height: H, margin: rules[layout].margin, top: rules[layout].margin };
-  const margin = reference.margin * s;
-  const top = Math.max(margin, insets.top + rules.clearOfInset);
+  const own = reference.margin * s;
+  const top = Math.max(own, insets.top + rules.clearOfInset);
+  // A phone on its side: a Short or a Glance frame keeps the page's own size, and its one margin clears the sides
+  // and the bottom the device covers (`coveredMargin`). The picture and what is staged on it stay the page's own.
+  const margin = layout === 'short' || layout === 'glance' ? coveredMargin(insets, own) : own;
   let width = Math.min(W, rules.widestByHeight * H);
   if (layout === 'iphone') width = Math.min(W, rules.columnByHeight * H);
   if (layout === 'short' || layout === 'glance') width = W;
