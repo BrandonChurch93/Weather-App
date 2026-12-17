@@ -127,7 +127,7 @@ ${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loop
   if (uDisc.w > 0.0) {
     body = 1.0 - smoothstep(${f(HAZE.disc.body.share / HAZE.disc.share - HAZE.disc.body.edge)}, ${f(HAZE.disc.body.share / HAZE.disc.share)}, r);
     cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover);
-    cover *= (1.0 + ${f(HAZE.disc.wisp.share)} * (1.0 - cover) * sin(6.2831853 * (((vUv.x - 0.5) * uBand.x - x) / (${f(WISP_CREEP)} * uBand.w) - loop) + ${f(HAZE.disc.wisp.lean)} * (gl_FragCoord.y - uDisc.y) / uDisc.z)) * uDisc.w * inDisc * mix(${f(HAZE.disc.most)} * uGlass, ${f(HAZE.disc.body.most)}, body);
+    cover *= (1.0 + ${f(HAZE.disc.wisp.share)} * (${f(HAZE.disc.wisp.over)} - cover) * sin(6.2831853 * (((vUv.x - 0.5) * uBand.x - x) / (${f(WISP_CREEP)} * uBand.w) - loop) + ${f(HAZE.disc.wisp.lean)} * (gl_FragCoord.y - uDisc.y) / uDisc.z)) * uDisc.w * inDisc * mix(${f(HAZE.disc.most)} * uGlass, ${f(HAZE.disc.body.most)}, body);
   } else if (uDisc.w < 0.0) cover *= 1.0 + uDisc.w * inDisc;
   gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * smoothstep(${f(HAZE.night.band[0])}, ${f(HAZE.night.band[1])}, -log(max(1.0 - cover, ${f(HAZE.night.least)})))), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}) * (1.0 - body) + vec3(${HAZE.disc.body.left.map(f).join(', ')}) * body, cover), 1.0);
 }`;

@@ -47,7 +47,7 @@ describe('haze-ring-band', () => {
     // long as that creep in a loop, so the last frame of a loop is its first. It deepens and eases the cut by a share
     // of the cut itself and of what the cut leaves: none over the line, so the line stays level, and less where the cut is deep.
     const creep = HAZE.layers[0]!.creep * MOTION.loopBars * MOTION.beatsPerBar;
-    expect(HAZE_FRAG).toContain(`cover *= (1.0 + ${HAZE.disc.wisp.share} * (1.0 - cover) * sin(6.2831853 * (((vUv.x - 0.5) * uBand.x - x) / (${creep} * uBand.w) - loop) + `);
+    expect(HAZE_FRAG).toContain(`cover *= (1.0 + ${HAZE.disc.wisp.share} * (${HAZE.disc.wisp.over} - cover) * sin(6.2831853 * (((vUv.x - 0.5) * uBand.x - x) / (${creep} * uBand.w) - loop) + `);
     expect(HAZE.disc.wisp.share).toBeGreaterThan(0); expect(HAZE.disc.wisp.share).toBeLessThanOrEqual(0.2);
   });
 

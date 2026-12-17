@@ -169,10 +169,14 @@ export const HAZE = {
    * the ball. Tries, each SEEN on one loop's frames on iPad or on stills of three sizes: waves to the frame's width
    * under the cut's firming (15, 26, 24 to a width): the line tilted, and on iPhone upright dark bars stood in the
    * lower half; a share of the cut alone (0.07): a dark blue smudge at the foot. Then this.
+   * Cell G (11:43 AM MT): `share` 0.12 to 0.16 and the wisp is weighed by `over` less the cut (1 before), so it
+   * still tells at the deep foot. MEASURED on 121 frames of one loop at real speed on iPad: the lower half's
+   * middle 111 to 125 (near 6 parts in 100 either way; 3.13's word is 5), its left less its right -5 to +7 levels
+   * (-1 to +4 before): the thicker stretch is seen to come in from one side and leave by the other, slowly.
    * THE LIMB (the same cell). SEEN at 4 to 1: a blue line on the body's lower limb, the cut's blue on the pale limb.
    * `body.share` 0.384 to 0.378: the limb's last px takes the glass's cut, a pale line as round the upper half.
    */
-  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.585, 0.86], wisp: { share: 0.12, lean: 2 }, body: { share: 0.378, edge: 0.012, most: 0.95, left: [0.06, 0.1, 0.55] } },
+  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.585, 0.86], wisp: { share: 0.16, over: 1.12, lean: 2 }, body: { share: 0.378, edge: 0.012, most: 0.95, left: [0.06, 0.1, 0.55] } },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;
