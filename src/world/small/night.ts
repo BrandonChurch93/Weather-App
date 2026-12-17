@@ -13,7 +13,7 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type
 import { hashName } from '../shared/seed';
 import { MOTION } from '../shared/motion';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
-import { merge, type FamilyMesh } from '../family/geometry';
+import { pieced, type FamilyMesh } from '../family/geometry';
 import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
 import { doorPass, FILL, plainDoor, programName, type Wear } from './door';
 import { ball, crescentMesh, starMesh, type Point } from './geometry';
@@ -204,7 +204,7 @@ function oneWear(body: NightBody, spans: readonly number[], off: readonly (reado
  * (MEASURED Dec 8, 2026, a live iPhone page at low: 2 programs in one frame of clear night to partly cloudy night). So every
  * night drawer's door makes every body at the door's grades, and the one body of every part of stars (as many as its `sizes`).
  */
-const DOOR_WEARS: readonly Wear[] = Object.values(NIGHT_BODIES).flatMap((body): Wear[] => [...DOOR_GRADES.map((grade) => ({ opts: arrivalDress(nightDress(body), grade, 1, 1), pieced: false })), ...(body.form === 'star' && body.sizes ? [{ opts: oneWear(body, body.sizes, body.sizes.map(() => [0, 0, 0])), pieced: false }] : [])]);
+const DOOR_WEARS: readonly Wear[] = Object.values(NIGHT_BODIES).flatMap((body): Wear[] => [...DOOR_GRADES.map((grade) => ({ opts: arrivalDress(nightDress(body), grade, 1, 1), pieced: false })), ...(body.form === 'star' && body.sizes ? [{ opts: oneWear(body, body.sizes, body.sizes.map(() => [0, 0, 0])), pieced: true }] : [])]);
 
 /** The leaving body of a crossing, kept by the pass and the arriving part until that part's drawer has drawn its own (one leaving body a pair). */
 const LATER = new Map<string, { frame: unknown; draw: () => void }>();
@@ -223,7 +223,8 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
      * no program of this drawer is unmade and made again (as one was, twice a frame, through the last quarter of that move).
      */
     interface Kept { dress: GlassDress; triangles: number; frame?: number; pin: boolean }
-    const kept = new Map<string, Kept & { milk?: GlassDressOptions['milk']; mesh: FamilyMesh; span: number }>(), group = new Map<string, Kept & { opts: GlassDressOptions; spans: number[]; off: number[][] }>(), door = plainDoor(context.renderer), pins = new Set<string>();
+    type One = Kept & { opts: GlassDressOptions; spans: number[]; off: number[][]; mesh: FamilyMesh; sizes: string; at: Matrix4[] };
+    const kept = new Map<string, Kept & { milk?: GlassDressOptions['milk']; mesh: FamilyMesh; span: number }>(), group = new Map<string, One>(), door = plainDoor(context.renderer), pins = new Set<string>();
     const pinned = (opts: GlassDressOptions): boolean => { const name = programName({ opts, pieced: false }), first = !pins.has(name); pins.add(name); return first; };
     let handed: PartPass | null = null, frames = 0;
     const model = new Matrix4(), turn = new Matrix4(), scale = new Vector3();
@@ -282,16 +283,19 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
      * the pale mass's depth, which is one number a dress: it is the mean star's. In a move each star is its own draw.
      */
     const placeOf = (object: WorldObject, spanM: number): [number, number, number] => [object.at.position[0] + body.middle[0] * spanM, object.at.position[1] + body.middle[1] * spanM, object.at.position[2]];
-    const asOne = (objects: readonly WorldObject[]): (Kept & { opts: GlassDressOptions; spans: number[]; off: number[][] }) | null => {
+    const asOne = (objects: readonly WorldObject[]): One | null => {
       if (body.form !== 'star' || objects.length < 2 || !objects.every((object) => { const grade = gradeOf(object.arrival); return grade !== null && isWhole(grade) && object.at.rotation[2] === 0; })) return null;
       const spans = objects.map((object, index) => nightSpanM(object, body, index)), first = placeOf(objects[0]!, spans[0]!);
       const off = objects.map((object, index) => placeOf(object, spans[index]!).map((v, axis) => Math.round((v - first[axis]!) * MICRO) / MICRO));
-      const key = `one${spans.map((spanM, index) => `|${Math.round(spanM * MICRO)},${off[index]}`).join('')}`;
+      const sizes = `${spans.map((spanM) => Math.round(spanM * MICRO))}`, key = `${sizes}|${off}`;
       let one = group.get(key);
       if (!one) {
-        const mesh = merge(spans.map((spanM, index) => { const star = nightMesh(body, spanM), positions = star.positions.slice(); for (let v = 0; v < positions.length; v += 1) positions[v]! += off[index]![v % 3]!; return { ...star, positions }; }));
+        // ONE MESH FOR GOOD (the lead's D3106, Dec 17, 2026; MEASURED on a live page of main's build, Desktop, clear night at rest: the stars bob against each other, so their one body was a new mesh each drawing frame, 4 buffers and 3 vertex arrays made and let go). The stars are the pieces of one mesh (`pieced`), each about its own middle, and the draw stands each at its place; a dress of the same sizes takes the mesh that stands (the glass shares a mesh's buffers among its dresses), so stars that move make a dress and no buffer.
+        let mesh: FamilyMesh | undefined;
+        for (const other of group.values()) if (other.sizes === sizes) mesh = other.mesh;
+        mesh ??= pieced(spans.map((spanM) => nightMesh(body, spanM)));
         const opts = oneWear(body, spans, off);
-        one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, opts, pin: pinned(opts), spans, off };
+        one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, opts, pin: pinned(opts), spans, off, mesh, sizes, at: off.map((at) => new Matrix4().makeTranslation(at[0]!, at[1]!, at[2]!)) };
         // The door's own, made and never drawn, is let go here: stars that move are another body a call.
         for (const [name, old] of group) if (old.frame === undefined && !old.pin) { old.dress.dispose(); group.delete(name); }
         group.set(key, one);
@@ -303,7 +307,7 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
       const rows: typeof last = [], objects = rest ? pass.objects.map((object) => ({ ...object, arrival: undefined })) : pass.objects, one = asOne(objects);
       if (one) {
         const spans = objects.map((object, index) => nightSpanM(object, body, index)), [x, y, z] = placeOf(objects[0]!, spans[0]!);
-        if (rest) rest.push({ dress: () => one.dress, wear: { opts: one.opts, pieced: false } });
+        if (rest) rest.push({ dress: () => one.dress, wear: { opts: one.opts, pieced: true } });
         if (!rest) one.frame = frames;
         // `twinkle` (settings: NIGHT_EVENTS): the lit stars' lights inside the one dress, each at its star's place in it; none lit, none.
         if (!rest && lights) {
@@ -312,7 +316,7 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
           if (answers) levels.forEach((level, index) => { const wave = waveOf(pass, index); if (!(level > 0) && wave.level > 0) on.push(waveLight(one.off[index]!, one.spans[index]!, wave, STAR_WAVE.answer)); });
           one.dress.inner(on); if (pass.name === 'glass') litNow += on.length;
         }
-        const drawn = rest ? false : one.dress.draw(pass, model.makeTranslation(x, y, z));
+        const drawn = rest ? false : one.dress.draw(pass, model.makeTranslation(x, y, z), one.at);
         return objects.map((object, index) => ({ id: object.id, drawn, spanM: spans[index]!, triangles: index === 0 ? one.triangles : 0 }));
       }
       for (const [index, object] of objects.entries()) {
