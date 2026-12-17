@@ -179,7 +179,8 @@ export const RAIN = {
     // `streak`: the blown haze stands in threads (D652 under the hour ring, D659 where none stands). `share` of the haze given to
     // the threads at a whole blow, a thread `acrossM` wide under the ring and `acrossOpenM` where none stands (D659: softer there), `alongM` long, `falls` whole lengths of the noise a loop (whole, so the loop closes),
     // the noise cut `from` to `to` and lifted by `gain`; `skew` turns the threads' rows by depth, `layer` is the noise's slice.
-    streak: { share: 0.85, acrossM: 0.035, acrossOpenM: 0.05, alongM: 0.6, falls: 6, from: 0.4, to: 0.7, gain: 3.0, skew: 0.37, layer: 0.41 } },
+    // `ringed` (a LOOK of Dec 17, 2026, D3044): the share under the hour ring, where the threads stand near upright: a weaker cut there.
+    streak: { share: 0.85, ringed: 0.4, acrossM: 0.035, acrossOpenM: 0.05, alongM: 0.6, falls: 6, from: 0.4, to: 0.7, gain: 3.0, skew: 0.37, layer: 0.41 } },
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in

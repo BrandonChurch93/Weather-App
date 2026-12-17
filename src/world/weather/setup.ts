@@ -224,7 +224,8 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   const byLevel = VEIL_BY_LEVEL.get(u) ?? 1, kept = VEIL_KEPT.get(u) ?? 1, out = veilOut(u.uVeilLean.value.x);
   // The blown fall (RAIN.blown): by the frame's own wind, whole, the marks give light up to the haze (its thickness and its most).
   // The haze's threads (RAIN.blown.streak): by the blown share, finer under the hour ring than where none stands. A fall not blown hears no ring here.
-  u.uVeilStreak.value.x = blown * RAIN.blown.streak.share; u.uVeilStreak.value.y = 1 / (inRing && blown > 0 ? RAIN.blown.streak.acrossM : RAIN.blown.streak.acrossOpenM);
+  // Under the ring their share is RAIN.blown.streak.ringed (a LOOK of Dec 17, 2026, D3044).
+  u.uVeilStreak.value.x = blown * (inRing ? RAIN.blown.streak.ringed : RAIN.blown.streak.share); u.uVeilStreak.value.y = 1 / (inRing && blown > 0 ? RAIN.blown.streak.acrossM : RAIN.blown.streak.acrossOpenM);
   u.uVeil.value.x = veilPerM(air.visibilityM) * (byLevel + (kept - byLevel) * out) * (1 + blown * (RAIN.blown.veil - 1));
   // Leaned out, a column thicker than its most is taken by the drops kept too (its most), and thins faster to its rim (RAIN.veil.soft.sideOut).
   u.uVeil.value.w = (RAIN.veil.most + blown * (RAIN.blown.most - RAIN.veil.most)) * (1 + (kept - 1) * out);
