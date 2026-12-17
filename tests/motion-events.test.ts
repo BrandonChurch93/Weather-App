@@ -630,23 +630,31 @@ describe("reduced motion's slow glow, `lightning.swell` (3.8; row 628 of kit/FAU
     }
     return out;
   };
-  const glows = (seed: number, kind: string) => motion.eventSchedule(seed, `showcase:${kind}`, motion.linesFor(kind, false)).filter((one) => one.name === 'lightning.glow').map((one) => one.startBeat);
+  const startsOf = (seed: number, kind: string, names: readonly string[]) => motion.eventSchedule(seed, `showcase:${kind}`, motion.linesFor(kind, false)).filter((one) => names.includes(one.name)).map((one) => one.startBeat).sort((a, b) => a - b);
+  const glows = (seed: number, kind: string) => startsOf(seed, kind, ['lightning.glow']);
+  /** The beats that swell: each glow's and each strike's (a strike is "a glow first", 3.8). */
+  const flashes = (seed: number, kind: string) => startsOf(seed, kind, ['lightning.glow', 'lightning.strike']);
 
   it('the 32 beats of thunderstorm and of tornado, full motion beside the ask', () => {
     // Full motion, as it stood on main ca95d560c (the same two rows there, MEASURED Dec 16, 2026).
     expect(row('thunderstorm', false)).toBe('Gg....Gg.....Gg..Gg.Ss..Gg......');
     expect(row('tornado', false)).toBe('.Uuu.............Gg....G#uuGg...');
-    // The ask: a swell where each glow stood, no strike; and tornado, whose block keeps no glow (3.19), holds nothing.
-    expect(row('thunderstorm', true)).toBe('Ww....Ww.....Ww..Ww.....Ww......');
+    // The ask: a swell where each glow stood and where the strike stood (beat 20), no stroke and no bolt; and tornado, whose block keeps no glow (3.19), holds nothing.
+    expect(row('thunderstorm', true)).toBe('Ww....Ww.....Ww..Ww.Ww..Ww......');
+    expect(flashes(SEED, 'thunderstorm')).toEqual([0, 6, 13, 17, 20, 24]);
     expect(row('tornado', true)).toBe('................................');
   });
 
-  it('under the ask every glow of the full schedule is one swell on its own beat, 2 beats long, on every seed', () => {
+  it('under the ask every glow and every strike of the full schedule is one swell on its own beat, 2 beats long, none over another, on every seed', () => {
     for (const seed of SEEDS) {
       const slow = motion.slowGlowsOf(seed, 'thunderstorm', true);
-      expect(slow.map((one) => one.startBeat), `seed ${seed}`).toEqual(glows(seed, 'thunderstorm'));
-      expect(slow.length).toBe(5);
+      const starts = slow.map((one) => one.startBeat).sort((a, b) => a - b);
+      expect(starts, `seed ${seed}`).toEqual(flashes(seed, 'thunderstorm'));
+      expect(slow.length).toBe(6);
+      expect(glows(seed, 'thunderstorm').length).toBe(5);
       expect(slow.every((one) => one.name === 'lightning.swell' && one.lengthBeats === 2)).toBe(true);
+      // None runs into the next, going round the schedule.
+      starts.forEach((start, n) => expect((starts[(n + 1) % starts.length]! - start + BEATS) % BEATS, `seed ${seed}, the swell of beat ${start}`).toBeGreaterThanOrEqual(2));
     }
   });
 
@@ -662,7 +670,7 @@ describe("reduced motion's slow glow, `lightning.swell` (3.8; row 628 of kit/FAU
   });
 
   it('only a kind whose block says more keeps a slow glow: thunderstorm alone, and tornado none', () => {
-    for (const kind of Object.keys(motion.KIND_EVENT_LINES)) expect(motion.slowGlowsOf(SEED, kind, true).length, kind).toBe(kind === 'thunderstorm' ? 5 : 0);
+    for (const kind of Object.keys(motion.KIND_EVENT_LINES)) expect(motion.slowGlowsOf(SEED, kind, true).length, kind).toBe(kind === 'thunderstorm' ? 6 : 0);
     expect(glows(SEED, 'tornado').length).toBe(3);
     expect(motion.slowGlowsOf(SEED, null, true)).toEqual([]);
   });
@@ -683,7 +691,7 @@ describe("reduced motion's slow glow, `lightning.swell` (3.8; row 628 of kit/FAU
   });
 
   it('a move holds a swell off as it holds the schedule off, and the film\'s cues bring none', () => {
-    const [first, second] = glows(SEED, 'thunderstorm');
+    const [first, second] = flashes(SEED, 'thunderstorm');
     const spec = motion.MOVES['kind-to-kind'];
     const move: motion.EventMove = { startBars: motion.barsOfBeats(second! - 1), endBars: motion.barsOfBeats(second! + 1), spec, fromKind: 'thunderstorm', toKind: 'thunderstorm', reduced: true };
     const swells = (bars: number, more: Partial<motion.EventsInput> = {}) => at(bars, { kind: 'thunderstorm', reducedMotion: true, ...more }).filter((one) => one.name === 'lightning.swell');

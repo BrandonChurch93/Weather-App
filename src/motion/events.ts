@@ -159,15 +159,16 @@ export function screenLinesFor(screen: string | null | undefined, reducedMotion:
   return reducedMotion || screen === null || screen === undefined ? [] : SCREEN_EVENT_LINES[screen] ?? [];
 }
 /**
- * Reduced motion's slow glows of a kind (3.8; row 628 of kit/FAULTS.md, the lead's ruling of Dec 16, 2026): one `lightning.swell` on the beat of
- * every `lightning.glow` of the kind's full-motion schedule, the same count, each `SLOW_GLOW_BEATS` long. The starts are read from that schedule
- * as it stands without the ask (the same name, the same lines), so the ask moves no start. Empty: without the ask, or a kind whose block keeps
- * none (`SLOW_GLOW_KINDS`). `linesFor` goes on dropping the glow's line with the strike's and the gust's: the stroke, the bolt and the gust stay away.
+ * Reduced motion's slow glows of a kind (3.8; row 628 of kit/FAULTS.md, the lead's rulings of Dec 16, 2026): one `lightning.swell` on the beat of
+ * every `lightning.glow` and of every `lightning.strike` of the kind's full-motion schedule (a strike is "a glow first", 3.8: its stroke and its
+ * bolt stay away, its beat swells), the same count, each `SLOW_GLOW_BEATS` long. The starts are read from that schedule as it stands without the
+ * ask (the same name, the same lines), so the ask moves no start. Empty: without the ask, or a kind whose block keeps none (`SLOW_GLOW_KINDS`).
+ * `linesFor` goes on dropping the glow's line with the strike's and the gust's: the stroke, the bolt and the gust stay away.
  */
 export function slowGlowsOf(seed: number, kind: string | null, reducedMotion: boolean): ScheduledEvent[] {
   if (!reducedMotion || kind === null || !SLOW_GLOW_KINDS.includes(kind)) return [];
   return eventSchedule(seed, `showcase:${kind}`, linesFor(kind, false))
-    .filter((one) => one.name === 'lightning.glow')
+    .filter((one) => one.name === 'lightning.glow' || one.name === 'lightning.strike')
     .map((one) => ({ name: 'lightning.swell' as const, startBeat: one.startBeat, lengthBeats: SLOW_GLOW_BEATS }));
 }
 const strengthOf = (name: EventName, reducedMotion: boolean): number => (reducedMotion && name === 'sunbreak' ? REDUCED_STRENGTH : 1);
