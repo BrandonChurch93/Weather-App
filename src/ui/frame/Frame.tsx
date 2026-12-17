@@ -13,10 +13,8 @@ import { FLAT } from '../controls/standIn';
 import { controlName, copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
-import type { HoursHand, OpeningView, PanelScroll, Reflow, ScreenDefinition, ScreenPart, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
+import type { HoursHand, OpeningView, PanelScroll, ScreenDefinition, ScreenPart, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { screenPanels } from '../screens/icons';
-import { listedHours } from '../screens/now/desktop';
-import { blockClock } from './clocks';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
@@ -29,7 +27,7 @@ import { glassByCanvasAt, listClear, listRoom, litNow, PHONE_SEARCH_PILL, search
 import { PartView } from './PartView';
 import { partBlockRect } from './shade';
 import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './sheet';
-import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
+import { reflowOf, slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare, unseenInOpening } from './opening';
 import { createLitRow, openFocus, opensAtSearch, rowAfterKey, rowForEnter, type LitRow } from './openFocus';
@@ -501,7 +499,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const screenMove = fade ? null : moving;
   // The change of size as the screen's blocks read it (contract.ts, `Reflow`): one share for every block until the blocks' own clocks stand.
   // LAB (the lead's ruling of Dec 10, 2026, 10:00 AM MT): a visitor's own step from iPhone (no rest arrived at is handed) takes tree 37's road: tree 37's screens read no change of size, so none is handed and every block is drawn as it rests.
-  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? slideNow.from === 'iphone' && typeof slideNow.scaleTo !== 'number' ? null : { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange, seen: (part) => (blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).seen ?? 1), rests: typeof slideNow.scaleLeft === 'number' && typeof slideNow.scaleTo === 'number' ? [slideNow.scaleLeft, slideNow.scaleTo] : undefined } : null;
+  const reflow = reflowOf(slideNow, frame, values);
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll, litRow: rowLit.read(address.q) });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;

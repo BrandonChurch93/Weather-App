@@ -22,7 +22,7 @@ import { swell } from '../../motion';
 import { frameLayout, scaleOf, type FrameLayout, type LayoutName } from '../layout/layout';
 import { listedHours } from '../screens/now/desktop';
 import { ringSeen } from '../screens/now/ringSeen';
-import type { ScreenPart, ScreenProps } from '../screens/contract';
+import type { Reflow, ScreenPart, ScreenProps, Values } from '../screens/contract';
 import { JUMP_FLOOR } from '../screens/shared/reflow';
 import { blockClock, furniture, gridAndColumn, HOURS_AWAY, ringAndList, rowOf, seatSeen, STEPS, type BlockClock } from './clocks';
 import { placeStyle } from './PartView';
@@ -559,6 +559,13 @@ function poseOf(id: string, slide: Slide): Slid | null {
   }
 }
 
+/**
+ * The change of size as the screen's blocks read it (contract.ts, `Reflow`), from the step of layout in view: one function for the page (Frame.tsx)
+ * and for the canvas's glass that wears its word's sizes (the Add pill's, `slidFace`).
+ */
+export const reflowOf = (now: SlideNow | null | undefined, frame: FrameLayout, values: Values): Reflow | null =>
+  now && now.from !== frame.layout ? now.from === 'iphone' && typeof now.scaleTo !== 'number' ? null : { from: now.from, size: now.way, arrange: (part) => blockClock(now.from, frame.layout, part, now.share, now.way, listedHours(values)).arrange, seen: (part) => (blockClock(now.from, frame.layout, part, now.share, now.way, listedHours(values)).seen ?? 1), rests: typeof now.scaleLeft === 'number' && typeof now.scaleTo === 'number' ? [now.scaleLeft, now.scaleTo] : undefined } : null;
+
 export const rectIn = (rect: PanelRect, slid: Slid): PanelRect => ({
   x: slid.at[0] + slid.x + slid.k * (rect.x - slid.at[0]),
   y: slid.at[1] + slid.y + slid.k * (rect.y - slid.at[1]),
@@ -567,15 +574,17 @@ export const rectIn = (rect: PanelRect, slid: Slid): PanelRect => ({
 });
 
 /** The canvas's panels and icons in the same poses as the page's parts. */
-export function slidFace(face: InterfacePanels, slide: Slide, iconsOf?: (props: ScreenProps) => readonly InterfaceIcon[], pillPanels?: (frame: FrameLayout, layout: LayoutName) => readonly InterfacePanel[]): InterfacePanels {
+export function slidFace(face: InterfacePanels, slide: Slide, iconsOf?: (props: ScreenProps) => readonly InterfaceIcon[], pillPanels?: (frame: FrameLayout, layout: LayoutName) => readonly InterfacePanel[], sized?: string): InterfacePanels {
   // The icons of the layout left that the layout in view has not: each by the part it stood in.
   const left = iconsOf && slide.left ? iconsOf(slide.left).flatMap((icon) => {
     const shift = slide.was(icon.id.slice(0, icon.id.lastIndexOf(':')));
     return shift && shift.shown > 0 ? [{ ...icon, rect: { ...icon.rect, x: icon.rect.x + shift.x, y: icon.rect.y + shift.y }, phase: icon.phase * shift.shown }] : [];
   }) : [];
   const posed = <T extends InterfacePanel | InterfaceIcon>(one: T): T => {
-    const slid = poseOf(one.id, slide);
-    if (slid === null) return one;
+    const pose = poseOf(one.id, slide);
+    if (pose === null) return one;
+    // The panel handed with the sizes its part wears on the page (`sized`, contract.ts) is shifted and never scaled, as that part is.
+    const slid = one.id === sized ? { ...pose, k: 1 } : pose;
     const moved = { ...one, rect: rectIn(one.rect, slid) };
     if (slid.wide !== undefined && (one.id === 'search-field' || one.id === 'search-button')) moved.rect.width = slid.wide * slid.k;
     // LAB (step 2): the magnifier stands in the button's middle at the button's end and at the field's own inset at the field's.

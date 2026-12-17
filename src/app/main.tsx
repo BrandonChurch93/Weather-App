@@ -17,7 +17,8 @@ import { Frame } from '../ui/frame/Frame';
 import { createLitRow } from '../ui/frame/openFocus';
 import { NO_INSETS, frameLayout, layoutOf, pickLayout, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
-import { sizeJumps, slidFace, slideOf, type RingRun, type SlideNow } from '../ui/frame/slide';
+import { reflowOf, sizeJumps, slidFace, slideOf, type RingRun, type SlideNow } from '../ui/frame/slide';
+import { flowOf } from '../ui/screens/shared/reflow';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
 import { sheetMove } from '../ui/frame/sheet';
@@ -599,12 +600,17 @@ function start(): void {
   const uiShareOf = (at: Readonly<Address>): number => Math.min(at.uiShare, uiGiven);
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
-    const face = faceOf(props, under, fontWordWidth(frame.layout), SCREEN_ICONS, SCREEN_PANELS, other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null);
+    // LAB (D2714): in a step of layout the Add pill's glass is handed the change of size its word is drawn with (Frame.tsx, `reflow`), so the
+    // two stand on one seat at every share; no other glass and no icon reads it.
+    const now = slideNow(moving);
+    const reflow = at.route === 'now' ? reflowOf(now, frame, values) : null;
+    const flowed = reflow && flowOf({ frame, reflow }, 'place') ? { ...props, reflow } : null;
+    const face = faceOf(props, under, fontWordWidth(frame.layout), SCREEN_ICONS, flowed ? (of) => SCREEN_PANELS(of === props ? flowed : of) : SCREEN_PANELS, other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null);
     // A step of layout's slide: the glass and the icons in the poses the page's parts have (src/ui/frame/slide.ts).
-    const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
+    const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), now, ringRun(moving));
     // LAB (step 2): the glass of the tab pill as a layout forms it at its own size.
     const pillOf = (rest: FrameLayout, layout: LayoutName): InterfacePanel[] => faceOf({ ...props, frame: rest }, null, fontWordWidth(layout), null).panels.filter((panel) => panel.id.startsWith('tab-pill'));
-    const posed = slide ? slidFace(face, slide, SCREEN_ICONS, pillOf) : face;
+    const posed = slide ? slidFace(face, slide, SCREEN_ICONS, pillOf, flowed ? 'place:add' : undefined) : face;
     // The film's way back to the interface (`ui=<share>`, src/app/address.ts): the glass and the icons on it arrive by `form`, each phase under the share.
     const share = uiShareOf(at);
     return share < 1 ? { ...posed, panels: posed.panels.map((panel) => ({ ...panel, phase: panel.phase * share })), icons: posed.icons.map((icon) => ({ ...icon, phase: icon.phase * share })) } : posed;
