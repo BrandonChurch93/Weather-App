@@ -102,9 +102,20 @@ describe('film-events', () => {
     expect(glow.untilBars).toBe(moves.motionBars(timeline.cueFrame('desk:glow')));
   });
 
-  it('the hand: down on hand:close, 3 hours on at hand:turn, back from hand:now', () => {
+  // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 6:45 AM MT; look only, not passed): was "3 hours on at
+  // hand:turn" with `expect(hand.hours).toBe(3)`, the kit's number (kit/spec/FILM.md, `hand:turn`; not edited), red
+  // since the lab left 3 (Dec 15, 16 and today). What the 3 stood for is kept and said: the script's hours are the
+  // film's one number (HAND_HOURS), they carry the point forward, and the point lands ON a whole hour of the capture's
+  // day (now is 7:42 PM), past the 8:30 PM sunset, so the hour read, its seat, its icon and its reading are one hour's.
+  it('the hand: down on hand:close, a whole hour past sunset at hand:turn, back from hand:now', async () => {
     const hand = events.filmHand();
-    expect(hand.hours).toBe(3);
+    const { HAND_HOURS } = await import('../src/film/settings');
+    expect(hand.hours).toBe(HAND_HOURS);
+    expect(hand.hours).toBeGreaterThan(0);
+    const NOW_HOUR = 19 + 42 / 60, SUNSET_HOUR = 20.5;
+    const lands = NOW_HOUR + hand.hours;
+    expect(lands).toBe(Math.round(lands));
+    expect(lands).toBeGreaterThan(SUNSET_HOUR);
     expect(hand.fromBars).toBe(moves.motionBars(timeline.cueFrame('hand:close')));
     expect(hand.landBars).toBe(moves.motionBars(timeline.cueFrame('hand:turn')));
     expect(hand.backBars).toBe(moves.motionBars(timeline.cueFrame('hand:now')));

@@ -47,7 +47,7 @@ Frames 1509 to 2056, 9.133 s, bars 12 to 15.
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
 | `hand:close` | 12.1 | 25.152 | 1509 | kick | Not a cut and not a move: the frame holds the whole page. A touch mark presses the ring's point of light and starts to carry it on round the ring. Fires dragging the hours on now, ring of hours. Touch: drag start. Film camera: hold. |
-| `hand:turn` | 12.3 | 26.295 | 1577 | kick | The point lands 3 hours on, in the night, and the mark lets go. The sky and the cloud have followed. Fires dragging the hours (landing) on now, ring of hours. Touch: drag end. |
+| `hand:turn` | 12.3 | 26.295 | 1577 | kick | The point lands 1.3 hours on, on the 9 PM seat (9:00 PM, the first whole hour past sunset), and the mark lets go. The sky and the cloud have followed. Fires dragging the hours (landing) on now, ring of hours. Touch: drag end. |
 | `hand:now` | 13.1 | 27.438 | 1646 | kick | The mark taps the word NOW. The hour runs back to now over this bar. Fires hour to hour on now. Touch: tap. |
 | `hand:bow` | 13.3 | 28.581 | 1714 | kick | The hour is nearly now again and the kind is the moment's again: its bow shoots out of the cloud, lands on 13.4 and is at rest on 14.1 as the move ends. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). |
 | `hand:gust` | 14.1 | 29.724 | 1783 | kick | Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water. Fires gust on rainbow. |

@@ -455,8 +455,18 @@ export const SET_MOVE_CARRIES_THE_FRAME = false;
 export const FILM_SCOUT_RATIO = 0.25;
 
 /** The hours the thumb carries the hour ring on from `hand:close` to `hand:turn` (kit/spec/FILM.md, part 4). */
-export const HAND_HOURS = 3;
-// LAB (D2170, D2177), Dec 16, 2026: Preview 25 is recorded with the kit's 3 hours (kit/spec/FILM.md, `hand:turn`), the
+export const HAND_HOURS = 1.3;
+// LAB (the lead's word of Dec 18, 2026, 6:45 AM MT, for the product-first cut; look only, not passed): the point lands
+// ON a whole hour, so the time read, the hour's seat under the light, its icon and its reading are one hour's. The
+// capture's now is 7:42 PM (19.7); 1.3 hours on is 9:00 PM exactly (21), the first hour's seat past the 8:30 PM sunset,
+// so the sky still travels through the sunset on the way, and the point stops on the 9 PM seat and never reaches the
+// 10 PM moon (D1900). The app's own hand does the same when a finger lets go (src/motion/hand.ts: "the point settles on
+// the nearest whole hour"); the film's scripted hand lands where it is told, so the film tells it a whole hour.
+// Before, today 5:54 AM: 1.8, which rested at 9:30 PM (21.5), half way between two seats: the header's hour is the one
+// nearest the light, a tie there, and it read "10:00 PM" with the light a half hour short of it (MEASURED on stills).
+// Before that the kit's 3 (kit/spec/FILM.md, `hand:turn`; not edited): 10:42 PM (22.7), across the 10 PM moon.
+// The other whole hours past sunset are 2.3 (10 PM) and 3.3 (11 PM); neither is under tests/film-shots.test.ts's 21.75.
+// LAB (D2170, D2177), Dec 16, 2026 (no longer so, see above): Preview 25 was recorded with the kit's 3 hours (kit/spec/FILM.md, `hand:turn`), the
 // lead's default while Brandon has not answered; the other landings (1.8, 2.3, 3.3) stay stills. The note below is
 // why the lab stood at 1.8 before.
 // LAB (D1900, 3; D1901, a), Dec 14, 2026: 3 hours from the capture's 7:42 PM took the point across the 10 PM moon near

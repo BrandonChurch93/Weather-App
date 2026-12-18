@@ -29,7 +29,7 @@
   ]},
   {"id": "hand", "name": "Part 4. The ring of hours (LAB, product first: iPad, the page whole; no hand, no phone)", "cues": [
    {"at": "12.1", "id": "hand:close", "do": "Not a cut and not a move: the frame holds the whole page. A touch mark presses the ring's point of light and starts to carry it on round the ring", "expect": "kick", "camera": "hold", "touch": "drag start", "fires": "dragging the hours", "on": "now, ring of hours"},
-   {"at": "12.3", "id": "hand:turn", "do": "The point lands 3 hours on, in the night, and the mark lets go. The sky and the cloud have followed", "expect": "kick", "touch": "drag end", "fires": "dragging the hours (landing)", "on": "now, ring of hours"},
+   {"at": "12.3", "id": "hand:turn", "do": "The point lands 1.3 hours on, on the 9 PM seat (9:00 PM, the first whole hour past sunset), and the mark lets go. The sky and the cloud have followed", "expect": "kick", "touch": "drag end", "fires": "dragging the hours (landing)", "on": "now, ring of hours"},
    {"at": "13.1", "id": "hand:now", "do": "The mark taps the word NOW. The hour runs back to now over this bar", "expect": "kick", "touch": "tap", "fires": "hour to hour", "on": "now"},
    {"at": "13.3", "id": "hand:bow", "do": "The hour is nearly now again and the kind is the moment's again: its bow shoots out of the cloud, lands on 13.4 and is at rest on 14.1 as the move ends", "expect": "kick", "fires": "bow.shoot", "on": "rainbow", "instant": "launch; the landing is 1 beat later"},
    {"at": "14.1", "id": "hand:gust", "do": "Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water", "expect": "kick", "fires": "gust", "on": "rainbow"},

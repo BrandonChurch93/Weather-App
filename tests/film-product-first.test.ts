@@ -254,8 +254,17 @@ describe('what the candidate leaves as it was', () => {
     expect([cue('desk:dark').at, cue('desk:strike').at, cue('desk:dive').at]).toEqual(['25.1', '29.1', '31.1']);
   });
 
-  it('the hours ahead: the hour runs 3 hours on from 12.1 to 12.3 and is back on 14.1, inside one shot with no cut', () => {
-    expect(shotState(cueFrame('hand:turn')).hoursAhead).toBe(3);
+  // RESTATED Dec 18, 2026, 6:52 AM MT (the film seat, by the lead's word of 6:45 AM; look only, not passed): the number is
+  // HAND_HOURS, whatever whole hour it lands on, and the landing is held as a whole hour of the capture's day (now is
+  // 7:42 PM) past the 8:30 PM sunset. Before: the literal 3 (this seat, 2:40 AM today), then the literal 1.8 (6:20 AM).
+  it('the hours ahead: the hour runs on to a whole hour past sunset from 12.1 to 12.3 and is back on 14.1, inside one shot with no cut', () => {
+    expect(shotState(cueFrame('hand:turn')).hoursAhead).toBe(HAND_HOURS);
+    const lands = 19 + 42 / 60 + shotState(cueFrame('hand:turn')).hoursAhead;
+    expect(lands).toBe(Math.round(lands));
+    expect(lands).toBeGreaterThan(20.5);
+    // It stays there, on the hour, until the tap on NOW, and is on its way back after it.
+    expect(shotState(cueFrame('hand:now') - 1).hoursAhead).toBe(HAND_HOURS);
+    expect(shotState(cueFrame('hand:now') + 30).hoursAhead).toBeLessThan(HAND_HOURS);
     expect(shotState(cueFrame('hand:gust')).hoursAhead).toBe(0);
     expect(shotAt(cueFrame('hand:close')).starts_on).toBe('opens:arrive');
     expect(shotAt(cueFrame('sizes:phone')).starts_on).toBe('opens:arrive');

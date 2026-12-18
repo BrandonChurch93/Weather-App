@@ -19,7 +19,7 @@ The blocks below this section are the starting plan of Dec 5, 2026 (20 shots, th
 | 2 | `street:rain` 3.1 | 274 to 548 | Tonight, iPad | the page whole, as tall as the frame, on the frosted stage, held | glint on the hour sculptures on 4.1 (whole bar) |
 | 3 | `home:phone` 5.1 | 549 to 822 | Humidity, desktop | the whole frame, held | gust on 6.1 |
 | 4 | `home:glint` 7.1 | 823 to 1096 | Pressure, desktop | the whole frame, held | `home:tap` 8.3 is fixed and fires nothing |
-| 5 | `opens:arrive` 9.1 | 1097 to 2193 | Now, iPad (its only appearance) | the page whole, as tall as the frame, on the frosted stage, held for 8 bars: no push, no travel, no change of size | first-launch opening 9.1, rain 10.1, the bow 11.1; the point of the ring taken 12.1 and carried 3 hours to 12.3, the tap on NOW 13.1, the bow 13.3, gust 14.1, drip 15.3, sunbreak 16.1 |
+| 5 | `opens:arrive` 9.1 | 1097 to 2193 | Now, iPad (its only appearance) | the page whole, as tall as the frame, on the frosted stage, held for 8 bars: no push, no travel, no change of size | first-launch opening 9.1, rain 10.1, the bow 11.1; the point of the ring taken 12.1 and carried 1.3 hours (onto the 9 PM seat, 9:00 PM) by 12.3, the tap on NOW 13.1, the bow 13.3, gust 14.1, drip 15.3, sunbreak 16.1 |
 | 6 | `sizes:desktop` 17.1 | 2194 to 2468 | Wind, desktop | the whole frame, held | gust on 18.1 |
 | 7 | `tour:sun` 19.1 | 2469 to 2742 | Sun, desktop | the whole frame, held | sunbreak on 20.1 |
 | 8 | `tour:moon` 21.1 | 2743 to 3016 | Moon, iPad | the page whole, as tall as the frame, on the frosted stage, held | gust on 22.1 |

@@ -259,11 +259,17 @@ describe('film-shots', () => {
     expect(shotState(now - 1).layer.touch!.kind).toBe('gather');
     expect(shotState(now).layer.touch).toEqual({ kind: 'tap', share: 0 });
     expect(shotState(bow).layer.touch).toBeNull();
-    // The landing: the capture's now is 7:42 PM and the icons stand on the whole hours; the point rests at least a
-    // quarter of an hour from an icon and never reaches 10 PM.
+    // The landing: the capture's now is 7:42 PM and the icons stand on the whole hours; the point never reaches 10 PM
+    // (kept as it was: under 21.75).
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 6:45 AM MT; look only, not passed), one line of the two:
+    // was "the point rests at least a quarter of an hour from an icon" (D1900, D1901: `>= 0.25` from a whole hour). The
+    // lead's word is the other way: the point lands ON an hour's seat, so the time read, the seat under the light, its
+    // icon and its reading are one hour's (at 9:30 PM the header read 10:00 PM with the light a half hour short of it).
+    // It is as strict the new way round: on the hour exactly, and past the 8:30 PM sunset so the sky has travelled.
     const lands = 19 + 42 / 60 + HAND_HOURS;
     expect(lands).toBeLessThan(22 - 0.25);
-    expect(Math.abs(lands - Math.round(lands))).toBeGreaterThanOrEqual(0.25);
+    expect(lands).toBe(Math.round(lands));
+    expect(lands).toBeGreaterThan(20.5);
     expect(shotState(turn).hoursAhead).toBeCloseTo(HAND_HOURS, 9);
   });
 

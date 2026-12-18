@@ -1,7 +1,7 @@
 // Part 4, `hand` (the name waits for the kit's correction; D1815): frames 1509 to 2056. LAB, product first (D3470
 // film, Dec 18, 2026; look only, not passed): the ring of hours on iPad Now (PRODUCT_FIRST.now). The page is whole,
 // as tall as the film frame, on the frosted stage, and the frame does not move. The film's touch mark presses the
-// ring's point of light, carries it 3 hours on and lets go; then it taps the word NOW and the hour runs back, by the
+// ring's point of light, carries it HAND_HOURS on and lets go; then it taps the word NOW and the hour runs back, by the
 // app's own scripted hand. The iPad layout marks both (`data-touch="ring"`, `data-touch="now"`), so the mark rides
 // the app's own point. No phone, no street, no thumb.
 // (Before, D1815 and D1922: closer on the iPhone page's ring of hours, on the frosted stage; RING_CLOSE and
@@ -27,7 +27,7 @@ import { nowState } from './screens';
 // (STAGE.feather.end, 0.012 of the page here) reaches no label.
 export const RING_CLOSE: { scale: number; centreY: number } = LOOK.ring ?? { scale: 2.18, centreY: 0.5415 };
 
-/** The hours the ring stands ahead of now: carried 3 hours on by the thumb, then run back over the bar from the tap. */
+/** The hours the ring stands ahead of now: carried HAND_HOURS on by the thumb, then run back over the bar from the tap. */
 export function hoursAhead(frame: number): number {
   if (frame < cueFrame('hand:turn')) return HAND_HOURS * share(frame, cueFrame('hand:close'), cueFrame('hand:turn'));
   if (frame < cueFrame('hand:now')) return HAND_HOURS;

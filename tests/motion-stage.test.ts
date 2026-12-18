@@ -496,15 +496,22 @@ describe('a film leg (moverOfMove): the move the film hands the app, on the film
    * makes each in the 2 beats written. The walk hands `one.fit` as the film does. Before: both rows read
    * 'size-to-size 6 beats, the film writes 2'.
    */
+  // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 6:45 AM MT, for the lab's product-first cut; look only, not
+  // passed), as the comment above asks of a new cut. Two things changed and each is said:
+  // 1. `return:hand` is walked: the film has had that step since before this cut and this list did not name it (the
+  //    one line this test was red by on the lab's base).
+  // 2. `sizes:phone` and `sizes:ipad` are gone: in the product-first cut shot 5 holds iPad Now whole from `opens:arrive`
+  //    through `sizes:phone` with no change of size (cut/SHOTS.md, shot 5; tests/film-product-first.test.ts), so the film
+  //    asks no move there. The fitted size steps that are left (`closeups:desktop`, `closeups:ipad`, `return:hand`) are
+  //    still walked, each made in the 2 beats written and ending on the film's own bar (the loop below, unchanged).
   const WALKED = [
-    'sizes:phone: size-to-size 2 beats',
-    'sizes:ipad: size-to-size 2 beats',
     'tour:play: hour-to-hour 1 beats',
     'tour:steps: hour-to-hour 1 beats',
     'desk:lights: kind-to-kind 4 beats',
     'desk:gather: kind-to-kind 4 beats',
     'closeups:desktop: size-to-size 2 beats',
     'closeups:ipad: size-to-size 2 beats',
+    'return:hand: size-to-size 2 beats',
   ];
   /** One of each move of the table, as the mover names it. */
   const EACH: [string, motion.Shown, motion.Shown][] = [
@@ -580,6 +587,14 @@ describe('a film leg (moverOfMove): the move the film hands the app, on the film
       }
     }
     expect(walked).toEqual(WALKED);
+    // The guards the list stood for, said outright so a shorter list cannot pass by saying less: the film still walks
+    // fitted size steps, each handed its `fit` and written at 2 beats, and none is made longer than the film wrote.
+    const sizeSteps = [...seen.values()].filter((one) => walked.includes(`${one.cue}: size-to-size 2 beats`));
+    expect(sizeSteps.length).toBeGreaterThanOrEqual(2);
+    for (const one of sizeSteps) expect(one.lengthBeats, one.cue).toBe(2);
+    expect(sizeSteps.some((one) => one.fit === true), 'a fitted size step is still walked').toBe(true);
+    expect(walked.filter((line) => line.includes('the film writes'))).toEqual([]);
+    expect(walked.filter((line) => line.includes('no leg'))).toEqual([]);
   });
 });
 

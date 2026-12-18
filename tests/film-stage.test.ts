@@ -85,6 +85,22 @@ describe('film stage: the line of light round the pane', () => {
   it('is drawn only on the stage, over the pane', () => {
     // By the share the shot gives (`stage.line`, 1 when not given): none in the ring's close, where the pane's top and foot are outside the frame (D1851, 5).
     // D1989 (4 d), for the lab: and not at all while the pane's edge is soft (STAGE.feather.side), for there is no edge for it to run on.
-    expect(layer).toContain("if (layer.stage && stage && stage.pane && (layer.stage.line ?? 1) > 0 && STAGE.feather.side <= 0) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars, layer.stage.line ?? 1), 'stage-line');");
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 6:45 AM MT; look only, not passed): this read one line of the
+    // source that the lab's look switches (D2024, D2092; `LOOK`, from VITE_FILM_LOOK, nothing by default) have since
+    // split in three. The same rule is held on the three lines as they stand, and on the switches being off unless
+    // asked for, so that with no switch the three lines are the old one word for word in what they do:
+    // `(layer.stage.line ?? 1) > 0 && STAGE.feather.side <= 0`, `lineCss(layer.stage.corner, stage.bars, layer.stage.line ?? 1)`.
+    expect(layer).toContain('const lineShown = LOOK.line !== undefined ? LOOK.line : (layer.stage?.line ?? 1);');
+    expect(layer).toContain('const sidesHard = STAGE.feather.side <= 0 && !LOOK.sidePage;');
+    expect(layer).toContain("if (!linesIn && layer.stage && stage && stage.pane && lineShown > 0 && sidesHard) box(over, stage.pane, lineCss(LOOK.line !== undefined ? 0 : layer.stage.corner, stage.bars, lineShown), 'stage-line');");
+    // The line that runs only on the sides inside the frame needs both switches; with neither there is no such line.
+    expect(layer).toContain('const linesIn = LOOK.lineIn !== undefined && LOOK.line !== undefined && LOOK.line > 0 && sidesHard && layer.stage && stage && stage.pane ? stage.pane : null;');
+    // No switch is on unless the build asks for it: a film built with no VITE_FILM_LOOK draws the line by the old rule.
+    expect(settings.LOOK.line).toBeUndefined();
+    expect(settings.LOOK.lineIn).toBeUndefined();
+    expect(settings.LOOK.sidePage).toBeUndefined();
+    // The line is drawn on the stage only, over the pane: nowhere else in the layer is a 'stage-line' made but here and
+    // on the sides-inside look.
+    expect(layer.split("'stage-line'").length - 1).toBe(2);
   });
 });
