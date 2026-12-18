@@ -928,6 +928,14 @@ export const POINT_KEPT_MS = 7 * 24 * 3600 * 1000;
 export const EMPTY_LIST_KEPT_MS = 3600 * 1000;
 export const KEPT_REPLY = 'reply:';
 /**
+ * THE DEVICE'S OWN PLACE HAS ONE KEPT POINT, UNDER A KEY THAT NAMES NO POSITION. Every other POINT is kept under its
+ * address, and the address of the own place is the device's position to four decimals: kept that way, each position
+ * the app found the device at left a key of its own, a list of where the device had been. Under this one key the
+ * record says which address it is of (`at`), is read only for that address, and is written over when the position
+ * changes: the store holds the last position and no other. A return to an earlier position asks POINT again.
+ */
+export const KEPT_OWN_POINT = `${KEPT_REPLY}here:point`;
+/**
  * The most the kept replies fill together, in characters, keys and text. RECKONED, a starting number: the 12 saved
  * places and the device's own, each at the largest pair MEASURED on the five recorded places (58,914 characters,
  * Seattle), come to 765,882; and it is 2 MB where a browser counts two bytes to a character, under half of the
@@ -1145,19 +1153,22 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     return POINT_KEPT_MS;
   };
   /** A reply the device keeps (`keptFor`): asked only when none is kept or the kept one is older than its kind may be. */
-  const takeKept = async (file: string, address: string): Promise<void> => {
+  const takeKept = async (file: string, address: string, own = false): Promise<void> => {
     const kept = options.kept ?? null;
     const now = options.nowMs ?? null;
+    // The own place's POINT: one key that names no position, and a record that says which address it is of (`KEPT_OWN_POINT`).
+    const key = own ? KEPT_OWN_POINT : KEPT_REPLY + address;
+    const of = own ? { at: address } : {};
     if (kept !== null && now !== null) {
       try {
-        const held: unknown = JSON.parse(kept.get(KEPT_REPLY + address) ?? 'null');
+        const held: unknown = JSON.parse(kept.get(key) ?? 'null');
         // A kept reply past the time its kind may be kept (an empty list of stations after an hour, whenever it was written) is asked again.
-        if (isObject(held) && typeof held.atMs === 'number' && now - held.atMs >= 0 && now - held.atMs < keptFor(file, held.reply)) {
+        if (isObject(held) && typeof held.atMs === 'number' && (!own || held.at === address) && now - held.atMs >= 0 && now - held.atMs < keptFor(file, held.reply)) {
           files[file] = held.reply;
           // A reply a row of Search wrote, read now by a round: its place was opened, and it is kept as a place's from here on (`tidyKept`).
           if (held.row === true && !options.readingsAlone) {
             try {
-              kept.set(KEPT_REPLY + address, JSON.stringify({ atMs: held.atMs, reply: held.reply }));
+              kept.set(key, JSON.stringify({ atMs: held.atMs, ...of, reply: held.reply }));
             } catch {
               // Refused: it stays a row's, and is read all the same.
             }
@@ -1172,10 +1183,10 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     await take(file, address);
     if (kept !== null && now !== null && keptFor(file, files[file]) > 0) {
       try {
-        const text = JSON.stringify(options.readingsAlone ? { atMs: now, row: true, reply: files[file] } : { atMs: now, reply: files[file] });
+        const text = JSON.stringify(options.readingsAlone ? { atMs: now, row: true, ...of, reply: files[file] } : { atMs: now, ...of, reply: files[file] });
         // Room is made first (`tidyKept`): the replies never fill the store, so the saved places always have theirs.
-        tidyKept(kept, now, KEPT_REPLY.length + address.length + text.length);
-        kept.set(KEPT_REPLY + address, text);
+        tidyKept(kept, now, key.length + text.length);
+        kept.set(key, text);
       } catch {
         // A full store keeps nothing; the reply is asked again next time.
       }
@@ -1190,7 +1201,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && skySaid(reply.properties.icon);
     await Promise.all(
       places.map(async (place) => {
-        await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude));
+        await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE);
         const point = read(files, path.point(place.id), parsePoint);
         if (point === null) return;
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`);
@@ -1226,7 +1237,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     take(path.alerts, ALERTS_ADDRESS),
     ...(options.dataRepo ? [take(path.aurora, `${DATA_REPO}sky/aurora.json`), take(path.storms, `${DATA_REPO}storms/index.json`)] : []),
     ...places.map(async (place) => {
-      await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude));
+      await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE);
       const point = read(files, path.point(place.id), parsePoint);
       if (point === null) return;
       const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
