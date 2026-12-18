@@ -13,7 +13,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parseAddress } from '../src/app/address';
+import { loadConfig } from '../src/core/config';
 import { ALERTS_ADDRESS, PLACES_AT_ONCE, liveSet, path, type LivePlace } from '../src/data/load';
+import { createSource } from '../src/data/source';
 import { RECORDED } from './dataSet';
 
 const NOW = Date.parse('2026-12-05T06:39:00Z');
@@ -134,5 +137,39 @@ describe('the calls of a round are spread', () => {
     expect(set.files[path.point('denver-co')]).toBeNull();
     for (const id of ids.slice(1)) expect(set.files[path.hourly(id)], id).toBeTruthy();
     expect(mostAtOnce(events, ids.slice(1))).toBe(2);
+  });
+});
+
+describe('a round of the page asks the place in view first', () => {
+  const config = loadConfig();
+  const visit = async (asks: string) => {
+    const address = parseAddress(asks, config);
+    const events: Event[] = [];
+    const read = async (a: string): Promise<unknown | null> => {
+      events.push({ at: 'begin', address: a, place: placeOf(a) });
+      await new Promise((done) => setTimeout(done, 3));
+      events.push({ at: 'end', address: a, place: placeOf(a) });
+      const file = fileOf.get(a);
+      return file ? (JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) as unknown) : null;
+    };
+    const source = createSource(config, address, { outside: read, wait: async () => undefined, livePlaces: places });
+    await source.load(address, NOW);
+    return { events, values: source.values(address, NOW) };
+  };
+
+  it('the fourth place of the list in view: its calls end before any other place is asked, and the others go two at a time', async () => {
+    const { events, values } = await visit('/?place=atlanta-ga');
+    expect(values.get('place.name')?.text).toBe('Atlanta');
+    const view = span(events, 'atlanta-ga');
+    expect(view.begin).toBeGreaterThanOrEqual(0);
+    const others = ids.filter((id) => id !== 'atlanta-ga');
+    for (const id of others) expect(span(events, id).begin, id).toBeGreaterThan(view.end);
+    expect(mostAtOnce(events, others)).toBe(2);
+  });
+
+  it('the first place of the list in view: as the list stands', async () => {
+    const { events } = await visit('/?place=denver-co');
+    const view = span(events, 'denver-co');
+    for (const id of ids.slice(1)) expect(span(events, id).begin, id).toBeGreaterThan(view.end);
   });
 });
