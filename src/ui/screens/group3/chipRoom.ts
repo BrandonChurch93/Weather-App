@@ -244,6 +244,11 @@ export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: B
   const controls = interfacePanels({ route: 'map', ui: true }, frame, null, (word, lit) => typeWidth(word, rowWord.size[layout], lit ? HEAVY : 500));
   for (const panel of controls.panels) if (panel.id === 'tab-pill' || panel.id === 'search-field' || panel.id === 'search-button') keepOut.push(panel.rect);
 
-  const within = { x: frame.margin, y: Math.max(frame.margin, frame.insets.top), width: frame.W - 2 * frame.margin, height: frame.H - Math.max(frame.margin, frame.insets.top) - Math.max(frame.margin, frame.insets.bottom) };
+  // The room inside the frame: between the side margins (on a phone on its side they clear the covered sides), under the
+  // larger of the layout's own margin and the top inset, over the larger of the frame's foot and the bottom inset. A side
+  // margin widened for a covered side is not taken off the top or the foot.
+  const own = frame.reference.margin * frame.s;
+  const top = Math.max(own, frame.insets.top), foot = Math.max(frame.foot, frame.insets.bottom);
+  const within = { x: frame.margin, y: top, width: frame.W - 2 * frame.margin, height: frame.H - top - foot };
   return { keepOut, within };
 }
