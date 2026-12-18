@@ -43,6 +43,15 @@ export const DRIFT_PER_BAR = 0.01;
 export const PHONE_RISE_BEATS = 2;
 /** Shot 20: the hand lowers the phone from `return:hand` to `return:bow`. */
 export const PHONE_LOWER_TO_CUE = 'return:bow';
+/**
+ * The end's framing (LAB, the lead's word of Dec 18, 2026, 10:32 AM MT, "improve the ending framing"; look only, not
+ * passed; DECIDED by the film seat, a starting number): from `return:bow`, where the pane meets the frame, to the
+ * last frame the frame closes on the cloud and its bow, the page growing about the frame's middle by `perBar` of its
+ * size a bar (the desk's own slow push, CAMERA.desk.pushPerBar), its speed risen from rest by `swell` over
+ * `easeBars`. Before, the 360 frames from 46.3 on were one framing that did not move. The kit's word for the end is
+ * "the shot holds" (kit/spec/FILM.md, Part 9): 0 here is that hold again, to the bit.
+ */
+export const END_PUSH = { perBar: 0.02, easeBars: 1 } as const;
 
 /**
  * LAB (D1922, Dec 14, 2026): how a phone page stands in the film frame. A page as tall as the frame is 249 px wide
