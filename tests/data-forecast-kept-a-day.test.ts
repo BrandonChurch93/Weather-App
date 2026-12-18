@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
-import { DEVICE_FORECAST_OLD_MS, DEVICE_REPLY_OLD_MS, deviceSeed, keptADay, path, pointAddress, type DeviceReply, type Kept, type ReplyStore } from '../src/data/load';
+import { DEVICE_FORECAST_OLD_MS, DEVICE_REPLY_OLD_MS, deviceSeed, keptADay, ownGuard, path, pointAddress, type DeviceReply, type Kept, type ReplyStore } from '../src/data/load';
 import { browserOptions } from '../src/data/browser';
 import { createSource } from '../src/data/source';
 import { RECORDED, fromDisk } from './dataSet';
@@ -168,6 +168,25 @@ describe('deviceSeed reads a marked file to 24 hours', () => {
   it('a mark that is not `true` is no mark', () => {
     const odd = { atMs: NOW_MS - DEVICE_REPLY_OLD_MS, reply: { a: 1 }, day: 1 } as unknown as DeviceReply;
     expect(deviceSeed([place], { [path.point('denver-co')]: odd, [path.hourly('denver-co')]: odd }, NOW_MS).set).toBeNull();
+  });
+});
+
+describe('beside the guard of the own place', () => {
+  it('the mark is written through the guard, and forget takes a marked file of the own place and no saved town\'s', async () => {
+    const text = new Map<string, string>();
+    const kept: Kept = { get: (key) => text.get(key) ?? null, set: (key, value) => void text.set(key, value), keys: () => [...text.keys()], remove: (key) => void text.delete(key) };
+    const held: Record<string, DeviceReply> = {};
+    const plain: ReplyStore = { all: async () => ({ ...held }), put: async (r) => void Object.assign(held, r), drop: async (f) => f.forEach((file) => delete held[file]) };
+    const guard = ownGuard(kept, keptADay(plain));
+    await guard.replies!.put({ 'hourly/here.json': { atMs: 5, reply: { a: 1 } }, 'hourly/denver-co.json': { atMs: 5, reply: { a: 2 } } });
+    expect(held['hourly/here.json']).toEqual({ atMs: 5, day: true, reply: { a: 1 } });
+    expect(held['hourly/denver-co.json']).toEqual({ atMs: 5, day: true, reply: { a: 2 } });
+    await guard.forget();
+    expect(Object.keys(held)).toEqual(['hourly/denver-co.json']);
+    // Shut: a round still on its way does not write the own place back, marked or not.
+    await guard.replies!.put({ 'forecast/here.json': { atMs: 6, reply: { a: 3 } }, 'forecast/denver-co.json': { atMs: 6, reply: { a: 4 } } });
+    expect(Object.keys(held).sort()).toEqual(['forecast/denver-co.json', 'hourly/denver-co.json']);
+    expect(held['forecast/denver-co.json']!.day).toBe(true);
   });
 });
 
