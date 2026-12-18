@@ -11,8 +11,10 @@
 //      it now; with no POINT in this round the place of the round before stands whole, its name with its numbers;
 //   2. the device keeps, with a place's POINT and the four files its POINT names, the address each is of, and writes
 //      one again when its address changes though its hour and its own time are the same;
-//   3. the device's replies are read for a place only as replies of the address the place has now, and one of another
-//      address is dropped; a reply kept before this (it says no address) is read as it was;
+//   3. the device's replies are read for a place only as replies of the addresses its kept POINT names, and one of
+//      another address is dropped; the kept POINT itself is read whatever position it was asked for (a device some
+//      yards on keeps its weather, under the kept POINT's own name); a reply kept before this (it says no address)
+//      is read as it was;
 //   4. through the whole value source: the two visits above show Denver's own numbers or none, never Seattle's, and
 //      no forecast in the place of a reading; the visit after them, with no connection, the same;
 //   5. what must not be lost: a device some yards on, in the same grid cell, keeps the forecast of the visit before
@@ -118,10 +120,21 @@ describe('the replies on the device, and the address each is of', () => {
     expect(Object.keys(set!.files).sort()).toEqual([...FOUR, path.point(HERE), path.obs('KBFI')].sort());
     expect(old).toEqual([]);
   });
-  it('are not read for the place at another position: the POINT and its four files are dropped, and no set is given', () => {
-    const { set, old } = deviceSeed([own(P2)], keptAt(P1, SEATTLE, seattle), NOW);
+  it('are read whole for the place at another position, as a round with no POINT keeps the place before whole: a device some yards on keeps its weather', () => {
+    for (const p of [P1_ON, P2]) {
+      const { set, old } = deviceSeed([own(p)], keptAt(P1, SEATTLE, seattle), NOW);
+      expect(Object.keys(set!.files).sort()).toEqual([...FOUR, path.point(HERE), path.obs('KBFI')].sort());
+      // The name shown is the kept POINT's own (values.ts), so it is Seattle's weather under Seattle's name.
+      expect(parsePoint(set!.files[path.point(HERE)]).city).toBe('Seattle');
+      expect(old).toEqual([]);
+    }
+  });
+  it('with no kept POINT, a file that says its address is not read: nothing says which address the place has', () => {
+    const kept = keptAt(P1, SEATTLE, seattle);
+    delete kept[path.point(HERE)];
+    const { set, old } = deviceSeed([own(P1)], kept, NOW);
     expect(set).toBeNull();
-    expect(old.sort()).toEqual([...FOUR, path.point(HERE)].sort());
+    expect(old.sort()).toEqual([...FOUR].sort());
   });
   it('a file of another address than the kept POINT names is dropped, and the rest is read', () => {
     const kept = { ...keptAt(P2, DENVER, denver), [path.hourly(HERE)]: entry(seattle.hourlyUrl, { h: 1 }), [path.stations(HERE)]: entry(seattle.stationsUrl, { s: 1 }) };

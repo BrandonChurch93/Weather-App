@@ -1471,20 +1471,19 @@ export function deviceSeed(places: readonly LivePlace[], kept: Record<string, De
     else old.push(file);
   }
   const has = (file: string): boolean => files[file] !== null && files[file] !== undefined;
-  // A kept reply that says which address it is of is read only for that address (`PLACE_FILE`): the device's own place
-  // may stand elsewhere than when it was kept. One that is of another address is dropped.
-  const leave = (file: string): void => {
-    delete files[file];
-    old.push(file);
-  };
+  // A kept reply that says which address it is of is read only as a reply of the address the place's kept POINT names
+  // (`PLACE_FILE`): the device's own place may have stood elsewhere when it was kept. One of another address is dropped.
+  // The kept POINT itself is read whatever position it was asked for, as a round with no POINT keeps the place of the
+  // round before whole: a device some yards on keeps its weather, and the name shown is the kept POINT's own.
   const saidOf = (file: string): string | null => (has(file) && typeof kept[file]?.of === 'string' ? kept[file]!.of! : null);
   for (const place of places) {
     const point = path.point(place.id);
-    if (saidOf(point) !== null && saidOf(point) !== pointAddress(place.latitude, place.longitude)) leave(point);
     const named = has(point) ? addressesNamed(files[point]) : null;
     for (const kind of ['stations', 'hourly', 'forecast', 'grid'] as const) {
       const file = `${kind}/${place.id}.json`;
-      if (saidOf(file) !== null && saidOf(file) !== named?.[kind]) leave(file);
+      if (saidOf(file) === null || saidOf(file) === named?.[kind]) continue;
+      delete files[file];
+      old.push(file);
     }
   }
   // The place in view is the first asked for: without its own replies the kept set would open on a place with no weather.
