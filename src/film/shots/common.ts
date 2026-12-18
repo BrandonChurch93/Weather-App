@@ -223,6 +223,19 @@ export function widening(u: number): { size: string; width: number; height: numb
   return { size: `${width}x${height}`, width, height };
 }
 
+/**
+ * A move's landing (LAB, the lead's word of Dec 18, 2026, 10:32 AM MT; look only): the way from 0 to `way` over the
+ * share `s` (0 to 1), leaving at the speed `from` and the acceleration `gathering` it is handed and arriving at the
+ * speed `to` with no acceleration left (speeds per whole share, the acceleration per whole share squared). A fifth
+ * degree curve (https://en.wikipedia.org/wiki/Hermite_interpolation), so the speed and its change are both unbroken
+ * where it takes a move over and where it hands it on.
+ */
+export function landing(s: number, way: number, from: number, gathering: number, to: number): number {
+  const u = clamp01(s);
+  const [u2, u3, u4, u5] = [u ** 2, u ** 3, u ** 4, u ** 5];
+  return from * (u - 6 * u3 + 8 * u4 - 3 * u5) + gathering * (0.5 * u2 - 1.5 * u3 + 1.5 * u4 - 0.5 * u5) + to * (-4 * u3 + 7 * u4 - 3 * u5) + way * (10 * u3 - 15 * u4 + 6 * u5);
+}
+
 export function emptyLayer(): FilmLayer {
   return { street: null, room: false, phone: null, icon: null, sheen: null, glow: null, surface: null, desk: null, stage: null, frost: null, devices: [], bodies: null, touch: null, line: null, standIns: [] };
 }

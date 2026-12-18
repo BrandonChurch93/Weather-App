@@ -4,7 +4,7 @@
 
 import { cueFrame, shotAt } from '../timeline';
 import { CAMERA, DESK_ROOM, CLOSEUP, DESK, DIVE_FILLS_AT_CUE, FILM_PAGE } from '../settings';
-import { BAR_FRAMES, APP_STAND_IN, CENTRE, addressOf, emptyLayer, lerp, placed, share, sizeOf, state, type Rect, type ShotState } from './common';
+import { BAR_FRAMES, APP_STAND_IN, CENTRE, addressOf, emptyLayer, landing, lerp, placed, share, sizeOf, state, type Rect, type ShotState } from './common';
 
 /** The kind on the three screens: one clear night, the northern lights, the thunderstorm. */
 export function deskKind(frame: number): string {
@@ -24,6 +24,9 @@ function pushedMonitor(frame: number): Rect {
   return { x: CENTRE.x + (DESK.monitor.x - CENTRE.x) * k, y: CENTRE.y + (DESK.monitor.y - CENTRE.y) * k, width: DESK.monitor.width * k, height: DESK.monitor.height * k };
 }
 
+/** The power of the dive's ease in: the share of its way to the frame it fills is the share of its time to this power. */
+const DIVE_EASE = 1.6;
+
 /** The monitor's pane through the push and the dive: slowly, then faster; it fills the frame on `desk:glow3` and ends at the close-up's size. */
 export function divePane(frame: number): { pane: Rect; share: number } {
   const from = cueFrame('desk:dive');
@@ -33,9 +36,14 @@ export function divePane(frame: number): { pane: Rect; share: number } {
   const start = pushedMonitor(from);
   const startScale = start.width / FILM_PAGE.width;
   const startCentre = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
-  // The size runs evenly in its logarithm, so the dive reads as one speed toward the glass, eased in at its start.
-  const first = Math.pow(share(frame, from, fills), 1.6);
-  const second = share(frame, fills, to);
+  // The size runs in its logarithm, eased in at its start. From the frame it fills (LAB, the lead's word of Dec 18,
+  // 2026, 10:32 AM MT; look only) the dive LANDS: it goes on at the speed and the gathering it has there, and comes
+  // down to the close view's own push by `closeups:first`, so the first frame of the close view is one more step of
+  // the same move. MEASURED before, on a4ba04d6: the pane's width grew 25.9 film px into frame 4389 and 1.2 out of it.
+  const first = Math.pow(share(frame, from, fills), DIVE_EASE);
+  const reach = -Math.log(startScale);
+  const over = (to - fills) / (fills - from);
+  const second = landing(share(frame, fills, to), Math.log(CLOSEUP.scale), DIVE_EASE * reach * over, DIVE_EASE * (DIVE_EASE - 1) * reach * over ** 2, (CAMERA.closeup.pushPerBar / BAR_FRAMES) * (to - fills)) / Math.log(CLOSEUP.scale);
   const scale = frame < fills ? Math.exp(lerp(Math.log(startScale), 0, first)) : Math.exp(lerp(0, Math.log(CLOSEUP.scale), second));
   const hold = { x: 0.5, y: frame < fills ? 0.5 : lerp(0.5, CLOSEUP.centre.y, second) };
   const at = frame < fills ? { x: lerp(startCentre.x, CENTRE.x, first), y: lerp(startCentre.y, CENTRE.y, first) } : CENTRE;
