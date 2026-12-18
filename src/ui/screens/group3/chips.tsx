@@ -15,6 +15,7 @@ import type { ScreenPart, Value, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { BEATS_PER_BAR, type Layer } from './mapPlaces';
 import type { Group3Layout } from './places';
+import { textSizeNow } from '../shared/textSize';
 
 // ------------------------------------------------------------------- the look
 
@@ -273,10 +274,13 @@ export function citiesNamed(values: Values, words: readonly (string | undefined)
   return names.filter((city) => said.some((text) => whole(without(text, city.name), city.name))).map((city) => city.id);
 }
 
-/** The width of a label with these words, CSS px at scale 1. */
-export function labelWidth(layout: Group3Layout, words: ChipWords, note: string | undefined): number {
+/**
+ * The width of a label with these words, CSS px at scale 1. Its words stand at the page's text size (R44, `f`): the
+ * type grows by it and the label's ends and gaps do not, so a label is placed by the width it is drawn at.
+ */
+export function labelWidth(layout: Group3Layout, words: ChipWords, note: string | undefined, f: number = textSizeNow()): number {
   const look = CHIP_LABEL[layout];
-  const size = TYPE_ROLES.secondLine.size[layout];
+  const size = TYPE_ROLES.secondLine.size[layout] * f;
   let width = 2 * look.pad + typeWidth(words.name, size, 500);
   if (words.value !== undefined) width += look.gap + typeWidth(words.value, size, VALUE_WEIGHT);
   if (words.unit !== undefined) width += look.unitGap + typeWidth(words.unit, size, 500);
