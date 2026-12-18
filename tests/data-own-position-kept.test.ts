@@ -1,16 +1,20 @@
 // THE DEVICE'S OWN POSITIONS IN THE SMALL STORE. The POINT of every place is kept 7 days under a key that is its
 // address, and the address of the device's own place is its position to four decimals (kit/spec/DATA.md D2). So
 // every position the app found the device at left a key of its own: a list of where the device had been, on the
-// device, for as long as the keys lived. Held here (src/data/load.ts, `takeKept`, `KEPT_OWN_POINT`):
+// device, for as long as the keys lived. The list of stations was kept under the address of the position's grid cell
+// (about 1.6 miles square), so the cells were listed too. Held here (src/data/load.ts, `takeKept`, `KEPT_OWN_POINT`,
+// `KEPT_OWN_STATIONS`):
 //   1. the own place's POINT is kept under one key that names no position, and is written over when the position
 //      changes: after any number of positions the store holds the last one and no other, in no key and in no text;
 //   2. it is read off the device only for the very position it was asked for, and for 7 days as any POINT is;
 //   3. a return to an earlier position asks POINT again (the one call this costs);
 //   4. a town's POINT is kept under its own address as before, also a town that lies at the device's position;
 //   5. the record obeys the limits of the kept replies (tests/data-kept-bound.test.ts): a row's mark, 7 days;
-//   6. through the whole value source: six opens of the app with the device at five positions leave one position
+//   6. the own place's list of stations is kept the same way: one key that names no cell, read only for the cell it
+//      is of, not asked again while the device stays in the cell, written over in the next; an empty list one hour;
+//   7. through the whole value source: six opens of the app with the device at five positions leave one position
 //      in the store, the last, in the own-place record of the saved places and in the one kept POINT.
-// MEASURED before this, Dec 18, 2026, 3:07 AM MT, by the run of item 6 on the app as it was: five keys, one for each
+// MEASURED before this, Dec 18, 2026, 3:07 AM MT, by the run of item 7 on the app as it was: five keys, one for each
 // position. No call leaves the machine: the replies are the recorded ones of Seattle and Denver, standing in for the
 // weather at each position.
 import { readFileSync } from 'node:fs';
@@ -18,11 +22,14 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
-import { HERE, KEPT_OWN_POINT, KEPT_PLACES, KEPT_REPLY, POINT_KEPT_MS, liveSet, pointAddress, readKeptHere, tidyKept, type Kept, type LivePlace, type RawSet } from '../src/data/load';
+import { EMPTY_LIST_KEPT_MS, HERE, KEPT_OWN_POINT, KEPT_OWN_STATIONS, KEPT_PLACES, KEPT_REPLY, POINT_KEPT_MS, liveSet, pointAddress, readKeptHere, tidyKept, type Kept, type LivePlace, type RawSet } from '../src/data/load';
 import { createSource } from '../src/data/source';
 import { RECORDED, diskSet, fromDisk } from './dataSet';
 
 const SEATTLE_POINT = 'https://api.weather.gov/points/47.6062,-122.3321';
+/** The grid cell of Seattle's recorded POINT, and the next cell: a position `D` is answered as lying in it. */
+const CELL = 'https://api.weather.gov/gridpoints/SEW/125,68/stations';
+const NEXT_CELL = 'https://api.weather.gov/gridpoints/SEW/126,68/stations';
 const NOW = Date.parse('2026-12-05T06:39:00Z');
 const MINUTE = 60 * 1000;
 const own = (latitude: number, longitude: number): LivePlace => ({ id: HERE, name: 'Boise', state: 'ID', latitude, longitude, isCurrent: true });
@@ -39,16 +46,24 @@ beforeAll(async () => {
   const recorded: RawSet = await diskSet(RECORDED);
   byAddress = new Map((recorded.manifest as { files: { path: string; address: string }[] }).files.map((f) => [f.address, f.path]));
 });
-const service = () => {
+const service = (emptyList: () => boolean = () => false) => {
   const asked: string[] = [];
-  const ask = async (address: string): Promise<unknown | null> => {
-    asked.push(address);
-    const file = byAddress.get(address.includes('/points/') ? SEATTLE_POINT : address);
+  const recorded = (address: string): unknown | null => {
+    const file = byAddress.get(address);
     if (!file) return null;
     if (!parsed.has(file)) parsed.set(file, JSON.parse(readFileSync(join(RECORDED, file), 'utf8')));
     return parsed.get(file)!;
   };
-  return { ask, asked, points: () => asked.filter((a) => a.includes('/points/')) };
+  const ask = async (address: string): Promise<unknown | null> => {
+    asked.push(address);
+    if ((address === CELL || address === NEXT_CELL) && emptyList()) return { type: 'FeatureCollection', features: [], observationStations: [] };
+    if (address === NEXT_CELL) return recorded(CELL);
+    if (!address.includes('/points/')) return recorded(address);
+    const point = recorded(SEATTLE_POINT) as { properties: Record<string, unknown> };
+    // The position across town lies in the next cell: its POINT names that cell's list of stations.
+    return address === pointAddress(D.latitude, D.longitude) ? { ...point, properties: { ...point.properties, observationStations: NEXT_CELL } } : point;
+  };
+  return { ask, asked, points: () => asked.filter((a) => a.includes('/points/')), lists: () => asked.filter((a) => a.endsWith('/stations')) };
 };
 const device = () => {
   const text = new Map<string, string>();
@@ -87,8 +102,8 @@ describe('the device\'s own position in the kept replies', () => {
     // Each new position was asked for once.
     expect(points()).toEqual([A, B, C, D].map((p) => pointAddress(p.latitude, p.longitude)));
     expect(pointKeys(text)).toEqual([]);
-    // What is left: the one record, and the list of stations of the grid cell (kept under the cell's address, not a position's).
-    expect([...text.keys()].filter((key) => key.startsWith(KEPT_REPLY) && !key.endsWith('/stations'))).toEqual([KEPT_OWN_POINT]);
+    // What is left: the two records of the own place, and no key that names a position or a cell.
+    expect([...text.keys()].filter((key) => key.startsWith(KEPT_REPLY)).sort()).toEqual([KEPT_OWN_POINT, KEPT_OWN_STATIONS]);
     for (const gone of [A, B, C]) expect(whole().includes(said(gone)), said(gone)).toBe(false);
     expect((JSON.parse(text.get(KEPT_OWN_POINT)!) as { at: string }).at).toBe(pointAddress(D.latitude, D.longitude));
   });
@@ -141,6 +156,9 @@ describe('the device\'s own position in the kept replies', () => {
     const address = pointAddress(A.latitude, A.longitude);
     expect(pointKeys(text)).toEqual([KEPT_REPLY + address]);
     expect(text.has(KEPT_OWN_POINT)).toBe(true);
+    // The same of the list of stations: the town's under the cell's address, the own place's under its own key.
+    expect(text.has(KEPT_REPLY + CELL)).toBe(true);
+    expect(text.has(KEPT_OWN_STATIONS)).toBe(true);
     // One call serves both: two asks of one address at one time are one request (`courteous`).
     expect(points()).toEqual([address]);
     // The device moves: the town's reply stays, the own record is of the new position.
@@ -165,11 +183,56 @@ describe('the device\'s own position in the kept replies', () => {
     expect(place.row).toBeUndefined();
     expect(place.atMs).toBe(NOW);
     expect(place.at).toBe(pointAddress(A.latitude, A.longitude));
-    // Past 7 days the tidying takes it away with the rest.
+    // Past 7 days the tidying takes it away with the rest, and the own place's list of stations with it.
     expect(tidyKept(kept, NOW + POINT_KEPT_MS - 1)).toBe(0);
     expect(text.has(KEPT_OWN_POINT)).toBe(true);
+    expect(text.has(KEPT_OWN_STATIONS)).toBe(true);
     tidyKept(kept, NOW + POINT_KEPT_MS);
     expect(text.has(KEPT_OWN_POINT)).toBe(false);
+    expect(text.has(KEPT_OWN_STATIONS)).toBe(false);
+  });
+
+  it('the list of stations of the own place: one key that names no cell, not asked again inside the cell, written over in the next', async () => {
+    const { ask, lists } = service();
+    const { kept, text, whole } = device();
+    // Three positions in one cell: the list is asked once and kept with the first answer's time.
+    await round([A], ask, kept, NOW);
+    await round([B], ask, kept, NOW + 5 * MINUTE);
+    const set = await round([C], ask, kept, NOW + 10 * MINUTE);
+    expect(lists()).toEqual([CELL]);
+    expect(set.files['stations/here.json']).toBeDefined();
+    expect([...text.keys()].filter((key) => key.endsWith('/stations'))).toEqual([]);
+    const first = JSON.parse(text.get(KEPT_OWN_STATIONS)!) as { atMs: number; at: string; reply: { features: unknown[] } };
+    expect(first.atMs).toBe(NOW);
+    expect(first.at).toBe(CELL);
+    expect(first.reply.features.length).toBeGreaterThan(0);
+    // The next cell: asked, and the record is of that cell. The cell before is named nowhere in the store as a list's address.
+    await round([D], ask, kept, NOW + 15 * MINUTE);
+    expect(lists()).toEqual([CELL, NEXT_CELL]);
+    expect((JSON.parse(text.get(KEPT_OWN_STATIONS)!) as { at: string }).at).toBe(NEXT_CELL);
+    expect([...text.keys()].filter((key) => key.endsWith('/stations'))).toEqual([]);
+    expect(whole().includes(CELL)).toBe(false);
+    // Back in the first cell: asked again, as a return to an earlier position is.
+    await round([A], ask, kept, NOW + 20 * MINUTE);
+    expect(lists()).toEqual([CELL, NEXT_CELL, CELL]);
+  });
+
+  it('an empty list of the own place is kept one hour under the same key, and the whole one 7 days', async () => {
+    let empty = true;
+    const { ask, lists } = service(() => empty);
+    const { kept, text } = device();
+    await round([A], ask, kept, NOW);
+    expect((JSON.parse(text.get(KEPT_OWN_STATIONS)!) as { at: string; reply: { features: unknown[] } }).reply.features).toEqual([]);
+    await round([A], ask, kept, NOW + EMPTY_LIST_KEPT_MS - 1);
+    expect(lists().length).toBe(1);
+    empty = false;
+    await round([A], ask, kept, NOW + EMPTY_LIST_KEPT_MS);
+    expect(lists().length).toBe(2);
+    const whole = JSON.parse(text.get(KEPT_OWN_STATIONS)!) as { atMs: number; at: string; reply: { features: unknown[] } };
+    expect(whole.atMs).toBe(NOW + EMPTY_LIST_KEPT_MS);
+    expect(whole.reply.features.length).toBeGreaterThan(0);
+    await round([A], ask, kept, NOW + EMPTY_LIST_KEPT_MS + POINT_KEPT_MS - 1);
+    expect(lists().length).toBe(2);
   });
 
   it('a store with no list of its keys keeps the one record all the same', async () => {
@@ -222,6 +285,7 @@ describe('six opens of the app with the device at five positions', () => {
       // After each open: the one record is of this open's position, and no key names a position of the device.
       expect((JSON.parse(text.get(KEPT_OWN_POINT)!) as { at: string }).at).toBe(pointAddress(latitude, longitude));
       expect(pointKeys(text).filter((key) => key !== KEPT_REPLY + DENVER_POINT)).toEqual([]);
+      expect(typeof (JSON.parse(text.get(KEPT_OWN_STATIONS)!) as { at: string }).at).toBe('string');
       now += 2 * MINUTE;
     }
     const last = spots[spots.length - 1]!;

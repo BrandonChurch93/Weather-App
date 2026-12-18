@@ -928,13 +928,15 @@ export const POINT_KEPT_MS = 7 * 24 * 3600 * 1000;
 export const EMPTY_LIST_KEPT_MS = 3600 * 1000;
 export const KEPT_REPLY = 'reply:';
 /**
- * THE DEVICE'S OWN PLACE HAS ONE KEPT POINT, UNDER A KEY THAT NAMES NO POSITION. Every other POINT is kept under its
- * address, and the address of the own place is the device's position to four decimals: kept that way, each position
- * the app found the device at left a key of its own, a list of where the device had been. Under this one key the
- * record says which address it is of (`at`), is read only for that address, and is written over when the position
- * changes: the store holds the last position and no other. A return to an earlier position asks POINT again.
+ * THE DEVICE'S OWN PLACE HAS ONE KEPT POINT AND ONE KEPT LIST OF STATIONS, UNDER KEYS THAT NAME NO POSITION. Every
+ * other reply is kept under its address. The address of the own place's POINT is the device's position to four
+ * decimals, and that of its list is its grid cell (about 1.6 miles square): kept that way, each position the app
+ * found the device at left keys of its own, a list of where the device had been. Under these two keys the record
+ * says which address it is of (`at`), is read only for that address, and is written over when the address changes:
+ * the store holds the last position and its cell, and no other. A return to an earlier position asks again.
  */
 export const KEPT_OWN_POINT = `${KEPT_REPLY}here:point`;
+export const KEPT_OWN_STATIONS = `${KEPT_REPLY}here:stations`;
 /**
  * The most the kept replies fill together, in characters, keys and text. RECKONED, a starting number: the 12 saved
  * places and the device's own, each at the largest pair MEASURED on the five recorded places (58,914 characters,
@@ -1153,17 +1155,17 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     return POINT_KEPT_MS;
   };
   /** A reply the device keeps (`keptFor`): asked only when none is kept or the kept one is older than its kind may be. */
-  const takeKept = async (file: string, address: string, own = false): Promise<void> => {
+  const takeKept = async (file: string, address: string, own: string | null = null): Promise<void> => {
     const kept = options.kept ?? null;
     const now = options.nowMs ?? null;
-    // The own place's POINT: one key that names no position, and a record that says which address it is of (`KEPT_OWN_POINT`).
-    const key = own ? KEPT_OWN_POINT : KEPT_REPLY + address;
-    const of = own ? { at: address } : {};
+    // The own place's: a key that names no position, and a record that says which address it is of (`KEPT_OWN_POINT`).
+    const key = own ?? KEPT_REPLY + address;
+    const of = own !== null ? { at: address } : {};
     if (kept !== null && now !== null) {
       try {
         const held: unknown = JSON.parse(kept.get(key) ?? 'null');
         // A kept reply past the time its kind may be kept (an empty list of stations after an hour, whenever it was written) is asked again.
-        if (isObject(held) && typeof held.atMs === 'number' && (!own || held.at === address) && now - held.atMs >= 0 && now - held.atMs < keptFor(file, held.reply)) {
+        if (isObject(held) && typeof held.atMs === 'number' && (own === null || held.at === address) && now - held.atMs >= 0 && now - held.atMs < keptFor(file, held.reply)) {
           files[file] = held.reply;
           // A reply a row of Search wrote, read now by a round: its place was opened, and it is kept as a place's from here on (`tidyKept`).
           if (held.row === true && !options.readingsAlone) {
@@ -1201,10 +1203,10 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && skySaid(reply.properties.icon);
     await Promise.all(
       places.map(async (place) => {
-        await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE);
+        await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE ? KEPT_OWN_POINT : null);
         const point = read(files, path.point(place.id), parsePoint);
         if (point === null) return;
-        await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`);
+        await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`, place.id === HERE ? KEPT_OWN_STATIONS : null);
         // The values walk the ladder for each thing on its own (3.2), so the sky may be said by one station and the
         // temperature by another: the walk ends at the first station that says both, and the sky counts from any.
         // THE ROW WALKS IN THE ORDER NOW WALKS (row 607; values.ts, `ladderOrder`). A row asks no forecast, so it has no
@@ -1237,13 +1239,13 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     take(path.alerts, ALERTS_ADDRESS),
     ...(options.dataRepo ? [take(path.aurora, `${DATA_REPO}sky/aurora.json`), take(path.storms, `${DATA_REPO}storms/index.json`)] : []),
     ...places.map(async (place) => {
-      await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE);
+      await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE ? KEPT_OWN_POINT : null);
       const point = read(files, path.point(place.id), parsePoint);
       if (point === null) return;
       const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
       // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
       const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
-        await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`);
+        await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`, place.id === HERE ? KEPT_OWN_STATIONS : null);
         const ladder = askedStations(read(files, path.stations(place.id), parseStations));
         await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
         // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
