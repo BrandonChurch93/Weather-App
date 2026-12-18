@@ -123,6 +123,19 @@ export function waitOn(clock: SecondsClock, nextFrame: NextFrame): Wait {
 export const DEVICE_STORE_WAIT_MS = 3000;
 
 /**
+ * The browser's IndexedDB, or none. A browser set to keep no site data throws when it is asked for its store
+ * (STATED by MDN of Firefox: "attempting to access the IndexedDB factory object throws a SecurityError exception"),
+ * as it does for `localStorage`: the page then keeps nothing and goes on.
+ */
+function browserStore(): IDBFactory | undefined {
+  try {
+    return (globalThis as { indexedDB?: IDBFactory | null }).indexedDB ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * The device's store of replies (12.2) in a browser: IndexedDB, one record per file of a set. Null where the
  * browser gives none (a private window of some). Opened at the first use; a failure is the caller's to bear.
  *
@@ -136,7 +149,7 @@ export const DEVICE_STORE_WAIT_MS = 3000;
  *
  * Given a `wait`, no turn is waited on longer than `DEVICE_STORE_WAIT_MS`.
  */
-export function deviceReplies(factory: IDBFactory | undefined = (globalThis as { indexedDB?: IDBFactory }).indexedDB, wait?: Wait): ReplyStore | null {
+export function deviceReplies(factory: IDBFactory | undefined = browserStore(), wait?: Wait): ReplyStore | null {
   if (!factory) return null;
   const NAME = 'weather-replies';
   const STORE = 'replies';

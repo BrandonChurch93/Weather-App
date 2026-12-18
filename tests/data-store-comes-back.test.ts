@@ -50,7 +50,7 @@ const fakeIdb = () => {
   const records = new Map<string, unknown>();
   const later = (work: () => void) => void Promise.resolve().then(work);
   const dbs: FakeDb[] = [];
-  const plan = { openHangs: false, openSlow: false, openFails: false, abortNext: 0, turns: 0, opens: 0, thrown: 0 };
+  const plan = { openHangs: false, openSlow: false, openFails: false, openThrows: false, abortNext: 0, turns: 0, opens: 0, thrown: 0 };
   const slow: (() => void)[] = [];
   const makeDb = (): FakeDb => {
     const db: FakeDb = {
@@ -103,6 +103,8 @@ const fakeIdb = () => {
   const factory = {
     open: () => {
       plan.opens += 1;
+      // Chrome's words where a page may keep nothing (a page of no origin, site data blocked).
+      if (plan.openThrows) throw Object.assign(new Error("Failed to execute 'open' on 'IDBFactory': access to the Indexed Database API is denied in this context."), { name: 'SecurityError' });
       const ask: { result: FakeDb | null; onsuccess: null | (() => void); onupgradeneeded: null | (() => void); onerror: null | (() => void); onblocked: null | (() => void); error: Error | null } = { result: null, onsuccess: null, onupgradeneeded: null, onerror: null, onblocked: null, error: null };
       if (plan.openHangs) return ask;
       (plan.openSlow ? (work: () => void) => void slow.push(work) : later)(() => {
@@ -366,6 +368,56 @@ describe('a store that never answers is not waited on for good', () => {
   });
 });
 
+// STATED by MDN (Storage access policy), of Firefox where site data is blocked: "IndexedDB: attempting to access the
+// IndexedDB factory object throws a SecurityError exception." STATED on Mozilla's tracker, bug 1641521: "When
+// window.indexedDB is accessed, an uncaught SecurityError is thrown". The same browser throws for localStorage, which
+// the page already bears (src/app/main.tsx, `kept`). No browser was run: held against a stand-in.
+describe('a browser that will not say whether it has a store', () => {
+  const live = () => {
+    const kept = { get: () => null, set: () => undefined };
+    return { kept, parts: { fetch: async () => ({ ok: false, json: async () => null, arrayBuffer: async () => new ArrayBuffer(0) }), root: 'http://127.0.0.1:1/', clock: { seconds: () => 100 }, nextFrame: () => undefined, kept } };
+  };
+  /** The world with `indexedDB` read as `how` gives it, for the length of `work`. */
+  const withStore = (how: PropertyDescriptor, work: () => void): void => {
+    const before = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, ...how });
+    try {
+      work();
+    } finally {
+      if (before === undefined) delete (globalThis as { indexedDB?: unknown }).indexedDB;
+      else Object.defineProperty(globalThis, 'indexedDB', before);
+    }
+  };
+  const insecure = (): never => {
+    throw Object.assign(new Error('The operation is insecure.'), { name: 'SecurityError' });
+  };
+
+  it('throws when asked for its store: there is no store, and the page is given every other part', () => {
+    withStore({ get: insecure }, () => {
+      expect(deviceReplies()).toBeNull();
+      const { kept, parts } = live();
+      const made = browserOptions(parts);
+      expect(made.replies).toBeNull();
+      expect(made.kept).toBe(kept);
+      expect(made.outside).not.toBeNull();
+      expect(made.wait).toBeDefined();
+    });
+  });
+
+  it('gives null for its store: there is no store', () => {
+    withStore({ value: null, writable: true }, () => {
+      expect(deviceReplies()).toBeNull();
+      expect(browserOptions(live().parts).replies).toBeNull();
+    });
+  });
+
+  it('gives a store: the page has it', () => {
+    withStore({ value: fakeIdb().factory, writable: true }, () => {
+      expect(browserOptions(live().parts).replies).not.toBeNull();
+    });
+  });
+});
+
 describe('what a visitor has of it', () => {
   const manifest = JSON.parse(readFileSync(join(RECORDED, 'manifest.json'), 'utf8')) as { files: { path: string; address: string }[]; places: { id: string; name: string; state: string; latitude: number; longitude: number }[] };
   const fileOf = new Map(manifest.files.map((f) => [f.address, f.path]));
@@ -448,5 +500,23 @@ describe('what a visitor has of it', () => {
     const unbounded = await visit(textStore(), deviceReplies(hung.factory)!, 'all', 0);
     expect(unbounded.ended).toBe(false);
     expect(unbounded.calls).toBe(0);
+  });
+
+  it('a browser that throws when its store is opened: each turn fails after two tries, and the visit asks and shows the weather', async () => {
+    const fake = fakeIdb();
+    fake.plan.openThrows = true;
+    const store = deviceReplies(fake.factory)!;
+    await expect(store.all()).rejects.toThrow('denied in this context');
+    await expect(store.put(A)).rejects.toThrow('denied in this context');
+    await expect(store.drop(['hourly/here.json'])).rejects.toThrow('denied in this context');
+    expect(fake.plan.opens).toBe(6);
+    const refused = await visit(textStore(), deviceReplies(fake.factory, wait)!, 'all', 0);
+    expect(refused.ended).toBe(true);
+    expect(refused.calls).toBeGreaterThan(0);
+    expect(refused.values.get('now.temp')?.text).toBe('48°');
+    // The browser lets the page keep again (the setting changed): the same store keeps from then on.
+    fake.plan.openThrows = false;
+    await store.put(A);
+    expect(await store.all()).toEqual(A);
   });
 });
