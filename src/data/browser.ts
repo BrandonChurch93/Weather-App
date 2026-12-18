@@ -114,35 +114,96 @@ export function waitOn(clock: SecondsClock, nextFrame: NextFrame): Wait {
 }
 
 /**
+ * The longest the page waits on the device's store for one turn, where it is given a wait. A store that has not
+ * answered by then has failed, as one that refuses has (12.2: the visit begins with nothing and asks as a first visit
+ * does). MEASURED Dec 18, 2026, 1:33 PM MT with a stand-in: a store that neither answered nor refused left the visit
+ * asking nothing at all. STATED on WebKit's tracker, bug 226547: on iOS 14.6 the first `open` of a page at times
+ * stayed pending for good with no handler called.
+ */
+export const DEVICE_STORE_WAIT_MS = 3000;
+
+/**
  * The device's store of replies (12.2) in a browser: IndexedDB, one record per file of a set. Null where the
  * browser gives none (a private window of some). Opened at the first use; a failure is the caller's to bear.
+ *
+ * A connection the browser has closed is not kept: the next turn opens anew, and a turn that fails is tried once
+ * more on a new connection before the caller hears of it (every turn here may be done twice with the same end).
+ * STATED by the IndexedDB standard: a connection closed by the browser ("loss of access to the file system, a
+ * permission change, or clearing of the storage key's storage") is told by `close`, and `transaction` on it throws.
+ * STATED on WebKit's tracker, bugs 273827 and 277615: on a phone the connection is lost while the page is in the
+ * background, at times with no `close`, and WebKit's own word is to open again and do the turn again. No browser
+ * was run: the tests hold this against a stand-in.
+ *
+ * Given a `wait`, no turn is waited on longer than `DEVICE_STORE_WAIT_MS`.
  */
-export function deviceReplies(factory: IDBFactory | undefined = (globalThis as { indexedDB?: IDBFactory }).indexedDB): ReplyStore | null {
+export function deviceReplies(factory: IDBFactory | undefined = (globalThis as { indexedDB?: IDBFactory }).indexedDB, wait?: Wait): ReplyStore | null {
   if (!factory) return null;
   const NAME = 'weather-replies';
   const STORE = 'replies';
   let opened: Promise<IDBDatabase> | null = null;
-  const open = (): Promise<IDBDatabase> =>
-    (opened ??= new Promise<IDBDatabase>((resolve, reject) => {
+  /** The connections that have opened: one still asked for when a wait ends is asked for anew. */
+  const answered = new WeakSet<Promise<IDBDatabase>>();
+  const lose = (mine: Promise<IDBDatabase>): void => {
+    if (opened === mine) opened = null;
+  };
+  const open = (): Promise<IDBDatabase> => {
+    if (opened !== null) return opened;
+    const mine: Promise<IDBDatabase> = new Promise<IDBDatabase>((resolve, reject) => {
       const ask = factory.open(NAME, 1);
       ask.onupgradeneeded = () => {
         if (!ask.result.objectStoreNames.contains(STORE)) ask.result.createObjectStore(STORE);
       };
-      ask.onsuccess = () => resolve(ask.result);
+      ask.onsuccess = () => {
+        const db = ask.result;
+        db.onclose = () => lose(mine);
+        // Another page asks this one to give the store up: it is given up, and opened anew when next needed.
+        db.onversionchange = () => {
+          lose(mine);
+          db.close();
+        };
+        answered.add(mine);
+        resolve(db);
+      };
       ask.onerror = () => reject(ask.error ?? new Error('the store did not open'));
       ask.onblocked = () => reject(new Error('the store is held by another page'));
     }).catch((error: unknown) => {
-      opened = null;
+      lose(mine);
       throw error;
-    }));
-  const within = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => T): Promise<T> => {
-    const db = await open();
+    });
+    opened = mine;
+    return mine;
+  };
+  const once = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => T): Promise<T> => {
+    const mine = open();
+    const db = await mine;
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const turn = db.transaction(STORE, mode);
+        const result = work(turn.objectStore(STORE));
+        turn.oncomplete = () => resolve(result());
+        turn.onerror = () => reject(turn.error ?? new Error('the store failed'));
+        turn.onabort = () => reject(turn.error ?? new Error('the store gave up'));
+      });
+    } catch (error) {
+      lose(mine);
+      try {
+        db.close();
+      } catch {
+        // Closed already.
+      }
+      throw error;
+    }
+  };
+  const within = <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => T): Promise<T> => {
+    const done = once(mode, work).catch(() => once(mode, work));
+    if (wait === undefined) return done;
     return new Promise<T>((resolve, reject) => {
-      const turn = db.transaction(STORE, mode);
-      const result = work(turn.objectStore(STORE));
-      turn.oncomplete = () => resolve(result());
-      turn.onerror = () => reject(turn.error ?? new Error('the store failed'));
-      turn.onabort = () => reject(turn.error ?? new Error('the store gave up'));
+      done.then(resolve, reject);
+      const late = (): void => {
+        if (opened !== null && !answered.has(opened)) opened = null;
+        reject(new Error('the store did not answer'));
+      };
+      void wait(DEVICE_STORE_WAIT_MS).then(late, late);
     });
   };
   return {
@@ -284,6 +345,7 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
     kept: live ? (parts.kept ?? null) : null,
     // The device keeps replies only where it keeps the places (a page given no store keeps nothing), and never in capture.
     // The page's store keeps a forecast a day and a station's record 12 hours (`keptADay`, 12.1).
-    replies: live && parts.kept ? keptADay(deviceReplies()) : null,
+    // No turn of the store is waited on longer than `DEVICE_STORE_WAIT_MS` of the page's own clock.
+    replies: live && parts.kept ? keptADay(deviceReplies(undefined, waitOn(parts.clock!, parts.nextFrame!))) : null,
   };
 }
