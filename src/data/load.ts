@@ -929,6 +929,23 @@ export interface Kept {
   /** Takes a key and its text away. */
   remove?(key: string): void;
 }
+
+const POINT_FILE = /^points\//;
+/**
+ * A POINT IS KEPT ONLY WITH A ZONE THIS MACHINE CAN READ. The forecast office names the zone the place's clocks are
+ * written in (`timeZone`), and the machine's zone tables throw on a name they do not hold: such a place has no
+ * words (tests/source.test.ts, "a name no machine knows"). A POINT is kept 7 days, so the place then had no words
+ * for 7 days. MEASURED Dec 18, 2026, 2:40 and 2:42 PM MT, by stand-in (no browser): one POINT that named
+ * "Not/AZone" left the device's own place with no value at the visits 20 minutes, 6 hours, 1 day and 6 days on,
+ * with the service answering rightly. Such a POINT is now kept in neither store and read from neither: the place
+ * has no words at that visit, as before, and the next visit asks the service again. A POINT that names no zone at
+ * all is kept as before (the words are then written in a station's zone). UNKNOWN: whether the service ever names
+ * such a zone; none was seen.
+ */
+export function pointZoneReads(reply: unknown): boolean {
+  const zone = isObject(reply) && isObject(reply.properties) ? reply.properties.timeZone : null;
+  return typeof zone !== 'string' || zone === '' || u.zoneReads(zone);
+}
 /** POINT and STATIONS are kept on the device for 7 days per place (2.4, 3.1). */
 export const POINT_KEPT_MS = 7 * 24 * 3600 * 1000;
 /** A list of stations that came whole and empty is kept this long and then asked again (`keptFor` in `liveSet`). */
@@ -1063,7 +1080,9 @@ export function withSavedPlaceAt(places: readonly LivePlace[], id: string, posit
 export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[], here?: (LivePlace & { zone?: string | null }) | null): void {
   const list = places.filter((p) => p.id !== HERE && p.saved !== false).slice(0, SAVED_PLACES_MOST).map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }));
   const own = here === undefined ? (places.find((p) => p.id === HERE) ?? readKeptHere(kept)) : here;
-  const ownKept = own === null ? null : { id: HERE, name: own.name, state: own.state, latitude: own.latitude, longitude: own.longitude, ...((own as { zone?: string | null }).zone ? { zone: (own as { zone?: string | null }).zone } : {}) };
+  // A zone this machine cannot read is not written beside the place (`pointZoneReads`).
+  const ownZone = own === null ? null : ((own as { zone?: string | null }).zone ?? null);
+  const ownKept = own === null ? null : { id: HERE, name: own.name, state: own.state, latitude: own.latitude, longitude: own.longitude, ...(ownZone && u.zoneReads(ownZone) ? { zone: ownZone } : {}) };
   try {
     kept.set(KEPT_PLACES, JSON.stringify({ version: KEPT_PLACES_VERSION, places: list, ...(ownKept === null ? {} : { here: ownKept }) }));
   } catch {
@@ -1158,7 +1177,8 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       if (list.length > 0) return POINT_KEPT_MS;
       return isObject(reply) && Array.isArray(reply.features) && reply.features.length === 0 ? EMPTY_LIST_KEPT_MS : 0;
     }
-    if (/^points\//.test(file)) return read(holder, file, parsePoint) !== null ? POINT_KEPT_MS : 0;
+    // A POINT whose zone this machine cannot read is never kept: the next visit asks again (`pointZoneReads`).
+    if (/^points\//.test(file)) return read(holder, file, parsePoint) !== null && pointZoneReads(reply) ? POINT_KEPT_MS : 0;
     return POINT_KEPT_MS;
   };
   /** A reply the device keeps (`keptFor`): asked only when none is kept or the kept one is older than its kind may be. */
@@ -1515,7 +1535,8 @@ export function deviceSeed(places: readonly LivePlace[], kept: Record<string, De
   for (const [file, entry] of Object.entries(kept)) {
     const age = isObject(entry) && typeof entry.atMs === 'number' ? nowMs - entry.atMs : null;
     const most = isObject(entry) && entry.day === true && DAY_FILE.test(file) ? DEVICE_FORECAST_OLD_MS : DEVICE_REPLY_OLD_MS;
-    if (age !== null && age >= 0 && age < most && HELD_OVER.test(file) && entry.reply !== null && entry.reply !== undefined) files[file] = entry.reply;
+    // A kept POINT whose zone this machine cannot read is not read: it is dropped, and the place is asked again (`pointZoneReads`).
+    if (age !== null && age >= 0 && age < most && HELD_OVER.test(file) && entry.reply !== null && entry.reply !== undefined && !(POINT_FILE.test(file) && !pointZoneReads(entry.reply))) files[file] = entry.reply;
     else old.push(file);
   }
   const has = (file: string): boolean => files[file] !== null && files[file] !== undefined;
@@ -1578,6 +1599,8 @@ export function deviceWrites(raw: RawSet, taken: readonly string[], written: Map
   const out: Record<string, DeviceReply> = {};
   for (const [file, reply] of Object.entries(raw.files)) {
     if (!HELD_OVER.test(file) || reply === null || reply === undefined || taken.includes(file)) continue;
+    // A POINT whose zone this machine cannot read is not written: what the device keeps of the place stays as it was.
+    if (POINT_FILE.test(file) && !pointZoneReads(reply)) continue;
     // The address it is of is in its mark: a reply of another address is written though its hour and its own time are the same.
     const of = addressOfFile(raw, file);
     const mark = of === null ? replyMark(file, reply, nowMs) : `${replyMark(file, reply, nowMs)}|${of}`;
