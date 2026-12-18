@@ -8,7 +8,9 @@ import { shippedPictureAddress, shippedReader } from './shipped';
 import type { SourceOptions } from './source';
 
 /** As much of `fetch` as is used. */
-export type Fetch = (address: string, init?: { cache: 'no-cache' }) => Promise<{ ok: boolean; status?: number; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
+export type Fetch = (address: string, init?: { cache: 'no-cache' }) => Promise<{ ok: boolean; status?: number; headers?: ReplyHeaders | null; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
+/** As much of a reply's headers as is read: one header by its name, null where the page is not given it. */
+export type ReplyHeaders = { get(name: string): string | null };
 /** The data repo's `index.json` is checked again with its host on every read, never trusted from a cached copy (6.6, D47). Every other call honours the cache headers it was sent: the browser's own cache does that, and no call here turns it off (2.4). */
 const recheck = (address: string): { cache: 'no-cache' } | undefined => (address === `${DATA_REPO}index.json` ? { cache: 'no-cache' } : undefined);
 /** The app's one live clock (src/core/time.ts, InjectedClock). */
@@ -49,12 +51,90 @@ export function sameOriginBytesReader(fetchOf: Fetch, root: string): (address: s
   };
 }
 
-/** Reads an address of a source. No header is added and no query is made up (2.4). A reply that is not `ok` or not JSON is a failed call. */
-export function outsideReader(fetchOf: Fetch): ReadJson {
+/**
+ * The longest a host is left alone on its own word (`Retry-After`). DECIDED HERE, not in the spec: a header that
+ * names a day or a year would leave the page with no weather for the whole visit on one reply's word.
+ */
+export const RETRY_AFTER_MOST_MS = 3600 * 1000;
+/**
+ * How long a reply asks to be left alone (kit/spec/DATA.md 12.2: "A `Retry-After` header is obeyed"), in
+ * milliseconds; null where it does not say, or the page is not given the header. The header is a count of seconds,
+ * or a date; a date is read against the reply's own `Date` header, never against the device's clock, and where the
+ * page is not given that header the date says nothing. STATED, MDN, Access-Control-Expose-Headers
+ * (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Expose-Headers): a page on
+ * another site is given a header outside the safelist only where the host names it. MEASURED Dec 16, 2026, 12:37 PM
+ * MT: the weather service named X-Correlation-Id, X-Request-Id and X-Server-Id, and no other. So as the service
+ * answers today a page reads no `Retry-After` from it, and this reads null there. UNKNOWN: whether it sends one.
+ */
+export function retryAfterMs(headers: ReplyHeaders | null | undefined): number | null {
+  let said: string | null = null;
+  let sent: string | null = null;
+  try {
+    said = headers?.get('retry-after') ?? null;
+    sent = headers?.get('date') ?? null;
+  } catch {
+    return null;
+  }
+  if (typeof said !== 'string') return null;
+  const text = said.trim();
+  if (/^\d{1,9}$/.test(text)) return Number(text) * 1000;
+  if (!/[a-z]/i.test(text) || typeof sent !== 'string') return null;
+  const until = Date.parse(text);
+  const from = Date.parse(sent);
+  return Number.isNaN(until) || Number.isNaN(from) ? null : Math.max(0, until - from);
+}
+/** The hosts that asked to be left alone and have not yet been (`hostHolds`). */
+export interface HostHolds {
+  /** True while the address's host is left alone: no call goes to it. */
+  held(address: string): boolean;
+  /** A reply of the address's host asked for `ms`: the host is left alone that long from now, `RETRY_AFTER_MOST_MS` at most. The newest word stands. */
+  ask(address: string, ms: number): void;
+}
+/**
+ * A HOST THAT ASKS TO BE LEFT ALONE IS LEFT ALONE (12.2). The wait is counted on the page's clock (`wait`), from the
+ * reply that asked. While it runs, a call to that host is not made and is a failed call: the tries after 5 and 30
+ * seconds of that call are then not made either, a later round asks nothing of the host, and what the page holds
+ * stands in as after any failed call. Another host is asked as before. Kept for the visit, never on the device.
+ */
+export function hostHolds(wait: Wait): HostHolds {
+  const holds = new Map<string, object>();
+  const hostOf = (address: string): string | null => {
+    try {
+      return new URL(address).host;
+    } catch {
+      return null;
+    }
+  };
+  return {
+    held: (address) => {
+      const host = hostOf(address);
+      return host !== null && holds.has(host);
+    },
+    ask: (address, ms) => {
+      const host = hostOf(address);
+      if (host === null || !Number.isFinite(ms) || ms <= 0) return;
+      const hold = {};
+      holds.set(host, hold);
+      void wait(Math.min(ms, RETRY_AFTER_MOST_MS)).then(() => {
+        if (holds.get(host) === hold) holds.delete(host);
+      });
+    },
+  };
+}
+
+/**
+ * Reads an address of a source. No header is added and no query is made up (2.4). A reply that is not `ok` or not JSON is a failed call.
+ * Given `holds`: a reply that is not `ok` and names a `Retry-After` leaves its host alone that long, and a call to a host left alone is not made.
+ */
+export function outsideReader(fetchOf: Fetch, holds?: HostHolds): ReadJson {
   return async (address) => {
     try {
+      if (holds?.held(address)) return null;
       const reply = await fetchOf(address, recheck(address));
-      return reply.ok ? await reply.json() : null;
+      if (reply.ok) return await reply.json();
+      const ms = holds ? retryAfterMs(reply.headers) : null;
+      if (ms !== null) holds?.ask(address, ms);
+      return null;
     } catch {
       return null;
     }
@@ -63,10 +143,13 @@ export function outsideReader(fetchOf: Fetch): ReadJson {
 
 /** Reads the bytes of a picture of the data repo (FIELDS). No header is added. */
 /** Reads an address of a source and gives the status with the body: POINT for the device's position, where a 404 is itself the answer (12.6). */
-export function outsideAnswerReader(fetchOf: Fetch): ReadAnswer {
+export function outsideAnswerReader(fetchOf: Fetch, holds?: HostHolds): ReadAnswer {
   return async (address) => {
     try {
+      if (holds?.held(address)) return null;
       const reply = await fetchOf(address, recheck(address));
+      const ms = holds && !reply.ok ? retryAfterMs(reply.headers) : null;
+      if (ms !== null) holds?.ask(address, ms);
       return { status: reply.status ?? (reply.ok ? 200 : 0), body: await reply.json().catch(() => null) };
     } catch {
       return null;
@@ -392,16 +475,18 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
   void shippedReader('').catch(() => null);
   // The shell is kept where the weather is: on a visitor's own page, never in capture and never on the development server.
   if (live && parts.kept && import.meta.env.PROD) keepShell(parts.root);
+  // A host that asks to be left alone is left alone, by both readers of a source (`hostHolds`, 12.2).
+  const holds = live ? hostHolds(waitOn(parts.clock!, parts.nextFrame!)) : undefined;
   return {
     shipped: shippedReader,
     sameOrigin: sameOriginReader(parts.fetch, parts.root),
     sameOriginBytes: sameOriginBytesReader(parts.fetch, parts.root),
     shippedBytes: shippedBytesReader(parts.fetch, parts.root),
     // No call to a source is waited on longer than `CALL_LIMIT_MS` of the page's own clock (`withinLimit`).
-    outside: live ? withinLimit(outsideReader(parts.fetch), parts.clock!, parts.nextFrame!) : null,
+    outside: live ? withinLimit(outsideReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     wait: live ? waitOn(parts.clock!, parts.nextFrame!) : undefined,
     outsideBytes: live ? outsideBytesReader(parts.fetch) : null,
-    answer: live ? withinLimit(outsideAnswerReader(parts.fetch), parts.clock!, parts.nextFrame!) : null,
+    answer: live ? withinLimit(outsideAnswerReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     kept: live ? (parts.kept ?? null) : null,
     // The device keeps replies only where it keeps the places (a page given no store keeps nothing), and never in capture.
     // The page's store keeps a forecast a day and a station's record 12 hours (`keptADay`, 12.1).
