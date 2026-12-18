@@ -1335,6 +1335,19 @@ export function withHeldReplies(fresh: RawSet, before: RawSet | null | undefined
     if (PLACE_FILE.test(file) && now !== null && then !== null && now !== then) continue;
     fresh.files[file] = held;
     taken.push(file);
+    // A place whose POINT of the round before stands in stands where it stood then: its sun and its moon are of the
+    // place its name and its weather are of. MEASURED Dec 18, 2026, 9:45 AM MT: at Denver, the launch's POINT answering
+    // and the round's failing, the page read Seattle, Washington, Seattle's weather and clock, and the sun of Denver's
+    // position (up at 6:06 AM where Seattle's rose at 7:42). A town's position is the same in both rounds.
+    const point = /^points\/(.+)\.json$/.exec(file);
+    if (point !== null) {
+      const placeOf = (set: RawSet): unknown => (isObject(set.manifest) && Array.isArray(set.manifest.places) ? set.manifest.places.find((entry) => isObject(entry) && entry.id === point[1]) : undefined);
+      const [here, there] = [placeOf(fresh), placeOf(before)];
+      if (isObject(here) && isObject(there) && typeof there.latitude === 'number' && typeof there.longitude === 'number') {
+        here.latitude = there.latitude;
+        here.longitude = there.longitude;
+      }
+    }
   }
   return taken;
 }
@@ -1489,7 +1502,17 @@ export function deviceSeed(places: readonly LivePlace[], kept: Record<string, De
   // The place in view is the first asked for: without its own replies the kept set would open on a place with no weather.
   const view = places[0];
   const stands = view !== undefined && has(path.point(view.id)) && (has(path.hourly(view.id)) || has(path.forecast(view.id)));
-  return { set: stands ? { manifest: liveManifest(places), files } : null, old };
+  // The device's own place of the kept set stands where its kept POINT was asked for, not where the place says now.
+  // MEASURED Dec 18, 2026, 9:23 AM MT: after a visit at Denver in which the launch's POINT answered and every call of
+  // the round failed, the place kept beside the saved places said Denver's position and the replies kept were Seattle's;
+  // the visit after with no connection read Seattle, Washington, Seattle's weather and clock, and the sun of Denver's
+  // position (up at 6:06 AM where Seattle's rose at 7:42). A POINT that says no address (kept before this): as before.
+  const seeded = places.map((place) => {
+    const of = place.id === HERE ? saidOf(path.point(place.id)) : null;
+    const at = of !== null && of !== pointAddress(place.latitude, place.longitude) ? /\/points\/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(of) : null;
+    return at === null ? place : { ...place, latitude: Number(at[1]), longitude: Number(at[2]) };
+  });
+  return { set: stands ? { manifest: liveManifest(seeded), files } : null, old };
 }
 
 /** What tells one reply of a file from the next without reading it whole: the source's own time inside it. */
@@ -1516,6 +1539,170 @@ export function deviceWrites(raw: RawSet, taken: readonly string[], written: Map
     out[file] = of === null ? { atMs: nowMs, reply } : { atMs: nowMs, of, reply };
   }
   return out;
+}
+
+// ---- The device's own place, taken off the device ----
+
+const OWN_FILE = /^(points|stations|hourly|forecast|grid)\/here\.json$/;
+const STATION_FILE = /^(obs|obslist)\/(.+)\.json$/;
+const LIST_OF = /^stations\/(.+)\.json$/;
+/**
+ * The files of a device's store that are the own place's alone: its five, and the files of every station that no
+ * list of another place names. A station's file says where the device was to a few miles, so it goes too; a
+ * station that a town's list names stays, for the town reads it. A list that does not read names no station.
+ */
+export function ownFilesOf(held: Record<string, DeviceReply>): string[] {
+  const named = new Set<string>();
+  for (const [file, entry] of Object.entries(held)) {
+    const list = LIST_OF.exec(file);
+    if (list === null || list[1] === HERE) continue;
+    try {
+      for (const station of parseStations(isObject(entry) ? entry.reply : null)) named.add(station.id);
+    } catch {
+      // Not a list: it names none.
+    }
+  }
+  return Object.keys(held).filter((file) => {
+    if (OWN_FILE.test(file)) return true;
+    const station = STATION_FILE.exec(file);
+    return station !== null && !named.has(station[2]!);
+  });
+}
+/** The text of the saved places with the own place's record out of it; the text as it is when it holds none or does not read. */
+function placesWithoutOwn(text: string): string {
+  try {
+    const stored: unknown = JSON.parse(text);
+    if (Array.isArray(stored)) return stored.some((p) => isObject(p) && p.id === HERE) ? JSON.stringify(stored.filter((p) => !(isObject(p) && p.id === HERE))) : text;
+    if (!isObject(stored)) return text;
+    const list = Array.isArray(stored.places) ? stored.places : null;
+    const inList = list !== null && list.some((p) => isObject(p) && p.id === HERE);
+    if ((stored.here === undefined || stored.here === null) && !inList) return text;
+    const rest = Object.fromEntries(Object.entries(stored).filter(([field]) => field !== 'here'));
+    return JSON.stringify(inList ? { ...rest, places: list.filter((p) => !(isObject(p) && p.id === HERE)) } : rest);
+  } catch {
+    return text;
+  }
+}
+/** Whether a text of the saved places holds a record of the own place. */
+function placesHoldOwn(text: string): boolean {
+  return placesWithoutOwn(text) !== text;
+}
+/** What `forget` took away. */
+export interface OwnForgotten {
+  /** The own place's record stood beside the saved places and is gone. */
+  record: boolean;
+  /** Kept replies taken from the small store. */
+  replies: number;
+  /** Files taken from the store of replies. */
+  files: number;
+}
+/** The two stores of the device with the own place guarded (`ownGuard`). */
+export interface OwnGuard {
+  kept: Kept | null;
+  replies: ReplyStore | null;
+  /** Takes the own place off the device and shuts the guard. */
+  forget(): Promise<OwnForgotten>;
+  /** True from a `forget` until a position is kept again. */
+  shut(): boolean;
+}
+/**
+ * THE DEVICE'S OWN PLACE CAN BE TAKEN OFF THE DEVICE, AND STAYS OFF. MEASURED Dec 18, 2026, 10:19 AM MT: after the
+ * device was found outside the forecast's area the record beside the saved places went at once, and the kept POINT of
+ * the own place (it holds the position to four decimals) and its list of stations stayed for 7 days, its five files
+ * in the store of replies for 12 hours, and the keys an earlier build wrote for each position for 7 days.
+ * `forget` takes away, and nothing else:
+ *   - the own place's record beside the saved places; the saved places stay as they are, in their order;
+ *   - every kept reply (the keys that begin `reply:`) but those of the saved places: the POINT at each saved place's
+ *     own position and the list of stations that POINT names. The own place's two go, the keys of earlier positions
+ *     go, and with them the replies of towns that were only listed or opened, which cannot be told from an earlier
+ *     position by their key; those are asked again when the town is next listed or opened. A store with no `keys`
+ *     or `remove` keeps its replies until they are 7 days old;
+ *   - in the store of replies, the files `ownFilesOf` names.
+ * A ROUND STILL ON ITS WAY DOES NOT PUT IT BACK. A round asked before `forget` ends after it and would write the own
+ * place's POINT, its list and its files again. From `forget` the guard is shut: a write of the own place's two keys
+ * is dropped, and a write to the store of replies loses the files `ownFilesOf` names. The guard opens when the saved
+ * places are next written with an own place beside them, which the app does when the device gives a position anew
+ * (src/data/source.ts, `locate`); nothing else opens it. What is shown does not change: a reply not kept is asked again.
+ * LEFT: a position the device gave before `forget`, whose POINT answers after it, is written as a position given anew.
+ * LEFT: the files a shut guard dropped were marked as written by the round (`deviceWrites`), so after a position given
+ * anew in the same visit the store of replies gets the own place's files again when a mark changes, within 3 hours.
+ */
+export function ownGuard(kept: Kept | null | undefined, replies: ReplyStore | null | undefined): OwnGuard {
+  let shut = false;
+  const guardedKept: Kept | null = !kept
+    ? null
+    : {
+        get: (key) => kept.get(key),
+        set: (key, value) => {
+          if (shut && key === KEPT_PLACES && placesHoldOwn(value)) shut = false;
+          if (shut && (key === KEPT_OWN_POINT || key === KEPT_OWN_STATIONS)) return;
+          kept.set(key, value);
+        },
+        ...(typeof kept.keys === 'function' ? { keys: () => kept.keys!() } : {}),
+        ...(typeof kept.remove === 'function' ? { remove: (key: string) => kept.remove!(key) } : {}),
+      };
+  const guardedReplies: ReplyStore | null = !replies
+    ? null
+    : {
+        all: () => replies.all(),
+        drop: (files) => replies.drop(files),
+        put: async (writes) => {
+          if (!shut) return replies.put(writes);
+          const held = await replies.all().catch(() => ({}) as Record<string, DeviceReply>);
+          const own = new Set(ownFilesOf({ ...held, ...writes }));
+          const rest = Object.fromEntries(Object.entries(writes).filter(([file]) => !own.has(file)));
+          if (Object.keys(rest).length > 0) await replies.put(rest);
+        },
+      };
+  const forget = async (): Promise<OwnForgotten> => {
+    shut = true;
+    const out: OwnForgotten = { record: false, replies: 0, files: 0 };
+    if (kept) {
+      try {
+        const text = kept.get(KEPT_PLACES);
+        if (text !== null && placesHoldOwn(text)) {
+          kept.set(KEPT_PLACES, placesWithoutOwn(text));
+          out.record = true;
+        }
+      } catch {
+        // A store that refuses keeps what it has.
+      }
+      try {
+        if (typeof kept.keys === 'function' && typeof kept.remove === 'function') {
+          const stays = new Set<string>();
+          for (const place of readSavedPlaces(kept)) {
+            const key = KEPT_REPLY + pointAddress(place.latitude, place.longitude);
+            stays.add(key);
+            try {
+              const held: unknown = JSON.parse(kept.get(key) ?? 'null');
+              const list = addressesNamed(isObject(held) ? held.reply : null)?.stations;
+              if (list !== undefined) stays.add(KEPT_REPLY + list);
+            } catch {
+              // A text that does not read names no list.
+            }
+          }
+          for (const key of kept.keys()) {
+            if (!key.startsWith(KEPT_REPLY) || stays.has(key)) continue;
+            kept.remove(key);
+            out.replies += 1;
+          }
+        }
+      } catch {
+        // A store that cannot be listed or changed is left as it is.
+      }
+    }
+    if (replies) {
+      try {
+        const files = ownFilesOf(await replies.all());
+        if (files.length > 0) await replies.drop(files);
+        out.files = files.length;
+      } catch {
+        // Nothing is taken from a store that fails; its files go at 12 hours.
+      }
+    }
+    return out;
+  };
+  return { kept: guardedKept, replies: guardedReplies, forget, shut: () => shut };
 }
 
 // ---- The slot the screens read through ----
