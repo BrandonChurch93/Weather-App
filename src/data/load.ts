@@ -1090,11 +1090,15 @@ export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[], here?
   }
 }
 
+/** How many places beside the place in view are asked at one time (12.2: "other places two at a time"). */
+export const PLACES_AT_ONCE = 2;
 export interface LiveOptions {
   /** Called with the set so far each time a reply lands, so a value shows when its reply arrives and not after the whole round. */
   onReply?: (set: RawSet) => void;
   /** True: STORMS and the aurora grid are read from the data repo (6.6). */
   dataRepo?: boolean;
+  /** The id of the place in view: it is asked first and alone, the others after it (`PLACES_AT_ONCE`). Left out, or the id of no place asked: the first of the list. */
+  first?: string;
   /** True for an address whose host is left alone (the ceiling): it is not tried again. */
   leftAlone?: (address: string) => boolean;
   /** Ends when the connection is seen to return: a wait between two tries of a call ends with it (`courteous`). */
@@ -1135,7 +1139,21 @@ export function withVisitSaved(manifest: unknown, saved: readonly string[]): unk
 
 /** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
 export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait, options: LiveOptions = {}): Promise<RawSet> {
-  const ask = courteous(readJson, wait, options.leftAlone, options.back);
+  const polite = courteous(readJson, wait, options.leftAlone, options.back);
+  // AN ADDRESS IS ASKED ONCE A ROUND. Places that share an address (the own place and a town at the device's very
+  // position, two towns under one station) were served by one call while every place was asked at one time
+  // (`courteous`). Asked one after another (`PLACES_AT_ONCE`) they are served by the first one's answer, also where
+  // that answer is a failed call: the next round asks again. A row of Search asks as before.
+  const answers = new Map<string, Promise<unknown | null>>();
+  const ask: ReadJson = options.readingsAlone
+    ? polite
+    : (address) => {
+        const held = answers.get(address);
+        if (held) return held;
+        const call = polite(address);
+        answers.set(address, call);
+        return call;
+      };
   const files: Record<string, unknown> = {};
   const set: RawSet = { manifest: liveManifest(places), files };
   // A round begins by taking away the kept replies that are too old to be read (`tidyKept`). A row of Search does not: it tidies when it keeps.
@@ -1262,42 +1280,72 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     );
     return set;
   }
+  /** The waits on a place's window (`past3Window`): each runs beside the places asked after it, and the round ends when all have. */
+  const tails: Promise<void>[] = [];
+  /** One place's calls: its POINT, then its stations with their records beside its hours, its week and its grid. */
+  const askPlace = async (place: LivePlace): Promise<void> => {
+    await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE ? KEPT_OWN_POINT : null);
+    const point = read(files, path.point(place.id), parsePoint);
+    if (point === null) return;
+    const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
+    // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
+    const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
+      await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`, place.id === HERE ? KEPT_OWN_STATIONS : null);
+      const ladder = askedStations(read(files, path.stations(place.id), parseStations));
+      await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
+      // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
+      // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.
+      // What a window asked earlier in the visit gave is put with the list first: a station's window is then asked
+      // about once an hour, not once a round.
+      const windows = options.windows ?? null;
+      if (ladder.filter((station) => withWindow(station.id, windows?.get(station.id) ?? [])).length > 0) options.onReply?.(set);
+      const window = past3Window(ladder, files, options.nowMs ?? null);
+      if (window === null || options.leftAlone?.(window.address) || options.room?.(window.address) === false) return null;
+      const landed = readJson(window.address)
+        .catch(() => null)
+        .then((reply) => {
+          const more = past3Readings(reply);
+          if (more.length === 0) return;
+          windows?.set(window.station, more);
+          if (open.has(place.id) && withWindow(window.station, more)) options.onReply?.(set);
+        });
+      return { landed };
+    })();
+    open.add(place.id);
+    const [window] = await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`), take(path.grid(place.id), point.gridUrl ?? grid)]);
+    tails.push(
+      (async (): Promise<void> => {
+        if (window) await Promise.race([window.landed, wait(PAST3_WAIT_MS)]);
+        open.delete(place.id);
+      })(),
+    );
+  };
+  // CALLS ARE SPREAD (12.2: "the place in view first, then other places two at a time"). Before this every place was
+  // asked at once. MEASURED Dec 18, 2026, 2:12 PM MT, by stand-in: 5 places, 67 calls, 43 out at once, and the place
+  // in view's last call was call 10, after the POINT of every other place. The place in view (`first`; the first of
+  // the list where none is named) is asked alone, to its last call; then the others in the list's order, never more
+  // than `PLACES_AT_ONCE` of them at a time. The warnings and the data repo's two files are asked at the start, as
+  // before. No call is made that was not made before, and an address two places share is asked once (`answers`).
+  const spread = async (): Promise<void> => {
+    const first = places.find((place) => place.id === options.first) ?? places[0];
+    if (first === undefined) return;
+    await askPlace(first);
+    const rest = places.filter((place) => place !== first);
+    let next = 0;
+    const lane = async (): Promise<void> => {
+      while (next < rest.length) {
+        const place = rest[next];
+        next += 1;
+        if (place !== undefined) await askPlace(place);
+      }
+    };
+    await Promise.all(Array.from({ length: PLACES_AT_ONCE }, () => lane()));
+    await Promise.all(tails);
+  };
   await Promise.all([
     take(path.alerts, ALERTS_ADDRESS),
     ...(options.dataRepo ? [take(path.aurora, `${DATA_REPO}sky/aurora.json`), take(path.storms, `${DATA_REPO}storms/index.json`)] : []),
-    ...places.map(async (place) => {
-      await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE ? KEPT_OWN_POINT : null);
-      const point = read(files, path.point(place.id), parsePoint);
-      if (point === null) return;
-      const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
-      // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
-      const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
-        await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`, place.id === HERE ? KEPT_OWN_STATIONS : null);
-        const ladder = askedStations(read(files, path.stations(place.id), parseStations));
-        await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
-        // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
-        // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.
-        // What a window asked earlier in the visit gave is put with the list first: a station's window is then asked
-        // about once an hour, not once a round.
-        const windows = options.windows ?? null;
-        if (ladder.filter((station) => withWindow(station.id, windows?.get(station.id) ?? [])).length > 0) options.onReply?.(set);
-        const window = past3Window(ladder, files, options.nowMs ?? null);
-        if (window === null || options.leftAlone?.(window.address) || options.room?.(window.address) === false) return null;
-        const landed = readJson(window.address)
-          .catch(() => null)
-          .then((reply) => {
-            const more = past3Readings(reply);
-            if (more.length === 0) return;
-            windows?.set(window.station, more);
-            if (open.has(place.id) && withWindow(window.station, more)) options.onReply?.(set);
-          });
-        return { landed };
-      })();
-      open.add(place.id);
-      const [window] = await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`), take(path.grid(place.id), point.gridUrl ?? grid)]);
-      if (window) await Promise.race([window.landed, wait(PAST3_WAIT_MS)]);
-      open.delete(place.id);
-    }),
+    spread(),
   ]);
   return set;
 }
