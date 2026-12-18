@@ -158,7 +158,7 @@ describe('a visit near Seattle, then one 20 minutes on elsewhere, through the wh
   const nampa = town('nampa-id');
   const NAMES = ['place.name', 'place.state', 'place.is_current', 'now.temp', 'hour[1].temp', 'day[1].high'];
   /** `second` is where the device is on the second visit and the POINT it is answered; `fails` names the recorded files not answered then. */
-  const visits = async (second: [number, number], secondPoint: string, fails: (file: string) => boolean, third: 'none' | 'no-connection' = 'none') => {
+  const visits = async (second: [number, number], secondPoint: string, fails: (file: string) => boolean, third: 'none' | 'no-connection' = 'none', secondConnected = true) => {
     const text = new Map<string, string>();
     const kept: Kept = { get: (key) => text.get(key) ?? null, set: (key, value) => void text.set(key, value), keys: () => [...text.keys()], remove: (key) => void text.delete(key) };
     const held: Record<string, DeviceReply> = {};
@@ -185,7 +185,7 @@ describe('a visit near Seattle, then one 20 minutes on elsewhere, through the wh
       return { located, state: v.state, ...Object.fromEntries(NAMES.map((name) => [name, v.get(name)?.text ?? null])) } as Record<string, string | null>;
     };
     const first = await visit(P1, SEATTLE_POINT, 'all', NOW);
-    const next = await visit(second, secondPoint, 'some', NOW + 20 * MINUTE);
+    const next = secondConnected ? await visit(second, secondPoint, 'some', NOW + 20 * MINUTE) : await visit(second, null, 'none', NOW + 20 * MINUTE);
     const last = third === 'none' ? null : await visit(second, null, 'none', NOW + 25 * MINUTE);
     return { first, next, last, held };
   };
@@ -224,5 +224,19 @@ describe('a visit near Seattle, then one 20 minutes on elsewhere, through the wh
     const { first, next } = await visits(P1_ON, SEATTLE_POINT, (file) => /^(hourly|forecast|grid)\/seattle-wa/.test(file));
     seattleOnly(first);
     expect(next).toMatchObject({ located: 'here', 'place.name': 'Seattle', 'now.temp': '48°', 'hour[1].temp': '45°', 'day[1].high': '48°' });
+  });
+  it('at Denver with no connection: the place of the visit before whole, its own name and state over its own numbers', async () => {
+    const { first, next, held } = await visits(P2, DENVER_POINT, () => true, 'none', false);
+    seattleOnly(first);
+    expect(next).toMatchObject({ located: 'source-down', state: 'offline', 'place.name': 'Seattle', 'place.state': 'Washington', 'now.temp': '48°', 'hour[1].temp': '45°', 'day[1].high': '48°' });
+    expect(held[path.point(HERE)]!.of).toBe(at(P1));
+  });
+  it('at Denver with the POINT answering at launch and every call of the round failing: the place before whole, and whole again on the visit after with no connection', async () => {
+    const { first, next, last, held } = await visits(P2, DENVER_POINT, () => true, 'no-connection');
+    seattleOnly(first);
+    expect(next).toMatchObject({ located: 'here', state: 'offline', 'place.name': 'Seattle', 'place.state': 'Washington', 'now.temp': '48°', 'hour[1].temp': '45°', 'day[1].high': '48°' });
+    // The place kept beside the saved places says Denver, Colorado by now; the replies kept are Seattle's. The name is one place's.
+    expect(last).toMatchObject({ located: 'source-down', state: 'offline', 'place.name': 'Seattle', 'place.state': 'Washington', 'now.temp': '48°', 'hour[1].temp': '45°', 'day[1].high': '48°' });
+    expect(held[path.point(HERE)]!.of).toBe(at(P1));
   });
 });
