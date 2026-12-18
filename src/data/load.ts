@@ -924,6 +924,8 @@ export interface Kept {
 }
 /** POINT and STATIONS are kept on the device for 7 days per place (2.4, 3.1). */
 export const POINT_KEPT_MS = 7 * 24 * 3600 * 1000;
+/** A list of stations that came whole and empty is kept this long and then asked again (`keptFor` in `liveSet`). */
+export const EMPTY_LIST_KEPT_MS = 3600 * 1000;
 export const KEPT_REPLY = 'reply:';
 /**
  * The most the kept replies fill together, in characters, keys and text. RECKONED, a starting number: the 12 saved
@@ -1119,28 +1121,38 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     options.onReply?.(set);
   };
   /**
-   * Whether a reply is one to keep for 7 days: a POINT that reads as one, a list of stations that holds a station.
-   * AN EMPTY LIST IS NOT KEPT. MEASURED Dec 17, 2026, 3:49:45 PM MT: the weather service answered Anchorage's list
-   * with 200 and no station (its own held copy, good for a day). Kept as it came, the device would have shown
-   * Anchorage with no station for 7 days, six of them after the service had its list again. An empty list is now
-   * asked again with the place's next round: one call, STATIONS, which `CALLS_A_PLACE` already counts in every round.
+   * How long a reply may be kept and read again: 7 days for a POINT that reads as one and for a list of stations
+   * that holds a station; `EMPTY_LIST_KEPT_MS` for a list of the known shape that holds none; 0, never kept, for
+   * anything else (no reply, a POINT or a list that does not read as one, a list whose entries name no station).
+   * AN EMPTY LIST IS KEPT ONE HOUR, NEVER 7 DAYS. MEASURED Dec 17, 2026, 3:49:45 PM MT: the weather service answered
+   * Anchorage's list with 200 and no station (its own held copy, good for a day). Kept as it came, the device would
+   * have shown Anchorage with no station for 7 days, six of them after the service had its list again. Asked again
+   * with every round it would be 12 calls an hour for nothing while the list stays empty. One hour: one call an
+   * hour, and the readings stand within the hour of the app being answered with a whole list. RECKONED: a browser
+   * may answer the hourly call from its own held copy for as long as the service's header allows (that reply said
+   * a day), so in a browser the wait can be longer than the hour; the app sends no header to ask past it.
    */
-  const worthKeeping = (file: string, reply: unknown): boolean => {
-    if (reply === null || reply === undefined) return false;
+  const keptFor = (file: string, reply: unknown): number => {
+    if (reply === null || reply === undefined) return 0;
     const holder = { [file]: reply };
-    if (/^stations\//.test(file)) return (read(holder, file, parseStations) ?? []).length > 0;
-    if (/^points\//.test(file)) return read(holder, file, parsePoint) !== null;
-    return true;
+    if (/^stations\//.test(file)) {
+      const list = read(holder, file, parseStations);
+      if (list === null) return 0;
+      if (list.length > 0) return POINT_KEPT_MS;
+      return isObject(reply) && Array.isArray(reply.features) && reply.features.length === 0 ? EMPTY_LIST_KEPT_MS : 0;
+    }
+    if (/^points\//.test(file)) return read(holder, file, parsePoint) !== null ? POINT_KEPT_MS : 0;
+    return POINT_KEPT_MS;
   };
-  /** A reply the device keeps for 7 days: asked only when none is kept or the kept one is older. */
+  /** A reply the device keeps (`keptFor`): asked only when none is kept or the kept one is older than its kind may be. */
   const takeKept = async (file: string, address: string): Promise<void> => {
     const kept = options.kept ?? null;
     const now = options.nowMs ?? null;
     if (kept !== null && now !== null) {
       try {
         const held: unknown = JSON.parse(kept.get(KEPT_REPLY + address) ?? 'null');
-        // A kept reply that is not worth keeping (an empty list of stations a device kept before this rule) is asked again.
-        if (isObject(held) && typeof held.atMs === 'number' && now - held.atMs >= 0 && now - held.atMs < POINT_KEPT_MS && worthKeeping(file, held.reply)) {
+        // A kept reply past the time its kind may be kept (an empty list of stations after an hour, whenever it was written) is asked again.
+        if (isObject(held) && typeof held.atMs === 'number' && now - held.atMs >= 0 && now - held.atMs < keptFor(file, held.reply)) {
           files[file] = held.reply;
           // A reply a row of Search wrote, read now by a round: its place was opened, and it is kept as a place's from here on (`tidyKept`).
           if (held.row === true && !options.readingsAlone) {
@@ -1158,7 +1170,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       }
     }
     await take(file, address);
-    if (kept !== null && now !== null && worthKeeping(file, files[file])) {
+    if (kept !== null && now !== null && keptFor(file, files[file]) > 0) {
       try {
         const text = JSON.stringify(options.readingsAlone ? { atMs: now, row: true, reply: files[file] } : { atMs: now, reply: files[file] });
         // Room is made first (`tidyKept`): the replies never fill the store, so the saved places always have theirs.

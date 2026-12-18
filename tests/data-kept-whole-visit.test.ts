@@ -6,6 +6,8 @@
 //   2. the next visit, with no connection, shows the weather the device kept (12.2), asks no POINT and no list of
 //      stations, and takes nothing away;
 //   3. the visit after that, with a connection again, asks no POINT and no list of stations either.
+//   4. a place whose list of stations came empty: a return visit inside the hour asks no list, one past the hour does,
+//      and a list that then comes whole is kept (src/data/load.ts, `EMPTY_LIST_KEPT_MS`).
 // No call leaves the machine: the replies are the recorded ones of Denver.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -13,7 +15,7 @@ import { join } from 'node:path';
 import { loadConfig } from '../src/core/config';
 import { parseAddress } from '../src/app/address';
 import { createSource } from '../src/data/source';
-import { KEPT_REPLY, POINT_KEPT_MS, type DeviceReply, type Kept, type ReplyStore } from '../src/data/load';
+import { EMPTY_LIST_KEPT_MS, KEPT_REPLY, POINT_KEPT_MS, path, type DeviceReply, type Kept, type ReplyStore } from '../src/data/load';
 import { RECORDED } from './dataSet';
 
 const config = loadConfig();
@@ -25,12 +27,14 @@ const byAddress = new Map(manifest.files.map((f) => [f.address, f.path]));
 const denver = manifest.places.filter((p) => p.id === 'denver-co');
 const wait = async (): Promise<void> => undefined;
 const POINT_OR_LIST = /\/points\/|\/stations$/;
+const DENVER_LIST = manifest.files.find((f) => f.path === path.stations('denver-co'))!.address;
 
 /** The weather service: the recorded replies, or nothing at all when the connection is cut. Every address asked is noted. */
-const service = (cut: boolean) => {
+const service = (cut: boolean, emptyList = false) => {
   const asked: string[] = [];
   const outside = async (at: string): Promise<unknown | null> => {
     asked.push(at);
+    if (at === DENVER_LIST && emptyList && !cut) return { type: 'FeatureCollection', features: [], observationStations: [] };
     const file = byAddress.get(at);
     return file && !cut ? (JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) as unknown) : null;
   };
@@ -108,5 +112,44 @@ describe('two visits with a store that can be listed and cleared', () => {
     expect(three.asked.length).toBeGreaterThan(0);
     expect(replyKeys(d.text)).toEqual(afterFirst);
     for (const [key, value] of others) expect(d.text.get(key), key).toBe(value);
+  });
+
+  it('a place whose list came empty: the next visit inside the hour asks no list, the visit past the hour does, and the whole list is kept', async () => {
+    const d = device();
+    const LIST_KEY = KEPT_REPLY + DENVER_LIST;
+    const lists = (asked: string[]) => asked.filter((a) => a === DENVER_LIST).length;
+    const READINGS = ['now.temp', 'wind.speed', 'hum.value', 'pres.value'];
+
+    // The first visit: the list comes empty. The readings are hidden, the forecast stands, and no forecast is in a reading's place.
+    const one = service(false, true);
+    const first = createSource(config, address, { outside: one.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
+    await first.load(address, RECORDED_AT);
+    const v1 = first.values(address, RECORDED_AT);
+    for (const name of READINGS) expect(v1.get(name), name).toBeUndefined();
+    expect(v1.get('day[1].high')).toBeDefined();
+    expect(lists(one.asked)).toBe(1);
+    expect((JSON.parse(d.text.get(LIST_KEY)!) as { atMs: number; reply: { features: unknown[] } }).reply.features).toEqual([]);
+
+    // A visit 30 minutes on: the service has its list again, but the hour is not up. No call for the list.
+    const two = service(false);
+    const second = createSource(config, address, { outside: two.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
+    await second.load(address, RECORDED_AT + 30 * MINUTE);
+    expect(lists(two.asked)).toBe(0);
+    for (const name of READINGS) expect(second.values(address, RECORDED_AT + 30 * MINUTE).get(name), name).toBeUndefined();
+
+    // A visit at the hour: the list is asked, comes whole, and is kept with this visit's time.
+    const three = service(false);
+    const third = createSource(config, address, { outside: three.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
+    await third.load(address, RECORDED_AT + EMPTY_LIST_KEPT_MS);
+    expect(lists(three.asked)).toBe(1);
+    const whole = JSON.parse(d.text.get(LIST_KEY)!) as { atMs: number; reply: { features: unknown[] } };
+    expect(whole.atMs).toBe(RECORDED_AT + EMPTY_LIST_KEPT_MS);
+    expect(whole.reply.features.length).toBeGreaterThan(0);
+
+    // And a visit a day later asks no list: the whole one is kept 7 days.
+    const four = service(false);
+    const fourth = createSource(config, address, { outside: four.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
+    await fourth.load(address, RECORDED_AT + 24 * 60 * MINUTE);
+    expect(lists(four.asked)).toBe(0);
   });
 });
