@@ -2,7 +2,7 @@
 // answered Anchorage's list of stations with 200 and no station, its own held copy, good for a day. The device kept
 // POINT and STATIONS for 7 days whatever they held (src/data/load.ts, `takeKept`), so a device that met the empty
 // list kept it: no temperature, wind, humidity or pressure for Anchorage for 7 days, six of them after the service
-// had its list again. This file holds three things:
+// had its list again. This file holds five things:
 //   1. what the page is given while the list is empty: the readings hidden and nothing in their place (kit/spec/DATA.md
 //      3.2: "4. Hide the value." and "No forecast value ever stands in for a reading, with one exception named in its
 //      row: the condition now."), the hours and the week whole;

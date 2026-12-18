@@ -8,6 +8,8 @@
 //   3. the visit after that, with a connection again, asks no POINT and no list of stations either.
 //   4. a place whose list of stations came empty: a return visit inside the hour asks no list, one past the hour does,
 //      and a list that then comes whole is kept (src/data/load.ts, `EMPTY_LIST_KEPT_MS`).
+//   5. the empty list's hour ending on a visit with no connection: the kept weather stands, no reading is made up,
+//      the kept empty list is left as it was, and the visit after, with a connection, asks the list and shows the readings.
 // No call leaves the machine: the replies are the recorded ones of Denver.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -151,5 +153,47 @@ describe('two visits with a store that can be listed and cleared', () => {
     const fourth = createSource(config, address, { outside: four.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
     await fourth.load(address, RECORDED_AT + 24 * 60 * MINUTE);
     expect(lists(four.asked)).toBe(0);
+  });
+
+  it('the empty list\'s hour ends on a visit with no connection: the kept weather stands with no reading made up, and the next visit asks the list and shows the readings', async () => {
+    const d = device();
+    const LIST_KEY = KEPT_REPLY + DENVER_LIST;
+    const lists = (asked: string[]) => asked.filter((a) => a === DENVER_LIST).length;
+    const READINGS = ['now.temp', 'wind.speed', 'hum.value', 'pres.value'];
+    const START = RECORDED_AT - 65 * MINUTE;
+
+    // The first visit: the list comes empty and is kept with the visit's time.
+    const one = service(false, true);
+    const first = createSource(config, address, { outside: one.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
+    await first.load(address, START);
+    expect(lists(one.asked)).toBe(1);
+    const written = d.text.get(LIST_KEY)!;
+    expect((JSON.parse(written) as { atMs: number; reply: { features: unknown[] } }).atMs).toBe(START);
+    expect((JSON.parse(written) as { atMs: number; reply: { features: unknown[] } }).reply.features).toEqual([]);
+
+    // The second visit, at the hour, with no connection: the list is asked and nothing answers.
+    const two = service(true);
+    const second = createSource(config, address, { outside: two.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
+    const dark = START + EMPTY_LIST_KEPT_MS;
+    await second.load(address, dark);
+    const v = second.values(address, dark);
+    expect(v.state).toBe('offline');
+    for (const name of READINGS) expect(v.get(name), name).toBeUndefined();
+    expect(v.get('day[1].high')).toBeDefined();
+    expect(lists(two.asked)).toBeGreaterThan(0);
+    // The kept empty list is left as it was: a call with no answer writes nothing.
+    expect(d.text.get(LIST_KEY)).toBe(written);
+
+    // The third visit, 5 minutes on, with a connection: the list is asked once, comes whole, is kept, and the readings stand.
+    const three = service(false);
+    const third = createSource(config, address, { outside: three.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
+    await third.load(address, RECORDED_AT);
+    const back = third.values(address, RECORDED_AT);
+    expect(lists(three.asked)).toBe(1);
+    expect(back.state).toBeNull();
+    expect(back.get('now.temp')?.text).toBe('36°');
+    const whole = JSON.parse(d.text.get(LIST_KEY)!) as { atMs: number; reply: { features: unknown[] } };
+    expect(whole.atMs).toBe(RECORDED_AT);
+    expect(whole.reply.features.length).toBeGreaterThan(0);
   });
 });
