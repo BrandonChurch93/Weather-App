@@ -103,6 +103,40 @@ describe('the replies the device keeps', () => {
     expect(replyChars() + 250_000).toBeLessThanOrEqual(KEPT_REPLIES_MOST);
   });
 
+  it('take the replies of towns only listed in Search before a place\'s own, though the place\'s are older', () => {
+    const { kept, text } = device();
+    const each = 300_000;
+    const row = (atMs: number) => JSON.stringify({ atMs, row: true, reply: { filler: 'x'.repeat(each) } });
+    text.set(`${KEPT_REPLY}saved-old`, reply(NOW - 6 * DAY, each));
+    text.set(`${KEPT_REPLY}row-older`, row(NOW - 2 * DAY));
+    text.set(`${KEPT_REPLY}row-newer`, row(NOW - 1 * DAY));
+    text.set(`${KEPT_REPLY}saved-new`, reply(NOW - 1000, each));
+    // Four of 300,000 are over: one goes, and it is the older row, not the place's reply of six days ago.
+    expect(tidyKept(kept, NOW)).toBe(1);
+    expect([...text.keys()].sort()).toEqual([`${KEPT_REPLY}row-newer`, `${KEPT_REPLY}saved-new`, `${KEPT_REPLY}saved-old`]);
+    // Room for one more of 300,000: the last row goes; the two places' replies stand.
+    expect(tidyKept(kept, NOW, each)).toBe(1);
+    expect([...text.keys()].sort()).toEqual([`${KEPT_REPLY}saved-new`, `${KEPT_REPLY}saved-old`]);
+    // With no row left the oldest place's reply is the next to go.
+    expect(tidyKept(kept, NOW, 2 * each + 50_000)).toBe(1);
+    expect([...text.keys()]).toEqual([`${KEPT_REPLY}saved-new`]);
+  });
+
+  it('a town listed in Search and then opened is kept as a place from the round that reads it, and is not asked again', async () => {
+    const { kept, text } = device();
+    const asked: string[] = [];
+    const noted = async (address: string) => (asked.push(address), ask(address));
+    await liveSet([town(7)], noted, async () => undefined, { readingsAlone: true, kept, nowMs: NOW });
+    expect([...text.values()].every((value) => value.startsWith(`{"atMs":${NOW},"row":true,`))).toBe(true);
+    const before = asked.filter((a) => /\/points\/|\/stations$/.test(a)).length;
+    expect(before).toBe(2);
+    await liveSet([town(7)], noted, async () => undefined, { kept, nowMs: NOW + 60_000 });
+    // The round read the two kept replies (no POINT, no list asked again), and they are a place's now, with the time they were fetched.
+    expect(asked.filter((a) => /\/points\/|\/stations$/.test(a)).length).toBe(before);
+    expect([...text.values()].every((value) => value.startsWith(`{"atMs":${NOW},"reply":`))).toBe(true);
+    expect(text.size).toBe(2);
+  });
+
   it('holds the 12 saved places and the device\'s own, each at the largest pair measured, with none taken', () => {
     const { kept, text } = device();
     // MEASURED on the five recorded places: the largest POINT and list together, as kept, 58,914 characters (Seattle).
@@ -114,6 +148,10 @@ describe('the replies the device keeps', () => {
   it('after 200 towns listed in Search the saved places are still written and read back; before, the store filled and refused them', async () => {
     const saved = Array.from({ length: SAVED_PLACES_MOST }, (_, i) => town(1000 + i));
     const tidied = device();
+    // The 12 saved places have had their round: their replies are kept as places' replies.
+    await liveSet(saved, ask, async () => undefined, { kept: tidied.kept, nowMs: NOW - 3 * DAY });
+    const savedKeys = [...tidied.text.keys()];
+    expect(savedKeys.length).toBe(2 * SAVED_PLACES_MOST);
     let most = 0;
     for (let i = 0; i < 200; i += 1) {
       await liveSet([town(i)], ask, async () => undefined, { readingsAlone: true, kept: tidied.kept, nowMs: NOW + i * 1000 });
@@ -124,6 +162,11 @@ describe('the replies the device keeps', () => {
     // The newest town's two replies are kept; the first town's are gone.
     expect([...tidied.text.keys()].some((key) => key.includes('/points/47.199,'))).toBe(true);
     expect([...tidied.text.keys()].some((key) => key.includes('/points/47,'))).toBe(false);
+    // Listing 200 towns cost no saved place its kept reply: the next round asks no POINT and no list of stations.
+    for (const key of savedKeys) expect(tidied.text.has(key), key).toBe(true);
+    const again: string[] = [];
+    await liveSet(saved, async (address) => (again.push(address), ask(address)), async () => undefined, { kept: tidied.kept, nowMs: NOW + 300_000 });
+    expect(again.filter((a) => /\/points\/|\/stations$/.test(a))).toEqual([]);
     writeSavedPlaces(tidied.kept, saved);
     expect(readSavedPlaces(tidied.kept).map((p) => p.id)).toEqual(saved.map((p) => p.id));
 

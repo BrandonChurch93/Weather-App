@@ -932,14 +932,17 @@ export const KEPT_REPLY = 'reply:';
  * 5 MiB a browser gives a site's store (STATED by MDN, Storage quotas and eviction criteria; no browser was run).
  */
 export const KEPT_REPLIES_MOST = 1_000_000;
-/** When a kept reply was written, read off the front of its text (`takeKept` writes `{"atMs":...` first); null for any other text. */
-function keptAt(text: string | null): number | null {
+/**
+ * When a kept reply was written, and whether a row of Search wrote it and no round has read it since: read off the
+ * front of its text (`takeKept` writes `{"atMs":...` first, and `"row":true` next for a row); null for any other text.
+ */
+function keptFront(text: string | null): { atMs: number; row: boolean } | null {
   if (text === null) return null;
-  const front = /^\{"atMs":(\d+(?:\.\d+)?),/.exec(text);
-  if (front) return Number(front[1]);
+  const front = /^\{"atMs":(\d+(?:\.\d+)?),("row":true,)?/.exec(text);
+  if (front) return { atMs: Number(front[1]), row: front[2] !== undefined };
   try {
     const held: unknown = JSON.parse(text);
-    return isObject(held) && typeof held.atMs === 'number' ? held.atMs : null;
+    return isObject(held) && typeof held.atMs === 'number' ? { atMs: held.atMs, row: held.row === true } : null;
   } catch {
     return null;
   }
@@ -949,25 +952,27 @@ function keptAt(text: string | null): number | null {
  * was opened or listed in Search and never took one away: a reply older than 7 days was never read again and never
  * removed, and a full store refused the saved places with no word (the place added was gone at the next open).
  * Taken away here, of the keys that begin `reply:` and no other: every reply `takeKept` would not read at this
- * instant (older than 7 days, stamped after now, or not the text it writes), and then the oldest first until the
- * rest and `incoming` characters fit in `KEPT_REPLIES_MOST`. Nothing that is shown changes: a reply taken away is
- * asked again when its place is next asked. A store with no `keys` or `remove` is left as it is. Gives the count taken.
+ * instant (older than 7 days, stamped after now, or not the text it writes), and then, until the rest and `incoming`
+ * characters fit in `KEPT_REPLIES_MOST`: first the replies of towns that were only listed in Search, the oldest
+ * first, and after them the replies a round has read (a place opened or saved), the oldest first. So listing towns
+ * never costs a saved place its kept reply. Nothing that is shown changes: a reply taken away is asked again when
+ * its place is next asked. A store with no `keys` or `remove` is left as it is. Gives the count taken.
  */
 export function tidyKept(kept: Kept | null | undefined, nowMs: number, incoming = 0): number {
   if (!kept || typeof kept.keys !== 'function' || typeof kept.remove !== 'function') return 0;
   let taken = 0;
   try {
-    const held: { key: string; atMs: number; chars: number }[] = [];
+    const held: { key: string; atMs: number; row: boolean; chars: number }[] = [];
     for (const key of kept.keys()) {
       if (!key.startsWith(KEPT_REPLY)) continue;
       const text = kept.get(key);
-      const atMs = keptAt(text);
-      if (text === null || atMs === null || nowMs - atMs < 0 || nowMs - atMs >= POINT_KEPT_MS) {
+      const front = keptFront(text);
+      if (text === null || front === null || nowMs - front.atMs < 0 || nowMs - front.atMs >= POINT_KEPT_MS) {
         kept.remove(key);
         taken += 1;
-      } else held.push({ key, atMs, chars: key.length + text.length });
+      } else held.push({ key, ...front, chars: key.length + text.length });
     }
-    held.sort((a, b) => a.atMs - b.atMs || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    held.sort((a, b) => Number(b.row) - Number(a.row) || a.atMs - b.atMs || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     let sum = held.reduce((all, one) => all + one.chars, 0) + Math.max(0, incoming);
     for (const one of held) {
       if (sum <= KEPT_REPLIES_MOST) break;
@@ -1137,6 +1142,14 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
         // A kept reply that is not worth keeping (an empty list of stations a device kept before this rule) is asked again.
         if (isObject(held) && typeof held.atMs === 'number' && now - held.atMs >= 0 && now - held.atMs < POINT_KEPT_MS && worthKeeping(file, held.reply)) {
           files[file] = held.reply;
+          // A reply a row of Search wrote, read now by a round: its place was opened, and it is kept as a place's from here on (`tidyKept`).
+          if (held.row === true && !options.readingsAlone) {
+            try {
+              kept.set(KEPT_REPLY + address, JSON.stringify({ atMs: held.atMs, reply: held.reply }));
+            } catch {
+              // Refused: it stays a row's, and is read all the same.
+            }
+          }
           options.onReply?.(set);
           return;
         }
@@ -1147,7 +1160,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     await take(file, address);
     if (kept !== null && now !== null && worthKeeping(file, files[file])) {
       try {
-        const text = JSON.stringify({ atMs: now, reply: files[file] });
+        const text = JSON.stringify(options.readingsAlone ? { atMs: now, row: true, reply: files[file] } : { atMs: now, reply: files[file] });
         // Room is made first (`tidyKept`): the replies never fill the store, so the saved places always have theirs.
         tidyKept(kept, now, KEPT_REPLY.length + address.length + text.length);
         kept.set(KEPT_REPLY + address, text);
