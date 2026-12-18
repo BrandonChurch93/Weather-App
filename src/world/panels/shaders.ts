@@ -50,7 +50,7 @@ ${ENV_PANO}
 uniform sampler2D uSoft;
 uniform vec2 uFrame, uTarget;
 uniform vec4 uRect;
-uniform float uRadius, uPhase, uExposure, uDim, uScale;
+uniform float uRadius, uPhase, uExposure, uDim, uScale, uMost;
 uniform vec3 uTint, uSheen, uFaint;
 uniform vec4 uBody;   // keep, the sheen's fall (CSS px), its shape, the inner glow's share
 uniform vec4 uRim;    // brightness, least, own colour, ceiling
@@ -88,7 +88,10 @@ void main(){
   vec3 kept = soft * uBody.x;
   float held = lum(kept) * uExposure;
   if(held > ${HOLD.from.toFixed(3)}) kept *= (${HOLD.from.toFixed(3)} + ${(HOLD.most - HOLD.from).toFixed(3)} * (1.0 - exp((${HOLD.from.toFixed(3)} - held) / ${(HOLD.most - HOLD.from).toFixed(3)}))) / held;
-  vec3 body = kept + (uTint + uSheen * glow) / uExposure;
+  // LOOK ONLY (row 165): the light the look adds is cut where the kept scene and it would pass uMost (settings.ts, LIT_MOST).
+  vec3 add = uTint + uSheen * glow;
+  add *= min(1.0, max(uMost - lum(kept) * uExposure, 0.0) / max(lum(add), 1e-6));
+  vec3 body = kept + add / uExposure;
   // The ring of light of a press (MOTION 9.6): a band at its radius about the point touched, on the body, under the lit line. No ring: it adds nothing.
   float band = (length(p - uRing.xy) - uRing.z) / max(uRingWide, 1e-3);
   body += uRingCol * (uRing.w * exp(-band * band)) / uExposure;

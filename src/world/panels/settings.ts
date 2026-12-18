@@ -160,6 +160,15 @@ export const SHADOW = {
  * touched: at night, at dusk and under a blue sky the glass is what it was.
  */
 export const HOLD = { from: 0.09, most: 0.15 } as const;
+/**
+ * LOOK ONLY (kit/FAULTS.md row 165; the lead's D3413 of Dec 17, 2026). THE SWITCH'S LIT FILL GIVES WAY ON A BRIGHT GROUND. The lit
+ * look adds its tint and its sheen over the kept scene, so under Hot at 9:00 AM the fill behind the lit word stood at 0.224 on the
+ * screen and white read 3.84 to 1 on it (MEASURED on kept stills of main c09a6d0a3, CAPTURE, Desktop 1408 and iPad 1194, scale 1).
+ * The light a look adds is cut where the kept scene and it would pass `LIT_MOST`, as light after the exposure and before the tone
+ * curve: 0.171 reads 0.183 on the screen (HOLD's note, above); 0.165 is that less a margin, RECKONED, not fitted. The lit line is
+ * laid after the body and is not cut. A panel that is not the switch's lit fill is handed `NO_MOST` and is what it was.
+ */
+export const LIT_MOST = 0.165, NO_MOST = 9;
 /** The shader's own line (shaders.ts, PANEL_FRAG), for a test: the kept light `x` as the glass shows it. */
 export function holdOf(x: number): number {
   return x > HOLD.from ? HOLD.from + (HOLD.most - HOLD.from) * (1 - Math.exp((HOLD.from - x) / (HOLD.most - HOLD.from))) : x;
