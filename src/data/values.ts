@@ -299,7 +299,11 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // word, the set's, a station's; the device's zone and UTC last.
   const zone = zoneOfPlace(place.id) ?? replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? input.deviceZone ?? 'UTC';
   const name = place.isCurrent ? (replies.point?.city ?? place.name) : (place.name ?? replies.point?.city ?? null);
-  const stateCode = place.state ?? replies.point?.state ?? null;
+  // The device's own place is named by its POINT, and its state is the same POINT's: a name is of one place. MEASURED
+  // Dec 18, 2026, 6:57 AM MT: a visit near Seattle; one at Denver in which the launch's POINT answered and every call of
+  // the round failed (the place kept beside the saved places then says Colorado, the replies kept are Seattle's); the
+  // visit after with no connection read "Seattle" with the state "Colorado" over Seattle's weather.
+  const stateCode = place.isCurrent && replies.point?.city ? (replies.point.state ?? place.state ?? null) : (place.state ?? replies.point?.state ?? null);
   put('place.name', name ?? 'Current location', name);
   const state = stateName(stateCode);
   if (state !== null && stateCode !== null) put('place.state', state, stateCode, state, { short: stateCode });
