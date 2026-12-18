@@ -61,8 +61,8 @@ function parts(props: ScreenProps): ScreenPart[] {
   if (layout === 'glance') return [title];
   const width = wide ? Math.min(COLUMN * s, frame.W - 2 * frame.margin - 2 * pad) : frame.W - 2 * frame.margin;
   const top = y + UNDER_TITLE * s;
-  const foot = layout === 'iphone' ? frame.H - (22 + 44 + 16) * s : frame.H - frame.margin - (wide ? pad : NARROW.under * s);
-  const sheetFoot = wide ? frame.H - frame.margin : foot + NARROW.under * s;
+  const foot = layout === 'iphone' ? frame.H - (22 + 44 + 16) * s : frame.H - frame.foot - (wide ? pad : NARROW.under * s);
+  const sheetFoot = wide ? frame.H - frame.foot : foot + NARROW.under * s;
   const sheetWide = wide ? width + 2 * pad : frame.W - 2 * (frame.margin - NARROW.out * s);
   const out: ScreenPart[] = [
     // Its own ground, no type: never a block of the scene's shade. The shadow under it is cast on the wide layouts alone: on a

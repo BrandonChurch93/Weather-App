@@ -95,7 +95,7 @@ const storm: ScreenDefinition = {
     const xs = facts.map((_, i) => (reference ? places.left + (places.facts[i]![0] - places.left) * fit : frame.margin + (i % 2) * SHORT_FACT_STEP));
     const ys = facts.map((_, i) => (reference ? places.facts[i]![1] : SHORT_FACTS_TOP + Math.floor(i / 2) * SHORT_FACT_ROW));
     const room = !reference ? frame.margin + SHORT_COLUMN : phone ? frame.area.width / frame.s - places.left : frame.reference.width * FACTS_SHARE;
-    const laid = factsAt({ layout, f, xs, ys, wide: facts.map((fact) => factLine(fact, layout)), room, tops: !phone, drop: heading.height - HEADING[layout].height, ...(reference ? {} : { floor: frame.H - frame.margin }), ...(phone ? { ceiling: STORM_PHONE_ROOM.footPx } : {}) });
+    const laid = factsAt({ layout, f, xs, ys, wide: facts.map((fact) => factLine(fact, layout)), room, tops: !phone, drop: heading.height - HEADING[layout].height, ...(reference ? {} : { floor: frame.H - frame.foot }), ...(phone ? { ceiling: STORM_PHONE_ROOM.footPx } : {}) });
     // The value figures alone: where the phone's one row holds the facts under f, the values still grow as far as the
     // row closes, the labels and the third lines at the held size. FOUND Dec 14, 2026, on 320 x 640: at 1.15 and 1.3
     // nothing of a fact grew.

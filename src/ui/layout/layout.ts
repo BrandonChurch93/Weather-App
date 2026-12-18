@@ -186,6 +186,8 @@ export interface FrameLayout {
   insets: Insets;
   /** The clear distance from a frame edge to the nearest type or control, CSS px of the frame (the reference margin times s). */
   margin: number;
+  /** The clear distance from the frame's foot, CSS px of the frame: the margin, or on a Short or a Glance frame what clears a covered bottom (`coveredFoot`). */
+  foot: number;
   /** Where things placed at the top sit (R02): the larger of the margin and the top inset + 6 px. */
   top: number;
   /** The part of the frame the interface may use: the 2.4 H cap on a very wide frame, the 0.62 H column of the iPhone layout. */
@@ -206,6 +208,21 @@ export interface FrameLayout {
   px(n: number): number;
 }
 
+/**
+ * The side margin of a Short or a Glance frame on a device that covers its left or its right (a phone on its side):
+ * the larger of the layout's own margin and the wider covered side + 6 px (as things at the top do, R02). With no
+ * side covered further than the margin it is the layout's own.
+ */
+export function coveredMargin(insets: Insets, own: number): number {
+  const side = Math.max(insets.left, insets.right);
+  return Math.max(own, side > 0 ? side + LAYOUT_RULES.clearOfInset : 0);
+}
+
+/** The same at the foot: the larger of the layout's own margin and the bottom inset + 6 px (as the bands do, R03). */
+export function coveredFoot(insets: Insets, own: number): number {
+  return Math.max(own, insets.bottom > 0 ? insets.bottom + LAYOUT_RULES.clearOfInset : 0);
+}
+
 export function frameLayout(W: number, H: number, insets: Insets = NO_INSETS, before: LayoutName | null = null, as?: LayoutName): FrameLayout {
   // `as`: the layout named, not picked: the end of a size move is laid in its own layout on the frame of the instant (MOTION 12.12).
   const layout = as ?? pickLayout(W, H, before);
@@ -215,14 +232,18 @@ export function frameLayout(W: number, H: number, insets: Insets = NO_INSETS, be
     layout === 'desktop' || layout === 'ipad' || layout === 'iphone'
       ? REFERENCES[layout]
       : { width: W, height: H, margin: rules[layout].margin, top: rules[layout].margin };
-  const margin = reference.margin * s;
-  const top = Math.max(margin, insets.top + rules.clearOfInset);
+  const own = reference.margin * s;
+  const top = Math.max(own, insets.top + rules.clearOfInset);
+  // A phone on its side: a Short or a Glance frame keeps the page's own size; its margin clears the covered sides
+  // and the bottom the device covers (`coveredMargin`). The picture and what is staged on it stay the page's own.
+  const margin = layout === 'short' || layout === 'glance' ? coveredMargin(insets, own) : own;
+  const foot = layout === 'short' || layout === 'glance' ? coveredFoot(insets, own) : own;
   let width = Math.min(W, rules.widestByHeight * H);
   if (layout === 'iphone') width = Math.min(W, rules.columnByHeight * H);
   if (layout === 'short' || layout === 'glance') width = W;
   const area = { x: (W - width) / 2, width };
   return {
-    layout, s, W, H, insets, margin, top, area, reference,
+    layout, s, W, H, insets, margin, foot, top, area, reference,
     bands: layout === 'iphone' ? phoneBands(H, top - rules.clearOfInset, s) : null,
     x(referenceX, from = 'left') {
       if (from === 'left') return area.x + referenceX * s;

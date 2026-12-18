@@ -47,7 +47,7 @@ function laid(props: ScreenProps): ScreenPart[] {
     const span = 6 * step + width;
     const middle = staged.x(under.first + 3 * under.step);
     const left = Math.max(frame.margin, Math.min(middle - span / 2, frame.W - frame.margin - span));
-    const y = Math.min(staged.y(under.y), frame.H - frame.margin - col.height * frame.s);
+    const y = Math.min(staged.y(under.y), frame.H - frame.foot - col.height * frame.s);
     for (let d = 0; d < 7 && d < values.count('day'); d += 1) {
       const name = values.get(`day[${d}].name`);
       if (!name) continue;
