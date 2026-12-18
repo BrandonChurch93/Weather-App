@@ -7,6 +7,7 @@
 //   2. the replies never fill more than `KEPT_REPLIES_MOST` characters: the oldest go first;
 //   3. on a store with a browser's limit, after 200 towns listed in Search the saved places are still written and read;
 //   4. a store that cannot be listed (no `keys`, no `remove`) is left as it was and nothing breaks.
+//   5. with no connection a round takes nothing away, and a store that throws when listed or cleared breaks no round.
 // No call leaves the machine: the replies are the recorded ones of Seattle.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -189,6 +190,43 @@ describe('the replies the device keeps', () => {
     await liveSet([town(2)], ask, async () => undefined, { kept, nowMs: NOW + POINT_KEPT_MS });
     for (const key of first) expect(text.has(key)).toBe(false);
     expect([...text.keys()].length).toBe(2);
+  });
+
+  it('with no connection a round takes away nothing it kept, and the next round with one asks no POINT and no list again', async () => {
+    const { kept, text } = device();
+    await liveSet([town(3)], ask, async () => undefined, { kept, nowMs: NOW });
+    const before = new Map(text);
+    expect(before.size).toBe(2);
+    const offline: string[] = [];
+    const cut = await liveSet([town(3)], async (address) => (offline.push(address), null), async () => undefined, { kept, nowMs: NOW + 600_000 });
+    // The POINT and the list were read off the device, not asked; what was asked (the forecasts, the readings) got no answer.
+    expect(offline.filter((a) => /\/points\/|\/stations$/.test(a))).toEqual([]);
+    expect(offline.length).toBeGreaterThan(0);
+    expect(cut.files['points/town-3-wa.json']).toEqual(JSON.parse([...before].find(([key]) => key.includes('/points/'))![1]).reply);
+    expect(new Map(text)).toEqual(before);
+    const back: string[] = [];
+    await liveSet([town(3)], async (address) => (back.push(address), ask(address)), async () => undefined, { kept, nowMs: NOW + 900_000 });
+    expect(back.filter((a) => /\/points\/|\/stations$/.test(a))).toEqual([]);
+    expect(new Map(text)).toEqual(before);
+  });
+
+  it('a store that throws when listed or cleared breaks no round: the replies are still written and read', async () => {
+    for (const broken of ['keys', 'remove'] as const) {
+      const { kept, text } = device();
+      text.set(`${KEPT_REPLY}old`, reply(NOW - 8 * DAY));
+      const failing: Kept = {
+        ...kept,
+        ...(broken === 'keys'
+          ? { keys: () => { throw new Error('the store cannot be listed'); } }
+          : { remove: () => { throw new Error('the store cannot be cleared'); } }),
+      };
+      await liveSet([town(4)], ask, async () => undefined, { kept: failing, nowMs: NOW });
+      expect([...text.keys()].filter((key) => key !== `${KEPT_REPLY}old`).length, broken).toBe(2);
+      const again: string[] = [];
+      await liveSet([town(4)], async (address) => (again.push(address), ask(address)), async () => undefined, { kept: failing, nowMs: NOW + 60_000 });
+      expect(again.filter((a) => /\/points\/|\/stations$/.test(a)), broken).toEqual([]);
+      expect(tidyKept(failing, NOW), broken).toBe(0);
+    }
   });
 
   it('the page hands in a store that can be listed and cleared (READ from the source, not run)', () => {
