@@ -28,6 +28,7 @@ import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
 import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, warmOf, FIRST_PLACE, type Address, type Touch } from './address';
+import { createHereAtLaunch, KEPT_IN_VIEW, launchFacts, reopenAtLaunch } from './launchPlace';
 import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
@@ -168,6 +169,11 @@ function start(): void {
     root.render(<Shell width={null} height={null} onCanvas={() => undefined} note={String((error as Error).message)} />);
     throw error;
   }
+
+  // Where the page opens (src/app/launchPlace.ts): a visitor's Live page whose address names no place is given the
+  // place last in view before the app reads its address, in the address's own entry of the history. The position is
+  // not asked for, and the browser has not yet said whether it gives one: the current place comes below, when it does.
+  const withoutPlace = reopenAtLaunch({ href: () => window.location.href, replace: (url) => window.history.replaceState(null, '', url) }, config, kept, kept.get(KEPT_OPENED));
 
   // R07: which form the app writes is chosen once, here, from the path the page was loaded at.
   const loadedAt = window.location.pathname;
@@ -362,9 +368,22 @@ function start(): void {
   let pictureClock: HeldClock | null = null;
   // Whether the device gives its position: Live only. A change draws the interface again; the source lists its places again by itself.
   let locationChanged = (): void => undefined;
-  const location = liveClock && address.data === 'live' ? createLocationWatch(positionPermission, () => locationChanged()) : null;
+  // The current place at the launch (src/app/launchPlace.ts): when the browser says, unasked, that the device gives its
+  // position, a page that opened with no place named goes to the place the device keeps for it, in the same entry of
+  // the history. A move of the visitor's, or their own ask for the position, ends it.
+  const hereAtLaunch = createHereAtLaunch(
+    withoutPlace,
+    () => launchFacts(kept, kept.get(KEPT_OPENED), location?.on() === true),
+    () => store.nav.set({ place: HERE }, 'replace'),
+  );
+  const location = liveClock && address.data === 'live' ? createLocationWatch(positionPermission, () => {
+    hereAtLaunch.heard();
+    locationChanged();
+  }) : null;
+  store.subscribe(() => hereAtLaunch.end());
   const askPosition = async (): Promise<{ latitude: number; longitude: number } | null> => {
     const at = await devicePosition();
+    hereAtLaunch.end();
     location?.answered(at !== null);
     return at;
   };
@@ -405,6 +424,16 @@ function start(): void {
       written = now;
       kept.set(KEPT_OPENED, now);
     });
+    // The place in view, for the next open of an address that names none (src/app/launchPlace.ts).
+    let inView: string | null = kept.get(KEPT_IN_VIEW);
+    const keepInView = () => {
+      const now = store.address().place;
+      if (now === inView) return;
+      inView = now;
+      kept.set(KEPT_IN_VIEW, now);
+    };
+    keepInView();
+    store.subscribe(keepInView);
   }
 
   // "Use my location": Live only. `here` opens Now on the device's place; any other answer is a state on the values.
