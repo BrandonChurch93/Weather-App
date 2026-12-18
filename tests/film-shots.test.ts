@@ -377,9 +377,20 @@ describe('film-shots', () => {
       expect(b.width).toBeGreaterThanOrEqual(a.width - 1e-3);
       expect((b.width - a.width) / a.width).toBeLessThan(0.05);
     }
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 10:32 AM MT, "improve the ending framing", for the
+    // lab; look only, not passed): was the whole frame to the bit on all three frames. The pane is the frame on
+    // `return:bow`; from there the page closes in slowly about the frame's middle (settings: END_PUSH), so it covers
+    // the frame and is under 5% larger at the last frame. The rest of the rule is as it was.
+    expect(shotState(bow).camera.pane).toEqual({ x: 0, y: 0, width: FILM_PAGE.width, height: FILM_PAGE.height });
     for (const frame of [bow, bow + 1, FILM_FRAMES - 1]) {
       const state = shotState(frame);
-      expect(state.camera.pane).toEqual({ x: 0, y: 0, width: FILM_PAGE.width, height: FILM_PAGE.height });
+      const pane = state.camera.pane!;
+      expect(pane.x).toBeLessThanOrEqual(0);
+      expect(pane.y).toBeLessThanOrEqual(0);
+      expect(pane.x + pane.width / 2).toBeCloseTo(FILM_PAGE.width / 2, 6);
+      expect(pane.y + pane.height / 2).toBeCloseTo(FILM_PAGE.height / 2, 6);
+      expect(pane.width / FILM_PAGE.width).toBeLessThan(1.05);
+      expect(pane.width / pane.height).toBeCloseTo(FILM_PAGE.width / FILM_PAGE.height, 9);
       expect(state.address).toContain('kind=rainbow');
       expect(state.address).toContain('size=desktop');
       expect(state.layer.street).toBeNull();
