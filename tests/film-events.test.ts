@@ -17,25 +17,30 @@ beforeAll(async () => {
 });
 
 describe('film-events', () => {
-  it('every event cue of the cut list is handed over on its own bar, in frame order, and the five cues of the first eight bars fire the app\'s events', () => {
+  it('every event cue of the cut list is handed over on its own bar, in frame order, and the four cues of the first eight bars fire the app\'s events', () => {
     const cues = events.filmEventCues();
     const raw = JSON.parse(readFileSync('cut/CUTLIST.json', 'utf8')).cues as { id: string; fires?: string; on?: string; frame: number }[];
     // RESTATED Dec 16, 2026 (the film seat, by D2115, 1; was: 29 cues, and `home:glint` not a cue of the app): 29 was the
     // street cut's count. With the street cut the first eight bars are the app's own picture, and five of their cues fire
     // the app's events on the rainbow. Each is named here with its event, not counted alone.
-    expect(cues.length).toBe(34);
-    const firstBars = ['street:drops', 'street:rain', 'home:wake', 'home:glint', 'home:tap'];
-    expect(cues.slice(0, 5).map((cue) => cue.cue)).toEqual(firstBars);
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): was 34 cues, five of
+    // them in the first eight bars, all on the rainbow of Now. In the product-first order the first eight bars are four
+    // screens of the app (Week, Tonight, Humidity, Pressure), cut to cut, and four of their cues fire the app's events:
+    // the Week's rain on 1.1 and Tonight's glint on 4.1 are the two cues that run a whole bar. Each is named with its event.
+    expect(cues.length).toBe(33);
+    const firstBars = ['street:open', 'street:drops', 'street:pocket', 'home:wake'];
+    expect(cues.slice(0, 4).map((cue) => cue.cue)).toEqual(firstBars);
     expect(firstBars.map((id) => { const cue = cues.find((one) => one.cue === id); return [id, cue?.name, cue?.on, cue?.instant]; })).toEqual([
-      ['street:drops', 'drip', 'rainbow', 'let-go'],
-      ['street:rain', 'gust', 'rainbow', 'start'],
-      ['home:wake', 'sunbreak', 'rainbow', 'start'],
-      ['home:glint', 'gust', 'rainbow', 'start'],
-      ['home:tap', 'drip', 'rainbow', 'let-go'],
+      ['street:open', 'drip', 'this week, rainy days', 'start'],
+      ['street:drops', 'gust', 'rainbow', 'start'],
+      ['street:pocket', 'glint', 'tonight, hour sculptures', 'start'],
+      ['home:wake', 'gust', 'rainbow', 'start'],
     ]);
     // The other 29 are the cues from `opens:arrive` on, none of them from the first eight bars.
-    expect(cues.slice(5)).toHaveLength(29);
-    expect(cues.slice(5).some((cue) => cue.cue.startsWith('street:') || cue.cue.startsWith('home:'))).toBe(false);
+    expect(cues.slice(4)).toHaveLength(29);
+    expect(cues.slice(4).some((cue) => cue.cue.startsWith('street:') || cue.cue.startsWith('home:'))).toBe(false);
+    // No strike and no glow of lightning is fired before `desk:strike` (29.1).
+    expect(cues.filter((cue) => cue.name.startsWith('lightning.')).every((cue) => cue.atBars >= moves.motionBars(timeline.cueFrame('desk:strike')))).toBe(true);
     for (const cue of cues) {
       const from = raw.find((one) => one.id === cue.cue)!;
       expect(cue.name).toBe(from.fires);
@@ -68,11 +73,14 @@ describe('film-events', () => {
     const holds = events.filmHolds();
     // RESTATED Dec 16, 2026 (the film seat, by D2115, 1; was: 7 holds): the eighth is `street:open` (1.1), which holds the
     // bow from the film's first frame until `opens:bow` launches it. Every hold is named here with its event.
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): the count is 8 as it was.
+    // Was: `tour:week holds lightning.glow`. The Week is the film's first screen now (1.1), and it holds the glow of its
+    // Monday from the first frame; no cue `tour:week` is left.
     expect(holds.length).toBe(8);
     expect(holds.map((hold) => `${hold.cue} holds ${hold.name}`)).toEqual([
       'street:open holds bow.shoot',
+      'street:open holds lightning.glow',
       'opens:arrive holds bow.shoot',
-      'tour:week holds lightning.glow',
       'tour:map holds lightning.strike',
       'tour:map holds lightning.glow',
       'desk:gather holds lightning.strike',
@@ -89,6 +97,9 @@ describe('film-events', () => {
     expect(bow.untilBars).toBe(moves.motionBars(timeline.cueFrame('opens:bow')));
     const strike = holds.find((hold) => hold.cue === 'desk:gather' && hold.name === 'lightning.strike')!;
     expect(strike.untilBars).toBe(moves.motionBars(timeline.cueFrame('desk:strike')));
+    const glow = holds.find((hold) => hold.cue === 'street:open' && hold.name === 'lightning.glow')!;
+    expect(glow.fromBars).toBe(0);
+    expect(glow.untilBars).toBe(moves.motionBars(timeline.cueFrame('desk:glow')));
   });
 
   it('the hand: down on hand:close, 3 hours on at hand:turn, back from hand:now', () => {
@@ -101,11 +112,12 @@ describe('film-events', () => {
     expect(hand.landBars).toBeLessThan(hand.backBars);
   });
 
-  it('the 34 cues as the app takes them: each can be placed, and on its own bar the runtime fires it, by the cue', async () => {
+  it('the 33 cues as the app takes them: each can be placed, and on its own bar the runtime fires it, by the cue', async () => {
     const motion = await import('../src/motion/events');
     const forTheApp = events.cuesForTheApp();
     const cues = events.filmEventCues();
-    expect(forTheApp).toHaveLength(34);
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): was 34 (see the first test).
+    expect(forTheApp).toHaveLength(33);
     forTheApp.forEach((cue, index) => {
       // RESTATED Dec 12, 2026 (the small things' builder; was: every length null): `tour:hours` runs its whole bar, "one on each half beat of the bar"; every other cue keeps the event's written length.
       // RESTATED Dec 12, 2026 (the week icons' builder; was: 4 for `tonight, hour sculptures` alone): `tour:drip` runs its whole bar too, "the second on 22.3" falls and sinks inside it.
@@ -142,7 +154,9 @@ describe('film-events', () => {
     expect(of('closeups:bow').heldFromBars).toBe(bars('closeups:back'));
     // Several holds that end in one cue: the first of them.
     expect(of('desk:strike').heldFromBars).toBe(bars('tour:map'));
-    expect(of('desk:glow').heldFromBars).toBe(bars('tour:week'));
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): was held from `tour:week`
+    // (bar 21). The Week stands on the film's first frame, so its glow is held from there.
+    expect(of('desk:glow').heldFromBars).toBe(bars('street:open'));
     // Every hold of the cue sheet that ends in a cue is handed, and nothing else is.
     const holds = events.filmHolds();
     const held = forTheApp.filter((cue) => cue.heldFromBars !== undefined);

@@ -1,7 +1,7 @@
 // Part 6, `tour`: frames 2469 to 3290. LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). Three
 // shots, each a screen no bar before it has shown: Sun on desktop, Moon on iPad (PRODUCT_FIRST.screens), and the
 // shot `tour:map` on a recorded day, which alone carries the real-data line (kit/spec/FILM.md, The real-data line).
-// (Before: the night ahead on iPad and the week on desktop; they open the film now, bars 3 to 6.)
+// (Before: the night ahead on iPad and the week on desktop; they open the film now, bars 1 to 4.)
 
 import { cue, cueFrame, shotAt } from '../timeline';
 import { filmBlock, realDataDay } from '../config';

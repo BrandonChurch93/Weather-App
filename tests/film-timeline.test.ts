@@ -102,10 +102,13 @@ describe('film-timeline', () => {
   });
 
   it('a move between two cues is read from their frames', () => {
-    expect(between(cueFrame('sizes:phone'), 'sizes:phone', 'sizes:ipad')).toBe(0);
-    expect(between(cueFrame('sizes:ipad'), 'sizes:phone', 'sizes:ipad')).toBe(1);
-    expect(between(0, 'sizes:phone', 'sizes:ipad')).toBe(0);
-    expect(between(6000, 'sizes:phone', 'sizes:ipad')).toBe(1);
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): was between `sizes:phone` and
+    // `sizes:ipad`. The product-first order has no cue `sizes:ipad` (no pane widens there); the same four are asked of
+    // the two cues that stand on either side of bar 16.
+    expect(between(cueFrame('sizes:phone'), 'sizes:phone', 'sizes:desktop')).toBe(0);
+    expect(between(cueFrame('sizes:desktop'), 'sizes:phone', 'sizes:desktop')).toBe(1);
+    expect(between(0, 'sizes:phone', 'sizes:desktop')).toBe(0);
+    expect(between(6000, 'sizes:phone', 'sizes:desktop')).toBe(1);
   });
 
   it('the preview draws every nth film frame, as the cut list says', () => {

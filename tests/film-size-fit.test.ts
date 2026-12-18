@@ -34,8 +34,11 @@ beforeAll(async () => {
 describe('the size steps of the film, handed as fitted moves', () => {
   it('every size step says fit and no other move does', () => {
     const steps = seen.filter((one) => one.what === 'size');
-    // The fifth is the film's last move (D1815): on the last kick the pane widens from iPhone size to the whole frame.
-    expect(steps.map((one) => one.cue)).toEqual(['sizes:phone', 'sizes:ipad', 'closeups:desktop', 'closeups:ipad', 'return:hand']);
+    // The last is the film's last move (D1815): on the last kick the pane widens from iPhone size to the whole frame.
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): was five, with
+    // `sizes:phone` and `sizes:ipad` first. The product-first order has no widening in bar 16: Now is held at one size
+    // and the drop is a cut. The three size steps that are left are each named, and the rule below is as it was.
+    expect(steps.map((one) => one.cue)).toEqual(['closeups:desktop', 'closeups:ipad', 'return:hand']);
     for (const one of seen) expect(one.fit, one.cue).toBe(one.what === 'size');
   });
 
@@ -48,8 +51,10 @@ describe('the size steps of the film, handed as fitted moves', () => {
     }
   });
 
-  it('not fitted, the three steps with the ring would run 6 beats in the cue\'s 2 (what the first form paced)', () => {
+  it('not fitted, the steps with the ring would run 6 beats in the cue\'s 2 (what the first form paced)', () => {
     const long = seen.filter((move) => move.fit).filter((one) => motion.moveBetween(shown(one.from), shown(one.to), one.lengthBeats!)!.lengthBeats > one.lengthBeats!);
-    expect(long.map((one) => one.cue)).toEqual(['sizes:ipad', 'closeups:desktop', 'return:hand']);
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): was three, with
+    // `sizes:ipad` first; that step is not in the product-first order.
+    expect(long.map((one) => one.cue)).toEqual(['closeups:desktop', 'return:hand']);
   });
 });

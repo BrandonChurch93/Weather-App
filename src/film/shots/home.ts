@@ -39,7 +39,7 @@ export function iconRect(pane: Rect): Rect {
 
 export function shotState(frame: number): ShotState {
   const part = partAt(frame);
-  // LAB, product first (D3470 film): the week on desktop, then Places on desktop from `home:glint`.
+  // LAB, product first (D3470 film): Humidity on desktop, then Pressure on desktop from `home:glint`.
   if (PRODUCT_FIRST.on) return screenState(frame, 'home');
   // D1851 (3): one even pull back through all of bars 5 to 8, the second half of the opening's one move. It ends
   // with the frame's foot above the week's plates, so no plate is ever in the frame, and is still moving at the cut on 9.1.

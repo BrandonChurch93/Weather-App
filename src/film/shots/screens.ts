@@ -2,10 +2,11 @@
 // Which screen and which size is settings' PRODUCT_FIRST.screens, by the cue the shot starts on. A desktop page is
 // the whole film frame. An iPad page keeps its own shape, fills the frame's height and stands on the frosted stage.
 // No iPhone page is shown this way: no iPhone pane stands alone in the frame in bars 1 to 24.
+// Now is not one of these screens: it is the one shot of bars 9 to 16 (`nowState`).
 
 import { shotAt } from '../timeline';
 import { PRODUCT_FIRST, STAGE } from '../settings';
-import { APP_STAND_IN, CENTRE, WHOLE_FRAME, addressOf, emptyLayer, fillsHeight, lerp, placed, share, sizeOf, state, swell, type Rect, type ShotState } from './common';
+import { APP_STAND_IN, WHOLE_FRAME, addressOf, emptyLayer, fillsHeight, share, sizeOf, state, type FilmLayer, type ShotState } from './common';
 
 /** The screen the shot of `frame` holds, or null where the shot is not one of PRODUCT_FIRST.screens. */
 export function screenOf(frame: number): { route: string; size: 'desktop' | 'ipad' } | null {
@@ -32,12 +33,22 @@ export function screenState(frame: number, part: string): ShotState {
 }
 
 /**
- * The desktop page on the film frame where the frame is `t` of the way in on the hours ahead (PRODUCT_FIRST.hours):
- * 0 the whole page, 1 the close framing. The scale goes by its logarithm, so the move is even to the eye.
+ * A frame of Now in the one shot of bars 9 to 16 (PRODUCT_FIRST.now): the iPad page, whole, as tall as the film frame,
+ * on the frosted stage, held. The frame does not move. `more` is what the part adds: the hours ahead and the touch.
  */
-export function hoursPane(t: number, drifted = 1): Rect {
-  const { scale, hold } = PRODUCT_FIRST.hours;
-  const u = swell(t);
-  const k = Math.exp(Math.log(scale * drifted) * u);
-  return placed(WHOLE_FRAME.width * k, WHOLE_FRAME.height * k, { x: lerp(0.5, hold.x, u), y: lerp(0.5, hold.y, u) }, CENTRE);
+export function nowState(frame: number, part: string, from: number, to: number, more: { hoursAhead?: number; touch?: FilmLayer['touch'] } = {}): ShotState {
+  const name = PRODUCT_FIRST.now.size;
+  const size = sizeOf(name);
+  const pane = fillsHeight(size.width, size.height);
+  const layer = emptyLayer();
+  layer.stage = { corner: STAGE.corner[name] * (pane.height / size.height) };
+  layer.touch = more.touch ?? null;
+  layer.standIns = ['frosted stage', APP_STAND_IN];
+  return state(frame, part, shotAt(frame).shot, {
+    address: addressOf('now', { size: name }),
+    appFrame: size,
+    ...(more.hoursAhead === undefined ? {} : { hoursAhead: more.hoursAhead }),
+    camera: { move: 'hold', lensMm: null, distanceM: null, share: share(frame, from, to), pane },
+    layer,
+  });
 }

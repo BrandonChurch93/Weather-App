@@ -9,6 +9,27 @@ One block for each shot of `cut/CUTLIST.json`: lens, move, framing, focus, what 
 - A cut stands on the frame of its beat or the frame before, never the frame after. The four joins that are not cuts are named in their shots.
 - 20 shots, 69 cues, 6600 frames, 110 s.
 
+## LAB, product first (D3470 film, Dec 18, 2026): look only, not passed, not on main
+
+The blocks below this section are the starting plan of Dec 5, 2026 (20 shots, the street, the phone in the hand). For bars 1 to 24 they do not describe this branch. On this branch `cut/CUTLIST.json` has 23 shots and 67 cues, and bars 1 to 24 are these, by the lead's word of Dec 18 (product from frame zero; no street; no phone alone in the frame; Now once; no type cut by the frame; no storm before 29.1):
+
+| Shot | Starts on (a hard cut) | Frames | Screen | Framing | On its cues |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `street:open` 1.1 | 0 to 273 | Week, desktop | the whole frame, held | the Week's rain on 1.1 (whole bar), gust on 2.1; the bow and the glow of Monday are held |
+| 2 | `street:rain` 3.1 | 274 to 548 | Tonight, iPad | the page whole, as tall as the frame, on the frosted stage, held | glint on the hour sculptures on 4.1 (whole bar) |
+| 3 | `home:phone` 5.1 | 549 to 822 | Humidity, desktop | the whole frame, held | gust on 6.1 |
+| 4 | `home:glint` 7.1 | 823 to 1096 | Pressure, desktop | the whole frame, held | `home:tap` 8.3 is fixed and fires nothing |
+| 5 | `opens:arrive` 9.1 | 1097 to 2193 | Now, iPad (its only appearance) | the page whole, as tall as the frame, on the frosted stage, held for 8 bars: no push, no travel, no change of size | first-launch opening 9.1, rain 10.1, the bow 11.1; the point of the ring taken 12.1 and carried 3 hours to 12.3, the tap on NOW 13.1, the bow 13.3, gust 14.1, drip 15.3, sunbreak 16.1 |
+| 6 | `sizes:desktop` 17.1 | 2194 to 2468 | Wind, desktop | the whole frame, held | gust on 18.1 |
+| 7 | `tour:sun` 19.1 | 2469 to 2742 | Sun, desktop | the whole frame, held | sunbreak on 20.1 |
+| 8 | `tour:moon` 21.1 | 2743 to 3016 | Moon, iPad | the page whole, as tall as the frame, on the frosted stage, held | gust on 22.1 |
+| 9 | `tour:map` 23.1 | 3017 to 3290 | Map, desktop, the recorded day | the whole frame, as before | the real-data line 23.2, the hours from 23.3, as before |
+
+- No lens and no camera of the film is in these shots: the app's own picture is the frame. Nothing here has been judged in motion.
+- The names of the parts and cues (`street`, `home`, `sizes:phone`) are the cut list's fixed names (`config/showcase.json`, film.parts and the nine fixed cues) and no longer say what is shown.
+- `kit/spec/FILM.md` still describes the older order. It is the kit's and is not changed here.
+- From `desk:dark` 25.1 on, the cut list is as it was.
+
 ## Shot 1: `street:open`
 
 - Part: street.

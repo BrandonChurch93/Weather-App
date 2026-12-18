@@ -126,7 +126,7 @@ export const HOME_SCREEN = {
   asleep: '#050506',
 } as const;
 
-/** `tour:night`: the iPad's pane keeps its own shape and fills the frame's height. Stand-in (Q9). */
+/** A shot of an iPad page (was `tour:night`): the iPad's pane keeps its own shape and fills the frame's height. Stand-in (Q9). */
 export const TOUR_IPAD_FILLS = 'height' as const;
 
 /** The desk, stand-in boxes in film px (Q10): the monitor carries the app; the iPad and the phone are flat boxes until three panes are ruled. */
@@ -396,37 +396,36 @@ export const OPENING_VIEW = { inTheApp: true, from: 1, to: 0.4, platesFrom: 0.37
 
 /**
  * LAB, PRODUCT FIRST (D3470 film, Dec 18, 2026; look only, not passed, never the film's own until the lead rules): the
- * film starts on the product. Frame 0 is desktop Now with the forecast in the frame; no slow opening on the cloud, no
- * street and no iPhone pane alone in the frame anywhere in bars 1 to 24. The part names of config/showcase.json
- * (`film.parts`) and the nine fixed cues of kit/spec/FILM.md stand as they are and wait for the kit's correction; what
- * each part shows is new.
+ * film starts on the product. Frame 0 is a screen of the app with the forecast in the frame; no slow opening on the
+ * cloud, no street and no iPhone pane alone in the frame anywhere in bars 1 to 24. The part names of
+ * config/showcase.json (`film.parts`) and the nine fixed cues of kit/spec/FILM.md stand as they are and wait for the
+ * kit's correction; what each part shows is new.
  * `screens`: the shots that are one screen of the app, held: the cue the shot starts on, the route and the size. A
  * desktop page is the whole film frame; an iPad page keeps its own shape, fills the frame's height and stands on
  * the frosted stage (as `tour:night` did). The shot of `tour:map` is not here: it is the real-data shot as before.
- * `hours`: bars 12 to 15, the hours ahead on desktop Now. The desktop page stands `scale` times the film frame with
- * the share `hold` of it on the frame's middle, so the frame runs from the cloud's left lobes to the page's right
- * edge and from the page's top to the gap over the week's row (RECKONED on the still of Preview 25's frame 2300:
- * the hours' list from 0.75 to 0.97 of the width and 0.20 to 0.45 of the height, the four readings to 0.66, the
- * week's sculptures from 0.68; not yet measured on a still of this framing). The frame comes in over `inBeats`
- * beats, from `inBeats` before `hand:close` (the bow of `opens:bow` is at rest there), and eases back by
- * PHONE_FRAMING.travel as before.
+ * No screen is here twice, and Now is not here: Now is shown once, in the shot of `opens:arrive` (bars 9 to 16).
+ * Places is not here: its Atlanta jar holds a standing bolt (the showcase's own place), and the film's first
+ * lightning is `desk:strike` on 29.1.
+ * `now`: the size of Now in bars 9 to 16. iPad: its layout has the ring of hours and the marks `data-touch="ring"`
+ * and `data-touch="now"` (src/ui/screens/now/ring.tsx), so the hour that is carried is seen on the ring and the
+ * film's touch mark rides the app's own point. The desktop layout has neither. The page is whole and as tall as the
+ * frame for all 8 bars: the frame does not move, so no edge of the frame ever crosses a word or a sculpture.
+ * (The first candidate, 429ee51f: desktop Now, with a push in to 1.4 times and an ease back. The moving frame cut the
+ * temperature and words at its left edge, the tops of the week's icons stood at its foot, no touch mark was drawn
+ * and the hours' list did not show the hour carried.)
  */
 export const PRODUCT_FIRST = {
   on: true,
   screens: {
-    'street:open': { route: 'now', size: 'desktop' },
+    'street:open': { route: 'week', size: 'desktop' },
     'street:rain': { route: 'tonight', size: 'ipad' },
-    'home:phone': { route: 'week', size: 'desktop' },
-    'home:glint': { route: 'places', size: 'desktop' },
+    'home:phone': { route: 'humidity', size: 'desktop' },
+    'home:glint': { route: 'pressure', size: 'desktop' },
     'sizes:desktop': { route: 'wind', size: 'desktop' },
     'tour:sun': { route: 'sun', size: 'desktop' },
     'tour:moon': { route: 'moon', size: 'ipad' },
   } as Readonly<Record<string, { route: string; size: 'desktop' | 'ipad' }>>,
-  // 1.4 and (0.6428, 0.3572): the frame holds the page from 0.286 to 1 across and from 0 to 0.714 down, so the cloud's
-  // left lobe (0.32 of the page, by a still of frame 0) has room and the frame's foot lies between the detail tiles and
-  // the week's row. At 1.5 the cloud's left lobes were cut by the frame's left edge (still of frame 1577, Dec 18).
-  // 0.6428 and 0.3572, not 0.643 and 0.357: the page must still reach the frame's right edge and its top (1 - 0.5 / 1.4 and 0.5 / 1.4).
-  hours: { scale: 1.4, hold: { x: 0.6428, y: 0.3572 }, inBeats: 2 },
+  now: { size: 'ipad' },
 } as const;
 
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;

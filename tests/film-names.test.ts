@@ -72,13 +72,15 @@ describe('film-names', () => {
     expect(names.captureNames(timeline.cueFrame('hand:push')).ahead).toBeNull();
   });
 
-  it('no interface is asked through the close-ups, nor before the app opens on 9.1 (D1815: the film opens on the app\'s own cloud)', () => {
+  it('no interface is asked through the close-ups; from frame 0 to the close-ups the app is asked with its interface (D3470: the film opens on the product)', () => {
     expect(names.captureNames(timeline.cueFrame('closeups:first')).noInterface).toBe(true);
     expect(names.captureNames(timeline.cueFrame('closeups:back') - 1).noInterface).toBe(true);
     expect(names.captureNames(timeline.cueFrame('desk:dive')).noInterface).toBe(false);
-    expect(names.captureNames(0).noInterface).toBe(true);
-    expect(names.captureNames(timeline.cueFrame('opens:arrive') - 1).noInterface).toBe(true);
-    expect(names.captureNames(timeline.cueFrame('opens:arrive')).noInterface).toBe(false);
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): was no interface
+    // before the app opens on 9.1 (D1815: the film opened on the app's own cloud). The approved order shows the product
+    // from frame zero, so the interface is asked on every frame of bars 1 to 8, and `ui=0` is on none of their addresses.
+    for (let frame = 0; frame <= timeline.cueFrame('opens:arrive'); frame += 1) expect(names.captureNames(frame).noInterface, `frame ${frame}`).toBe(false);
+    expect(names.withCaptureNames('/week?size=desktop', 0)).not.toContain('ui=');
   });
 
   it('from the last kick the interface leaves by degrees over two beats and is never asked off at once', async () => {
@@ -109,16 +111,18 @@ describe('film-names', () => {
     expect(names.captureNames(timeline.cueFrame('closeups:first')).closeView).toBe(false);
     expect(names.captureNames(4525).closeView).toBe(false);
     expect(names.captureNames(timeline.cueFrame('closeups:back')).closeView).toBe(false);
-    // The opening, bars 1 to 8 (D1900, D1907): the app's own travelling close view, from the close-up to short of the week's plates.
-    const { OPENING_VIEW } = await import('../src/film/settings');
-    expect(names.captureNames(0).closeView).toBe(true);
-    expect(names.captureNames(0).closeShare).toBe(1);
-    expect(names.captureNames(timeline.cueFrame('opens:arrive') - 1).closeShare).toBe(OPENING_VIEW.to);
-    expect(names.captureNames(timeline.cueFrame('opens:arrive')).closeView).toBe(false);
-    expect(names.captureNames(timeline.cueFrame('opens:arrive')).closeShare).toBeNull();
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): was the opening, bars 1
+    // to 8 (D1900, D1907), asked from the app's own travelling close view (`diag=closeup&closeup=<share>&ui=0`). The
+    // product-first order shows the app's screens there, so no frame before the close-ups is asked from a close view
+    // and the address of frame 0 carries no capture name at all.
+    for (let frame = 0; frame < timeline.cueFrame('desk:dive'); frame += 1) {
+      expect(names.captureNames(frame).closeView, `frame ${frame}`).toBe(false);
+      expect(names.captureNames(frame).closeShare, `frame ${frame}`).toBeNull();
+    }
     expect(names.captureNames(5142).closeShare).toBeNull();
-    expect(names.withCaptureNames('/now?size=desktop', 0)).toBe('/now?size=desktop&diag=closeup&closeup=1&ui=0');
-    expect(names.withCaptureNames('/now?size=desktop', timeline.cueFrame('opens:arrive') - 1)).toBe(`/now?size=desktop&diag=closeup&closeup=${OPENING_VIEW.to}&ui=0`);
+    expect(names.withCaptureNames('/week?size=desktop', 0)).toBe('/week?size=desktop');
+    expect(names.withCaptureNames('/pressure?size=desktop', timeline.cueFrame('opens:arrive') - 1)).toBe('/pressure?size=desktop');
+    expect(names.withCaptureNames('/now?size=ipad', timeline.cueFrame('opens:arrive'))).toBe('/now?size=ipad&opening=0');
     // The enlarged frame is named a stand-in where it stands, and nowhere else.
     const named = async (frame: number) => (await import('../src/film/shots')).shotState(frame).layer.standIns;
     expect(await named(4525)).toContain('close view by the Desktop frame enlarged');

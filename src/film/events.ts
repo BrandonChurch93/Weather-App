@@ -100,7 +100,7 @@ export interface CueForTheApp { name: EventName; atBars: number; lengthBeats: nu
  * it), the bar the hold starts on is handed as `heldFromBars` (`FilmCue` of src/motion/events.ts; the runtime
  * keeper's words: the `fromBars` of the hold whose `untilBars` is the cue's `atBars`). The runtime reads it for
  * `bow.shoot`: from `closeups:back` (43.1) the bow of `hand:bow` is no longer standing, it waits, dark, until
- * `closeups:bow` (43.2) launches it. Where several holds end in one cue (`lightning.glow` is held from `tour:week`,
+ * `closeups:bow` (43.2) launches it. Where several holds end in one cue (`lightning.glow` is held from `street:open`,
  * `tour:map` and `desk:gather`, all until `desk:glow`), the first of them is the bar the event is held from.
  */
 export function cuesForTheApp(): CueForTheApp[] {

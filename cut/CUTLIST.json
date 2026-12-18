@@ -2,7 +2,7 @@
  "schema": "weather-app/cutlist 1",
  "made_by": "npm run cut (tools/cut.mjs) from cut/cues.json and cut/MAP.json. Never edited by hand.",
  "sources": {
-  "cues_sha256": "f10bf287e53611ca879cab4a23758d6c9e47b0ae8db8aa635bdef471c86c0af5",
+  "cues_sha256": "a96764acb9feee578741556e4822d8cbd9c3ee073f4ca4359b98e7deacfbd8b0",
   "map_sha256": "cf415c5d050e4f97d8f978fffba5c402297e2bd3f5f0b111f6f2c352185a301e",
   "track_sha256": "a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306"
  },
@@ -710,11 +710,12 @@
    "found": ".",
    "fixed": false,
    "cut": true,
-   "do": "Frame 0. Cut in on the finished product: desktop Now is the whole frame. The place, the temperature, the hours ahead and the week stand in type and glass round the glass cloud, in the evening rain of the moment. No device, no stage, no slow move. The rain is falling and a gust leans it from the first frame. No bow yet",
-   "fires": "gust",
-   "on": "rainbow",
+   "do": "Frame 0. Cut in on the finished product: desktop, the week, the whole frame. Seven days stand in glass over the evening water, each with its icon, its high and low. No device, no stage, no slow move. A drop falls from each rainy day's icon on the first beat, the second on 1.3. No bow, no lightning",
+   "fires": "drip",
+   "on": "this week, rainy days",
    "hold": [
-    "bow.shoot"
+    "bow.shoot",
+    "lightning.glow"
    ],
    "shot": 1
   },
@@ -730,10 +731,9 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "A drop swells under the cloud and lets go on the beat",
-   "fires": "drip",
+   "do": "The week holds to be read. A gust: a cat's paw crosses the water under the pillars",
+   "fires": "gust",
    "on": "rainbow",
-   "instant": "the let-go",
    "shot": 1
   },
   {
@@ -748,9 +748,7 @@
    "found": ".",
    "fixed": false,
    "cut": true,
-   "do": "Cut: iPad, the night ahead. The screen arrives: the hour sculptures settle above the ribbon in the first 2 beats",
-   "fires": "screen to screen (from its third beat)",
-   "on": "tonight",
+   "do": "Cut: iPad, the night ahead. The page is whole, as tall as the frame, on the frosted stage. The hour sculptures stand above the ribbon",
    "shot": 2
   },
   {
@@ -782,12 +780,7 @@
    "found": ".",
    "fixed": false,
    "cut": true,
-   "do": "Cut: desktop, the week. The seven pillars arrive in the first 2 beats, Monday's storm cloud among them",
-   "fires": "screen to screen (from its third beat)",
-   "on": "this week",
-   "hold": [
-    "lightning.glow"
-   ],
+   "do": "Cut: desktop, Humidity, the whole frame. The glass drop stands over the water with its reading and the hours ahead",
    "shot": 3
   },
   {
@@ -802,9 +795,9 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "A drop falls from each rainy day's icon, the second on 6.3",
-   "fires": "drip",
-   "on": "this week, rainy days",
+   "do": "Humidity holds to be read. A gust: a cat's paw crosses the water under the drop",
+   "fires": "gust",
+   "on": "rainbow",
    "shot": 3
   },
   {
@@ -819,13 +812,7 @@
    "found": ".",
    "fixed": false,
    "cut": true,
-   "do": "Cut: desktop, Places. Five places stand under glass, each in its own weather. The screen arrives in the first 2 beats. Atlanta's storm is held off",
-   "fires": "screen to screen (from its third beat)",
-   "on": "places",
-   "hold": [
-    "lightning.strike",
-    "lightning.glow"
-   ],
+   "do": "Cut: desktop, Pressure, the whole frame. The glass barometer stands over the water with its reading and the hours ahead",
    "shot": 4
   },
   {
@@ -840,7 +827,7 @@
    "found": ".",
    "fixed": true,
    "cut": false,
-   "do": "Two beats before the beat enters. Places holds to be read, Denver's rain falling under its glass",
+   "do": "Two beats before the beat enters. Pressure holds to be read",
    "shot": 4
   },
   {
@@ -855,7 +842,7 @@
    "found": "K",
    "fixed": true,
    "cut": true,
-   "do": "Cut, on the first kick: the app opens at desktop size and is the whole frame. Its first frame: deep blue fills the frame, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10",
+   "do": "Cut, on the first kick: Now, for the first time in the film. The app opens at iPad size, the page whole and as tall as the frame, on the frosted stage. The first-launch opening runs for bars 9 and 10: the glass cloud, the place and the temperature, then the ring of hours and the week",
    "fires": "opening, first launch",
    "on": "now",
    "hold": [
@@ -892,7 +879,7 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "The rainbow shoots out of the cloud. It lands on 11.2 and is at rest on 11.3. From 11.3 the frame starts in towards the cloud and the hours ahead",
+   "do": "The rainbow shoots out of the cloud. It lands on 11.2 and is at rest on 11.3. The bar then holds on the finished Now. The frame does not move",
    "fires": "bow.shoot",
    "on": "rainbow",
    "instant": "launch; the landing is 1 beat later",
@@ -910,11 +897,11 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "Not a cut: the frame has come in on the cloud and the hours ahead, inside the desktop page. The hour starts to run on",
-   "camera": "close",
+   "do": "Not a cut and not a move: the frame holds the whole page. A touch mark presses the ring's point of light and starts to carry it on round the ring",
+   "camera": "hold",
    "touch": "drag start",
    "fires": "dragging the hours",
-   "on": "now, hours ahead",
+   "on": "now, ring of hours",
    "shot": 5
   },
   {
@@ -929,10 +916,10 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "The hour lands 3 hours on, in the night. The sky has followed",
+   "do": "The point lands 3 hours on, in the night, and the mark lets go. The sky and the cloud have followed",
    "touch": "drag end",
    "fires": "dragging the hours (landing)",
-   "on": "now, hours ahead",
+   "on": "now, ring of hours",
    "shot": 5
   },
   {
@@ -947,7 +934,7 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "The hour starts back. It runs back to now over this bar",
+   "do": "The mark taps the word NOW. The hour runs back to now over this bar",
    "touch": "tap",
    "fires": "hour to hour",
    "on": "now",
@@ -983,10 +970,9 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water. The frame starts to ease back",
+   "do": "Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water",
    "fires": "gust",
    "on": "rainbow",
-   "camera": "pull back",
    "shot": 5
   },
   {
@@ -1001,8 +987,7 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "The frame goes on easing back; the whole desktop page stands in the frame on 15.3",
-   "camera": "pull back",
+   "do": "The page holds to be read: the ring of hours, the readings, the week",
    "shot": 5
   },
   {
@@ -1017,7 +1002,7 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "A drop swells under the cloud and lets go on the beat, as the whole page comes into the frame",
+   "do": "A drop swells under the cloud and lets go on the beat",
    "fires": "drip",
    "on": "rainbow",
    "instant": "the let-go",
@@ -1035,7 +1020,7 @@
    "found": "S",
    "fixed": true,
    "cut": false,
-   "do": "The snare roll. Desktop Now is the whole frame, at rest. The sun breaks under the cloud and its light crosses the wide water through the roll",
+   "do": "The snare roll. iPad Now, the page whole, at rest. The sun breaks under the cloud and its light crosses the water through the roll",
    "fires": "sunbreak",
    "on": "rainbow",
    "instant": "start of the rise",
@@ -1053,9 +1038,7 @@
    "found": "X",
    "fixed": true,
    "cut": true,
-   "do": "Cut, on the drop: desktop, Wind. The glass compass and its wind arrive in the first 2 beats. New footage: no screen of bars 1 to 16 is shown again before the desk",
-   "fires": "screen to screen (from its third beat)",
-   "on": "wind",
+   "do": "Cut, on the drop: desktop, Wind, the whole frame. The glass compass and its wind. New footage: no screen of bars 1 to 16 is shown again before the desk",
    "shot": 6
   },
   {
@@ -1087,9 +1070,7 @@
    "found": "X",
    "fixed": false,
    "cut": true,
-   "do": "Cut: desktop, Sun. The day's arc of light arrives in the first 2 beats",
-   "fires": "screen to screen (from its third beat)",
-   "on": "sun",
+   "do": "Cut: desktop, Sun, the whole frame. The day's arc of light",
    "shot": 7
   },
   {
@@ -1122,9 +1103,7 @@
    "found": "X",
    "fixed": false,
    "cut": true,
-   "do": "Cut: iPad, Moon. The moon in glass arrives in the first 2 beats",
-   "fires": "screen to screen (from its third beat)",
-   "on": "moon",
+   "do": "Cut: iPad, Moon. The page is whole, as tall as the frame, on the frosted stage. The moon in glass",
    "shot": 8
   },
   {

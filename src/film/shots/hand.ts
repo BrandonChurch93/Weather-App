@@ -1,18 +1,17 @@
 // Part 4, `hand` (the name waits for the kit's correction; D1815): frames 1509 to 2056. LAB, product first (D3470
-// film, Dec 18, 2026; look only, not passed): the hours ahead on desktop Now. The frame is in on the cloud and the
-// hours' list, inside the desktop page (PRODUCT_FIRST.hours): no stage, no phone. The hour is carried 3 hours on and
-// run back by the app's own scripted hand; then the frame eases back once to the whole page (PHONE_FRAMING.travel's
-// frames) and holds there to `sizes:desktop`. A join at both ends, not a cut.
-// The desktop layout has no ring of hours and no part marked `data-touch` (by read, src/app/main.tsx 62 to 68): the
-// touch the film names there has no place on the page, so the film draws no touch mark. UNKNOWN until a frame is
-// drawn: what the desktop's hours list shows while the hour runs.
-// (Before, D1815 and D1922: closer on the iPhone page's ring of hours, on the frosted stage. RING_CLOSE stays for the
-// files that read it; no shot uses it.)
+// film, Dec 18, 2026; look only, not passed): the ring of hours on iPad Now (PRODUCT_FIRST.now). The page is whole,
+// as tall as the film frame, on the frosted stage, and the frame does not move. The film's touch mark presses the
+// ring's point of light, carries it 3 hours on and lets go; then it taps the word NOW and the hour runs back, by the
+// app's own scripted hand. The iPad layout marks both (`data-touch="ring"`, `data-touch="now"`), so the mark rides
+// the app's own point. No phone, no street, no thumb.
+// (Before, D1815 and D1922: closer on the iPhone page's ring of hours, on the frosted stage; RING_CLOSE and
+// `weekTravel` stay for the files that read them; no shot uses them. The first candidate, 429ee51f: desktop Now,
+// which has no ring and no mark.)
 
-import { cueFrame, shotAt } from '../timeline';
+import { cueFrame } from '../timeline';
 import { HAND_HOURS, LOOK, NOW_TAP, PHONE_FRAMING, TOUCH_RING } from '../settings';
-import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
-import { hoursPane } from './screens';
+import { BEAT_FRAMES, share, swell, type FilmLayer, type ShotState } from './common';
+import { nowState } from './screens';
 
 /**
  * LAB: how much larger than the film frame's height the iPhone frame stands while the ring is turned, and the share of
@@ -49,7 +48,7 @@ function touchAt(frame: number): FilmLayer['touch'] {
   return null;
 }
 
-/** The frames between which the frame eases back from the hours ahead to the whole page (settings: PHONE_FRAMING.travel). */
+/** The frames of PHONE_FRAMING.travel (settings). No shot travels by them now: the frame holds through the part. */
 export function weekTravel(): [number, number] {
   const { fromCue, fromBeats, beats } = PHONE_FRAMING.travel;
   const from = cueFrame(fromCue) + Math.round(BEAT_FRAMES * fromBeats);
@@ -57,20 +56,5 @@ export function weekTravel(): [number, number] {
 }
 
 export function shotState(frame: number): ShotState {
-  const [from, to] = weekTravel();
-  const size = sizeOf('desktop');
-  // The close framing keeps the slow push (1% a bar) from `hand:close` until the ease back starts; the ease back is
-  // one move, eased at both ends, to the whole page.
-  const back = share(frame, from, to);
-  const pane = hoursPane(1 - back, drift(Math.min(frame, from), cueFrame('hand:close')));
-  const layer = emptyLayer();
-  layer.touch = touchAt(frame);
-  layer.standIns = [APP_STAND_IN];
-  return state(frame, 'hand', shotAt(frame).shot, {
-    address: addressOf('now', { size: 'desktop' }),
-    appFrame: size,
-    hoursAhead: hoursAhead(frame),
-    camera: { move: frame < from ? 'drift' : frame < to ? 'pull back' : 'hold', lensMm: null, distanceM: null, share: frame < from ? share(frame, cueFrame('hand:close'), from) : frame < to ? share(frame, from, to) : share(frame, to, cueFrame('sizes:desktop')), pane },
-    layer,
-  });
+  return nowState(frame, 'hand', cueFrame('hand:close'), cueFrame('sizes:phone'), { hoursAhead: hoursAhead(frame), touch: touchAt(frame) });
 }

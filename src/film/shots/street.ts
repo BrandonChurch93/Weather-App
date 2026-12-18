@@ -79,7 +79,7 @@ export function openingPane(frame: number): Rect {
 
 export function shotState(frame: number): ShotState {
   const part = partAt(frame);
-  // LAB, product first (D3470 film): frame 0 is desktop Now, whole; from `street:rain` the night ahead on iPad.
+  // LAB, product first (D3470 film): frame 0 is the week on desktop, whole; from `street:rain` the night ahead on iPad.
   if (PRODUCT_FIRST.on) return screenState(frame, part.id);
   const layer = emptyLayer();
   layer.standIns = OPENING_VIEW.inTheApp ? [APP_STAND_IN] : [ENLARGED_STAND_IN, APP_STAND_IN];

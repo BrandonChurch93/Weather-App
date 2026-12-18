@@ -8,51 +8,51 @@ Made by `npm run cut` from `cut/cues.json` and `cut/MAP.json`. Never edited by h
 - The music there: what the map has on that eighth note. "nothing new" means no drum hit starts there.
 - The part `prompt` is before the music, in the With Prompt cut only, and has no cue here.
 
-## Part 1. The forecast at once: Now, then the night ahead (LAB, product first; was the cloud, close; was the street)
+## Part 1. The forecast at once: the week, then the night ahead (LAB, product first; was the cloud, close; was the street)
 
 Frames 0 to 548, 9.150 s, bars 1 to 4.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `street:open` | 1.1 | 0.009 | 0 | nothing new | Frame 0. Cut in on the finished product: desktop Now is the whole frame. The place, the temperature, the hours ahead and the week stand in type and glass round the glass cloud, in the evening rain of the moment. No device, no stage, no slow move. The rain is falling and a gust leans it from the first frame. No bow yet. A hard cut: shot 1 starts. Fires gust on rainbow. Held off from here until a cue fires them: bow.shoot. |
-| `street:drops` | 2.1 | 2.295 | 137 | nothing new | A drop swells under the cloud and lets go on the beat. Fires drip on rainbow (on the beat: the let-go). |
-| `street:rain` | 3.1 | 4.581 | 274 | nothing new | Cut: iPad, the night ahead. The screen arrives: the hour sculptures settle above the ribbon in the first 2 beats. A hard cut: shot 2 starts. Fires screen to screen (from its third beat) on tonight. |
+| `street:open` | 1.1 | 0.009 | 0 | nothing new | Frame 0. Cut in on the finished product: desktop, the week, the whole frame. Seven days stand in glass over the evening water, each with its icon, its high and low. No device, no stage, no slow move. A drop falls from each rainy day's icon on the first beat, the second on 1.3. No bow, no lightning. A hard cut: shot 1 starts. Fires drip on this week, rainy days. Held off from here until a cue fires them: bow.shoot, lightning.glow. |
+| `street:drops` | 2.1 | 2.295 | 137 | nothing new | The week holds to be read. A gust: a cat's paw crosses the water under the pillars. Fires gust on rainbow. |
+| `street:rain` | 3.1 | 4.581 | 274 | nothing new | Cut: iPad, the night ahead. The page is whole, as tall as the frame, on the frosted stage. The hour sculptures stand above the ribbon. A hard cut: shot 2 starts. |
 | `street:pocket` | 4.1 | 6.866 | 411 | nothing new | The hour sculptures glint in order from now, one on each half beat of the bar. Fires glint on tonight, hour sculptures. |
 
-## Part 2. The week, then the places (LAB, product first; was the sea and sky; was the home screen)
+## Part 2. Two readings: humidity, then pressure (LAB, product first; was the sea and sky; was the home screen)
 
 Frames 549 to 1096, 9.133 s, bars 5 to 8.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `home:phone` | 5.1 | 9.152 | 549 | nothing new | Cut: desktop, the week. The seven pillars arrive in the first 2 beats, Monday's storm cloud among them. A hard cut: shot 3 starts. Fires screen to screen (from its third beat) on this week. Held off from here until a cue fires them: lightning.glow. |
-| `home:wake` | 6.1 | 11.438 | 686 | nothing new | A drop falls from each rainy day's icon, the second on 6.3. Fires drip on this week, rainy days. |
-| `home:glint` | 7.1 | 13.724 | 823 | nothing new | Cut: desktop, Places. Five places stand under glass, each in its own weather. The screen arrives in the first 2 beats. Atlanta's storm is held off. A hard cut: shot 4 starts. Fires screen to screen (from its third beat) on places. Held off from here until a cue fires them: lightning.strike, lightning.glow. |
-| `home:tap` | 8.3 | 17.152 | 1029 | nothing new | Two beats before the beat enters. Places holds to be read, Denver's rain falling under its glass. Fixed: it may not be moved. |
+| `home:phone` | 5.1 | 9.152 | 549 | nothing new | Cut: desktop, Humidity, the whole frame. The glass drop stands over the water with its reading and the hours ahead. A hard cut: shot 3 starts. |
+| `home:wake` | 6.1 | 11.438 | 686 | nothing new | Humidity holds to be read. A gust: a cat's paw crosses the water under the drop. Fires gust on rainbow. |
+| `home:glint` | 7.1 | 13.724 | 823 | nothing new | Cut: desktop, Pressure, the whole frame. The glass barometer stands over the water with its reading and the hours ahead. A hard cut: shot 4 starts. |
+| `home:tap` | 8.3 | 17.152 | 1029 | nothing new | Two beats before the beat enters. Pressure holds to be read. Fixed: it may not be moved. |
 
-## Part 3. The app opens (LAB, product first: at desktop size, the whole frame)
+## Part 3. The app opens on Now (LAB, product first: at iPad size, the page whole, on the frosted stage)
 
 Frames 1097 to 1508, 6.867 s, bars 9 to 11.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `opens:arrive` | 9.1 | 18.295 | 1097 | kick | Cut, on the first kick: the app opens at desktop size and is the whole frame. Its first frame: deep blue fills the frame, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10. A hard cut: shot 5 starts. Fixed: it may not be moved. Fires opening, first launch on now. Held off from here until a cue fires them: bow.shoot. |
+| `opens:arrive` | 9.1 | 18.295 | 1097 | kick | Cut, on the first kick: Now, for the first time in the film. The app opens at iPad size, the page whole and as tall as the frame, on the frosted stage. The first-launch opening runs for bars 9 and 10: the glass cloud, the place and the temperature, then the ring of hours and the week. A hard cut: shot 5 starts. Fixed: it may not be moved. Fires opening, first launch on now. Held off from here until a cue fires them: bow.shoot. |
 | `opens:rain` | 10.1 | 20.581 | 1234 | kick | Beat 5 of the opening: the rain starts, and through the bar the interface arrives a quarter beat apart. Fires opening, first launch (beat 5) on rainbow. |
-| `opens:bow` | 11.1 | 22.866 | 1371 | kick | The rainbow shoots out of the cloud. It lands on 11.2 and is at rest on 11.3. From 11.3 the frame starts in towards the cloud and the hours ahead. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). |
+| `opens:bow` | 11.1 | 22.866 | 1371 | kick | The rainbow shoots out of the cloud. It lands on 11.2 and is at rest on 11.3. The bar then holds on the finished Now. The frame does not move. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). |
 
-## Part 4. The hours ahead (LAB, product first: desktop; was the ring of hours; was in the hand)
+## Part 4. The ring of hours (LAB, product first: iPad, the page whole; no hand, no phone)
 
 Frames 1509 to 2056, 9.133 s, bars 12 to 15.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `hand:close` | 12.1 | 25.152 | 1509 | kick | Not a cut: the frame has come in on the cloud and the hours ahead, inside the desktop page. The hour starts to run on. Fires dragging the hours on now, hours ahead. Touch: drag start. Film camera: close. |
-| `hand:turn` | 12.3 | 26.295 | 1577 | kick | The hour lands 3 hours on, in the night. The sky has followed. Fires dragging the hours (landing) on now, hours ahead. Touch: drag end. |
-| `hand:now` | 13.1 | 27.438 | 1646 | kick | The hour starts back. It runs back to now over this bar. Fires hour to hour on now. Touch: tap. |
+| `hand:close` | 12.1 | 25.152 | 1509 | kick | Not a cut and not a move: the frame holds the whole page. A touch mark presses the ring's point of light and starts to carry it on round the ring. Fires dragging the hours on now, ring of hours. Touch: drag start. Film camera: hold. |
+| `hand:turn` | 12.3 | 26.295 | 1577 | kick | The point lands 3 hours on, in the night, and the mark lets go. The sky and the cloud have followed. Fires dragging the hours (landing) on now, ring of hours. Touch: drag end. |
+| `hand:now` | 13.1 | 27.438 | 1646 | kick | The mark taps the word NOW. The hour runs back to now over this bar. Fires hour to hour on now. Touch: tap. |
 | `hand:bow` | 13.3 | 28.581 | 1714 | kick | The hour is nearly now again and the kind is the moment's again: its bow shoots out of the cloud, lands on 13.4 and is at rest on 14.1 as the move ends. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). |
-| `hand:gust` | 14.1 | 29.724 | 1783 | kick | Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water. The frame starts to ease back. Fires gust on rainbow. Film camera: pull back. |
-| `hand:push` | 15.1 | 32.009 | 1920 | kick | The frame goes on easing back; the whole desktop page stands in the frame on 15.3. Film camera: pull back. |
-| `hand:drip` | 15.3 | 33.152 | 1989 | kick | A drop swells under the cloud and lets go on the beat, as the whole page comes into the frame. Fires drip on rainbow (on the beat: the let-go). |
+| `hand:gust` | 14.1 | 29.724 | 1783 | kick | Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water. Fires gust on rainbow. |
+| `hand:push` | 15.1 | 32.009 | 1920 | kick | The page holds to be read: the ring of hours, the readings, the week. |
+| `hand:drip` | 15.3 | 33.152 | 1989 | kick | A drop swells under the cloud and lets go on the beat. Fires drip on rainbow (on the beat: the let-go). |
 
 ## Part 5. The roll and the drop: Wind (LAB, product first; was three sizes)
 
@@ -60,8 +60,8 @@ Frames 2057 to 2468, 6.867 s, bars 16 to 18.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `sizes:phone` | 16.1 | 34.295 | 2057 | snare | The snare roll. Desktop Now is the whole frame, at rest. The sun breaks under the cloud and its light crosses the wide water through the roll. Fixed: it may not be moved. Fires sunbreak on rainbow (on the beat: start of the rise). |
-| `sizes:desktop` | 17.1 | 36.581 | 2194 | kick and snare | Cut, on the drop: desktop, Wind. The glass compass and its wind arrive in the first 2 beats. New footage: no screen of bars 1 to 16 is shown again before the desk. A hard cut: shot 6 starts. Fixed: it may not be moved. Fires screen to screen (from its third beat) on wind. |
+| `sizes:phone` | 16.1 | 34.295 | 2057 | snare | The snare roll. iPad Now, the page whole, at rest. The sun breaks under the cloud and its light crosses the water through the roll. Fixed: it may not be moved. Fires sunbreak on rainbow (on the beat: start of the rise). |
+| `sizes:desktop` | 17.1 | 36.581 | 2194 | kick and snare | Cut, on the drop: desktop, Wind, the whole frame. The glass compass and its wind. New footage: no screen of bars 1 to 16 is shown again before the desk. A hard cut: shot 6 starts. Fixed: it may not be moved. |
 | `sizes:gust` | 18.1 | 38.866 | 2331 | kick and snare | Wind holds to be read. A gust: a cat's paw crosses the water under the compass. Fires gust on rainbow. |
 
 ## Part 6. The tour: the sun, the moon, the Map (LAB, product first: every screen new)
@@ -70,9 +70,9 @@ Frames 2469 to 3290, 13.700 s, bars 19 to 24.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `tour:sun` | 19.1 | 41.152 | 2469 | kick and snare | Cut: desktop, Sun. The day's arc of light arrives in the first 2 beats. A hard cut: shot 7 starts. Fires screen to screen (from its third beat) on sun. |
+| `tour:sun` | 19.1 | 41.152 | 2469 | kick and snare | Cut: desktop, Sun, the whole frame. The day's arc of light. A hard cut: shot 7 starts. |
 | `tour:light` | 20.1 | 43.438 | 2606 | kick and snare | Sun holds to be read. The sun breaks and its light crosses the water under the arc. Fires sunbreak on rainbow (on the beat: start of the rise). |
-| `tour:moon` | 21.1 | 45.724 | 2743 | kick and snare | Cut: iPad, Moon. The moon in glass arrives in the first 2 beats. A hard cut: shot 8 starts. Fires screen to screen (from its third beat) on moon. |
+| `tour:moon` | 21.1 | 45.724 | 2743 | kick and snare | Cut: iPad, Moon. The page is whole, as tall as the frame, on the frosted stage. The moon in glass. A hard cut: shot 8 starts. |
 | `tour:paw` | 22.1 | 48.009 | 2880 | kick | Moon holds to be read. A gust: a cat's paw crosses the water under the moon. Fires gust on rainbow. |
 | `tour:map` | 23.1 | 50.295 | 3017 | kick and snare | Cut: desktop, the Map at its national view, the country in cast glass, on a recorded day of real data. It arrives in the first 2 beats. A hard cut: shot 9 starts. Fires screen to screen (from its third beat) on map. Held off from here until a cue fires them: lightning.strike, lightning.glow. Plays the recorded day of `film.realDataDay`. |
 | `tour:dataline` | 23.2 | 50.866 | 3051 | kick and snare | The real-data line is at full strength, after a fade up over the half beat before. It stands alone and stays to the cut on 25.1. Text of the film's own layer: the words of film.realDataLine, fading up over 0.5 beat from frame 3034, gone at 25.1 (frame 3291). |
