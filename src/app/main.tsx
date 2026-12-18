@@ -105,6 +105,21 @@ const kept = {
       // Nothing is kept.
     }
   },
+  // The two below let the kept replies be tidied (src/data/load.ts, `tidyKept`): old ones go, and they never fill the store.
+  keys: (): string[] => {
+    try {
+      return Object.keys(window.localStorage);
+    } catch {
+      return [];
+    }
+  },
+  remove: (key: string): void => {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // Nothing is taken away.
+    }
+  },
 };
 
 /** What is not the scene: a part of the interface (a control, a panel, the dim behind Search, the review menu). */
