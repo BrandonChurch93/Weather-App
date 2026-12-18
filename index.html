@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- What the page tells another host of where a call came from: the site's origin and no more, never the path or the query (a typed search and a place stand in the address). -->
+    <meta name="referrer" content="strict-origin" />
     <title>Weather App</title>
     <!-- The installed app (kit/spec/SCREENS.md, section 11): the page's icon is a still frame of the build's own glass cloud, named from the page's own folder (with none declared a browser asks the host's root for one), and the manifest gives it in its four sizes with the app's short name. src/app/pageIcon.ts holds the list. -->
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
