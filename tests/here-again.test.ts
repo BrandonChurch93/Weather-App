@@ -31,8 +31,9 @@ const turn = async (): Promise<void> => {
   for (let i = 0; i < 60; i += 1) await Promise.resolve();
 };
 
-function visit(slow: boolean) {
-  const text = new Map<string, string>([[KEPT_PLACES, JSON.stringify({ version: 1, places: [], here: { id: 'here', name: 'Detroit', state: 'MI', ...HERE_AT, zone: 'America/Detroit' } })]]);
+function visit(slow: boolean, remember = true) {
+  const text = new Map<string, string>();
+  if (remember) text.set(KEPT_PLACES, JSON.stringify({ version: 1, places: [], here: { id: 'here', name: 'Detroit', state: 'MI', ...HERE_AT, zone: 'America/Detroit' } }));
   const kept = { get: (k: string) => text.get(k) ?? null, set: (k: string, v: string) => void text.set(k, v) };
   const asked: string[] = [];
   let open: () => void = () => undefined;
@@ -56,6 +57,16 @@ function visit(slow: boolean) {
 }
 
 describe('a second visit: the device keeps its own place, and its yes comes after the page has started', () => {
+  it('permission alone cannot supply a location before a position arrives', async () => {
+    const { source, address, asked, device } = visit(false, false);
+    device.given = true;
+    expect(source.values(address, AT_MS).locationOn).toBe(false);
+    await source.load(address, AT_MS);
+    await turn();
+    expect(source.values(address, AT_MS).locationOn).toBe(false);
+    expect(asked).not.toContain(HERE_POINT);
+  });
+
   it('the yes comes when the first round has landed: the place is asked at once and its values come', async () => {
     const { source, address, asked, device } = visit(false);
     source.values(address, AT_MS);

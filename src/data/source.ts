@@ -1628,7 +1628,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       mode: 'live',
       state: address.state ?? (slot.get('now.temp') === undefined ? 'loading' : location),
       down: null,
-      locationOn: here !== null || locationGiven(),
+      locationOn: hereNow() !== null,
       recorded: null,
       instantMs: set.instantMs,
     };
@@ -1685,7 +1685,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         // The weather service is left alone (the ceiling) and nothing is held: the source cannot be asked.
         state: address.state ?? (live && guard.stopped(NWS_HOST) ? 'source-down' : failed ? (live ? 'offline' : null) : 'loading'),
         down: live && guard.stopped(NWS_HOST) ? 'forecast' : null,
-        locationOn: live ? locationGiven() : true,
+        locationOn: live ? hereNow() !== null : true,
         recorded: null,
         instantMs: null,
       };
@@ -1793,7 +1793,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       down: ((own: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null) => own ?? (address.state === 'source-down' ? (address.route === 'map' ? (address.layer === 'rain' ? 'radar' : 'warnings') : 'forecast') : null))(
         address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null)),
       ),
-      locationOn: live ? here !== null || locationGiven() : set.currentPlace !== null,
+      locationOn: live ? hereNow() !== null : set.currentPlace !== null,
       recorded: found.way === 'recorded' ? found.id : null,
       instantMs: set.instantMs,
     };
