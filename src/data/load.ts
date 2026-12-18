@@ -1489,7 +1489,17 @@ export function deviceSeed(places: readonly LivePlace[], kept: Record<string, De
   // The place in view is the first asked for: without its own replies the kept set would open on a place with no weather.
   const view = places[0];
   const stands = view !== undefined && has(path.point(view.id)) && (has(path.hourly(view.id)) || has(path.forecast(view.id)));
-  return { set: stands ? { manifest: liveManifest(places), files } : null, old };
+  // The device's own place of the kept set stands where its kept POINT was asked for, not where the place says now.
+  // MEASURED Dec 18, 2026, 9:23 AM MT: after a visit at Denver in which the launch's POINT answered and every call of
+  // the round failed, the place kept beside the saved places said Denver's position and the replies kept were Seattle's;
+  // the visit after with no connection read Seattle, Washington, Seattle's weather and clock, and the sun of Denver's
+  // position (up at 6:06 AM where Seattle's rose at 7:42). A POINT that says no address (kept before this): as before.
+  const seeded = places.map((place) => {
+    const of = place.id === HERE ? saidOf(path.point(place.id)) : null;
+    const at = of !== null && of !== pointAddress(place.latitude, place.longitude) ? /\/points\/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(of) : null;
+    return at === null ? place : { ...place, latitude: Number(at[1]), longitude: Number(at[2]) };
+  });
+  return { set: stands ? { manifest: liveManifest(seeded), files } : null, old };
 }
 
 /** What tells one reply of a file from the next without reading it whole: the source's own time inside it. */
