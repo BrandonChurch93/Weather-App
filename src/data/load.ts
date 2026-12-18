@@ -933,7 +933,7 @@ export const KEPT_REPLY = 'reply:';
  * decimals, and that of its list is its grid cell (about 1.6 miles square): kept that way, each position the app
  * found the device at left keys of its own, a list of where the device had been. Under these two keys the record
  * says which address it is of (`at`), is read only for that address, and is written over when the address changes:
- * the store holds the last position and its cell, and no other. A return to an earlier position asks again.
+ * the store holds one position and one cell, the last a reply came for. A return to an earlier position asks again.
  */
 export const KEPT_OWN_POINT = `${KEPT_REPLY}here:point`;
 export const KEPT_OWN_STATIONS = `${KEPT_REPLY}here:stations`;
@@ -1289,12 +1289,50 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
  * which keep their own (6.5). A first form: held for the visit, not on the device. Gives the files taken.
  */
 const HELD_OVER = /^(points|stations|obs|obslist|hourly|forecast|grid)\//;
+/**
+ * THE ADDRESS A PLACE'S FILE IS OF. 12.2 keeps "the newest good reply for each address", and a place's files are named
+ * by the place's id. A town's id is one address for good. The device's own place is one id wherever the device
+ * stands: after a move its POINT names another grid cell and another list of stations, and the files of the position
+ * before are replies of other addresses. MEASURED Dec 18, 2026, 4:08 AM MT (a visit near Seattle, then one 20 minutes
+ * on at Denver in which some calls failed): with the forecast's calls failing the page read Denver, Colorado over
+ * Seattle's hours and week; with the list's call failing it read Denver over 48° from Seattle's station. So a file
+ * stands in for a failed call (`withHeldReplies`), and is read off the device (`deviceSeed`), only as a reply of the
+ * address the place's POINT names now. A round with no POINT for the place names nothing: the place of the round
+ * before then stands whole, its name and its numbers together.
+ */
+const PLACE_FILE = /^(stations|hourly|forecast|grid)\/(.+)\.json$/;
+type PlaceFileKind = 'stations' | 'hourly' | 'forecast' | 'grid';
+/** The addresses `liveSet` asks for a place whose POINT is this reply; null for a reply that is no POINT. */
+function addressesNamed(point: unknown): Record<PlaceFileKind, string> | null {
+  if (point === null || point === undefined) return null;
+  try {
+    const named = parsePoint(point);
+    const grid = `${NWS}/gridpoints/${named.office}/${named.gridX},${named.gridY}`;
+    return { stations: named.stationsUrl ?? `${grid}/stations`, hourly: named.hourlyUrl ?? `${grid}/forecast/hourly`, forecast: named.forecastUrl ?? `${grid}/forecast`, grid: named.gridUrl ?? grid };
+  } catch {
+    return null;
+  }
+}
+/** The address a file of a set is a reply of: a POINT's by its place's position, a place's other four by its POINT. Null for any other file. */
+function addressOfFile(set: RawSet, file: string): string | null {
+  const point = /^points\/(.+)\.json$/.exec(file);
+  if (point !== null) {
+    const places = isObject(set.manifest) && Array.isArray(set.manifest.places) ? set.manifest.places : [];
+    const place = places.find((entry) => isObject(entry) && entry.id === point[1]);
+    return isObject(place) && typeof place.latitude === 'number' && typeof place.longitude === 'number' ? pointAddress(place.latitude, place.longitude) : null;
+  }
+  const of = PLACE_FILE.exec(file);
+  return of === null ? null : (addressesNamed(set.files[path.point(of[2]!)])?.[of[1] as PlaceFileKind] ?? null);
+}
 export function withHeldReplies(fresh: RawSet, before: RawSet | null | undefined): string[] {
   const taken: string[] = [];
   if (!before) return taken;
   for (const [file, held] of Object.entries(before.files)) {
     if (!HELD_OVER.test(file) || held === null || held === undefined) continue;
     if (fresh.files[file] !== null && fresh.files[file] !== undefined) continue;
+    // A place whose POINT names another address for this file now: the reply before is not of it (`PLACE_FILE`).
+    const [now, then] = [addressOfFile(fresh, file), addressOfFile(before, file)];
+    if (PLACE_FILE.test(file) && now !== null && then !== null && now !== then) continue;
     fresh.files[file] = held;
     taken.push(file);
   }
@@ -1397,6 +1435,8 @@ export function withLatestSeen(fresh: RawSet, before: RawSet | null | undefined,
 /** A reply as the device keeps it: the instant it was fetched, and the reply. */
 export interface DeviceReply {
   atMs: number;
+  /** The address the reply is of, for a place's POINT and the four files its POINT names (`PLACE_FILE`). A reply kept before this was written has none. */
+  of?: string;
   reply: unknown;
 }
 /**
@@ -1431,6 +1471,22 @@ export function deviceSeed(places: readonly LivePlace[], kept: Record<string, De
     else old.push(file);
   }
   const has = (file: string): boolean => files[file] !== null && files[file] !== undefined;
+  // A kept reply that says which address it is of is read only for that address (`PLACE_FILE`): the device's own place
+  // may stand elsewhere than when it was kept. One that is of another address is dropped.
+  const leave = (file: string): void => {
+    delete files[file];
+    old.push(file);
+  };
+  const saidOf = (file: string): string | null => (has(file) && typeof kept[file]?.of === 'string' ? kept[file]!.of! : null);
+  for (const place of places) {
+    const point = path.point(place.id);
+    if (saidOf(point) !== null && saidOf(point) !== pointAddress(place.latitude, place.longitude)) leave(point);
+    const named = has(point) ? addressesNamed(files[point]) : null;
+    for (const kind of ['stations', 'hourly', 'forecast', 'grid'] as const) {
+      const file = `${kind}/${place.id}.json`;
+      if (saidOf(file) !== null && saidOf(file) !== named?.[kind]) leave(file);
+    }
+  }
   // The place in view is the first asked for: without its own replies the kept set would open on a place with no weather.
   const view = places[0];
   const stands = view !== undefined && has(path.point(view.id)) && (has(path.hourly(view.id)) || has(path.forecast(view.id)));
@@ -1453,10 +1509,12 @@ export function deviceWrites(raw: RawSet, taken: readonly string[], written: Map
   const out: Record<string, DeviceReply> = {};
   for (const [file, reply] of Object.entries(raw.files)) {
     if (!HELD_OVER.test(file) || reply === null || reply === undefined || taken.includes(file)) continue;
-    const mark = replyMark(file, reply, nowMs);
+    // The address it is of is in its mark: a reply of another address is written though its hour and its own time are the same.
+    const of = addressOfFile(raw, file);
+    const mark = of === null ? replyMark(file, reply, nowMs) : `${replyMark(file, reply, nowMs)}|${of}`;
     if (written.get(file) === mark) continue;
     written.set(file, mark);
-    out[file] = { atMs: nowMs, reply };
+    out[file] = of === null ? { atMs: nowMs, reply } : { atMs: nowMs, of, reply };
   }
   return out;
 }
