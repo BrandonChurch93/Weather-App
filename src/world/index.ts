@@ -374,6 +374,16 @@ export function createWorld(options: WorldOptions): World {
         const autoClear = renderer.autoClear;
         renderer.autoClear = false;
         renderer.setClearColor(ALONE_GROUND_COLOUR, 1);
+        // LAB (Dec 18, 2026): the picture's own rectangle is set here on every draw to the canvas, by the pipeline's rule
+        // (its last pass: the frame's size times its pixel ratio, rounded). It was left as the renderer had it, and
+        // three.js rounds it when the canvas is sized and cuts it down when a target is let go (a move's held still), so
+        // where the two differ (an iPad frame at 0.647: 773 x 540 or 772 x 539) a frame's picture hung on whether a move
+        // had been drawn on the page since its last sizing (MEASURED, film frame 1600 of shot 5 after frame 1150 or alone).
+        if (renderer.getRenderTarget() === null) {
+          const { width, height, pixelRatio } = frame.format;
+          const own = renderer.getPixelRatio();
+          renderer.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own);
+        }
         renderer.clear(true, true, false);
         standIn.draw({ name: 'behind', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame, objects: frame.objects, camera });
         renderer.autoClear = autoClear;
