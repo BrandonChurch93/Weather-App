@@ -244,6 +244,6 @@ export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: B
   const controls = interfacePanels({ route: 'map', ui: true }, frame, null, (word, lit) => typeWidth(word, rowWord.size[layout], lit ? HEAVY : 500));
   for (const panel of controls.panels) if (panel.id === 'tab-pill' || panel.id === 'search-field' || panel.id === 'search-button') keepOut.push(panel.rect);
 
-  const within = { x: frame.margin, y: Math.max(frame.foot, frame.insets.top), width: frame.W - 2 * frame.margin, height: frame.H - Math.max(frame.foot, frame.insets.top) - Math.max(frame.foot, frame.insets.bottom) };
+  const within = { x: frame.margin, y: Math.max(frame.margin, frame.insets.top), width: frame.W - 2 * frame.margin, height: frame.H - Math.max(frame.margin, frame.insets.top) - Math.max(frame.margin, frame.insets.bottom) };
   return { keepOut, within };
 }
