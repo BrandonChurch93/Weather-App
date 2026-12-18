@@ -1,11 +1,13 @@
-// Part 6, `tour`: frames 2469 to 3290. Three shots: the night ahead on iPad,
-// the week on desktop, and the shot `tour:map` on a recorded day, which alone
-// carries the real-data line (kit/spec/FILM.md, The real-data line).
+// Part 6, `tour`: frames 2469 to 3290. LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). Three
+// shots, each a screen no bar before it has shown: Sun on desktop, Moon on iPad (PRODUCT_FIRST.screens), and the
+// shot `tour:map` on a recorded day, which alone carries the real-data line (kit/spec/FILM.md, The real-data line).
+// (Before: the night ahead on iPad and the week on desktop; they open the film now, bars 3 to 6.)
 
 import { cue, cueFrame, shotAt } from '../timeline';
 import { filmBlock, realDataDay } from '../config';
-import { REAL_DATA_SCREEN, STAGE } from '../settings';
-import { APP_STAND_IN, BEAT_FRAMES, WHOLE_FRAME, addressOf, emptyLayer, fillsHeight, share, sizeOf, state, type FilmLayer, type ShotState } from './common';
+import { REAL_DATA_SCREEN } from '../settings';
+import { APP_STAND_IN, BEAT_FRAMES, WHOLE_FRAME, addressOf, emptyLayer, share, sizeOf, state, type FilmLayer, type ShotState } from './common';
+import { screenOf, screenState } from './screens';
 
 /** The strength of the real-data line on a frame, 0 to 1: up over the half beat before `tour:dataline`, full to the cut. */
 export function realDataLineStrength(frame: number): number {
@@ -32,27 +34,11 @@ function lineAt(frame: number, address: string): FilmLayer['line'] {
 }
 
 export function shotState(frame: number): ShotState {
+  if (screenOf(frame) !== null) return screenState(frame, 'tour');
   const shot = shotAt(frame);
   const layer = emptyLayer();
   layer.standIns = [APP_STAND_IN];
   const hold = { move: 'hold' as const, lensMm: null, distanceM: null, share: share(frame, shot.from_frame, shot.to_frame - 1) };
-  if (shot.starts_on === 'tour:night') {
-    // The iPad's frame is narrower than the film's: the frosted stage of Part 5 stands round it, with the iPad's
-    // corner, and not the bare black of the page (round R4, fault 20).
-    const size = sizeOf('ipad');
-    const pane = fillsHeight(size.width, size.height);
-    layer.stage = { corner: STAGE.corner.ipad * (pane.height / size.height) };
-    layer.standIns = ['frosted stage', APP_STAND_IN];
-    return state(frame, 'tour', shot.shot, {
-      address: addressOf('tonight', { size: 'ipad' }),
-      appFrame: size,
-      camera: { ...hold, pane },
-      layer,
-    });
-  }
-  if (shot.starts_on === 'tour:week') {
-    return state(frame, 'tour', shot.shot, { address: addressOf('week', { size: 'desktop' }), appFrame: sizeOf('desktop'), camera: { ...hold, pane: WHOLE_FRAME }, layer });
-  }
   const address = realDataAddress(frame);
   layer.line = lineAt(frame, address);
   return state(frame, 'tour', shot.shot, { address, appFrame: sizeOf('desktop'), camera: { ...hold, pane: WHOLE_FRAME }, layer });

@@ -1,23 +1,34 @@
-// Part 3, `opens`: frames 1097 to 1508. LAB, street-free (D1815): the app opens at iPhone size, in the ruled
-// framing of iPhone Now (D1922: from over the temperature to under the whole ring), alone on the frosted stage: no phone, no street, no hand. The first-launch opening, the rain
-// and the bow are the app's own.
+// Part 3, `opens`: frames 1097 to 1508. LAB, product first (D3470 film, Dec 18, 2026; look only, not passed): the app
+// opens at desktop size and is the whole film frame: no phone, no stage, no street, no hand. The first-launch
+// opening, the rain and the bow are the app's own. Once the bow of `opens:bow` is at rest the frame starts in towards
+// the cloud and the hours ahead and is there on `hand:close` (a join, not a cut).
+// (Before, D1815 and D1922: the app opened at iPhone size, alone on the frosted stage.)
 
 import { cueFrame, shotAt } from '../timeline';
-import { PHONE_FRAMING, STAGE } from '../settings';
-import { APP_STAND_IN, addressOf, emptyLayer, framed, share, sizeOf, state, type ShotState } from './common';
+import { PRODUCT_FIRST } from '../settings';
+import { APP_STAND_IN, BEAT_FRAMES, addressOf, emptyLayer, share, sizeOf, state, type ShotState } from './common';
+import { hoursPane } from './screens';
+
+/** The frame on which the frame starts in on the hours ahead: PRODUCT_FIRST.hours.inBeats before `hand:close`. */
+export function hoursInFrom(): number {
+  return cueFrame('hand:close') - Math.round(BEAT_FRAMES * PRODUCT_FIRST.hours.inBeats);
+}
 
 export function shotState(frame: number): ShotState {
-  const size = sizeOf('iphone');
-  // D1922: the ruled framing of iPhone Now, held through the shot's 3 bars (under 4 bars: one framing, no travel).
-  // The pane's top and foot are outside the frame, so the stage's line of light is not drawn on its two sides (D1851, 5).
-  const pane = framed(size.width, size.height, PHONE_FRAMING.now);
+  const size = sizeOf('desktop');
+  const from = hoursInFrom();
   const layer = emptyLayer();
-  layer.stage = { corner: (STAGE.corner.iphone * pane.height) / size.height, line: 0 };
-  layer.standIns = ['frosted stage', APP_STAND_IN];
+  layer.standIns = [APP_STAND_IN];
   return state(frame, 'opens', shotAt(frame).shot, {
-    address: addressOf('now', { size: 'iphone' }),
+    address: addressOf('now', { size: 'desktop' }),
     appFrame: size,
-    camera: { move: 'hold', lensMm: null, distanceM: null, share: share(frame, cueFrame('opens:arrive'), shotAt(frame).to_frame - 1), pane },
+    camera: {
+      move: frame < from ? 'hold' : 'push',
+      lensMm: null,
+      distanceM: null,
+      share: frame < from ? share(frame, cueFrame('opens:arrive'), from) : share(frame, from, cueFrame('hand:close')),
+      pane: hoursPane(share(frame, from, cueFrame('hand:close'))),
+    },
     layer,
   });
 }

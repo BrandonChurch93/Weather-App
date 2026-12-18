@@ -6,7 +6,8 @@
 
 import { cueFrame, partAt, shotAt } from '../timeline';
 import { streetFrame } from '../street';
-import { CAMERA, FILM_PAGE, OPENING, OPENING_VIEW } from '../settings';
+import { CAMERA, FILM_PAGE, OPENING, OPENING_VIEW, PRODUCT_FIRST } from '../settings';
+import { screenState } from './screens';
 import { APP_STAND_IN, CENTRE, addressOf, emptyLayer, lerp, placed, share, sizeOf, state, type Rect, type ShotState } from './common';
 import { ENLARGED_STAND_IN } from './closeups';
 
@@ -54,6 +55,8 @@ export function openingWay(frame: number): number {
  * before `opens:arrive` (the app turns an even share into an even rate of growth on the frame). Null outside.
  */
 export function openingShare(frame: number): number | null {
+  // LAB, product first (D3470 film): bars 1 to 8 are the app's own screens, whole; no close view travels.
+  if (PRODUCT_FIRST.on) return null;
   if (!OPENING_VIEW.inTheApp || frame < 0 || frame >= cueFrame('opens:arrive')) return null;
   return Math.round(lerp(OPENING_VIEW.from, OPENING_VIEW.to, openingWay(frame)) * 100000) / 100000;
 }
@@ -76,6 +79,8 @@ export function openingPane(frame: number): Rect {
 
 export function shotState(frame: number): ShotState {
   const part = partAt(frame);
+  // LAB, product first (D3470 film): frame 0 is desktop Now, whole; from `street:rain` the night ahead on iPad.
+  if (PRODUCT_FIRST.on) return screenState(frame, part.id);
   const layer = emptyLayer();
   layer.standIns = OPENING_VIEW.inTheApp ? [APP_STAND_IN] : [ENLARGED_STAND_IN, APP_STAND_IN];
   return state(frame, part.id, shotAt(frame).shot, {

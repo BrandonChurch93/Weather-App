@@ -1,11 +1,18 @@
-// Part 4, `hand` (the name waits for the kit's correction; D1815): frames 1509 to 2056. LAB, street-free: closer
-// on the app's ring of hours, the iPhone frame larger than the film frame, on the frosted stage; the ring's point
-// is carried and NOW is tapped by the app's own scripted hand; then the frame travels once down to the week's row
-// at the page's foot and holds there to `sizes:phone` (D1922; a join, not a cut). No phone, no street, no thumb.
+// Part 4, `hand` (the name waits for the kit's correction; D1815): frames 1509 to 2056. LAB, product first (D3470
+// film, Dec 18, 2026; look only, not passed): the hours ahead on desktop Now. The frame is in on the cloud and the
+// hours' list, inside the desktop page (PRODUCT_FIRST.hours): no stage, no phone. The hour is carried 3 hours on and
+// run back by the app's own scripted hand; then the frame eases back once to the whole page (PHONE_FRAMING.travel's
+// frames) and holds there to `sizes:desktop`. A join at both ends, not a cut.
+// The desktop layout has no ring of hours and no part marked `data-touch` (by read, src/app/main.tsx 62 to 68): the
+// touch the film names there has no place on the page, so the film draws no touch mark. UNKNOWN until a frame is
+// drawn: what the desktop's hours list shows while the hour runs.
+// (Before, D1815 and D1922: closer on the iPhone page's ring of hours, on the frosted stage. RING_CLOSE stays for the
+// files that read it; no shot uses it.)
 
 import { cueFrame, shotAt } from '../timeline';
-import { FILM_PAGE, HAND_HOURS, LOOK, NOW_TAP, PHONE_FRAMING, STAGE, TOUCH_RING } from '../settings';
-import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, framed, framingBetween, lerp, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
+import { HAND_HOURS, LOOK, NOW_TAP, PHONE_FRAMING, TOUCH_RING } from '../settings';
+import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
+import { hoursPane } from './screens';
 
 /**
  * LAB: how much larger than the film frame's height the iPhone frame stands while the ring is turned, and the share of
@@ -42,7 +49,7 @@ function touchAt(frame: number): FilmLayer['touch'] {
   return null;
 }
 
-/** The frames between which the frame travels from the ring to the week's row (settings: PHONE_FRAMING.travel). */
+/** The frames between which the frame eases back from the hours ahead to the whole page (settings: PHONE_FRAMING.travel). */
 export function weekTravel(): [number, number] {
   const { fromCue, fromBeats, beats } = PHONE_FRAMING.travel;
   const from = cueFrame(fromCue) + Math.round(BEAT_FRAMES * fromBeats);
@@ -51,33 +58,19 @@ export function weekTravel(): [number, number] {
 
 export function shotState(frame: number): ShotState {
   const [from, to] = weekTravel();
-  const size = sizeOf('iphone');
-  // D1922 (4): this is the one phone page that holds the screen 4 bars. Once the bow is at rest the frame travels
-  // once, eased at both ends, from the ring down to the page's foot, where the ring and the week's row are whole,
-  // and holds there to `sizes:phone` (a join, not a cut). It was an ease back to the page as tall as the frame.
-  const back = swell(share(frame, from, to));
-  const held = { scale: RING_CLOSE.scale * drift(Math.min(frame, from), cueFrame('hand:close')), centreY: RING_CLOSE.centreY };
-  const pane = framed(size.width, size.height, framingBetween(held, PHONE_FRAMING.week, back));
-  const height = pane.height;
+  const size = sizeOf('desktop');
+  // The close framing keeps the slow push (1% a bar) from `hand:close` until the ease back starts; the ease back is
+  // one move, eased at both ends, to the whole page.
+  const back = share(frame, from, to);
+  const pane = hoursPane(1 - back, drift(Math.min(frame, from), cueFrame('hand:close')));
   const layer = emptyLayer();
-  // D1851 (5): in the close the pane's top and foot are outside the frame, and the stage's line of light on the
-  // pane's edge stood as a thin upright line on its two sides, brighter as the line's run of light passed (frames
-  // 1516 to 1564 of Preview 20's recording). No line there; it comes back by degrees as the frame eases back.
-  // The pane's top and foot stay outside the frame through the whole part now: no line on its two sides.
-  // D1989 (4 b), for the lab: in this ease back the page's rows come in past the frame's top and foot. The soft
-  // fall there is taller through the move (its tallest at the move's middle), so a row comes up out of the stage
-  // and no row is cut by an edge; at both ends of the move it is the stage's own.
-  const through = share(frame, from, to);
-  const past = Math.max(0, Math.min(-pane.y, pane.y + height - FILM_PAGE.height));
-  const fall = Math.min(past, lerp(STAGE.feather.end, STAGE.feather.endInTravel, Math.sin(Math.PI * through) ** 2));
-  layer.stage = { corner: (STAGE.corner.iphone * height) / size.height, line: 0, fall };
   layer.touch = touchAt(frame);
-  layer.standIns = ['frosted stage', APP_STAND_IN];
+  layer.standIns = [APP_STAND_IN];
   return state(frame, 'hand', shotAt(frame).shot, {
-    address: addressOf('now', { size: 'iphone' }),
+    address: addressOf('now', { size: 'desktop' }),
     appFrame: size,
     hoursAhead: hoursAhead(frame),
-    camera: { move: frame < from ? 'drift' : frame < to ? 'pull back' : 'hold', lensMm: null, distanceM: null, share: frame < from ? share(frame, cueFrame('hand:close'), from) : frame < to ? share(frame, from, to) : share(frame, to, cueFrame('sizes:phone')), pane },
+    camera: { move: frame < from ? 'drift' : frame < to ? 'pull back' : 'hold', lensMm: null, distanceM: null, share: frame < from ? share(frame, cueFrame('hand:close'), from) : frame < to ? share(frame, from, to) : share(frame, to, cueFrame('sizes:desktop')), pane },
     layer,
   });
 }

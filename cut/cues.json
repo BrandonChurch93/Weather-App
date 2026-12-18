@@ -10,44 +10,42 @@
   {"id": "prompt", "name": "Part 0. The prompt (With Prompt cut only, before the music)", "cues": [
 
   ]},
-  {"id": "street", "name": "Part 1. The cloud, close (was the street)", "cues": [
-   {"at": "1.1", "id": "street:open", "do": "Frame 0. Cut in on the finished picture: the app's glass cloud, close, at the right of the frame, in the evening rain of the moment. No interface, no device. From this frame to the cut on 9.1 the frame is one move with no hold: it travels to the whole cloud and pulls back. No bow yet", "expect": "quiet", "cut": true, "hold": ["bow.shoot"]},
+  {"id": "street", "name": "Part 1. The forecast at once: Now, then the night ahead (LAB, product first; was the cloud, close; was the street)", "cues": [
+   {"at": "1.1", "id": "street:open", "do": "Frame 0. Cut in on the finished product: desktop Now is the whole frame. The place, the temperature, the hours ahead and the week stand in type and glass round the glass cloud, in the evening rain of the moment. No device, no stage, no slow move. The rain is falling and a gust leans it from the first frame. No bow yet", "expect": "quiet", "cut": true, "fires": "gust", "on": "rainbow", "hold": ["bow.shoot"]},
    {"at": "2.1", "id": "street:drops", "do": "A drop swells under the cloud and lets go on the beat", "expect": "quiet", "fires": "drip", "on": "rainbow", "instant": "the let-go"},
-   {"at": "3.1", "id": "street:rain", "do": "A gust leans the rain and a cat's paw crosses the water", "expect": "quiet", "fires": "gust", "on": "rainbow"},
-   {"at": "4.1", "id": "street:pocket", "do": "The whole cloud is in the frame, nearly in its middle. The frame goes on pulling back", "expect": "quiet"}
+   {"at": "3.1", "id": "street:rain", "do": "Cut: iPad, the night ahead. The screen arrives: the hour sculptures settle above the ribbon in the first 2 beats", "expect": "quiet", "cut": true, "fires": "screen to screen (from its third beat)", "on": "tonight"},
+   {"at": "4.1", "id": "street:pocket", "do": "The hour sculptures glint in order from now, one on each half beat of the bar", "expect": "quiet", "fires": "glint", "on": "tonight, hour sculptures"}
   ]},
-  {"id": "home", "name": "Part 2. The sea and sky (was the home screen)", "cues": [
-   {"at": "5.1", "id": "home:phone", "do": "Not a cut: the same pull back goes on, evenly, through all four bars, the cloud in the middle of the frame", "expect": "quiet", "camera": "pull back"},
-   {"at": "6.1", "id": "home:wake", "do": "The sun breaks under the cloud and its light crosses the water", "expect": "quiet", "fires": "sunbreak", "on": "rainbow", "instant": "start of the rise"},
-   {"at": "7.1", "id": "home:glint", "do": "The cloud over the evening sky and the horizon, no interface. The frame's foot stays above the week's plates: none is ever in the frame. A gust leans the rain", "expect": "quiet", "fires": "gust", "on": "rainbow"},
-   {"at": "8.3", "id": "home:tap", "do": "A drop lets go under the cloud, two beats before the beat enters", "expect": "quiet", "fixed": true, "fires": "drip", "on": "rainbow", "instant": "the let-go"}
+  {"id": "home", "name": "Part 2. The week, then the places (LAB, product first; was the sea and sky; was the home screen)", "cues": [
+   {"at": "5.1", "id": "home:phone", "do": "Cut: desktop, the week. The seven pillars arrive in the first 2 beats, Monday's storm cloud among them", "expect": "quiet", "cut": true, "fires": "screen to screen (from its third beat)", "on": "this week", "hold": ["lightning.glow"]},
+   {"at": "6.1", "id": "home:wake", "do": "A drop falls from each rainy day's icon, the second on 6.3", "expect": "quiet", "fires": "drip", "on": "this week, rainy days"},
+   {"at": "7.1", "id": "home:glint", "do": "Cut: desktop, Places. Five places stand under glass, each in its own weather. The screen arrives in the first 2 beats. Atlanta's storm is held off", "expect": "quiet", "cut": true, "fires": "screen to screen (from its third beat)", "on": "places", "hold": ["lightning.strike", "lightning.glow"]},
+   {"at": "8.3", "id": "home:tap", "do": "Two beats before the beat enters. Places holds to be read, Denver's rain falling under its glass", "expect": "quiet", "fixed": true}
   ]},
-  {"id": "opens", "name": "Part 3. The app opens", "cues": [
-   {"at": "9.1", "id": "opens:arrive", "do": "Cut, on the first kick: the app opens at iPhone size, alone in the frame. Its first frame: deep blue fills the pane, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10", "expect": "kick", "fixed": true, "cut": true, "fires": "opening, first launch", "on": "now", "hold": ["bow.shoot"]},
+  {"id": "opens", "name": "Part 3. The app opens (LAB, product first: at desktop size, the whole frame)", "cues": [
+   {"at": "9.1", "id": "opens:arrive", "do": "Cut, on the first kick: the app opens at desktop size and is the whole frame. Its first frame: deep blue fills the frame, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10", "expect": "kick", "fixed": true, "cut": true, "fires": "opening, first launch", "on": "now", "hold": ["bow.shoot"]},
    {"at": "10.1", "id": "opens:rain", "do": "Beat 5 of the opening: the rain starts, and through the bar the interface arrives a quarter beat apart", "expect": "kick", "fires": "opening, first launch (beat 5)", "on": "rainbow"},
-   {"at": "11.1", "id": "opens:bow", "do": "The rainbow shoots out of the cloud. It lands on 11.2 and is at rest on 11.3. The bar then holds on the finished Now", "expect": "kick", "fires": "bow.shoot", "on": "rainbow", "instant": "launch; the landing is 1 beat later"}
+   {"at": "11.1", "id": "opens:bow", "do": "The rainbow shoots out of the cloud. It lands on 11.2 and is at rest on 11.3. From 11.3 the frame starts in towards the cloud and the hours ahead", "expect": "kick", "fires": "bow.shoot", "on": "rainbow", "instant": "launch; the landing is 1 beat later"}
   ]},
-  {"id": "hand", "name": "Part 4. The ring of hours (was in the hand)", "cues": [
-   {"at": "12.1", "id": "hand:close", "do": "Cut: closer on the ring of hours. The point of light labelled NOW is taken and starts to be carried round the ring", "expect": "kick", "cut": true, "touch": "drag start", "fires": "dragging the hours", "on": "now, hour ring"},
-   {"at": "12.3", "id": "hand:turn", "do": "The point is let go. It lands on the hour, 3 hours on, in the night. The sky has followed", "expect": "kick", "touch": "drag end", "fires": "dragging the hours (landing)", "on": "now, hour ring"},
-   {"at": "13.1", "id": "hand:now", "do": "A tap on the word NOW. The hour runs back to now over this bar", "expect": "kick", "touch": "tap", "fires": "hour to hour", "on": "now"},
+  {"id": "hand", "name": "Part 4. The hours ahead (LAB, product first: desktop; was the ring of hours; was in the hand)", "cues": [
+   {"at": "12.1", "id": "hand:close", "do": "Not a cut: the frame has come in on the cloud and the hours ahead, inside the desktop page. The hour starts to run on", "expect": "kick", "camera": "close", "touch": "drag start", "fires": "dragging the hours", "on": "now, hours ahead"},
+   {"at": "12.3", "id": "hand:turn", "do": "The hour lands 3 hours on, in the night. The sky has followed", "expect": "kick", "touch": "drag end", "fires": "dragging the hours (landing)", "on": "now, hours ahead"},
+   {"at": "13.1", "id": "hand:now", "do": "The hour starts back. It runs back to now over this bar", "expect": "kick", "touch": "tap", "fires": "hour to hour", "on": "now"},
    {"at": "13.3", "id": "hand:bow", "do": "The hour is nearly now again and the kind is the moment's again: its bow shoots out of the cloud, lands on 13.4 and is at rest on 14.1 as the move ends", "expect": "kick", "fires": "bow.shoot", "on": "rainbow", "instant": "launch; the landing is 1 beat later"},
-   {"at": "14.1", "id": "hand:gust", "do": "Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water", "expect": "kick", "fires": "gust", "on": "rainbow"},
-   {"at": "15.1", "id": "hand:push", "do": "The frame starts to ease back from the ring. The whole iPhone pane stands in the frame on sizes:phone", "expect": "kick", "camera": "pull back"},
-   {"at": "15.3", "id": "hand:drip", "do": "A drop swells under the cloud and lets go on the beat, as the whole pane comes into the frame", "expect": "kick", "fires": "drip", "on": "rainbow", "instant": "the let-go"}
+   {"at": "14.1", "id": "hand:gust", "do": "Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water. The frame starts to ease back", "expect": "kick", "fires": "gust", "on": "rainbow", "camera": "pull back"},
+   {"at": "15.1", "id": "hand:push", "do": "The frame goes on easing back; the whole desktop page stands in the frame on 15.3", "expect": "kick", "camera": "pull back"},
+   {"at": "15.3", "id": "hand:drip", "do": "A drop swells under the cloud and lets go on the beat, as the whole page comes into the frame", "expect": "kick", "fires": "drip", "on": "rainbow", "instant": "the let-go"}
   ]},
-  {"id": "sizes", "name": "Part 5. Three sizes", "cues": [
-   {"at": "16.1", "id": "sizes:phone", "do": "The iPhone pane is the frame's whole height. The pane starts to widen", "expect": "snare", "fixed": true, "camera": "widen", "fires": "size to size", "on": "now"},
-   {"at": "16.3", "id": "sizes:ipad", "do": "The pane reaches iPad size on the roll and keeps widening", "expect": "none", "fires": "size to size", "on": "now"},
-   {"at": "17.1", "id": "sizes:desktop", "do": "The pane reaches desktop size on the drop. Desktop Now", "expect": "kick", "fixed": true},
-   {"at": "17.3", "id": "sizes:sun", "do": "The sun breaks again across the wide water", "expect": "kick", "fires": "sunbreak", "on": "rainbow"},
-   {"at": "18.1", "id": "sizes:gust", "do": "A gust leans the rain; desktop Now holds to be read", "expect": "kick", "fires": "gust", "on": "rainbow"}
+  {"id": "sizes", "name": "Part 5. The roll and the drop: Wind (LAB, product first; was three sizes)", "cues": [
+   {"at": "16.1", "id": "sizes:phone", "do": "The snare roll. Desktop Now is the whole frame, at rest. The sun breaks under the cloud and its light crosses the wide water through the roll", "expect": "snare", "fixed": true, "fires": "sunbreak", "on": "rainbow", "instant": "start of the rise"},
+   {"at": "17.1", "id": "sizes:desktop", "do": "Cut, on the drop: desktop, Wind. The glass compass and its wind arrive in the first 2 beats. New footage: no screen of bars 1 to 16 is shown again before the desk", "expect": "kick", "fixed": true, "cut": true, "fires": "screen to screen (from its third beat)", "on": "wind"},
+   {"at": "18.1", "id": "sizes:gust", "do": "Wind holds to be read. A gust: a cat's paw crosses the water under the compass", "expect": "kick", "fires": "gust", "on": "rainbow"}
   ]},
-  {"id": "tour", "name": "Part 6. The tour", "cues": [
-   {"at": "19.1", "id": "tour:night", "do": "Cut: iPad, the night ahead. The screen arrives: the hour sculptures settle above the ribbon in the first 2 beats", "expect": "kick", "cut": true, "fires": "screen to screen (from its third beat)", "on": "tonight"},
-   {"at": "20.1", "id": "tour:hours", "do": "The hour sculptures glint in order from now, one on each half beat of the bar", "expect": "kick", "fires": "glint", "on": "tonight, hour sculptures"},
-   {"at": "21.1", "id": "tour:week", "do": "Cut: desktop, the week. The seven pillars arrive in the first 2 beats, Monday's storm cloud among them", "expect": "kick", "cut": true, "fires": "screen to screen (from its third beat)", "on": "this week", "hold": ["lightning.glow"]},
-   {"at": "22.1", "id": "tour:drip", "do": "A drop falls from each rainy day's icon, the second on 22.3", "expect": "kick", "fires": "drip", "on": "this week, rainy days"},
+  {"id": "tour", "name": "Part 6. The tour: the sun, the moon, the Map (LAB, product first: every screen new)", "cues": [
+   {"at": "19.1", "id": "tour:sun", "do": "Cut: desktop, Sun. The day's arc of light arrives in the first 2 beats", "expect": "kick", "cut": true, "fires": "screen to screen (from its third beat)", "on": "sun"},
+   {"at": "20.1", "id": "tour:light", "do": "Sun holds to be read. The sun breaks and its light crosses the water under the arc", "expect": "kick", "fires": "sunbreak", "on": "rainbow", "instant": "start of the rise"},
+   {"at": "21.1", "id": "tour:moon", "do": "Cut: iPad, Moon. The moon in glass arrives in the first 2 beats", "expect": "kick", "cut": true, "fires": "screen to screen (from its third beat)", "on": "moon"},
+   {"at": "22.1", "id": "tour:paw", "do": "Moon holds to be read. A gust: a cat's paw crosses the water under the moon", "expect": "kick", "fires": "gust", "on": "rainbow"},
    {"at": "23.1", "id": "tour:map", "do": "Cut: desktop, the Map at its national view, the country in cast glass, on a recorded day of real data. It arrives in the first 2 beats", "expect": "kick", "cut": true, "data": "the recorded day of `film.realDataDay`", "fires": "screen to screen (from its third beat)", "on": "map", "hold": ["lightning.strike", "lightning.glow"]},
    {"at": "23.2", "id": "tour:dataline", "do": "The real-data line is at full strength, after a fade up over the half beat before. It stands alone and stays to the cut on 25.1", "expect": "kick", "layer": "film text", "text_key": "film.realDataLine", "fade_beats": 0.5, "until": "25.1"},
    {"at": "23.3", "id": "tour:play", "do": "The time bar's knob starts to run, one hour on each beat. Each hour label lights as the knob passes it and the country's weather moves with it", "expect": "kick", "fires": "time bar, one hour step per beat", "on": "map, time bar"},
