@@ -1477,7 +1477,7 @@ const DAY_FILE = /^(points|stations|hourly|forecast|grid)\//;
 /**
  * A STORE THAT KEEPS A FORECAST A DAY. MEASURED Dec 18, 2026, 10:53 AM MT: every kept file was dropped at 12 hours,
  * so a page opened with no connection 13 hours after the last visit read nothing, where a page left open through the
- * same 13 hours read the place by name and the hours of the forecast it held (69 values of the 117 asked, 12:55 PM).
+ * same 13 hours read the place by name and the hours of the forecast it held (69 values, where the visit read 117; 12:55 PM).
  * The store given here marks what it is given of `DAY_FILE`, and `deviceSeed` reads a marked file to 24 hours. A
  * store not passed through here keeps every kind 12 hours, as before; so does a file kept before this was written.
  * Null for no store.
