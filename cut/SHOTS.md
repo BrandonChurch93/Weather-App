@@ -28,7 +28,31 @@ The blocks below this section are the starting plan of Dec 5, 2026 (20 shots, th
 - No lens and no camera of the film is in these shots: the app's own picture is the frame. Nothing here has been judged in motion.
 - The names of the parts and cues (`street`, `home`, `sizes:phone`) are the cut list's fixed names (`config/showcase.json`, film.parts and the nine fixed cues) and no longer say what is shown.
 - `kit/spec/FILM.md` still describes the older order. It is the kit's and is not changed here.
-- From `desk:dark` 25.1 on, the cut list is as it was.
+- From `desk:dark` 25.1 on, the cues and the cuts of the cut list are as they were; what the shots are on this branch is the next table.
+
+### Bars 25 to 48 on this branch (the film seat, Dec 18, 2026, by the lead's word of 8:38 AM MT: look only, not passed)
+
+The blocks below still number these shots 8 to 20 and name a street, a hand and a phone at the end. On this branch they are shots 10 to 23, there is no street, no hand and no phone alone in the frame after `desk:dark`, and the end is the app's page alone. Read from the shots' own states on every frame from 3291 to 6599 (`tests/film-desk-into-weather.test.ts`); the frames named as seen were drawn as stills by the real drawer at 960 by 540 on a4ba04d6, not watched as motion.
+
+| Shot | Starts on | Frames | Screen | Framing | On its cues |
+| --- | --- | --- | --- | --- | --- |
+| 10 | `desk:dark` 25.1, a hard cut from the Map | 3291 to 4525 | Now on the desk's three screens (monitor, iPad, iPhone), one kind on all three at their own sizes: Clear Night from 25.1, Northern Lights from `desk:lights` 26.1, Thunderstorm from `desk:gather` 28.1. From `closeups:first` 33.1 the storm's cloud, close, no interface | the film's own camera, 35 mm: a slow push on the desk (2% a bar, 12% by 31.1); the dive into the monitor from `desk:dive` 31.1, each step larger than the one before; the monitor's page covers the frame on `desk:glow3` 32.2; the close view is entered on 33.1 with no cut | `desk:stars` 25.3, `desk:surge` 27.1; lightning in the room whole on `desk:strike` 29.1, at 0.35 on 30.1, 31.3 and 32.2, at no other frame |
+| 11 | `closeups:sunny` 34.1, a hard cut | 4526 to 4662 | Sunny, close, no interface | 85 mm close view, a slow push | |
+| 12 | `closeups:full_moon` 35.1 | 4663 to 4799 | Full Moon, close | as 11 | `closeups:glint` 35.3 |
+| 13 | `closeups:snow` 36.1 | 4800 to 4936 | Snow, close | as 11 | |
+| 14 | `closeups:hot` 37.1 | 4937 to 5073 | Hot, close | as 11 | `closeups:mercury` 37.2 |
+| 15 | `closeups:showers` 38.1 | 5074 to 5210 | Showers, close | as 11 | `closeups:drip` 38.3 |
+| 16 | `closeups:blizzard` 39.1 | 5211 to 5348 | Blizzard, close | as 11 | `closeups:whiteout` 39.2 |
+| 17 to 20 | `closeups:run` 40.1, `run2` 40.2, `run3` 40.3, `run4` 40.4 | 5349, 5383, 5417, 5451 (34 or 35 frames each) | Smoke, Ice, Dust, Heavy Rain, close, one beat each | as 11 | |
+| 21 | `closeups:tornado` 41.1 | 5486 to 5622 | Tornado, close | as 11 | `closeups:touchdown` 41.4 |
+| 22 | `closeups:hurricane` 42.1 | 5623 to 5759 | Hurricane, close | as 11 | `closeups:tear` 42.2 |
+| 23 | `closeups:back` 43.1 | 5760 to 6599 | Rainbow: the glass cloud close; the page at desktop size with its interface from `closeups:desktop` 44.1; at iPad size on `closeups:ipad` 44.3 and iPhone size on `closeups:iphone` 45.1, on the frosted stage; the whole frame again, with no interface, from `return:bow` 46.3 to the last frame | close, then the pull back from 43.3 to 44.1; the narrowing 44.1 to 45.1; held at iPhone size on the stage to `return:hand` 46.1; the widening 46.1 to 46.3; held to frame 6599 | the bow on `closeups:bow` 43.2, `closeups:sun` 45.3; the interface leaves over two beats from 46.1 |
+
+- The desk is the film's own room in CSS (the dark room, the violet glow, the desk top, the monitor's stand, the iPad's and the iPhone's bodies with their feet); the three screens are the app. Each device's foot lies on the desk top on every frame of the shot.
+- The iPad's and the iPhone's screens are their own passes of a recording (`npm run film -- --panes`). Stills drawn without them (`--stills` with no `--panes-of`) show two black boxes labelled as stand-ins: that is the tool's proof mode, not a frame of the film.
+- The kinds from 25.1 on are the app's showcase kinds (`config/showcase.json`, kinds): Denver on showcase days (June 18 at 10:00 PM for Clear Night and Thunderstorm, January 18 for Northern Lights, June 18 at 7:42 PM for Rainbow). They are not recorded data and no line on the page says they are; the real-data line stands on the Map alone (shot 9).
+- MEASURED on the states, held by the test: the pane's largest step in one frame inside a shot is 47.1 film px (the widening, frame 6205); the close view's first step (frame 4389) is one more step of the dive (25.9 after 25.8 film px).
+- Seen in the numbers and left as it is (the motion of the base, join ff50c29f): the dive stops on 33.1 in one frame (25.9 film px a frame, then 1.2); the narrowing leaves iPad size at its full speed on 44.3 (35.5 film px in the first frame after 2.6); the widening passes iPad size at 47.1 film px a frame and goes on at 30, then 15.
 
 ## Shot 1: `street:open`
 
