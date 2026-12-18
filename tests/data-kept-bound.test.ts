@@ -178,6 +178,20 @@ describe('the replies the device keeps', () => {
     expect(plain.replyChars() * 2).toBeGreaterThan(BROWSER_BYTES - 200_000);
     // What this patch does not cure for such a store, said plainly: the last room goes to the replies.
     expect(tidyKept(plain.kept, NOW)).toBe(0);
+
+    // The next visit, with this patch: the page hands in the same full store, written by the app as it was (no reply
+    // carries a row's mark). The first round makes room, and the saved places are written and read back.
+    for (const [key, value] of plain.text) if (key.startsWith(KEPT_REPLY)) plain.text.set(key, value.replace('"row":true,', ''));
+    expect([...plain.text.values()].some((value) => value.includes('"row":true'))).toBe(false);
+    const full = plain.replyChars();
+    expect(full).toBeGreaterThan(KEPT_REPLIES_MOST);
+    const upgraded: Kept = { ...plain.kept, keys: () => [...plain.text.keys()], remove: (key) => void plain.text.delete(key) };
+    plain.refused.length = 0;
+    await liveSet([saved[0]!], ask, async () => undefined, { kept: upgraded, nowMs: NOW + 400_000 });
+    expect(plain.replyChars()).toBeLessThanOrEqual(KEPT_REPLIES_MOST);
+    writeSavedPlaces(upgraded, saved);
+    expect(plain.refused).toEqual([]);
+    expect(readSavedPlaces(upgraded).map((p) => p.id)).toEqual(saved.map((p) => p.id));
   }, 120_000);
 
   it('a round takes away the replies of a town seen more than 7 days ago, though the round does not ask that town', async () => {
