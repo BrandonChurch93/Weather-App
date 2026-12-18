@@ -33,6 +33,8 @@ export interface MoveSpec {
   newWeatherStartsBeat: Beats | null;
   /** A size move fitted to a handed length (`sizeMove`, `fit`): the ring's clocks read `ringClock`. Left out everywhere else. */
   fitted?: true;
+  /** A fitted move's room (`sizeMove`, `fit`): the beats in which nothing of the ring stands; `ringClock` lays the written room on it. Left out everywhere else. */
+  room?: { fromBeat: Beats; toBeat: Beats };
   /** Going back (9.4: "The same move run the other way"): this move is another one run the other way (`reverseMove`). Left out: it is not. */
   back?: boolean;
 }
@@ -147,7 +149,8 @@ export function hourMove(hoursMoved: number): MoveSpec {
 /**
  * Size to size. Live: the 2-beat re-flow. Film: the time between the two cues, never less than 2 beats. `fit` (the film's page alone,
  * FILM's seam D537): where a ring arrives or leaves the move lasts the beats between the cues even under `SIZE_RING.beats`, and the room
- * is `SIZE_FIT.roomShare` of it.
+ * is `SIZE_FIT.roomShare` of it. The frame, the camera and the parts of a fitted move travel over `SIZE_FIT.travelShare` of it (D3477:
+ * the whole, so the picture does not stand while the ring comes or goes); unfitted they travel in the room, as written.
  */
 export function sizeMove(beatsBetweenCues: Beats = SIZE_REFLOW_BEATS, ring: 'arrives' | 'leaves' | null = null, fit = false): MoveSpec {
   if (ring) {
@@ -155,7 +158,9 @@ export function sizeMove(beatsBetweenCues: Beats = SIZE_REFLOW_BEATS, ring: 'arr
     const fitted = fit && beatsBetweenCues > 0;
     const whole = fitted ? beatsBetweenCues : Math.max(SIZE_RING.beats, beatsBetweenCues), room = fitted ? whole * SIZE_FIT.roomShare : SIZE_RING.room;
     const from = ring === 'arrives' ? 0 : whole - room;
-    return { ...MOVES['size-to-size'], lengthBeats: whole, travels: [t('camera', 'swell', from, from + room), t('parts', 'swell', from, from + room)], ...(fitted ? { fitted: true as const } : {}) };
+    // What travels: in the room unfitted; fitted, over `travelShare` of the whole, from the start where the ring arrives and to the end where it leaves.
+    const travel = fitted ? Math.max(room, whole * SIZE_FIT.travelShare) : room, goes = ring === 'arrives' ? 0 : whole - travel;
+    return { ...MOVES['size-to-size'], lengthBeats: whole, travels: [t('camera', 'swell', goes, goes + travel), t('parts', 'swell', goes, goes + travel)], ...(fitted ? { fitted: true as const, room: { fromBeat: from, toBeat: from + room } } : {}) };
   }
   const lengthBeats = Math.max(SIZE_REFLOW_BEATS, beatsBetweenCues);
   return { ...MOVES['size-to-size'], lengthBeats, travels: [t('camera', 'swell', 0, lengthBeats), t('parts', 'swell', 0, lengthBeats)] };
@@ -164,13 +169,13 @@ export function sizeMove(beatsBetweenCues: Beats = SIZE_REFLOW_BEATS, ring: 'arr
 /**
  * The ring's clock in a size move: the beat and the whole as the ring's own settings are written (`SIZE_RING`: the room first, then
  * the mark, the glass and the hours), and the share of that whole. Unfitted it is the move's own beat, length and share. In a fitted
- * move (`sizeMove`, `fit`) the room is read from the running move, the camera's own window, and laid on the written room; the rest of
+ * move (`sizeMove`, `fit`) the room is read from the running move (`MoveSpec.room`; the camera's own window where a move carries none), and laid on the written room; the rest of
  * the move is laid on the rest of the written whole, so the ring's parts keep their lengths one to another. One function for the
  * stage's clock (src/capture/drawn.ts, `reflowNow`) and the interface's (src/app/main.tsx, `ringRun` and `slideNow`).
  */
 export function ringClock(move: MoveSpec, state: { beat: Beats; share: number }): { beat: Beats; beats: Beats; share: number } {
   const beat = state.beat;
-  const camera = move.fitted ? move.travels.find((one) => one.name === 'camera') : undefined;
+  const camera = move.fitted ? move.room ?? move.travels.find((one) => one.name === 'camera') : undefined;
   if (!camera || move.lengthBeats <= 0) return { beat, beats: move.lengthBeats, share: state.share };
   const arrives = camera.fromBeat <= 0, room = camera.toBeat - camera.fromBeat, rest = move.lengthBeats - room;
   const since = arrives ? beat : move.lengthBeats - beat;

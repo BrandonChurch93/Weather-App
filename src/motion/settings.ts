@@ -70,8 +70,16 @@ export const SIZE_RING = { beats: 6, room: 2, ringless: 'desktop', route: 'now' 
  * A FITTED size move (FILM's seam, D537, Dec 11, 2026; a first form): a move the film hands with `fit` lasts the beats between its
  * cues even under `SIZE_RING.beats`. `roomShare`: the room's share of the whole (last where the ring leaves, first where it arrives);
  * the ring's own parts share the rest in the lengths they have unfitted (src/motion/moves.ts, `ringClock`). Unfitted nothing reads this.
+ *
+ * LAB (the film seat, D3477, Dec 18, 2026, by the lead's word of 12:12 PM MT; look only, not passed). MEASURED on the film's
+ * drawn frames: with the frame, the camera and the parts travelling in the room alone, the picture stood for the other half of
+ * each fitted move with a ring (film frames 5932 to 5966 while the ring came, 6171 to 6205 while it left), a rest of 34 frames
+ * inside one move. `travelShare`: the share of the whole over which the frame, the camera and the parts travel (from the move's
+ * start where the ring arrives, to its end where it leaves). 1: they travel through the whole move and the ring comes or goes
+ * over them, on its own clock, which still reads the room (`MoveSpec.room`). `roomShare` is as it was, 0.5:
+ * the ring's clock is not changed. Only a fitted move reads it, and only the film's page hands `fit`: the app's own moves are as they were.
  */
-export const SIZE_FIT = { roomShare: 0.5 } as const;
+export const SIZE_FIT = { roomShare: 0.5, travelShare: 1 } as const;
 export const HOUR_MOVE_MIN_BEATS = 4;
 /** A step of the Map's time bar: one beat, the bar's own pace of an hour a beat (kit/spec/MOTION.md 8.2). src/motion/mover.ts, `moveBetween`. */
 export const MAP_STEP_BEATS = 1;
