@@ -1,6 +1,6 @@
 // npm run build: checks the whole config against what is on disk, then makes
 // the static site in dist/, then checks what was made.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { devProblems } from './lib/built.mjs';
 import { ROOT, gatherFacts, loadSource, readJson } from './lib/facts.mjs';
@@ -153,6 +153,24 @@ if (errorCodes) console.log(`lean: the words of ${errorCodes.totals.errors} erro
 else if (lean) console.log('lean: the errors\' words are shipped as written (BUILD_ERROR_WORDS=0 or BUILD_LEAN=shaders)');
 if (shortNames) console.log(`lean: ${shortNames.totals.names} names written in shader text alone shipped as two letters, in ${shortNames.totals.pieces} pieces of ${shortNames.totals.files} files, ${(shortNames.totals.saved / 1024).toFixed(1)} kB of letters as written`);
 else if (lean) console.log('lean: the shaders\' names are shipped as written (BUILD_SHADER_NAMES=0 or BUILD_LEAN=shaders)');
+
+// The site's worker is shipped without its notes (the lead's order of Dec 18, 2026, 1:37 AM MT; tools/lib/lean.mjs,
+// `leanWorkerText`): the build copies public/sw.js into dist/ whole, and it counts toward the program. The copy is
+// read here, its lean text is proven the same program, and written back; where the proof fails the copy stays as
+// written and the line below says why. Under the same switch as the steps above, and BUILD_WORKER=0 leaves this
+// step alone out. The file in the repo is never written.
+if (lean && process.env.BUILD_LEAN !== 'shaders' && process.env.BUILD_WORKER !== '0') {
+  const { WORKER_FILE, leanWorkerText } = await import('./lib/lean.mjs');
+  const worker = join(ROOT, 'dist', WORKER_FILE);
+  if (!existsSync(worker)) console.log(`lean: the product holds no ${WORKER_FILE}, so none is made lean`);
+  else {
+    const made = leanWorkerText(readFileSync(worker, 'utf8'));
+    if (made.why === null) {
+      writeFileSync(worker, made.code);
+      console.log(`lean: ${WORKER_FILE} shipped without its notes, the spaces at its lines' ends and its empty lines, ${made.saved} B of the text as written left out; both texts read as the same program`);
+    } else console.log(`lean: ${WORKER_FILE} is shipped as written: ${made.why}`);
+  }
+} else if (lean) console.log('lean: the site\'s worker is shipped as written (BUILD_WORKER=0 or BUILD_LEAN=shaders)');
 
 // What was made.
 const dist = join(ROOT, 'dist');
