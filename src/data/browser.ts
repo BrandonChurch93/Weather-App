@@ -100,6 +100,45 @@ export function shippedBytesReader(fetchOf: Fetch, root: string): (address: stri
   };
 }
 
+/**
+ * THE LONGEST ONE CALL TO A SOURCE IS WAITED ON. kit/spec/DATA.md 12.6 names it for POINT: "no answer in 10 seconds"
+ * is a failed call. Before this no call had a limit: `fetch` is given none, and a call that neither answered nor
+ * failed held its round open for as long as the browser left it out. MEASURED Dec 18, 2026, 2:00 PM MT, by stand-in
+ * (no browser): a first visit whose calls never ended stayed `loading` for good and asked nothing again, also after
+ * the service was well; a later visit showed its kept weather and asked nothing again.
+ */
+export const CALL_LIMIT_MS = 10 * 1000;
+/**
+ * A reader that waits on each call no longer than `ms` of the app's clock, looked at once a frame as every wait is
+ * (`waitOn`): a call with no answer by then is a failed call (null), and the tries of 12.2 follow as after any
+ * failed call. AN ANSWER THAT LANDS AFTER THE LIMIT IS DISCARDED: the call has failed, and what it brings late is
+ * read by no one. The call itself is not ended (the reader is given no way to end one): RECKONED, the browser
+ * leaves it out until its own limit. No frame is asked for once a call has ended.
+ */
+export function withinLimit<T>(read: (address: string) => Promise<T | null>, clock: SecondsClock, nextFrame: NextFrame, ms: number = CALL_LIMIT_MS): (address: string) => Promise<T | null> {
+  return (address) =>
+    new Promise<T | null>((resolve) => {
+      let over = false;
+      const end = (value: T | null): void => {
+        if (over) return;
+        over = true;
+        resolve(value);
+      };
+      const until = clock.seconds() + ms / 1000;
+      const step = (): void => {
+        if (over) return;
+        if (clock.seconds() >= until) end(null);
+        else nextFrame(step);
+      };
+      try {
+        read(address).then(end, () => end(null));
+      } catch {
+        end(null);
+      }
+      if (!over) nextFrame(step);
+    });
+}
+
 /** A wait counted on the app's clock, looked at once a frame. */
 export function waitOn(clock: SecondsClock, nextFrame: NextFrame): Wait {
   return (ms) =>
@@ -358,10 +397,11 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
     sameOrigin: sameOriginReader(parts.fetch, parts.root),
     sameOriginBytes: sameOriginBytesReader(parts.fetch, parts.root),
     shippedBytes: shippedBytesReader(parts.fetch, parts.root),
-    outside: live ? outsideReader(parts.fetch) : null,
+    // No call to a source is waited on longer than `CALL_LIMIT_MS` of the page's own clock (`withinLimit`).
+    outside: live ? withinLimit(outsideReader(parts.fetch), parts.clock!, parts.nextFrame!) : null,
     wait: live ? waitOn(parts.clock!, parts.nextFrame!) : undefined,
     outsideBytes: live ? outsideBytesReader(parts.fetch) : null,
-    answer: live ? outsideAnswerReader(parts.fetch) : null,
+    answer: live ? withinLimit(outsideAnswerReader(parts.fetch), parts.clock!, parts.nextFrame!) : null,
     kept: live ? (parts.kept ?? null) : null,
     // The device keeps replies only where it keeps the places (a page given no store keeps nothing), and never in capture.
     // The page's store keeps a forecast a day and a station's record 12 hours (`keptADay`, 12.1).
