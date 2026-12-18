@@ -826,7 +826,14 @@ export function withheld(set: SetValues, waiting: readonly string[]): SetValues 
 export function courteous(readJson: ReadJson, wait: Wait, leftAlone?: (address: string) => boolean, back?: () => Promise<void>): ReadJson {
   const running = new Map<string, Promise<unknown | null>>();
   const once = async (address: string): Promise<unknown | null> => {
-    if (!ALLOWED_HOSTS.live.includes(new URL(address).host)) return null;
+    // Text that is no address is not asked, and is no throw: a round goes on without it.
+    let host: string | null = null;
+    try {
+      host = new URL(address).host;
+    } catch {
+      host = null;
+    }
+    if (host === null || !ALLOWED_HOSTS.live.includes(host)) return null;
     let reply = await readJson(address).catch(() => null);
     for (const ms of RETRY_WAITS_MS) {
       if (reply !== null || leftAlone?.(address)) break;
