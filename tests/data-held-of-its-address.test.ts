@@ -224,8 +224,9 @@ describe('a visit near Seattle, then one 20 minutes on elsewhere, through the wh
     seattleOnly(first);
     // The page says the source is down; the hours and the days are not given.
     expect(next).toMatchObject({ located: 'here', state: 'source-down', 'place.name': 'Denver', 'place.state': 'Colorado', 'now.temp': '36°', 'hour[1].temp': null, 'day[1].high': null });
-    // The visit after, with no connection: nothing of Seattle's under any name, and Seattle's hours are off the device.
-    expect(last).toMatchObject({ located: 'source-down', state: 'offline', 'place.name': null, 'now.temp': null, 'hour[1].temp': null, 'day[1].high': null });
+    // The visit after, with no connection: Denver's kept reading again (a reading stands with no forecast,
+    // tests/data-kept-reading-stands.test.ts), nothing of Seattle's under any name, and Seattle's hours are off the device.
+    expect(last).toMatchObject({ located: 'source-down', state: 'offline', 'place.name': 'Denver', 'place.state': 'Colorado', 'now.temp': '36°', 'hour[1].temp': null, 'day[1].high': null });
     expect(held[path.hourly(HERE)]).toBeUndefined();
     expect(held[path.point(HERE)]!.of).toBe(at(P2));
   });

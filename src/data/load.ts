@@ -1472,7 +1472,7 @@ export const DEVICE_REWRITE_MS = 3 * 3600000;
  * P12: "With the network cut after one visit ... the stored data shows with the Updated words"). Before this a
  * page opened with no connection, or with the weather service down, had nothing to show but two lines.
  * Gives the kept replies under 12 hours old as a set for the places asked, when it holds the POINT and a forecast
- * of the place in view (the first asked for); null when it does not. The values keep their own limits (a reading by its time, a forecast
+ * or a station's record of the place in view (the first asked for); null when it does not. The values keep their own limits (a reading by its time, a forecast
  * by its `updateTime`). `old` names the files past the age, to be dropped. Never the warnings.
  */
 export function deviceSeed(places: readonly LivePlace[], kept: Record<string, DeviceReply>, nowMs: number): { set: RawSet | null; old: string[] } {
@@ -1501,7 +1501,19 @@ export function deviceSeed(places: readonly LivePlace[], kept: Record<string, De
   }
   // The place in view is the first asked for: without its own replies the kept set would open on a place with no weather.
   const view = places[0];
-  const stands = view !== undefined && has(path.point(view.id)) && (has(path.hourly(view.id)) || has(path.forecast(view.id)));
+  // A READING IS WEATHER TOO. MEASURED Dec 18, 2026, 12:20 PM MT: a visit in which the hours and the week both failed
+  // read 41 values from the stations (the temperature, the sky's word, the wind, the humidity, the pressure, the sun);
+  // the visit 20 minutes on with no connection read none, with the reading and 22 files still kept, because the kept
+  // set stood only with a forecast. It stands as well with the place's list of stations and a kept record of one of
+  // the stations the ladder reads (3.2). A record with no list, or a list with no record, is not weather: as before.
+  const reads = (id: string): boolean => {
+    try {
+      return (read(files, path.stations(id), parseStations) ?? []).slice(0, LADDER_STATIONS).some((station) => has(path.obs(station.id)) || has(path.obsList(station.id)));
+    } catch {
+      return false;
+    }
+  };
+  const stands = view !== undefined && has(path.point(view.id)) && (has(path.hourly(view.id)) || has(path.forecast(view.id)) || reads(view.id));
   // The device's own place of the kept set stands where its kept POINT was asked for, not where the place says now.
   // MEASURED Dec 18, 2026, 9:23 AM MT: after a visit at Denver in which the launch's POINT answered and every call of
   // the round failed, the place kept beside the saved places said Denver's position and the replies kept were Seattle's;
