@@ -1450,6 +1450,8 @@ export interface DeviceReply {
   atMs: number;
   /** The address the reply is of, for a place's POINT and the four files its POINT names (`PLACE_FILE`). A reply kept before this was written has none. */
   of?: string;
+  /** Written by a store that keeps a forecast a day (`keptADay`): the file is then held 24 hours, not 12. Read only on a file of `DAY_FILE`. */
+  day?: true;
   reply: unknown;
 }
 /**
@@ -1463,6 +1465,31 @@ export interface ReplyStore {
 }
 /** A kept reply this old is not shown and is dropped: the age at which a reading is no longer given (3.2, 12.1). */
 export const DEVICE_REPLY_OLD_MS = 12 * 3600000;
+/**
+ * In a store that keeps a forecast a day (`keptADay`), a kept reply that is no station's record (the POINT, the list
+ * of stations, the hours, the week, the grid) is shown and held this long: 12.1, "Readings over 12 hours old and
+ * forecast replies over 24 hours old (by `updateTime`) are not given at all". The values end each forecast by its
+ * own `updateTime` as before (values.ts, `FORECAST_OLD_MS`); this is only how long the device holds the file.
+ */
+export const DEVICE_FORECAST_OLD_MS = 24 * 3600000;
+/** The kept files a day's keeping reaches: never a station's record (`obs`, `obslist`), which ends at 12 hours in every store. */
+const DAY_FILE = /^(points|stations|hourly|forecast|grid)\//;
+/**
+ * A STORE THAT KEEPS A FORECAST A DAY. MEASURED Dec 18, 2026, 10:53 AM MT: every kept file was dropped at 12 hours,
+ * so a page opened with no connection 13 hours after the last visit read nothing, where a page left open through the
+ * same 13 hours read the place by name and the hours of the forecast it held (69 values of the 117 asked, 12:55 PM).
+ * The store given here marks what it is given of `DAY_FILE`, and `deviceSeed` reads a marked file to 24 hours. A
+ * store not passed through here keeps every kind 12 hours, as before; so does a file kept before this was written.
+ * Null for no store.
+ */
+export function keptADay(store: ReplyStore | null | undefined): ReplyStore | null {
+  if (!store) return null;
+  return {
+    all: () => store.all(),
+    drop: (files) => store.drop(files),
+    put: (replies) => store.put(Object.fromEntries(Object.entries(replies).map(([file, entry]) => [file, DAY_FILE.test(file) ? { ...entry, day: true as const } : entry]))),
+  };
+}
 /** An unchanged reply is written again this often, so that its kept instant does not grow old in a page left open. */
 export const DEVICE_REWRITE_MS = 3 * 3600000;
 
@@ -1471,7 +1498,7 @@ export const DEVICE_REWRITE_MS = 3 * 3600000;
  * the device with the time it was fetched ... It is shown only under the limits of 12.1"; kit/09-QA-GAUNTLET.md
  * P12: "With the network cut after one visit ... the stored data shows with the Updated words"). Before this a
  * page opened with no connection, or with the weather service down, had nothing to show but two lines.
- * Gives the kept replies under 12 hours old as a set for the places asked, when it holds the POINT and a forecast
+ * Gives the kept replies under 12 hours old (under 24 for a file a day's store marked: `keptADay`) as a set for the places asked, when it holds the POINT and a forecast
  * or a station's record of the place in view (the first asked for); null when it does not. The values keep their own limits (a reading by its time, a forecast
  * by its `updateTime`). `old` names the files past the age, to be dropped. Never the warnings.
  */
@@ -1480,7 +1507,8 @@ export function deviceSeed(places: readonly LivePlace[], kept: Record<string, De
   const old: string[] = [];
   for (const [file, entry] of Object.entries(kept)) {
     const age = isObject(entry) && typeof entry.atMs === 'number' ? nowMs - entry.atMs : null;
-    if (age !== null && age >= 0 && age < DEVICE_REPLY_OLD_MS && HELD_OVER.test(file) && entry.reply !== null && entry.reply !== undefined) files[file] = entry.reply;
+    const most = isObject(entry) && entry.day === true && DAY_FILE.test(file) ? DEVICE_FORECAST_OLD_MS : DEVICE_REPLY_OLD_MS;
+    if (age !== null && age >= 0 && age < most && HELD_OVER.test(file) && entry.reply !== null && entry.reply !== undefined) files[file] = entry.reply;
     else old.push(file);
   }
   const has = (file: string): boolean => files[file] !== null && files[file] !== undefined;

@@ -3,7 +3,7 @@
 // This file names no global: the app passes them, so a test passes fakes.
 // No timer is held: a wait is counted on the app's clock, one frame at a time.
 
-import { DATA_REPO, type DeviceReply, type Kept, type ReadAnswer, type ReadJson, type ReplyStore, type Wait } from './load';
+import { DATA_REPO, keptADay, type DeviceReply, type Kept, type ReadAnswer, type ReadJson, type ReplyStore, type Wait } from './load';
 import { shippedPictureAddress, shippedReader } from './shipped';
 import type { SourceOptions } from './source';
 
@@ -283,6 +283,7 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
     answer: live ? outsideAnswerReader(parts.fetch) : null,
     kept: live ? (parts.kept ?? null) : null,
     // The device keeps replies only where it keeps the places (a page given no store keeps nothing), and never in capture.
-    replies: live && parts.kept ? deviceReplies() : null,
+    // The page's store keeps a forecast a day and a station's record 12 hours (`keptADay`, 12.1).
+    replies: live && parts.kept ? keptADay(deviceReplies()) : null,
   };
 }
