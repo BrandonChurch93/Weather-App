@@ -10,6 +10,11 @@
 // Denver's. MEASURED Dec 18, 2026, 9:54 AM to 9:58 AM MT on e7beb9525, with the launch's POINT call answering and
 // failing, and the third visit with no connection, at Denver and back near Seattle: 648 visits, none mixed.
 // What this does not hold: which of the two places a page shows, and whether it says the place is the device's own.
+// And what the rule above must not cost (the fault of Dec 12, 2026 that `withHeldReplies` was written for): a device
+// some yards on, in the same grid cell, with any one kind of call failing, the three calls of the forecast failing
+// together, or every call failing, reads every value the visit before gave it, and the same again with no connection
+// after. MEASURED Dec 18, 2026, 10:03 AM MT on e7beb9525 for all 36 pairs, the launch's POINT answering and failing:
+// 144 visits, no value gone, none changed but the place's own position (it stands where the visit before stood).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -28,8 +33,9 @@ const read = (address: string): unknown | null => {
 const town = (id: string) => manifest.places.find((p) => p.id === id)!;
 const SEATTLE_POINT = pointAddress(town('seattle-wa').latitude, town('seattle-wa').longitude);
 const DENVER_POINT = pointAddress(town('denver-co').latitude, town('denver-co').longitude);
-/** The device near Seattle and at Denver. Neither town's own address. */
+/** The device near Seattle, some yards on in the same grid cell, and at Denver. Neither town's own address. */
 const P1: [number, number] = [47.61, -122.33];
+const P1_ON: [number, number] = [47.6101, -122.3301];
 const P2: [number, number] = [39.75, -104.99];
 const at = (p: [number, number]): string => pointAddress(p[0], p[1]);
 const NOW = Date.parse('2026-12-05T06:39:00Z');
@@ -55,7 +61,7 @@ describe('no page reads two places', () => {
     const out: Record<string, string | null>[] = [];
     for (const step of steps) {
       const service = async (asked: string): Promise<unknown | null> => {
-        const to = asked === at(P1) ? SEATTLE_POINT : asked === at(P2) ? DENVER_POINT : asked;
+        const to = asked === at(P1) || asked === at(P1_ON) ? SEATTLE_POINT : asked === at(P2) ? DENVER_POINT : asked;
         if (step.how === 'none' || (step.how === 'some' && step.fails!(fileOf.get(to) ?? ''))) return null;
         return read(to);
       };
@@ -109,4 +115,20 @@ describe('no page reads two places', () => {
     expect(visits).toBe(108);
     expect(mixed).toEqual([]);
   }, 60000);
+
+  it('some yards on with a kind of call failing, the forecast failing whole, or every call failing, and with no connection after: every value of the visit before is read, and none of another', async () => {
+    const whole = [(await run([{ p: P1_ON, point: SEATTLE_POINT, how: 'all', min: 20 }]))[0]!, (await run([{ p: P1_ON, point: SEATTLE_POINT, how: 'all', min: 25 }]))[0]!];
+    const POSITION = ['place.lat', 'place.lon'];
+    expect(NAMES.filter((n) => (whole[0]![n] ?? null) !== null).length).toBeGreaterThan(120);
+    const wrong: string[] = [];
+    for (const [name, fails] of [...kinds.map((kind) => [kind, KINDS[kind]!] as const), ['the forecast', /^(hourly|forecast|grid)\//] as const, ['every call', /./] as const]) {
+      const got = await run([{ p: P1, point: SEATTLE_POINT, how: 'all', min: 0 }, { p: P1_ON, point: SEATTLE_POINT, how: 'some', fails: (file) => fails.test(file), min: 20 }, { p: P1_ON, point: null, how: 'none', min: 25 }]);
+      [got[1]!, got[2]!].forEach((v, k) => {
+        const gone = NAMES.filter((n) => (whole[k]![n] ?? null) !== null && (v[n] ?? null) === null);
+        const other = NAMES.filter((n) => !POSITION.includes(n) && (v[n] ?? null) !== null && v[n] !== whole[k]![n]);
+        if (gone.length > 0 || other.length > 0) wrong.push(`${name} visit ${k + 2}: gone ${gone.slice(0, 8).join(' ')}; other ${other.slice(0, 8).join(' ')}`);
+      });
+    }
+    expect(wrong).toEqual([]);
+  }, 30000);
 });
