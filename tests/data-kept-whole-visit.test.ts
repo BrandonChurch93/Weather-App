@@ -1,0 +1,112 @@
+// TWO WHOLE VISITS THROUGH THE VALUE SOURCE, WITH A STORE SHAPED LIKE THE PAGE'S (it can be listed and cleared, as
+// src/app/main.tsx hands it in). The tests of `tidyKept` (tests/data-kept-bound.test.ts) stand on `liveSet` alone;
+// every other test of the source hands in a store with no `keys` and no `remove`, so none of them tidies. Held here:
+//   1. a visit with a connection takes away the kept replies too old to be read and no other key of the site's
+//      store: the places opened lately, the place in view, any key the app does not know;
+//   2. the next visit, with no connection, shows the weather the device kept (12.2), asks no POINT and no list of
+//      stations, and takes nothing away;
+//   3. the visit after that, with a connection again, asks no POINT and no list of stations either.
+// No call leaves the machine: the replies are the recorded ones of Denver.
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { loadConfig } from '../src/core/config';
+import { parseAddress } from '../src/app/address';
+import { createSource } from '../src/data/source';
+import { KEPT_REPLY, POINT_KEPT_MS, type DeviceReply, type Kept, type ReplyStore } from '../src/data/load';
+import { RECORDED } from './dataSet';
+
+const config = loadConfig();
+const address = parseAddress('/', config);
+const RECORDED_AT = Date.parse('2026-12-05T06:39:00Z');
+const MINUTE = 60 * 1000;
+const manifest = JSON.parse(readFileSync(join(RECORDED, 'manifest.json'), 'utf8')) as { files: { path: string; address: string }[]; places: { id: string; name: string; state: string; latitude: number; longitude: number }[] };
+const byAddress = new Map(manifest.files.map((f) => [f.address, f.path]));
+const denver = manifest.places.filter((p) => p.id === 'denver-co');
+const wait = async (): Promise<void> => undefined;
+const POINT_OR_LIST = /\/points\/|\/stations$/;
+
+/** The weather service: the recorded replies, or nothing at all when the connection is cut. Every address asked is noted. */
+const service = (cut: boolean) => {
+  const asked: string[] = [];
+  const outside = async (at: string): Promise<unknown | null> => {
+    asked.push(at);
+    const file = byAddress.get(at);
+    return file && !cut ? (JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) as unknown) : null;
+  };
+  return { asked, outside };
+};
+/** The device: the site's small store, listable and clearable as the page's is, and its store of replies (12.2). */
+const device = () => {
+  const text = new Map<string, string>();
+  const kept: Kept = {
+    get: (key) => text.get(key) ?? null,
+    set: (key, value) => void text.set(key, value),
+    keys: () => [...text.keys()],
+    remove: (key) => void text.delete(key),
+  };
+  const held: Record<string, DeviceReply> = {};
+  const replies: ReplyStore = {
+    all: async () => ({ ...held }),
+    put: async (more) => void Object.assign(held, more),
+    drop: async (files) => files.forEach((file) => delete held[file]),
+  };
+  return { text, kept, replies };
+};
+const replyKeys = (text: Map<string, string>) => [...text.keys()].filter((key) => key.startsWith(KEPT_REPLY)).sort();
+
+describe('two visits with a store that can be listed and cleared', () => {
+  it('the first takes away only the kept replies too old to read; the second, with no connection, shows the kept weather and takes nothing; the third asks no POINT again', async () => {
+    const d = device();
+    // What the device held before this visit: keys of the app's own, a key the app does not know, a reply of a town
+    // seen 8 days ago, and a reply of a town seen an hour ago.
+    const others: [string, string][] = [
+      ['opened', JSON.stringify(['boise-id', 'miami-fl'])],
+      ['inview', 'boise-id'],
+      ['some-other-key', 'left as it is'],
+    ];
+    for (const [key, value] of others) d.text.set(key, value);
+    d.text.set(`${KEPT_REPLY}https://api.weather.gov/points/1,1`, JSON.stringify({ atMs: RECORDED_AT - POINT_KEPT_MS - MINUTE, reply: { properties: {} } }));
+    const fresh = `${KEPT_REPLY}https://api.weather.gov/points/2,2`;
+    d.text.set(fresh, JSON.stringify({ atMs: RECORDED_AT - 60 * MINUTE, reply: { properties: {} } }));
+
+    // The first visit, with a connection.
+    const one = service(false);
+    const first = createSource(config, address, { outside: one.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
+    await first.load(address, RECORDED_AT);
+    expect(first.values(address, RECORDED_AT).get('now.temp')?.text).toBe('36°');
+    expect(one.asked.filter((a) => POINT_OR_LIST.test(a)).length).toBe(2);
+    for (const [key, value] of others) expect(d.text.get(key), key).toBe(value);
+    expect(d.text.has(`${KEPT_REPLY}https://api.weather.gov/points/1,1`)).toBe(false);
+    expect(d.text.has(fresh)).toBe(true);
+    const afterFirst = replyKeys(d.text);
+    expect(afterFirst.length).toBe(3);
+    const texts = new Map(d.text);
+
+    // The second visit, 10 minutes on, with no connection.
+    const two = service(true);
+    const second = createSource(config, address, { outside: two.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
+    const later = RECORDED_AT + 10 * MINUTE;
+    await second.load(address, later);
+    const v = second.values(address, later);
+    expect(v.state).toBe('offline');
+    expect(v.get('now.temp')?.text).toBe('36°');
+    expect(v.get('day[1].high')).toBeDefined();
+    expect(two.asked.filter((a) => POINT_OR_LIST.test(a))).toEqual([]);
+    expect(replyKeys(d.text)).toEqual(afterFirst);
+    for (const key of afterFirst) expect(d.text.get(key), key).toBe(texts.get(key));
+    for (const [key, value] of others) expect(d.text.get(key), key).toBe(value);
+
+    // The third visit, 20 minutes after the first, with a connection again (the recorded readings are not yet old then).
+    const three = service(false);
+    const third = createSource(config, address, { outside: three.outside, wait, livePlaces: denver, kept: d.kept, replies: d.replies });
+    const last = RECORDED_AT + 20 * MINUTE;
+    await third.load(address, last);
+    expect(third.values(address, last).state).toBeNull();
+    expect(third.values(address, last).get('now.temp')?.text).toBe('36°');
+    expect(three.asked.filter((a) => POINT_OR_LIST.test(a))).toEqual([]);
+    expect(three.asked.length).toBeGreaterThan(0);
+    expect(replyKeys(d.text)).toEqual(afterFirst);
+    for (const [key, value] of others) expect(d.text.get(key), key).toBe(value);
+  });
+});
