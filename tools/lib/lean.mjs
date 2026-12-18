@@ -700,6 +700,35 @@ export function leanParts(root) {
 }
 
 /**
+ * THE SITE'S WORKER AS THE PRODUCT SHIPS IT (the lead's order of Dec 18, 2026, 1:37 AM MT: a small cut of bytes).
+ * public/sw.js is copied into the product whole and counts toward the program (tools/hostcheck.mjs). Its notes are
+ * for its readers in the repo. Left out of the product's copy: every line that is a note alone (a line note, or one
+ * block note that begins and ends on its line), the spaces at each line's two ends, and its empty lines. Nothing
+ * else is touched: a note that follows code on its line stays, and so does every other letter.
+ *
+ * THE GUARD, held here at every build: the text as written and the lean text are read by the bundler's own reader
+ * (`parseAst`) and must be the same program, node for node, the nodes' places aside. A text that cannot be read, or
+ * whose lean form reads as another program (a note's mark on a line of its own inside a text of several lines),
+ * is shipped as written and the reason is handed back. The file in the repo, the tests (tests/shell-kept.test.ts
+ * reads public/sw.js) and the dev server keep the whole text. No test file is added with this step (a new one
+ * needs its row in tools/test-units.txt, the test tools' table): the proof runs at every build, on the very text
+ * the build ships.
+ */
+export const WORKER_FILE = 'sw.js';
+const programOf = (text) => JSON.stringify(parseAst(text), (key, value) => (key === 'start' || key === 'end' ? undefined : value));
+export function leanWorkerText(text) {
+  const noteAlone = (line) => line.startsWith('//') || (line.startsWith('/*') && line.indexOf('*/') === line.length - 2);
+  const lean = `${text.split('\n').map((line) => line.trim()).filter((line) => line !== '' && !noteAlone(line)).join('\n')}\n`;
+  let why = null;
+  try {
+    if (programOf(text) !== programOf(lean)) why = 'its lean form reads as another program';
+  } catch (error) {
+    why = `it cannot be read as a program: ${String(error?.message ?? error).split('\n')[0]}`;
+  }
+  return why === null ? { code: lean, saved: Buffer.byteLength(text) - Buffer.byteLength(lean), why } : { code: text, saved: 0, why };
+}
+
+/**
  * THE SUN'S AND THE MOON'S LIBRARY AS THE PRODUCT SHIPS IT (the lead's ruling of Dec 6, 2026, 10:37 PM MT).
  * `astronomy-engine` carries the series of seven planets and Pluto's table of states; the app asks it for the Sun
  * and the Moon alone (src/data/astro/index.ts), and neither reads them: the Sun's place is the Earth's series
