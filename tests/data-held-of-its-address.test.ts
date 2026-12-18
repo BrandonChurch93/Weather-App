@@ -71,6 +71,16 @@ describe('a reply of the round before, and the address it is of', () => {
     expect(withHeldReplies(fresh, before()).sort()).toEqual([...FOUR, path.point(HERE), path.hourly('denver-co'), path.obs('KBFI'), path.point('denver-co')].sort());
     expect(fresh.files[path.point(HERE)]).toBe(SEATTLE);
   });
+  it('a place whose POINT of the round before stands in stands where it stood then; one whose POINT answered stands where it is', () => {
+    const placeOf = (set: RawSet) => (set.manifest as { places: { id: string; latitude: number; longitude: number }[] }).places.find((p) => p.id === HERE)!;
+    const before: RawSet = { manifest: { places: [{ id: HERE, latitude: P1[0], longitude: P1[1] }] }, files: { [path.point(HERE)]: SEATTLE } };
+    const failed: RawSet = { manifest: { places: [{ id: HERE, latitude: P2[0], longitude: P2[1] }] }, files: {} };
+    expect(withHeldReplies(failed, before)).toEqual([path.point(HERE)]);
+    expect(placeOf(failed)).toMatchObject({ latitude: P1[0], longitude: P1[1] });
+    const answered: RawSet = { manifest: { places: [{ id: HERE, latitude: P2[0], longitude: P2[1] }] }, files: { [path.point(HERE)]: DENVER } };
+    expect(withHeldReplies(answered, before)).toEqual([]);
+    expect(placeOf(answered)).toMatchObject({ latitude: P2[0], longitude: P2[1] });
+  });
   it('one file alone is held back when the POINT names another address for it alone', () => {
     const point = SEATTLE as { properties: Record<string, unknown> };
     const otherList = { ...point, properties: { ...point.properties, observationStations: 'https://api.weather.gov/gridpoints/SEW/126,68/stations' } };
@@ -247,6 +257,11 @@ describe('a visit near Seattle, then one 20 minutes on elsewhere, through the wh
     expect(held[path.point(HERE)]!.of).toBe(at(P1));
     // And its sun is Seattle's on all three, not the sun of the position the device stood at last.
     for (const visit of [first, next, last]) expect(visit).toMatchObject({ 'sun.rise': '7:42 AM', 'sun.set': '4:19 PM' });
+  });
+  it('at Denver with the POINT answering at launch and failing in the round: the place before whole, its sun with it', async () => {
+    const { first, next, last } = await visits(P2, DENVER_POINT, (file) => /^points\/denver-co/.test(file), 'no-connection');
+    seattleOnly(first);
+    for (const visit of [next, last]) expect(visit).toMatchObject({ 'place.name': 'Seattle', 'place.state': 'Washington', 'now.temp': '48°', 'hour[1].temp': '45°', 'day[1].high': '48°', 'sun.rise': '7:42 AM', 'sun.set': '4:19 PM' });
   });
   it('at Denver with every call answering the sun is Denver\'s', async () => {
     const { next } = await visits(P2, DENVER_POINT, () => false);

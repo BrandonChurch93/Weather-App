@@ -1335,6 +1335,19 @@ export function withHeldReplies(fresh: RawSet, before: RawSet | null | undefined
     if (PLACE_FILE.test(file) && now !== null && then !== null && now !== then) continue;
     fresh.files[file] = held;
     taken.push(file);
+    // A place whose POINT of the round before stands in stands where it stood then: its sun and its moon are of the
+    // place its name and its weather are of. MEASURED Dec 18, 2026, 9:45 AM MT: at Denver, the launch's POINT answering
+    // and the round's failing, the page read Seattle, Washington, Seattle's weather and clock, and the sun of Denver's
+    // position (up at 6:06 AM where Seattle's rose at 7:42). A town's position is the same in both rounds.
+    const point = /^points\/(.+)\.json$/.exec(file);
+    if (point !== null) {
+      const placeOf = (set: RawSet): unknown => (isObject(set.manifest) && Array.isArray(set.manifest.places) ? set.manifest.places.find((entry) => isObject(entry) && entry.id === point[1]) : undefined);
+      const [here, there] = [placeOf(fresh), placeOf(before)];
+      if (isObject(here) && isObject(there) && typeof there.latitude === 'number' && typeof there.longitude === 'number') {
+        here.latitude = there.latitude;
+        here.longitude = there.longitude;
+      }
+    }
   }
   return taken;
 }
