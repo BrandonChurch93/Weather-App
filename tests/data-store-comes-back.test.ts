@@ -50,7 +50,8 @@ const fakeIdb = () => {
   const records = new Map<string, unknown>();
   const later = (work: () => void) => void Promise.resolve().then(work);
   const dbs: FakeDb[] = [];
-  const plan = { openHangs: false, openFails: false, abortNext: 0, turns: 0, opens: 0, thrown: 0 };
+  const plan = { openHangs: false, openSlow: false, openFails: false, abortNext: 0, turns: 0, opens: 0, thrown: 0 };
+  const slow: (() => void)[] = [];
   const makeDb = (): FakeDb => {
     const db: FakeDb = {
       closed: false,
@@ -104,7 +105,7 @@ const fakeIdb = () => {
       plan.opens += 1;
       const ask: { result: FakeDb | null; onsuccess: null | (() => void); onupgradeneeded: null | (() => void); onerror: null | (() => void); onblocked: null | (() => void); error: Error | null } = { result: null, onsuccess: null, onupgradeneeded: null, onerror: null, onblocked: null, error: null };
       if (plan.openHangs) return ask;
-      later(() => {
+      (plan.openSlow ? (work: () => void) => void slow.push(work) : later)(() => {
         if (plan.openFails) {
           ask.error = Object.assign(new Error('Connection to Indexed Database server lost. Refresh the page to try again'), { name: 'UnknownError' });
           ask.onerror?.();
@@ -128,6 +129,8 @@ const fakeIdb = () => {
         if (told) db.onclose?.();
       }
     },
+    /** The opens asked for while `openSlow` stood are answered now. */
+    answerOpens: () => slow.splice(0).forEach((work) => work()),
     /** Another page asks each connection to give the store up. */
     versionChange: () => dbs.filter((d) => !d.closed).forEach((db) => db.onversionchange?.()),
   };
@@ -142,7 +145,7 @@ const heldWait = () => {
       asked.push(ms);
       ends.push(done);
     });
-  return { wait, asked, endAll: () => ends.splice(0).forEach((end) => end()) };
+  return { wait, asked, endAll: () => ends.splice(0).forEach((end) => end()), endFirst: () => ends.shift()?.() };
 };
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 40; i += 1) await Promise.resolve();
@@ -307,6 +310,28 @@ describe('a store that never answers is not waited on for good', () => {
     expect(await store.all()).toEqual(A);
     expect(fake.plan.opens).toBe(1);
     expect(fake.dbs[0]!.closes).toBe(0);
+  });
+
+  it('the wait of a turn long ended leaves alone a connection a later turn is still asking for', async () => {
+    const fake = fakeIdb();
+    const held = heldWait();
+    const store = deviceReplies(fake.factory, held.wait)!;
+    await store.put(A);
+    fake.closeAll(true);
+    fake.plan.openSlow = true;
+    const write = store.put(B);
+    expect(await stand(write)).toBe('pending');
+    expect(fake.plan.opens).toBe(2);
+    // The first turn's wait ends now, long after that turn did.
+    held.endFirst();
+    await settle();
+    const read = store.all();
+    await settle();
+    expect(fake.plan.opens).toBe(2);
+    fake.answerOpens();
+    expect(await stand(write)).toBe('done');
+    expect(await stand(read)).toEqual({ ...A, ...B });
+    expect(fake.dbs.length).toBe(2);
   });
 
   it('the page gives its store the page\'s own clock: 3 seconds of it and no less', async () => {

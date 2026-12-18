@@ -198,8 +198,15 @@ export function deviceReplies(factory: IDBFactory | undefined = (globalThis as {
     const done = once(mode, work).catch(() => once(mode, work));
     if (wait === undefined) return done;
     return new Promise<T>((resolve, reject) => {
+      let ended = false;
+      const end = (): void => {
+        ended = true;
+      };
+      done.then(end, end);
       done.then(resolve, reject);
+      // The wait of a turn that has ended changes nothing: a connection a later turn is asking for is left to it.
       const late = (): void => {
+        if (ended) return;
         if (opened !== null && !answered.has(opened)) opened = null;
         reject(new Error('the store did not answer'));
       };
