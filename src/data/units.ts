@@ -96,8 +96,14 @@ export function toMiles(q: Quantity): number | null {
 export function toPercent(q: Quantity): number | null {
   return bare(q.unit) === 'percent' ? q.value : null;
 }
+/**
+ * A direction as sent is 0 to 360, both north. Anything else is no direction: absent, as a value outside its bounds
+ * is (12.3), and never taken around the circle. Until Dec 18, 2026 it was: a station's 9999 for "no direction" was
+ * shown as 279 degrees, from the west.
+ */
+export const DEGREES_SENT: readonly [number, number] = [0, 360];
 export function toDegrees(q: Quantity): number | null {
-  return bare(q.unit) === 'degree_(angle)' ? q.value : null;
+  return bare(q.unit) === 'degree_(angle)' && q.value >= DEGREES_SENT[0] && q.value <= DEGREES_SENT[1] ? q.value : null;
 }
 
 // ---- 11.2 rounding (each rule once) ----
