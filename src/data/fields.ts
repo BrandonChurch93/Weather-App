@@ -310,7 +310,25 @@ export function cellValue(layer: FieldLayer, picture: Picture, column: number, r
   return stored === layer.noData ? null : layer.offset + layer.step * stored;
 }
 
-/** 7.2: the layer at a latitude and longitude, from the four cells around it, blended by distance. A cell with no data takes no part; with none of the four the value is absent. */
+/**
+ * kit/spec/DATA.md 12.3: "A value outside these bounds is treated as absent: temperature and dew point -80 to 135
+ * °F; wind speed 0 to 200 mph; gust 0 to 250 mph; humidity 0 to 100 percent"; cloud cover likewise (11). The bounds
+ * of a cell read at a point, by layer and by part (`wind`: east, north, gust). A layer not named here has none:
+ * `pres` is held to its bounds where it is written (values.ts). Until Dec 18, 2026 a value read from a field was
+ * whatever the meta's offset and step made of the picture's byte.
+ */
+export const FIELD_BOUNDS: Record<string, readonly (readonly [number, number])[]> = {
+  temp: [[-80, 135]],
+  cloud: [[0, 100]],
+  wind: [[-200, 200], [-200, 200], [0, 250]],
+};
+/** 12.3: "wind speed 0 to 200 mph". */
+export const FIELD_WIND_MOST_MPH = 200;
+
+/**
+ * 7.2: the layer at a latitude and longitude, from the four cells around it, blended by distance. A cell with no
+ * data takes no part, nor does a cell outside the bounds of its layer (12.3); with none of the four the value is absent.
+ */
 export function valueAt(meta: FieldsMeta, layerName: string, picture: Picture, latitude: number, longitude: number, part = 0): number | null {
   const layer = meta.layers[layerName];
   if (!layer) return null;
@@ -319,12 +337,13 @@ export function valueAt(meta: FieldsMeta, layerName: string, picture: Picture, l
   const r = (position.y - layer.centreOfFirstCell) / layer.stride;
   const c0 = Math.floor(c);
   const r0 = Math.floor(r);
+  const bounds = FIELD_BOUNDS[layerName]?.[part];
   let sum = 0;
   let weight = 0;
   for (const [dc, dr] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
     const value = cellValue(layer, picture, c0 + dc, r0 + dr, part);
     const w = (dc === 0 ? 1 - (c - c0) : c - c0) * (dr === 0 ? 1 - (r - r0) : r - r0);
-    if (value === null || w <= 0) continue;
+    if (value === null || w <= 0 || (bounds !== undefined && (value < bounds[0] || value > bounds[1]))) continue;
     sum += value * w;
     weight += w;
   }
@@ -545,7 +564,7 @@ export async function readLayersAtSteps(layers: readonly MapLayer[], instantMs: 
 export function windOfLayer(read: LayerRead, latitude: number, longitude: number): WindAt | null {
   const east = valueAt(read.meta, 'wind', read.picture, latitude, longitude, WIND_EAST);
   const north = valueAt(read.meta, 'wind', read.picture, latitude, longitude, WIND_NORTH);
-  if (east === null || north === null) return null;
+  if (east === null || north === null || Math.hypot(east, north) > FIELD_WIND_MOST_MPH) return null;
   return windOf(east, north, valueAt(read.meta, 'wind', read.picture, latitude, longitude, WIND_GUST));
 }
 
