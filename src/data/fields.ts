@@ -284,18 +284,29 @@ export async function decodePng(bytes: Uint8Array): Promise<Picture> {
   return { width, height, channels, data };
 }
 
-/** The value of one cell, or null where the layer holds its no-data mark or the cell is off the picture. `rowNorth` counts north from the first point; the picture holds the north row first. */
+/**
+ * The value of one cell, or null where the layer holds its no-data mark or the cell is off the picture. `rowNorth`
+ * counts north from the first point; the picture holds the north row first, so the row read is the layer's rows
+ * less one less `rowNorth`. Until Dec 18, 2026 the check was made on `rowNorth` alone, not on the row read: a meta that
+ * said more rows than its picture holds sent the read past the picture's last byte, and the value was NaN ("NaN°"
+ * on the Map). A cell whose row or whose bytes are not in the picture is absent (12.3).
+ */
 export function cellValue(layer: FieldLayer, picture: Picture, column: number, rowNorth: number, part = 0): number | null {
-  if (column < 0 || rowNorth < 0 || column >= layer.columns || rowNorth >= layer.rows || column >= picture.width || rowNorth >= picture.height) return null;
-  const at = ((layer.rows - 1 - rowNorth) * picture.width + column) * picture.channels;
+  const row = layer.rows - 1 - rowNorth;
+  if (column < 0 || rowNorth < 0 || column >= layer.columns || row < 0 || column >= picture.width || rowNorth >= picture.height || row >= picture.height) return null;
+  const at = (row * picture.width + column) * picture.channels;
   if (part > 0) {
     // A later part of the cell (north, gust): one byte, with its own scale.
     const scale = layer.parts[part];
-    const byte = part < picture.channels ? picture.data[at + part]! : layer.noData;
-    return scale === undefined || byte === layer.noData ? null : scale.offset + scale.step * byte;
+    const byte = part < picture.channels ? picture.data[at + part] : layer.noData;
+    return scale === undefined || byte === undefined || byte === layer.noData ? null : scale.offset + scale.step * byte;
   }
   let stored = 0;
-  for (let b = 0; b < layer.bytes; b += 1) stored = stored * 256 + picture.data[at + b]!;
+  for (let b = 0; b < layer.bytes; b += 1) {
+    const byte = picture.data[at + b];
+    if (byte === undefined) return null;
+    stored = stored * 256 + byte;
+  }
   return stored === layer.noData ? null : layer.offset + layer.step * stored;
 }
 
