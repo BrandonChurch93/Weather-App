@@ -4,10 +4,10 @@
 // Pure: the names of a frame are a function of its number alone. They are added to the address only when
 // ADDRESS_NAMES_IN_THE_APP is true (src/film/settings.ts), which waits for the app to carry them.
 
-import { cueFrame } from './timeline';
+import { cueFrame, shotAt } from './timeline';
 import { motionBars } from './moves';
 import { shotState } from './shots';
-import { BARE_WORLD, CLOSE_VIEW_WORDS, HAND_SCRIPT_IN_THE_APP, INTERFACE_LEAVES, INTERFACE_RETURNS, OPENING_STARTS } from './settings';
+import { BARE_WORLD, CLOSE_VIEW_SHARE, CLOSE_VIEW_WORDS, HAND_SCRIPT_IN_THE_APP, INTERFACE_LEAVES, INTERFACE_RETURNS, OPENING_STARTS } from './settings';
 import { closeViewAt } from './shots/closeups';
 import { openingShare } from './shots/street';
 
@@ -41,6 +41,13 @@ export function openingBeat(beats: number): number {
   return beats >= joins ? beats : beat + (Math.max(0, beats) * (joins - beat)) / joins;
 }
 
+/** The share of the app's own close view asked for the frame's kind (CLOSE_VIEW_SHARE); null where the close-up is asked whole or there is no close view. */
+function kindShare(frame: number): number | null {
+  if (!closeViewAt(frame)) return null;
+  const kind = shotAt(frame).kind;
+  return kind ? CLOSE_VIEW_SHARE[kind] ?? null : null;
+}
+
 export function captureNames(frame: number): CaptureNames {
   const state = shotState(frame);
   const arrive = cueFrame('opens:arrive');
@@ -50,7 +57,7 @@ export function captureNames(frame: number): CaptureNames {
   return {
     opening: inOpening ? round(openingBeat((motionBars(frame) - motionBars(arrive)) * BEATS_PER_BAR)) : null,
     closeView: closeViewAt(frame) || openingShare(frame) !== null,
-    closeShare: openingShare(frame),
+    closeShare: openingShare(frame) ?? kindShare(frame),
     noInterface: state.address !== null && (!state.interface || interfaceShown(frame) === 0),
     interfaceShare: state.address !== null && state.interface && interfaceShown(frame) > 0 && interfaceShown(frame) < 1 ? interfaceShown(frame) : null,
     ahead: state.hoursAhead > 0 ? round(state.hoursAhead) : null,

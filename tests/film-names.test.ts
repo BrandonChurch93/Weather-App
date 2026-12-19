@@ -136,6 +136,17 @@ describe('film-names', () => {
       expect(names.captureNames(frame).closeShare, `frame ${frame}`).toBeNull();
     }
     expect(names.captureNames(5142).closeShare).toBeNull();
+    // Dec 19, 2026 (the lead's word of 8:31 AM MT on Preview 27, "shot 21 crop and tornado top"; look only, not passed): the tornado's shot
+    // alone asks the app's close view part of the way back (CLOSE_VIEW_SHARE), on every one of its frames, so its cloud top is in the frame.
+    const all = (await import('../src/film/settings')).CLOSE_VIEW_SHARE;
+    expect(all).toEqual({ tornado: 0.6 });
+    for (let frame = timeline.cueFrame('closeups:first'); frame < timeline.cueFrame('closeups:back'); frame += 1) {
+      const kind = timeline.shotAt(frame).kind;
+      if (!names.captureNames(frame).closeView) continue;
+      expect(names.captureNames(frame).closeShare, `frame ${frame}`).toBe(kind === 'tornado' ? 0.6 : null);
+    }
+    expect(names.captureNames(5488).closeShare).toBe(0.6);
+    expect(names.captureNames(5620).closeShare).toBe(0.6);
     expect(names.withCaptureNames('/week?size=desktop', 0)).toBe('/week?size=desktop');
     expect(names.withCaptureNames('/pressure?size=desktop', timeline.cueFrame('opens:arrive') - 1)).toBe('/pressure?size=desktop');
     expect(names.withCaptureNames('/now?size=ipad', timeline.cueFrame('opens:arrive'))).toBe('/now?size=ipad&opening=2.5');

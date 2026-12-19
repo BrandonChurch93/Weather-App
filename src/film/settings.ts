@@ -452,6 +452,19 @@ export const PRODUCT_FIRST = {
  */
 export const OPENING_STARTS = { beat: 2.5, joins: 4 } as const;
 
+/**
+ * LAB (Preview 27, the same word, "shot 21 crop and tornado top"; look only, not passed; DECIDED by the film seat, a
+ * starting number): how far towards the close-up the app's own close view stands in the shot of a kind
+ * (`closeup=<share>`, 1 the close-up, 0 the screen's own frame). A kind not here is the close-up itself, with no
+ * name added, as before. The tornado's close-up cut the cloud's top at the frame's top (MEASURED on the stills of
+ * frames 5488, 5552 and 5620), and so did 0.75 once the shot's push had grown (frames 5552 and 5620). At this share
+ * the cloud, the funnel and the spray at its foot stand whole in the frame to the shot's last frame, the push
+ * included: MEASURED on a still at 960x540 with the push of frame 5618, 16 px of sky over the cloud's top (9 px at
+ * 0.65, 22 px at 0.55). The close-up's own framing is the app's (src/scenes/closeup.settings.ts, not the film's) and
+ * is left as it is.
+ */
+export const CLOSE_VIEW_SHARE: Readonly<Record<string, number>> = { tornado: 0.6 };
+
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;
 
 /**
