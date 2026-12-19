@@ -689,6 +689,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       nowMs: worldMs,
       windows,
       room,
+      // The place in view is asked first (12.2, `liveSet`).
+      ...(lastPlace === null ? {} : { first: lastPlace }),
       // The first round shows each reply as it lands. A later round keeps what is held until it is whole.
       onReply: first
         ? (set) => {
