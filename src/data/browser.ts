@@ -141,7 +141,6 @@ export function outsideReader(fetchOf: Fetch, holds?: HostHolds): ReadJson {
   };
 }
 
-/** Reads the bytes of a picture of the data repo (FIELDS). No header is added. */
 /** Reads an address of a source and gives the status with the body: POINT for the device's position, where a 404 is itself the answer (12.6). */
 export function outsideAnswerReader(fetchOf: Fetch, holds?: HostHolds): ReadAnswer {
   return async (address) => {
@@ -157,6 +156,7 @@ export function outsideAnswerReader(fetchOf: Fetch, holds?: HostHolds): ReadAnsw
   };
 }
 
+/** Reads the bytes of a picture of the data repo (FIELDS). No header is added. */
 export function outsideBytesReader(fetchOf: Fetch): (address: string) => Promise<Uint8Array | null> {
   return async (address) => {
     try {
@@ -189,6 +189,12 @@ export function shippedBytesReader(fetchOf: Fetch, root: string): (address: stri
  * failed held its round open for as long as the browser left it out. MEASURED Dec 18, 2026, 2:00 PM MT, by stand-in
  * (no browser): a first visit whose calls never ended stayed `loading` for good and asked nothing again, also after
  * the service was well; a later visit showed its kept weather and asked nothing again.
+ * THE PICTURES OF THE DATA REPO STAND UNDER IT TOO (DECIDED BY DATA, Dec 18, 2026; the spec names no limit for them).
+ * MEASURED that day, 5:26 PM MT, by stand-in: with a picture's call that never ended, the Map's hours of that layer
+ * showed no number at any city for the 61 minutes read, also after the host was well, because the layer's read
+ * never ended and is not begun twice. With the limit the read ends, and a later round reads the layer again.
+ * MEASURED as stored, the showcase day's fields: the largest picture is 84,767 bytes; the largest reply of the
+ * weather service that stands under the same limit is 273,500 bytes.
  */
 export const CALL_LIMIT_MS = 10 * 1000;
 /**
@@ -482,10 +488,11 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
     sameOrigin: sameOriginReader(parts.fetch, parts.root),
     sameOriginBytes: sameOriginBytesReader(parts.fetch, parts.root),
     shippedBytes: shippedBytesReader(parts.fetch, parts.root),
-    // No call to a source is waited on longer than `CALL_LIMIT_MS` of the page's own clock (`withinLimit`).
+    // No call to a source is waited on longer than `CALL_LIMIT_MS` of the page's own clock (`withinLimit`): the
+    // weather service's replies, the data repo's lists, and its pictures.
     outside: live ? withinLimit(outsideReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     wait: live ? waitOn(parts.clock!, parts.nextFrame!) : undefined,
-    outsideBytes: live ? outsideBytesReader(parts.fetch) : null,
+    outsideBytes: live ? withinLimit(outsideBytesReader(parts.fetch), parts.clock!, parts.nextFrame!) : null,
     answer: live ? withinLimit(outsideAnswerReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     kept: live ? (parts.kept ?? null) : null,
     // The device keeps replies only where it keeps the places (a page given no store keeps nothing), and never in capture.
