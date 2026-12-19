@@ -261,6 +261,26 @@ export function withinLimit<T>(read: (address: string) => Promise<T | null>, clo
  */
 export const CALL_OUT_MOST_MS = 60 * 1000;
 
+/** A signal of the device's own timer that says so after `ms`, or null where the device has none. */
+export type DeviceTimer = (ms: number) => AbortSignal | null;
+/**
+ * THE DEVICE'S OWN TIMER FOR A CALL LEFT OUT. The 60 seconds are looked at once a frame, and a hidden page is given
+ * no frame (STATED, MDN: "requestAnimationFrame() calls are paused in most browsers when running in background
+ * tabs or hidden <iframe>s", https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame).
+ * MEASURED Dec 18, 2026, by stand-in (no browser): with no frame run a call that never answered was still out
+ * after 600 seconds of the page's clock. `AbortSignal.timeout` needs no frame (STATED, MDN,
+ * https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static). It is the one timer of the device
+ * in src/: it ends a call and nothing else, moves nothing drawn, and a `capture` page, which calls nothing, never
+ * asks for it.
+ */
+export const deviceTimer: DeviceTimer = (ms) => {
+  try {
+    return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * ONE REQUEST AT A TIME PER ADDRESS (kit/spec/DATA.md 2.4), over a reader that waits no longer than `ms` on a call
  * (`withinLimit`). Each asker of the source keeps its own count of what is out (`courteous`, src/data/load.ts), and
@@ -273,6 +293,8 @@ export const CALL_OUT_MOST_MS = 60 * 1000;
  *     clock (`CALL_OUT_MOST_MS`), whichever is first, and is ended then (`AbortController`); asked again, before
  *     the new call is made. DECIDED BY DATA: not ended at the limit, because RECKONED an answer that lands late
  *     is kept by the browser where its headers allow, and the try after it is then answered from there.
+ *   - where no frame runs (a hidden page) the page's clock is not looked at: the call is ended by the device's own
+ *     timer (`timer`, `deviceTimer`) after the same `mostMs`, where the device has one.
  * Where the device has no `AbortController` a late call cannot be ended, and the address is asked as before.
  * No frame is asked for once a call has answered or has been ended, nor for a call that cannot be ended.
  * Kept for the visit, by address, for this one reader: a reply and a status of one address are two readers.
@@ -283,6 +305,7 @@ export function onePerAddress<T>(
   nextFrame: NextFrame,
   ms: number = CALL_LIMIT_MS,
   mostMs: number = CALL_OUT_MOST_MS,
+  timer: DeviceTimer = deviceTimer,
 ): (address: string) => Promise<T | null> {
   const out = new Map<string, { answer: Promise<T | null>; late: boolean; end: () => void }>();
   return (address) => {
@@ -295,6 +318,17 @@ export function onePerAddress<T>(
     const gone = (): void => {
       if (out.get(address) === call) out.delete(address);
     };
+    // The device's own timer beside the page's clock: whichever says so first ends the call, and only this call.
+    if (ender)
+      timer(mostMs)?.addEventListener(
+        'abort',
+        () => {
+          if (out.get(address) !== call) return;
+          out.delete(address);
+          call.end();
+        },
+        { once: true },
+      );
     const until = clock.seconds() + mostMs / 1000;
     const watch = (): void => {
       if (out.get(address) !== call) return;
