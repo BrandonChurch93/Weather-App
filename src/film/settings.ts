@@ -445,8 +445,11 @@ export const PRODUCT_FIRST = {
  * not passed; DECIDED by the film seat, starting numbers): where the app's first-launch opening stands on the first
  * frame of the shot of `opens:arrive`. The opening's first beats are the bare blue before the sky and the water swell
  * (src/motion/opening.ts); asked from beat 0 on the cut of 9.1, the frame after a whole screen was blue with a
- * temperature and a cloud for about 3 seconds. From `beat` the horizon, the ring and the week are already coming
- * (MEASURED on the still of frame 1097). The opening then runs slow and evenly to its own beat `joins` on the film's
+ * temperature and a cloud (MEASURED on the stills of cec7bd82: bare at frame 1097, a faint horizon at 1140, 0.7 s
+ * on, the ring and the week faint at 1180, 1.4 s on; this seat's "about 3 seconds" of Preview 27 was too long).
+ * From `beat` the horizon, the ring and the week are already coming (MEASURED on the still of frame 1097, and on
+ * the recorded frames 1100 to 1236: the picture changes from the first frame, evenly, with no step where it joins).
+ * The opening then runs slow and evenly to its own beat `joins` on the film's
  * beat `joins` after the cue, and one to one from there: the weather still comes on `opens:rain` (10.1) and the bow
  * on `opens:bow` (11.1), as the cue sheet has them. `beat: 0` is the opening from its start again, to the bit.
  */
