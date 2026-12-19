@@ -156,13 +156,21 @@ export function outsideAnswerReader(fetchOf: Fetch, holds?: HostHolds): ReadAnsw
   };
 }
 
-/** Reads the bytes of a picture of the data repo (FIELDS). No header is added. */
-export function outsideBytesReader(fetchOf: Fetch): (address: string) => Promise<Uint8Array | null> {
+/**
+ * Reads the bytes of a picture of the data repo (FIELDS). No header is added.
+ * Given `holds`, as the readers of replies are: a picture is not asked of a host that is left alone, and a reply
+ * that is not `ok` and names a `Retry-After` leaves its host alone that long.
+ */
+export function outsideBytesReader(fetchOf: Fetch, holds?: HostHolds): (address: string) => Promise<Uint8Array | null> {
   return async (address) => {
     try {
       if (!address.startsWith(DATA_REPO)) return null;
+      if (holds?.held(address)) return null;
       const reply = await fetchOf(address);
-      return reply.ok ? new Uint8Array(await reply.arrayBuffer()) : null;
+      if (reply.ok) return new Uint8Array(await reply.arrayBuffer());
+      const ms = holds ? retryAfterMs(reply.headers) : null;
+      if (ms !== null) holds?.ask(address, ms);
+      return null;
     } catch {
       return null;
     }
@@ -481,7 +489,7 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
   void shippedReader('').catch(() => null);
   // The shell is kept where the weather is: on a visitor's own page, never in capture and never on the development server.
   if (live && parts.kept && import.meta.env.PROD) keepShell(parts.root);
-  // A host that asks to be left alone is left alone, by both readers of a source (`hostHolds`, 12.2).
+  // A host that asks to be left alone is left alone, by the two readers of replies and the reader of pictures (`hostHolds`, 12.2).
   const holds = live ? hostHolds(waitOn(parts.clock!, parts.nextFrame!)) : undefined;
   return {
     shipped: shippedReader,
@@ -492,7 +500,7 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
     // weather service's replies, the data repo's lists, and its pictures.
     outside: live ? withinLimit(outsideReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     wait: live ? waitOn(parts.clock!, parts.nextFrame!) : undefined,
-    outsideBytes: live ? withinLimit(outsideBytesReader(parts.fetch), parts.clock!, parts.nextFrame!) : null,
+    outsideBytes: live ? withinLimit(outsideBytesReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     answer: live ? withinLimit(outsideAnswerReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     kept: live ? (parts.kept ?? null) : null,
     // The device keeps replies only where it keeps the places (a page given no store keeps nothing), and never in capture.
