@@ -437,6 +437,18 @@ export const PRODUCT_FIRST = {
   now: { size: 'ipad' },
 } as const;
 
+/**
+ * LAB (Preview 27, the lead's word of Dec 19, 2026, 8:31 AM MT, "remove the bare-blue interval in shot 5"; look only,
+ * not passed; DECIDED by the film seat, starting numbers): where the app's first-launch opening stands on the first
+ * frame of the shot of `opens:arrive`. The opening's first beats are the bare blue before the sky and the water swell
+ * (src/motion/opening.ts); asked from beat 0 on the cut of 9.1, the frame after a whole screen was blue with a
+ * temperature and a cloud for about 3 seconds. From `beat` the horizon, the ring and the week are already coming
+ * (MEASURED on the still of frame 1097). The opening then runs slow and evenly to its own beat `joins` on the film's
+ * beat `joins` after the cue, and one to one from there: the weather still comes on `opens:rain` (10.1) and the bow
+ * on `opens:bow` (11.1), as the cue sheet has them. `beat: 0` is the opening from its start again, to the bit.
+ */
+export const OPENING_STARTS = { beat: 2.5, joins: 4 } as const;
+
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;
 
 /**

@@ -7,7 +7,7 @@
 import { cueFrame } from './timeline';
 import { motionBars } from './moves';
 import { shotState } from './shots';
-import { BARE_WORLD, CLOSE_VIEW_WORDS, HAND_SCRIPT_IN_THE_APP, INTERFACE_LEAVES, INTERFACE_RETURNS } from './settings';
+import { BARE_WORLD, CLOSE_VIEW_WORDS, HAND_SCRIPT_IN_THE_APP, INTERFACE_LEAVES, INTERFACE_RETURNS, OPENING_STARTS } from './settings';
 import { closeViewAt } from './shots/closeups';
 import { openingShare } from './shots/street';
 
@@ -15,7 +15,7 @@ const BEATS_PER_BAR = 4;
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
 export interface CaptureNames {
-  /** Beats since the first frame of the first-launch opening (`opens:arrive`), while it plays; else null. */
+  /** The beat of the app's first-launch opening the frame stands on, while it plays from `opens:arrive` (`openingBeat`); else null. */
   opening: number | null;
   /** True where the world's own close view draws the frame (`diag=closeup`): the close shots of one kind. */
   closeView: boolean;
@@ -31,6 +31,16 @@ export interface CaptureNames {
   touch: { control: 'ring' | 'now'; state: 'down' | 'drag' | 'up' } | null;
 }
 
+/**
+ * The beat of the app's first-launch opening shown `beats` film beats after `opens:arrive` (OPENING_STARTS): from
+ * `beat` on the cue, evenly to the opening's own beat `joins` on the film's beat `joins`, and one to one from there.
+ * Never falls. Pure.
+ */
+export function openingBeat(beats: number): number {
+  const { beat, joins } = OPENING_STARTS;
+  return beats >= joins ? beats : beat + (Math.max(0, beats) * (joins - beat)) / joins;
+}
+
 export function captureNames(frame: number): CaptureNames {
   const state = shotState(frame);
   const arrive = cueFrame('opens:arrive');
@@ -38,7 +48,7 @@ export function captureNames(frame: number): CaptureNames {
   // The ring that closes on NOW before the tap (`gather`) and the letting go of the point (`release`) are the film's only: no control is touched there.
   const touch = state.part === 'hand' && state.layer.touch && state.layer.touch.kind !== 'gather' && state.layer.touch.kind !== 'release' ? state.layer.touch : null;
   return {
-    opening: inOpening ? round((motionBars(frame) - motionBars(arrive)) * BEATS_PER_BAR) : null,
+    opening: inOpening ? round(openingBeat((motionBars(frame) - motionBars(arrive)) * BEATS_PER_BAR)) : null,
     closeView: closeViewAt(frame) || openingShare(frame) !== null,
     closeShare: openingShare(frame),
     noInterface: state.address !== null && (!state.interface || interfaceShown(frame) === 0),
