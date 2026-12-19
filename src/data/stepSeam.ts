@@ -5,7 +5,7 @@
 //   step k shows forecast(k) + (shown at NOW - the forecast's own word on the hour of NOW) x (1 - k / STEP_SEAM_HOURS)
 // ONLY ON A FRESH READING: a station's reading that is not stale (DATA 3.2: under 90 minutes old), a `now` field valid
 // within STEP_SEAM_FRESH_MS of the instant. With no fresh reading the forecast stands as it is.
-import { cellValue, type LayerRead, type Picture } from './fields';
+import { cellValue, cellsIn, type LayerRead, type Picture } from './fields';
 
 /** The hours over which the reading of NOW is let go into the forecast's own. */
 export const STEP_SEAM_HOURS = 6;
@@ -39,8 +39,10 @@ export function easedTempPicture(at: LayerRead, base: LayerRead, now: LayerRead,
   const alike = (a: { columns: number; rows: number }, p: Picture): boolean => a.columns === L.columns && a.rows === L.rows && p.width === at.picture.width && p.height === at.picture.height;
   if (!alike(B, base.picture) || !alike(N, now.picture) || JSON.stringify(now.meta.grid) !== JSON.stringify(at.meta.grid) || JSON.stringify(base.meta.grid) !== JSON.stringify(at.meta.grid)) return at.picture;
   const data = new Uint8Array(at.picture.data), most = 256 ** L.bytes - 1, { width, channels } = at.picture;
-  for (let row = 0; row < L.rows; row += 1) {
-    for (let column = 0; column < L.columns; column += 1) {
+  // No further than the picture: a cell past it is absent (`cellsIn`).
+  const walk = cellsIn(L, at.picture);
+  for (let row = 0; row < walk.rows; row += 1) {
+    for (let column = 0; column < walk.columns; column += 1) {
       const f = cellValue(L, at.picture, column, row), b = cellValue(B, base.picture, column, row), n = cellValue(N, now.picture, column, row);
       if (f === null || b === null || n === null) continue;
       let stored = Math.max(0, Math.min(most, Math.round((f + (n - b) * share - L.offset) / L.step)));

@@ -311,6 +311,16 @@ export function cellValue(layer: FieldLayer, picture: Picture, column: number, r
 }
 
 /**
+ * How many columns and rows of a layer can hold a cell: those its meta says, and no more than its picture has. A
+ * cell past the picture is absent (`cellValue`), so a walk of every cell goes no further. Until Dec 18, 2026 the
+ * walks went as far as the meta said: with a `wind` meta of 1,000,000,000 columns the Map's read did not end.
+ */
+export const cellsIn = (layer: FieldLayer, picture: Picture): { columns: number; rows: number } => ({
+  columns: Math.max(0, Math.min(layer.columns, picture.width)),
+  rows: Math.max(0, Math.min(layer.rows, picture.height)),
+});
+
+/**
  * kit/spec/DATA.md 12.3: "A value outside these bounds is treated as absent: temperature and dew point -80 to 135
  * °F; wind speed 0 to 200 mph; gust 0 to 250 mph; humidity 0 to 100 percent"; cloud cover likewise (11). The bounds
  * of a cell read at a point, by layer and by part (`wind`: east, north, gust). A layer not named here has none:

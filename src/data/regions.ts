@@ -3,7 +3,7 @@
 // state; a cell of a field falls in the region of the state whose line holds
 // its centre (the state lines are the Census Bureau's, 1 : 20,000,000).
 
-import { cellCentre, cellValue, type FieldsMeta, type Picture } from './fields';
+import { cellCentre, cellValue, cellsIn, type FieldsMeta, type Picture } from './fields';
 
 export const REGION_STATES: Record<string, readonly string[]> = {
   Northwest: ['WA', 'OR', 'ID'],
@@ -120,8 +120,10 @@ export function regionByCells(lines: StateLines, meta: FieldsMeta, layerName: st
   if (!layer) return null;
   const counts: Record<string, number> = {};
   let frontRange = 0;
-  for (let row = 0; row < layer.rows; row += 1) {
-    for (let column = 0; column < layer.columns; column += 1) {
+  // No further than the picture: a cell past it is absent (`cellsIn`).
+  const { columns, rows } = cellsIn(layer, picture);
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
       if (!meets((part) => cellValue(layer, picture, column, row, part))) continue;
       const centre = cellCentre(meta, layer, column, row);
       const state = stateAt(lines, centre.longitude, centre.latitude);
@@ -149,8 +151,10 @@ export function cellsMeeting(lines: StateLines | null, meta: FieldsMeta, layerNa
   const out: CellsMet = { latitude: [], longitude: [], region: [], frontRange: [] };
   const layer = meta.layers[layerName];
   if (!layer) return out;
-  for (let row = 0; row < layer.rows; row += 1) {
-    for (let column = 0; column < layer.columns; column += 1) {
+  // No further than the picture: a cell past it is absent (`cellsIn`).
+  const { columns, rows } = cellsIn(layer, picture);
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
       if (!meets((part) => cellValue(layer, picture, column, row, part))) continue;
       const centre = cellCentre(meta, layer, column, row);
       const state = lines === null ? null : stateAt(lines, centre.longitude, centre.latitude);
