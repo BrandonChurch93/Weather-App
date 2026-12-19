@@ -237,15 +237,17 @@ export function stormValuesWith(w: Warning, context: StormContext): Record<strin
   // 12.3: "A record whose time is in the future by more than 10 minutes is dropped."
   const fresh = entry !== null && entry.blockMs !== null && entry.blockMs <= context.instantMs + FUTURE_MS && context.instantMs - entry.blockMs <= BLOCK_MAX_AGE_MIN * 60000;
 
-  // Direction and speed: the warning's own line first, then the block's motion (3.9).
+  // Direction and speed: the warning's own line first, then the block's motion (3.9). The block's motion is held
+  // to what a storm's motion may be, as the line is (12.3): going to 0 to 360 degrees, at 0 to 99 knots.
+  const blockMotion = fresh && entry.motion !== null && within(entry.motion.toDegrees, MOTION_SENT.fromDeg) !== null && within(entry.motion.mph, [0, u.ktToMph(MOTION_SENT.knots[1])]) !== null ? entry.motion : null;
   let going: number | null = (values['storm.dir']?.raw as number | undefined) ?? null;
   // A warning whose own line says 0, 1 or 2 knots gives the storm's motion itself: the block's does not stand in
   // for it. And a block's speed that would be written as 0 mph is no MOVING fact either (8.6).
-  if (going === null && fresh && entry.motion !== null && lineMotion(w) !== 'still' && !writtenAsNone(entry.motion.mph)) {
-    going = entry.motion.toDegrees;
+  if (going === null && blockMotion !== null && lineMotion(w) !== 'still' && !writtenAsNone(blockMotion.mph)) {
+    going = blockMotion.toDegrees;
     const point = u.pointOf(going);
     values['storm.dir'] = { text: point, spoken: u.pointWord(point), raw: going };
-    values['storm.speed'] = { text: u.writeStormSpeed(entry.motion.mph), spoken: u.speakStormSpeed(entry.motion.mph), raw: entry.motion.mph };
+    values['storm.speed'] = { text: u.writeStormSpeed(blockMotion.mph), spoken: u.speakStormSpeed(blockMotion.mph), raw: blockMotion.mph };
   }
   if (fresh && entry.echoTopKm !== null) {
     const feet = within(u.kmToFeet(entry.echoTopKm), STORM_BOUNDS.topFt);
