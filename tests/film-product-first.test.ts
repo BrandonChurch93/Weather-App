@@ -144,6 +144,17 @@ describe('the frame never moves on a page before the desk', () => {
   });
 });
 
+describe('Preview 27, the fixes of Dec 19, 2026 (look only, not passed)', () => {
+  it('the Sun is at iPad size on every frame of its shot: the desktop page cuts the sun\'s reflection at its foot', () => {
+    expect(PRODUCT_FIRST.screens['tour:sun']).toEqual({ route: 'sun', size: 'ipad' });
+    for (const frame of everyFrame(cueFrame('tour:sun'), cueFrame('tour:moon'))) {
+      const state = shotState(frame);
+      expect(routeOf(state.address), `frame ${frame}`).toBe('sun');
+      expect(sizeOfAddress(state.address), `frame ${frame}`).toBe('ipad');
+    }
+  });
+});
+
 describe('the ring of hours: the hour that is carried, and the touch', () => {
   it('Now is at iPad size, the layout with the ring of hours and the marks the touch rides (src/ui/screens/now/ring.tsx)', () => {
     expect(PRODUCT_FIRST.now.size).toBe('ipad');

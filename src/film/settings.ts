@@ -431,7 +431,10 @@ export const PRODUCT_FIRST = {
     'home:phone': { route: 'humidity', size: 'desktop' },
     'home:glint': { route: 'pressure', size: 'desktop' },
     'sizes:desktop': { route: 'wind', size: 'desktop' },
-    'tour:sun': { route: 'sun', size: 'desktop' },
+    // Preview 27, the lead's word of Dec 19, 2026, 8:31 AM MT: was 'desktop'. The desktop page's own framing cuts the
+    // sun's reflection in the water at the page's foot (MEASURED on the stills of frames 2604 and 2740); the iPad
+    // page shows it whole. The page's framing is the app's (src/scenes, not the film's) and is left as it is.
+    'tour:sun': { route: 'sun', size: 'ipad' },
     'tour:moon': { route: 'moon', size: 'ipad' },
   } as Readonly<Record<string, { route: string; size: 'desktop' | 'ipad' }>>,
   now: { size: 'ipad' },
