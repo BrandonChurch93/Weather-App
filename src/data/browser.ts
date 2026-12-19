@@ -219,7 +219,8 @@ export const CALL_LIMIT_MS = 10 * 1000;
  * A reader that waits on each call no longer than `ms` of the app's clock, looked at once a frame as every wait is
  * (`waitOn`): a call with no answer by then is a failed call (null), and the tries of 12.2 follow as after any
  * failed call. AN ANSWER THAT LANDS AFTER THE LIMIT IS DISCARDED: the call has failed, and what it brings late is
- * read by no one. The call itself is not ended here: `onePerAddress` ends it when its address is asked again.
+ * read by no one. The call itself is not ended here: `onePerAddress` ends it when its address is asked again, or
+ * once it has been out `CALL_OUT_MOST_MS`.
  * No frame is asked for once a call has ended.
  */
 export function withinLimit<T>(read: (address: string) => Promise<T | null>, clock: SecondsClock, nextFrame: NextFrame, ms: number = CALL_LIMIT_MS): (address: string) => Promise<T | null> {
@@ -247,6 +248,20 @@ export function withinLimit<T>(read: (address: string) => Promise<T | null>, clo
 }
 
 /**
+ * THE LONGEST A CALL IS LEFT OUT. A call past its limit whose address no one asks for again was left out for the
+ * rest of the visit: a picture whose read has failed is not asked again in the visit. MEASURED Dec 18, 2026,
+ * 7:07 PM MT, by stand-in (no browser), 5 places, an hour's visit with every third call unanswered: one picture's
+ * call stood out 3,463 seconds, and up to 19 calls to the data repo were out longer than a minute at once. STATED,
+ * the Fetch standard names no limit of its own for a call (https://fetch.spec.whatwg.org/), and Chromium's source
+ * allows 6 connections a host for HTTP/1.1
+ * (https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7382.1/net/socket/client_socket_pool_manager.cc).
+ * 60 seconds is the shortest limit a browser sets itself that DATA has read (STATED, Apple,
+ * https://developer.apple.com/documentation/foundation/urlsessionconfiguration/timeoutintervalforrequest), and
+ * leaves an answer 50 seconds past its limit to land where the browser keeps it. DECIDED BY DATA.
+ */
+export const CALL_OUT_MOST_MS = 60 * 1000;
+
+/**
  * ONE REQUEST AT A TIME PER ADDRESS (kit/spec/DATA.md 2.4), over a reader that waits no longer than `ms` on a call
  * (`withinLimit`). Each asker of the source keeps its own count of what is out (`courteous`, src/data/load.ts), and
  * a call past its limit stayed out while every try and every later round put one more beside it. MEASURED Dec 18,
@@ -254,13 +269,21 @@ export function withinLimit<T>(read: (address: string) => Promise<T | null>, clo
  * was out 3 times at once; with every third call unanswered, up to 9 calls were out at one address. Here:
  *   - an address whose call is out and within its limit is not called again: the asker is given that call's
  *     answer, and so waits no longer than that call does;
- *   - a call past its limit is left out until its address is asked again, and is ended then (`AbortController`),
- *     before the new call is made. DECIDED BY DATA: not ended at the limit, because RECKONED an answer that lands
- *     late is kept by the browser where its headers allow, and the try after it is then answered from there.
+ *   - a call past its limit is left out until its address is asked again or it has been out `mostMs` of the app's
+ *     clock (`CALL_OUT_MOST_MS`), whichever is first, and is ended then (`AbortController`); asked again, before
+ *     the new call is made. DECIDED BY DATA: not ended at the limit, because RECKONED an answer that lands late
+ *     is kept by the browser where its headers allow, and the try after it is then answered from there.
  * Where the device has no `AbortController` a late call cannot be ended, and the address is asked as before.
+ * No frame is asked for once a call has answered or has been ended, nor for a call that cannot be ended.
  * Kept for the visit, by address, for this one reader: a reply and a status of one address are two readers.
  */
-export function onePerAddress<T>(read: EndedRead<T>, clock: SecondsClock, nextFrame: NextFrame, ms: number = CALL_LIMIT_MS): (address: string) => Promise<T | null> {
+export function onePerAddress<T>(
+  read: EndedRead<T>,
+  clock: SecondsClock,
+  nextFrame: NextFrame,
+  ms: number = CALL_LIMIT_MS,
+  mostMs: number = CALL_OUT_MOST_MS,
+): (address: string) => Promise<T | null> {
   const out = new Map<string, { answer: Promise<T | null>; late: boolean; end: () => void }>();
   return (address) => {
     const had = out.get(address);
@@ -271,6 +294,16 @@ export function onePerAddress<T>(read: EndedRead<T>, clock: SecondsClock, nextFr
     out.set(address, call);
     const gone = (): void => {
       if (out.get(address) === call) out.delete(address);
+    };
+    const until = clock.seconds() + mostMs / 1000;
+    const watch = (): void => {
+      if (out.get(address) !== call) return;
+      if (clock.seconds() < until) {
+        nextFrame(watch);
+        return;
+      }
+      out.delete(address);
+      call.end();
     };
     let asked: Promise<T | null>;
     try {
@@ -290,7 +323,10 @@ export function onePerAddress<T>(read: EndedRead<T>, clock: SecondsClock, nextFr
     );
     call.answer = withinLimit(() => whole, clock, nextFrame, ms)(address).then((value) => {
       // Still listed once its wait is over: the call itself has not ended, and is past its limit.
-      if (out.get(address) === call) call.late = true;
+      if (out.get(address) === call) {
+        call.late = true;
+        if (ender) nextFrame(watch);
+      }
       return value;
     });
     return call.answer;
