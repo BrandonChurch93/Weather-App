@@ -266,6 +266,8 @@ export const AURORA_REACH_NORTH_DEG = 4;
 export const AURORA_REACH_SIDE_DEG = 2;
 /** The copy must be under this old, or rule 4 is false. */
 export const AURORA_MAX_AGE_MS = 3 * 3600000;
+/** 12.3: "A record whose time is in the future by more than 10 minutes is dropped." The same length as `FUTURE_MS` of values.ts, which reads this file. */
+export const AURORA_FUTURE_MS = 10 * 60000;
 export interface AuroraGrid {
   observation: number | null;
   north: number;
@@ -276,9 +278,9 @@ export interface AuroraGrid {
   columns: number;
   values: number[];
 }
-/** The aurora number A at a place and an instant; null when the copy is missing, too old, or holds no point in reach. */
+/** The aurora number A at a place and an instant; null when the copy is missing, too old, timed over 10 minutes ahead, or holds no point in reach. */
 export function auroraAt(grid: AuroraGrid | null | undefined, latitude: number, longitude: number, instantMs: number): number | null {
-  if (!grid || grid.observation === null || instantMs - grid.observation >= AURORA_MAX_AGE_MS) return null;
+  if (!grid || grid.observation === null || grid.observation > instantMs + AURORA_FUTURE_MS || instantMs - grid.observation >= AURORA_MAX_AGE_MS) return null;
   const stepLat = grid.rows > 1 ? (grid.north - grid.south) / (grid.rows - 1) : 1;
   const stepLon = grid.columns > 1 ? (grid.east - grid.west) / (grid.columns - 1) : 1;
   let highest: number | null = null;

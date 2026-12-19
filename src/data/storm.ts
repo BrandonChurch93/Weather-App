@@ -8,7 +8,7 @@ import type { Alerts, Warning } from './parse';
 import { BLOCK_MAX_AGE_MIN, EARTH_RADIUS_MILES, namesNear, nextTown, stormPlace, type Places, type StormEntry } from './places';
 import { stateName } from './states';
 import * as u from './units';
-import { HURRICANE_WARNING, THUNDERSTORM_WARNING, TORNADO_WARNING, holdsPlace, isActive, type PlaceValues, type Written } from './values';
+import { FUTURE_MS, HURRICANE_WARNING, THUNDERSTORM_WARNING, TORNADO_WARNING, holdsPlace, isActive, type PlaceValues, type Written } from './values';
 
 /** The cap of 8.2 (D28). */
 export const MAX_STORMS = 8;
@@ -208,7 +208,8 @@ export function stormValuesWith(w: Warning, context: StormContext): Record<strin
   const names = context.places !== null && position !== null ? namesNear(context.places, position) : [];
   const values = stormValues(w, names);
   const entry = context.storms?.find((storm) => storm.id === w.stormId) ?? null;
-  const fresh = entry !== null && entry.blockMs !== null && context.instantMs - entry.blockMs <= BLOCK_MAX_AGE_MIN * 60000;
+  // 12.3: "A record whose time is in the future by more than 10 minutes is dropped."
+  const fresh = entry !== null && entry.blockMs !== null && entry.blockMs <= context.instantMs + FUTURE_MS && context.instantMs - entry.blockMs <= BLOCK_MAX_AGE_MIN * 60000;
 
   // Direction and speed: the warning's own line first, then the block's motion (3.9).
   let going: number | null = (values['storm.dir']?.raw as number | undefined) ?? null;
