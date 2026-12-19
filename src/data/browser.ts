@@ -3,12 +3,14 @@
 // This file names no global: the app passes them, so a test passes fakes.
 // No timer is held: a wait is counted on the app's clock, one frame at a time.
 
-import { DATA_REPO, type DeviceReply, type Kept, type ReadAnswer, type ReadJson, type ReplyStore, type Wait } from './load';
+import { DATA_REPO, keptADay, type DeviceReply, type Kept, type ReadAnswer, type ReadJson, type ReplyStore, type Wait } from './load';
 import { shippedPictureAddress, shippedReader } from './shipped';
 import type { SourceOptions } from './source';
 
 /** As much of `fetch` as is used. */
-export type Fetch = (address: string, init?: { cache: 'no-cache' }) => Promise<{ ok: boolean; status?: number; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
+export type Fetch = (address: string, init?: { cache: 'no-cache' }) => Promise<{ ok: boolean; status?: number; headers?: ReplyHeaders | null; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
+/** As much of a reply's headers as is read: one header by its name, null where the page is not given it. */
+export type ReplyHeaders = { get(name: string): string | null };
 /** The data repo's `index.json` is checked again with its host on every read, never trusted from a cached copy (6.6, D47). Every other call honours the cache headers it was sent: the browser's own cache does that, and no call here turns it off (2.4). */
 const recheck = (address: string): { cache: 'no-cache' } | undefined => (address === `${DATA_REPO}index.json` ? { cache: 'no-cache' } : undefined);
 /** The app's one live clock (src/core/time.ts, InjectedClock). */
@@ -49,12 +51,90 @@ export function sameOriginBytesReader(fetchOf: Fetch, root: string): (address: s
   };
 }
 
-/** Reads an address of a source. No header is added and no query is made up (2.4). A reply that is not `ok` or not JSON is a failed call. */
-export function outsideReader(fetchOf: Fetch): ReadJson {
+/**
+ * The longest a host is left alone on its own word (`Retry-After`). DECIDED HERE, not in the spec: a header that
+ * names a day or a year would leave the page with no weather for the whole visit on one reply's word.
+ */
+export const RETRY_AFTER_MOST_MS = 3600 * 1000;
+/**
+ * How long a reply asks to be left alone (kit/spec/DATA.md 12.2: "A `Retry-After` header is obeyed"), in
+ * milliseconds; null where it does not say, or the page is not given the header. The header is a count of seconds,
+ * or a date; a date is read against the reply's own `Date` header, never against the device's clock, and where the
+ * page is not given that header the date says nothing. STATED, MDN, Access-Control-Expose-Headers
+ * (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Expose-Headers): a page on
+ * another site is given a header outside the safelist only where the host names it. MEASURED Dec 16, 2026, 12:37 PM
+ * MT: the weather service named X-Correlation-Id, X-Request-Id and X-Server-Id, and no other. So as the service
+ * answers today a page reads no `Retry-After` from it, and this reads null there. UNKNOWN: whether it sends one.
+ */
+export function retryAfterMs(headers: ReplyHeaders | null | undefined): number | null {
+  let said: string | null = null;
+  let sent: string | null = null;
+  try {
+    said = headers?.get('retry-after') ?? null;
+    sent = headers?.get('date') ?? null;
+  } catch {
+    return null;
+  }
+  if (typeof said !== 'string') return null;
+  const text = said.trim();
+  if (/^\d{1,9}$/.test(text)) return Number(text) * 1000;
+  if (!/[a-z]/i.test(text) || typeof sent !== 'string') return null;
+  const until = Date.parse(text);
+  const from = Date.parse(sent);
+  return Number.isNaN(until) || Number.isNaN(from) ? null : Math.max(0, until - from);
+}
+/** The hosts that asked to be left alone and have not yet been (`hostHolds`). */
+export interface HostHolds {
+  /** True while the address's host is left alone: no call goes to it. */
+  held(address: string): boolean;
+  /** A reply of the address's host asked for `ms`: the host is left alone that long from now, `RETRY_AFTER_MOST_MS` at most. The newest word stands. */
+  ask(address: string, ms: number): void;
+}
+/**
+ * A HOST THAT ASKS TO BE LEFT ALONE IS LEFT ALONE (12.2). The wait is counted on the page's clock (`wait`), from the
+ * reply that asked. While it runs, a call to that host is not made and is a failed call: the tries after 5 and 30
+ * seconds of that call are then not made either, a later round asks nothing of the host, and what the page holds
+ * stands in as after any failed call. Another host is asked as before. Kept for the visit, never on the device.
+ */
+export function hostHolds(wait: Wait): HostHolds {
+  const holds = new Map<string, object>();
+  const hostOf = (address: string): string | null => {
+    try {
+      return new URL(address).host;
+    } catch {
+      return null;
+    }
+  };
+  return {
+    held: (address) => {
+      const host = hostOf(address);
+      return host !== null && holds.has(host);
+    },
+    ask: (address, ms) => {
+      const host = hostOf(address);
+      if (host === null || !Number.isFinite(ms) || ms <= 0) return;
+      const hold = {};
+      holds.set(host, hold);
+      void wait(Math.min(ms, RETRY_AFTER_MOST_MS)).then(() => {
+        if (holds.get(host) === hold) holds.delete(host);
+      });
+    },
+  };
+}
+
+/**
+ * Reads an address of a source. No header is added and no query is made up (2.4). A reply that is not `ok` or not JSON is a failed call.
+ * Given `holds`: a reply that is not `ok` and names a `Retry-After` leaves its host alone that long, and a call to a host left alone is not made.
+ */
+export function outsideReader(fetchOf: Fetch, holds?: HostHolds): ReadJson {
   return async (address) => {
     try {
+      if (holds?.held(address)) return null;
       const reply = await fetchOf(address, recheck(address));
-      return reply.ok ? await reply.json() : null;
+      if (reply.ok) return await reply.json();
+      const ms = holds ? retryAfterMs(reply.headers) : null;
+      if (ms !== null) holds?.ask(address, ms);
+      return null;
     } catch {
       return null;
     }
@@ -63,10 +143,13 @@ export function outsideReader(fetchOf: Fetch): ReadJson {
 
 /** Reads the bytes of a picture of the data repo (FIELDS). No header is added. */
 /** Reads an address of a source and gives the status with the body: POINT for the device's position, where a 404 is itself the answer (12.6). */
-export function outsideAnswerReader(fetchOf: Fetch): ReadAnswer {
+export function outsideAnswerReader(fetchOf: Fetch, holds?: HostHolds): ReadAnswer {
   return async (address) => {
     try {
+      if (holds?.held(address)) return null;
       const reply = await fetchOf(address, recheck(address));
+      const ms = holds && !reply.ok ? retryAfterMs(reply.headers) : null;
+      if (ms !== null) holds?.ask(address, ms);
       return { status: reply.status ?? (reply.ok ? 200 : 0), body: await reply.json().catch(() => null) };
     } catch {
       return null;
@@ -100,6 +183,45 @@ export function shippedBytesReader(fetchOf: Fetch, root: string): (address: stri
   };
 }
 
+/**
+ * THE LONGEST ONE CALL TO A SOURCE IS WAITED ON. kit/spec/DATA.md 12.6 names it for POINT: "no answer in 10 seconds"
+ * is a failed call. Before this no call had a limit: `fetch` is given none, and a call that neither answered nor
+ * failed held its round open for as long as the browser left it out. MEASURED Dec 18, 2026, 2:00 PM MT, by stand-in
+ * (no browser): a first visit whose calls never ended stayed `loading` for good and asked nothing again, also after
+ * the service was well; a later visit showed its kept weather and asked nothing again.
+ */
+export const CALL_LIMIT_MS = 10 * 1000;
+/**
+ * A reader that waits on each call no longer than `ms` of the app's clock, looked at once a frame as every wait is
+ * (`waitOn`): a call with no answer by then is a failed call (null), and the tries of 12.2 follow as after any
+ * failed call. AN ANSWER THAT LANDS AFTER THE LIMIT IS DISCARDED: the call has failed, and what it brings late is
+ * read by no one. The call itself is not ended (the reader is given no way to end one): RECKONED, the browser
+ * leaves it out until its own limit. No frame is asked for once a call has ended.
+ */
+export function withinLimit<T>(read: (address: string) => Promise<T | null>, clock: SecondsClock, nextFrame: NextFrame, ms: number = CALL_LIMIT_MS): (address: string) => Promise<T | null> {
+  return (address) =>
+    new Promise<T | null>((resolve) => {
+      let over = false;
+      const end = (value: T | null): void => {
+        if (over) return;
+        over = true;
+        resolve(value);
+      };
+      const until = clock.seconds() + ms / 1000;
+      const step = (): void => {
+        if (over) return;
+        if (clock.seconds() >= until) end(null);
+        else nextFrame(step);
+      };
+      try {
+        read(address).then(end, () => end(null));
+      } catch {
+        end(null);
+      }
+      if (!over) nextFrame(step);
+    });
+}
+
 /** A wait counted on the app's clock, looked at once a frame. */
 export function waitOn(clock: SecondsClock, nextFrame: NextFrame): Wait {
   return (ms) =>
@@ -114,35 +236,116 @@ export function waitOn(clock: SecondsClock, nextFrame: NextFrame): Wait {
 }
 
 /**
+ * The longest the page waits on the device's store for one turn, where it is given a wait. A store that has not
+ * answered by then has failed, as one that refuses has (12.2: the visit begins with nothing and asks as a first visit
+ * does). MEASURED Dec 18, 2026, 1:33 PM MT with a stand-in: a store that neither answered nor refused left the visit
+ * asking nothing at all. STATED on WebKit's tracker, bug 226547: on iOS 14.6 the first `open` of a page at times
+ * stayed pending for good with no handler called.
+ */
+export const DEVICE_STORE_WAIT_MS = 3000;
+
+/**
+ * The browser's IndexedDB, or none. A browser set to keep no site data throws when it is asked for its store
+ * (STATED by MDN of Firefox: "attempting to access the IndexedDB factory object throws a SecurityError exception"),
+ * as it does for `localStorage`: the page then keeps nothing and goes on.
+ */
+function browserStore(): IDBFactory | undefined {
+  try {
+    return (globalThis as { indexedDB?: IDBFactory | null }).indexedDB ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * The device's store of replies (12.2) in a browser: IndexedDB, one record per file of a set. Null where the
  * browser gives none (a private window of some). Opened at the first use; a failure is the caller's to bear.
+ *
+ * A connection the browser has closed is not kept: the next turn opens anew, and a turn that fails is tried once
+ * more on a new connection before the caller hears of it (every turn here may be done twice with the same end).
+ * STATED by the IndexedDB standard: a connection closed by the browser ("loss of access to the file system, a
+ * permission change, or clearing of the storage key's storage") is told by `close`, and `transaction` on it throws.
+ * STATED on WebKit's tracker, bugs 273827 and 277615: on a phone the connection is lost while the page is in the
+ * background, at times with no `close`, and WebKit's own word is to open again and do the turn again. No browser
+ * was run: the tests hold this against a stand-in.
+ *
+ * Given a `wait`, no turn is waited on longer than `DEVICE_STORE_WAIT_MS`.
  */
-export function deviceReplies(factory: IDBFactory | undefined = (globalThis as { indexedDB?: IDBFactory }).indexedDB): ReplyStore | null {
+export function deviceReplies(factory: IDBFactory | undefined = browserStore(), wait?: Wait): ReplyStore | null {
   if (!factory) return null;
   const NAME = 'weather-replies';
   const STORE = 'replies';
   let opened: Promise<IDBDatabase> | null = null;
-  const open = (): Promise<IDBDatabase> =>
-    (opened ??= new Promise<IDBDatabase>((resolve, reject) => {
+  /** The connections that have opened: one still asked for when a wait ends is asked for anew. */
+  const answered = new WeakSet<Promise<IDBDatabase>>();
+  const lose = (mine: Promise<IDBDatabase>): void => {
+    if (opened === mine) opened = null;
+  };
+  const open = (): Promise<IDBDatabase> => {
+    if (opened !== null) return opened;
+    const mine: Promise<IDBDatabase> = new Promise<IDBDatabase>((resolve, reject) => {
       const ask = factory.open(NAME, 1);
       ask.onupgradeneeded = () => {
         if (!ask.result.objectStoreNames.contains(STORE)) ask.result.createObjectStore(STORE);
       };
-      ask.onsuccess = () => resolve(ask.result);
+      ask.onsuccess = () => {
+        const db = ask.result;
+        db.onclose = () => lose(mine);
+        // Another page asks this one to give the store up: it is given up, and opened anew when next needed.
+        db.onversionchange = () => {
+          lose(mine);
+          db.close();
+        };
+        answered.add(mine);
+        resolve(db);
+      };
       ask.onerror = () => reject(ask.error ?? new Error('the store did not open'));
       ask.onblocked = () => reject(new Error('the store is held by another page'));
     }).catch((error: unknown) => {
-      opened = null;
+      lose(mine);
       throw error;
-    }));
-  const within = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => T): Promise<T> => {
-    const db = await open();
+    });
+    opened = mine;
+    return mine;
+  };
+  const once = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => T): Promise<T> => {
+    const mine = open();
+    const db = await mine;
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const turn = db.transaction(STORE, mode);
+        const result = work(turn.objectStore(STORE));
+        turn.oncomplete = () => resolve(result());
+        turn.onerror = () => reject(turn.error ?? new Error('the store failed'));
+        turn.onabort = () => reject(turn.error ?? new Error('the store gave up'));
+      });
+    } catch (error) {
+      lose(mine);
+      try {
+        db.close();
+      } catch {
+        // Closed already.
+      }
+      throw error;
+    }
+  };
+  const within = <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => T): Promise<T> => {
+    const done = once(mode, work).catch(() => once(mode, work));
+    if (wait === undefined) return done;
     return new Promise<T>((resolve, reject) => {
-      const turn = db.transaction(STORE, mode);
-      const result = work(turn.objectStore(STORE));
-      turn.oncomplete = () => resolve(result());
-      turn.onerror = () => reject(turn.error ?? new Error('the store failed'));
-      turn.onabort = () => reject(turn.error ?? new Error('the store gave up'));
+      let ended = false;
+      const end = (): void => {
+        ended = true;
+      };
+      done.then(end, end);
+      done.then(resolve, reject);
+      // The wait of a turn that has ended changes nothing: a connection a later turn is asking for is left to it.
+      const late = (): void => {
+        if (ended) return;
+        if (opened !== null && !answered.has(opened)) opened = null;
+        reject(new Error('the store did not answer'));
+      };
+      void wait(DEVICE_STORE_WAIT_MS).then(late, late);
     });
   };
   return {
@@ -272,17 +475,22 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
   void shippedReader('').catch(() => null);
   // The shell is kept where the weather is: on a visitor's own page, never in capture and never on the development server.
   if (live && parts.kept && import.meta.env.PROD) keepShell(parts.root);
+  // A host that asks to be left alone is left alone, by both readers of a source (`hostHolds`, 12.2).
+  const holds = live ? hostHolds(waitOn(parts.clock!, parts.nextFrame!)) : undefined;
   return {
     shipped: shippedReader,
     sameOrigin: sameOriginReader(parts.fetch, parts.root),
     sameOriginBytes: sameOriginBytesReader(parts.fetch, parts.root),
     shippedBytes: shippedBytesReader(parts.fetch, parts.root),
-    outside: live ? outsideReader(parts.fetch) : null,
+    // No call to a source is waited on longer than `CALL_LIMIT_MS` of the page's own clock (`withinLimit`).
+    outside: live ? withinLimit(outsideReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     wait: live ? waitOn(parts.clock!, parts.nextFrame!) : undefined,
     outsideBytes: live ? outsideBytesReader(parts.fetch) : null,
-    answer: live ? outsideAnswerReader(parts.fetch) : null,
+    answer: live ? withinLimit(outsideAnswerReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     kept: live ? (parts.kept ?? null) : null,
     // The device keeps replies only where it keeps the places (a page given no store keeps nothing), and never in capture.
-    replies: live && parts.kept ? deviceReplies() : null,
+    // The page's store keeps a forecast a day and a station's record 12 hours (`keptADay`, 12.1).
+    // No turn of the store is waited on longer than `DEVICE_STORE_WAIT_MS` of the page's own clock.
+    replies: live && parts.kept ? keptADay(deviceReplies(undefined, waitOn(parts.clock!, parts.nextFrame!))) : null,
   };
 }

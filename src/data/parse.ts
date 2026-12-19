@@ -26,6 +26,27 @@ type Json = Record<string, unknown>;
 const isObject = (x: unknown): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x);
 const text = (x: unknown): string | null => (typeof x === 'string' && x !== '' ? x : null);
 const number = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+/** The weather service's host: the only one an address named by one of its replies may be on (`named`). */
+export const NAMED_HOST = 'api.weather.gov';
+/**
+ * An address a reply names for a later call (POINT's four links): taken only when it is an https address on the
+ * weather service's own host. Any other text is no address here, and the caller makes the address itself from the
+ * office and the grid cell, as it does where the reply names none (src/data/load.ts, `liveSet`). A POINT is kept
+ * 7 days, so a link that could not be asked was not asked for 7 days. MEASURED Dec 18, 2026, 2:51 PM MT, stand-in:
+ * the hours' link named as text that is no address, as a path, on another host or under http left the device's own
+ * place with no hours at that visit and at the next with the service right; all four as text that is no address
+ * left the page `loading` at every visit.
+ */
+const named = (x: unknown): string | null => {
+  const address = text(x);
+  if (address === null) return null;
+  try {
+    const url = new URL(address);
+    return url.protocol === 'https:' && url.host === NAMED_HOST ? address : null;
+  } catch {
+    return null;
+  }
+};
 const instant = (x: unknown): number | null => {
   const ms = typeof x === 'string' ? Date.parse(x) : NaN;
   return Number.isNaN(ms) ? null : ms;
@@ -81,10 +102,10 @@ export function parsePoint(reply: unknown): Point {
     state: text(near.state),
     latitude: number(at[1]),
     longitude: number(at[0]),
-    hourlyUrl: text(p.forecastHourly),
-    forecastUrl: text(p.forecast),
-    gridUrl: text(p.forecastGridData),
-    stationsUrl: text(p.observationStations),
+    hourlyUrl: named(p.forecastHourly),
+    forecastUrl: named(p.forecast),
+    gridUrl: named(p.forecastGridData),
+    stationsUrl: named(p.observationStations),
   };
 }
 

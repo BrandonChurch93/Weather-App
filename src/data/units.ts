@@ -329,6 +329,24 @@ function formatter(zone: string): Intl.DateTimeFormat {
   }
   return f;
 }
+/** The zone names this machine could not read, so each is tried once. Never more than `UNREAD_MOST`: the names come from outside. */
+const unread = new Set<string>();
+const UNREAD_MOST = 64;
+/**
+ * Whether this machine's zone tables hold a zone name, so a clock can be written in it. Every clock here is
+ * written through `formatter`, which throws on a name the tables do not hold ("Invalid time zone specified").
+ */
+export function zoneReads(zone: string): boolean {
+  if (unread.has(zone)) return false;
+  try {
+    formatter(zone);
+    return true;
+  } catch {
+    if (unread.size >= UNREAD_MOST) unread.clear();
+    unread.add(zone);
+    return false;
+  }
+}
 /** The months as the zone formatter names them: the same words the copy file holds, in the same order. */
 const MONTHS: readonly string[] = copy.month;
 /** The wall-clock parts of an instant in a zone. */

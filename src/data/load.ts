@@ -826,7 +826,14 @@ export function withheld(set: SetValues, waiting: readonly string[]): SetValues 
 export function courteous(readJson: ReadJson, wait: Wait, leftAlone?: (address: string) => boolean, back?: () => Promise<void>): ReadJson {
   const running = new Map<string, Promise<unknown | null>>();
   const once = async (address: string): Promise<unknown | null> => {
-    if (!ALLOWED_HOSTS.live.includes(new URL(address).host)) return null;
+    // Text that is no address is not asked, and is no throw: a round goes on without it.
+    let host: string | null = null;
+    try {
+      host = new URL(address).host;
+    } catch {
+      host = null;
+    }
+    if (host === null || !ALLOWED_HOSTS.live.includes(host)) return null;
     let reply = await readJson(address).catch(() => null);
     for (const ms of RETRY_WAITS_MS) {
       if (reply !== null || leftAlone?.(address)) break;
@@ -921,6 +928,23 @@ export interface Kept {
   keys?(): string[];
   /** Takes a key and its text away. */
   remove?(key: string): void;
+}
+
+const POINT_FILE = /^points\//;
+/**
+ * A POINT IS KEPT ONLY WITH A ZONE THIS MACHINE CAN READ. The forecast office names the zone the place's clocks are
+ * written in (`timeZone`), and the machine's zone tables throw on a name they do not hold: such a place has no
+ * words (tests/source.test.ts, "a name no machine knows"). A POINT is kept 7 days, so the place then had no words
+ * for 7 days. MEASURED Dec 18, 2026, 2:40 and 2:42 PM MT, by stand-in (no browser): one POINT that named
+ * "Not/AZone" left the device's own place with no value at the visits 20 minutes, 6 hours, 1 day and 6 days on,
+ * with the service answering rightly. Such a POINT is now kept in neither store and read from neither: the place
+ * has no words at that visit, as before, and the next visit asks the service again. A POINT that names no zone at
+ * all is kept as before (the words are then written in a station's zone). UNKNOWN: whether the service ever names
+ * such a zone; none was seen.
+ */
+export function pointZoneReads(reply: unknown): boolean {
+  const zone = isObject(reply) && isObject(reply.properties) ? reply.properties.timeZone : null;
+  return typeof zone !== 'string' || zone === '' || u.zoneReads(zone);
 }
 /** POINT and STATIONS are kept on the device for 7 days per place (2.4, 3.1). */
 export const POINT_KEPT_MS = 7 * 24 * 3600 * 1000;
@@ -1056,7 +1080,9 @@ export function withSavedPlaceAt(places: readonly LivePlace[], id: string, posit
 export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[], here?: (LivePlace & { zone?: string | null }) | null): void {
   const list = places.filter((p) => p.id !== HERE && p.saved !== false).slice(0, SAVED_PLACES_MOST).map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }));
   const own = here === undefined ? (places.find((p) => p.id === HERE) ?? readKeptHere(kept)) : here;
-  const ownKept = own === null ? null : { id: HERE, name: own.name, state: own.state, latitude: own.latitude, longitude: own.longitude, ...((own as { zone?: string | null }).zone ? { zone: (own as { zone?: string | null }).zone } : {}) };
+  // A zone this machine cannot read is not written beside the place (`pointZoneReads`).
+  const ownZone = own === null ? null : ((own as { zone?: string | null }).zone ?? null);
+  const ownKept = own === null ? null : { id: HERE, name: own.name, state: own.state, latitude: own.latitude, longitude: own.longitude, ...(ownZone && u.zoneReads(ownZone) ? { zone: ownZone } : {}) };
   try {
     kept.set(KEPT_PLACES, JSON.stringify({ version: KEPT_PLACES_VERSION, places: list, ...(ownKept === null ? {} : { here: ownKept }) }));
   } catch {
@@ -1064,11 +1090,15 @@ export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[], here?
   }
 }
 
+/** How many places beside the place in view are asked at one time (12.2: "other places two at a time"). */
+export const PLACES_AT_ONCE = 2;
 export interface LiveOptions {
   /** Called with the set so far each time a reply lands, so a value shows when its reply arrives and not after the whole round. */
   onReply?: (set: RawSet) => void;
   /** True: STORMS and the aurora grid are read from the data repo (6.6). */
   dataRepo?: boolean;
+  /** The id of the place in view: it is asked first and alone, the others after it (`PLACES_AT_ONCE`). Left out, or the id of no place asked: the first of the list. */
+  first?: string;
   /** True for an address whose host is left alone (the ceiling): it is not tried again. */
   leftAlone?: (address: string) => boolean;
   /** Ends when the connection is seen to return: a wait between two tries of a call ends with it (`courteous`). */
@@ -1109,7 +1139,21 @@ export function withVisitSaved(manifest: unknown, saved: readonly string[]): unk
 
 /** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
 export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait, options: LiveOptions = {}): Promise<RawSet> {
-  const ask = courteous(readJson, wait, options.leftAlone, options.back);
+  const polite = courteous(readJson, wait, options.leftAlone, options.back);
+  // AN ADDRESS IS ASKED ONCE A ROUND. Places that share an address (the own place and a town at the device's very
+  // position, two towns under one station) were served by one call while every place was asked at one time
+  // (`courteous`). Asked one after another (`PLACES_AT_ONCE`) they are served by the first one's answer, also where
+  // that answer is a failed call: the next round asks again. A row of Search asks as before.
+  const answers = new Map<string, Promise<unknown | null>>();
+  const ask: ReadJson = options.readingsAlone
+    ? polite
+    : (address) => {
+        const held = answers.get(address);
+        if (held) return held;
+        const call = polite(address);
+        answers.set(address, call);
+        return call;
+      };
   const files: Record<string, unknown> = {};
   const set: RawSet = { manifest: liveManifest(places), files };
   // A round begins by taking away the kept replies that are too old to be read (`tidyKept`). A row of Search does not: it tidies when it keeps.
@@ -1151,7 +1195,8 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       if (list.length > 0) return POINT_KEPT_MS;
       return isObject(reply) && Array.isArray(reply.features) && reply.features.length === 0 ? EMPTY_LIST_KEPT_MS : 0;
     }
-    if (/^points\//.test(file)) return read(holder, file, parsePoint) !== null ? POINT_KEPT_MS : 0;
+    // A POINT whose zone this machine cannot read is never kept: the next visit asks again (`pointZoneReads`).
+    if (/^points\//.test(file)) return read(holder, file, parsePoint) !== null && pointZoneReads(reply) ? POINT_KEPT_MS : 0;
     return POINT_KEPT_MS;
   };
   /** A reply the device keeps (`keptFor`): asked only when none is kept or the kept one is older than its kind may be. */
@@ -1235,42 +1280,72 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     );
     return set;
   }
+  /** The waits on a place's window (`past3Window`): each runs beside the places asked after it, and the round ends when all have. */
+  const tails: Promise<void>[] = [];
+  /** One place's calls: its POINT, then its stations with their records beside its hours, its week and its grid. */
+  const askPlace = async (place: LivePlace): Promise<void> => {
+    await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE ? KEPT_OWN_POINT : null);
+    const point = read(files, path.point(place.id), parsePoint);
+    if (point === null) return;
+    const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
+    // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
+    const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
+      await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`, place.id === HERE ? KEPT_OWN_STATIONS : null);
+      const ladder = askedStations(read(files, path.stations(place.id), parseStations));
+      await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
+      // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
+      // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.
+      // What a window asked earlier in the visit gave is put with the list first: a station's window is then asked
+      // about once an hour, not once a round.
+      const windows = options.windows ?? null;
+      if (ladder.filter((station) => withWindow(station.id, windows?.get(station.id) ?? [])).length > 0) options.onReply?.(set);
+      const window = past3Window(ladder, files, options.nowMs ?? null);
+      if (window === null || options.leftAlone?.(window.address) || options.room?.(window.address) === false) return null;
+      const landed = readJson(window.address)
+        .catch(() => null)
+        .then((reply) => {
+          const more = past3Readings(reply);
+          if (more.length === 0) return;
+          windows?.set(window.station, more);
+          if (open.has(place.id) && withWindow(window.station, more)) options.onReply?.(set);
+        });
+      return { landed };
+    })();
+    open.add(place.id);
+    const [window] = await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`), take(path.grid(place.id), point.gridUrl ?? grid)]);
+    tails.push(
+      (async (): Promise<void> => {
+        if (window) await Promise.race([window.landed, wait(PAST3_WAIT_MS)]);
+        open.delete(place.id);
+      })(),
+    );
+  };
+  // CALLS ARE SPREAD (12.2: "the place in view first, then other places two at a time"). Before this every place was
+  // asked at once. MEASURED Dec 18, 2026, 2:12 PM MT, by stand-in: 5 places, 67 calls, 43 out at once, and the place
+  // in view's last call was call 10, after the POINT of every other place. The place in view (`first`; the first of
+  // the list where none is named) is asked alone, to its last call; then the others in the list's order, never more
+  // than `PLACES_AT_ONCE` of them at a time. The warnings and the data repo's two files are asked at the start, as
+  // before. No call is made that was not made before, and an address two places share is asked once (`answers`).
+  const spread = async (): Promise<void> => {
+    const first = places.find((place) => place.id === options.first) ?? places[0];
+    if (first === undefined) return;
+    await askPlace(first);
+    const rest = places.filter((place) => place !== first);
+    let next = 0;
+    const lane = async (): Promise<void> => {
+      while (next < rest.length) {
+        const place = rest[next];
+        next += 1;
+        if (place !== undefined) await askPlace(place);
+      }
+    };
+    await Promise.all(Array.from({ length: PLACES_AT_ONCE }, () => lane()));
+    await Promise.all(tails);
+  };
   await Promise.all([
     take(path.alerts, ALERTS_ADDRESS),
     ...(options.dataRepo ? [take(path.aurora, `${DATA_REPO}sky/aurora.json`), take(path.storms, `${DATA_REPO}storms/index.json`)] : []),
-    ...places.map(async (place) => {
-      await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE ? KEPT_OWN_POINT : null);
-      const point = read(files, path.point(place.id), parsePoint);
-      if (point === null) return;
-      const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
-      // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
-      const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
-        await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`, place.id === HERE ? KEPT_OWN_STATIONS : null);
-        const ladder = askedStations(read(files, path.stations(place.id), parseStations));
-        await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
-        // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
-        // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.
-        // What a window asked earlier in the visit gave is put with the list first: a station's window is then asked
-        // about once an hour, not once a round.
-        const windows = options.windows ?? null;
-        if (ladder.filter((station) => withWindow(station.id, windows?.get(station.id) ?? [])).length > 0) options.onReply?.(set);
-        const window = past3Window(ladder, files, options.nowMs ?? null);
-        if (window === null || options.leftAlone?.(window.address) || options.room?.(window.address) === false) return null;
-        const landed = readJson(window.address)
-          .catch(() => null)
-          .then((reply) => {
-            const more = past3Readings(reply);
-            if (more.length === 0) return;
-            windows?.set(window.station, more);
-            if (open.has(place.id) && withWindow(window.station, more)) options.onReply?.(set);
-          });
-        return { landed };
-      })();
-      open.add(place.id);
-      const [window] = await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`), take(path.grid(place.id), point.gridUrl ?? grid)]);
-      if (window) await Promise.race([window.landed, wait(PAST3_WAIT_MS)]);
-      open.delete(place.id);
-    }),
+    spread(),
   ]);
   return set;
 }
@@ -1450,6 +1525,8 @@ export interface DeviceReply {
   atMs: number;
   /** The address the reply is of, for a place's POINT and the four files its POINT names (`PLACE_FILE`). A reply kept before this was written has none. */
   of?: string;
+  /** Written by a store that keeps a forecast a day (`keptADay`): the file is then held 24 hours, not 12. Read only on a file of `DAY_FILE`. */
+  day?: true;
   reply: unknown;
 }
 /**
@@ -1463,6 +1540,31 @@ export interface ReplyStore {
 }
 /** A kept reply this old is not shown and is dropped: the age at which a reading is no longer given (3.2, 12.1). */
 export const DEVICE_REPLY_OLD_MS = 12 * 3600000;
+/**
+ * In a store that keeps a forecast a day (`keptADay`), a kept reply that is no station's record (the POINT, the list
+ * of stations, the hours, the week, the grid) is shown and held this long: 12.1, "Readings over 12 hours old and
+ * forecast replies over 24 hours old (by `updateTime`) are not given at all". The values end each forecast by its
+ * own `updateTime` as before (values.ts, `FORECAST_OLD_MS`); this is only how long the device holds the file.
+ */
+export const DEVICE_FORECAST_OLD_MS = 24 * 3600000;
+/** The kept files a day's keeping reaches: never a station's record (`obs`, `obslist`), which ends at 12 hours in every store. */
+const DAY_FILE = /^(points|stations|hourly|forecast|grid)\//;
+/**
+ * A STORE THAT KEEPS A FORECAST A DAY. MEASURED Dec 18, 2026, 10:53 AM MT: every kept file was dropped at 12 hours,
+ * so a page opened with no connection 13 hours after the last visit read nothing, where a page left open through the
+ * same 13 hours read the place by name and the hours of the forecast it held (69 values, where the visit read 117; 12:55 PM).
+ * The store given here marks what it is given of `DAY_FILE`, and `deviceSeed` reads a marked file to 24 hours. A
+ * store not passed through here keeps every kind 12 hours, as before; so does a file kept before this was written.
+ * Null for no store.
+ */
+export function keptADay(store: ReplyStore | null | undefined): ReplyStore | null {
+  if (!store) return null;
+  return {
+    all: () => store.all(),
+    drop: (files) => store.drop(files),
+    put: (replies) => store.put(Object.fromEntries(Object.entries(replies).map(([file, entry]) => [file, DAY_FILE.test(file) ? { ...entry, day: true as const } : entry]))),
+  };
+}
 /** An unchanged reply is written again this often, so that its kept instant does not grow old in a page left open. */
 export const DEVICE_REWRITE_MS = 3 * 3600000;
 
@@ -1471,7 +1573,7 @@ export const DEVICE_REWRITE_MS = 3 * 3600000;
  * the device with the time it was fetched ... It is shown only under the limits of 12.1"; kit/09-QA-GAUNTLET.md
  * P12: "With the network cut after one visit ... the stored data shows with the Updated words"). Before this a
  * page opened with no connection, or with the weather service down, had nothing to show but two lines.
- * Gives the kept replies under 12 hours old as a set for the places asked, when it holds the POINT and a forecast
+ * Gives the kept replies under 12 hours old (under 24 for a file a day's store marked: `keptADay`) as a set for the places asked, when it holds the POINT and a forecast
  * or a station's record of the place in view (the first asked for); null when it does not. The values keep their own limits (a reading by its time, a forecast
  * by its `updateTime`). `old` names the files past the age, to be dropped. Never the warnings.
  */
@@ -1480,7 +1582,9 @@ export function deviceSeed(places: readonly LivePlace[], kept: Record<string, De
   const old: string[] = [];
   for (const [file, entry] of Object.entries(kept)) {
     const age = isObject(entry) && typeof entry.atMs === 'number' ? nowMs - entry.atMs : null;
-    if (age !== null && age >= 0 && age < DEVICE_REPLY_OLD_MS && HELD_OVER.test(file) && entry.reply !== null && entry.reply !== undefined) files[file] = entry.reply;
+    const most = isObject(entry) && entry.day === true && DAY_FILE.test(file) ? DEVICE_FORECAST_OLD_MS : DEVICE_REPLY_OLD_MS;
+    // A kept POINT whose zone this machine cannot read is not read: it is dropped, and the place is asked again (`pointZoneReads`).
+    if (age !== null && age >= 0 && age < most && HELD_OVER.test(file) && entry.reply !== null && entry.reply !== undefined && !(POINT_FILE.test(file) && !pointZoneReads(entry.reply))) files[file] = entry.reply;
     else old.push(file);
   }
   const has = (file: string): boolean => files[file] !== null && files[file] !== undefined;
@@ -1543,6 +1647,8 @@ export function deviceWrites(raw: RawSet, taken: readonly string[], written: Map
   const out: Record<string, DeviceReply> = {};
   for (const [file, reply] of Object.entries(raw.files)) {
     if (!HELD_OVER.test(file) || reply === null || reply === undefined || taken.includes(file)) continue;
+    // A POINT whose zone this machine cannot read is not written: what the device keeps of the place stays as it was.
+    if (POINT_FILE.test(file) && !pointZoneReads(reply)) continue;
     // The address it is of is in its mark: a reply of another address is written though its hour and its own time are the same.
     const of = addressOfFile(raw, file);
     const mark = of === null ? replyMark(file, reply, nowMs) : `${replyMark(file, reply, nowMs)}|${of}`;
