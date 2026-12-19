@@ -17,6 +17,17 @@ const THREAT_SECOND = ['CONSIDERABLE'];
 /** `senderName` arrives as "NWS Peachtree City GA"; "NWS" is written out (3.9). */
 export const NWS_WRITTEN_OUT = 'National Weather Service';
 const PART_LABELS = ['HAZARD', 'SOURCE', 'IMPACT'] as const;
+/**
+ * kit/spec/DATA.md 12.3: "A value outside these bounds is treated as absent: ... gust 0 to 250 mph ... hail 0 to 8
+ * inches; cloud top 0 to 70,000 ft." Until Dec 18, 2026 a storm's three were written as sent: "999 MPH" was shown
+ * as 999 mph, and the Storm page's rod was drawn to whatever top the block gave.
+ */
+export const STORM_BOUNDS = { gustMph: [0, 250], hailIn: [0, 8], topFt: [0, 70000] } as const;
+const within = (x: number | null, [low, high]: readonly [number, number]): number | null => (x !== null && x >= low && x <= high ? x : null);
+/** The warning's highest gust, mph; null when absent, 0 or out of bounds. */
+const gustOf = (w: Warning): number | null => within(u.parseGustText(w.maxWindGust), STORM_BOUNDS.gustMph);
+/** The warning's largest hail, inches; null when absent, 0.00 or out of bounds. */
+const hailOf = (w: Warning): number | null => within(u.parseHailText(w.maxHailSize), STORM_BOUNDS.hailIn);
 
 const kindRank = (w: Warning): number => (w.event === TORNADO_WARNING ? 0 : 1);
 const threatRank = (w: Warning): number => {
@@ -33,8 +44,8 @@ export function sortStorms(alerts: Alerts | null, instantMs: number, places: rea
       (a, b) =>
         kindRank(a.w) - kindRank(b.w) ||
         threatRank(a.w) - threatRank(b.w) ||
-        (u.parseGustText(b.w.maxWindGust) ?? 0) - (u.parseGustText(a.w.maxWindGust) ?? 0) ||
-        (u.parseHailText(b.w.maxHailSize) ?? 0) - (u.parseHailText(a.w.maxHailSize) ?? 0) ||
+        (gustOf(b.w) ?? 0) - (gustOf(a.w) ?? 0) ||
+        (hailOf(b.w) ?? 0) - (hailOf(a.w) ?? 0) ||
         (b.w.sent ?? 0) - (a.w.sent ?? 0) ||
         a.index - b.index,
     )
@@ -121,9 +132,9 @@ export function stormValues(w: Warning, names: readonly string[] = []): Record<s
     put('storm.dir', point, going, u.pointWord(point));
     put('storm.speed', u.writeStormSpeed(mph), mph, u.speakStormSpeed(mph));
   }
-  const gust = u.parseGustText(w.maxWindGust);
+  const gust = gustOf(w);
   if (gust !== null) put('storm.gust', u.writeSpeed(gust), gust, u.speakSpeed(gust), u.writeSpeedNumber(gust));
-  const hail = u.parseHailText(w.maxHailSize);
+  const hail = hailOf(w);
   if (hail !== null) {
     put('storm.hail', u.writeHail(hail), hail, u.speakHail(hail));
     put('storm.hail_name', u.hailName(hail), hail);
@@ -208,8 +219,8 @@ export function stormValuesWith(w: Warning, context: StormContext): Record<strin
     values['storm.speed'] = { text: u.writeStormSpeed(entry.motion.mph), spoken: u.speakStormSpeed(entry.motion.mph), raw: entry.motion.mph };
   }
   if (fresh && entry.echoTopKm !== null) {
-    const feet = u.kmToFeet(entry.echoTopKm);
-    values['storm.top'] = { text: u.writeHeight(feet), spoken: u.speakHeight(feet), raw: feet };
+    const feet = within(u.kmToFeet(entry.echoTopKm), STORM_BOUNDS.topFt);
+    if (feet !== null) values['storm.top'] = { text: u.writeHeight(feet), spoken: u.speakHeight(feet), raw: feet };
   }
   if (context.places !== null) {
     const place = stormPlace(context.places, w, position);
