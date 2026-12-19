@@ -10,7 +10,8 @@
 // "0DEG...0KT" was written as going south at 0 mph, and the next town was sought to the south of it.
 // Held here:
 //   1. as sent on the showcase day: going NE at 25 mph, toward Athens, at the line's own pair;
-//   2. at the ends of what is sent (0 and 360 degrees, 1 and 99 knots) the motion is written;
+//   2. at the ends of what is sent and written (0 and 360 degrees, 3 and 99 knots) the motion is written; 1 and 2
+//      knots are held in tests/data-storm-speed-not-zero.test.ts;
 //   3. a line of 0 knots: no direction, no speed and no next town, with any direction beside it, and the block's
 //      motion does not stand in (the warning itself says the storm is not moving);
 //   4. a direction over 360 or a speed over 99 knots: the line gives no motion; with a block the block's motion
@@ -74,7 +75,7 @@ describe('a storm motion line (3.9, 8.3)', () => {
     expect(moving(shown(line('000', '5')))).toEqual(['S', '5 mph', 'Toward Griffin']);
     expect(moving(shown(line('360', '5')))).toEqual(['S', '5 mph', 'Toward Griffin']);
     expect(moving(shown(line('240', '99')))).toEqual(['NE', '115 mph', 'Toward Athens']);
-    expect(moving(shown(line('240', '1')))).toEqual(['NE', '0 mph', 'Toward Athens']);
+    expect(moving(shown(line('240', '3')))).toEqual(['NE', '5 mph', 'Toward Athens']);
   });
 
   it('a line of 0 knots: the storm is not moving; no direction, no speed, no next town', () => {

@@ -81,13 +81,19 @@ export function parseMotion(text: string | null | undefined): Motion | null {
  * "254DEG_0KT". Until Dec 18, 2026 the line was read whatever it held: "0DEG...0KT" was a storm going south.
  */
 export const MOTION_SENT = { fromDeg: [0, 360], knots: [0, 99], latitude: [-90, 90], longitude: [-180, 180] } as const;
-/** Under this many knots the storm is not moving, and no direction is written for it. */
-export const MOTION_STILL_UNDER_KT = 0.5;
-/** The motion of the warning's own line: `still` at 0 knots; null with no line, or one outside what the service sends. */
+/**
+ * 8.6: "no fact ever shows a zero or a dash in place of a value." A storm's speed is written to the nearest 5 mph,
+ * so under 2.5 mph (0, 1 and 2 knots) it would be written "0 mph": such a storm has no MOVING fact.
+ */
+const writtenAsNone = (mph: number): boolean => u.writeStormSpeed(mph) === u.writeStormSpeed(0);
+/**
+ * The motion of the warning's own line: `still` when its speed would be written as 0 mph (0, 1 and 2 knots), and
+ * no direction is written for it; null with no line, or one outside what the service sends.
+ */
 const lineMotion = (w: Warning): { fromDeg: number; knots: number } | 'still' | null => {
   const motion = parseMotion(w.motion);
   if (motion === null || within(motion.fromDeg, MOTION_SENT.fromDeg) === null || within(motion.knots, MOTION_SENT.knots) === null) return null;
-  return motion.knots < MOTION_STILL_UNDER_KT ? 'still' : motion;
+  return writtenAsNone(u.ktToMph(motion.knots)) ? 'still' : motion;
 };
 
 const rejoin = (text: string): string => text.replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
@@ -233,8 +239,9 @@ export function stormValuesWith(w: Warning, context: StormContext): Record<strin
 
   // Direction and speed: the warning's own line first, then the block's motion (3.9).
   let going: number | null = (values['storm.dir']?.raw as number | undefined) ?? null;
-  // A warning whose own line says 0 knots is not moving: the block's motion does not stand in for it.
-  if (going === null && fresh && entry.motion !== null && lineMotion(w) !== 'still') {
+  // A warning whose own line says 0, 1 or 2 knots gives the storm's motion itself: the block's does not stand in
+  // for it. And a block's speed that would be written as 0 mph is no MOVING fact either (8.6).
+  if (going === null && fresh && entry.motion !== null && lineMotion(w) !== 'still' && !writtenAsNone(entry.motion.mph)) {
     going = entry.motion.toDegrees;
     const point = u.pointOf(going);
     values['storm.dir'] = { text: point, spoken: u.pointWord(point), raw: going };
