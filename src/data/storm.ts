@@ -35,9 +35,12 @@ const threatRank = (w: Warning): number => {
   return THREAT_FIRST.includes(threat) ? 0 : THREAT_SECOND.includes(threat) ? 1 : 2;
 };
 
-/** The storms shown: active warnings in the order of 8.2, the first 8, a warning over a saved place moved to the front of its kind. */
+/**
+ * The storms shown: active warnings in the order of 8.2, the first 8, a warning over a saved place moved to the front of its kind.
+ * 12.3: "A warning with no polygon makes no storm".
+ */
 export function sortStorms(alerts: Alerts | null, instantMs: number, places: readonly { latitude: number; longitude: number }[] = []): Warning[] {
-  const active = (alerts?.warnings ?? []).filter((w) => (w.event === TORNADO_WARNING || w.event === THUNDERSTORM_WARNING || w.event === HURRICANE_WARNING) && isActive(w, instantMs));
+  const active = (alerts?.warnings ?? []).filter((w) => (w.event === TORNADO_WARNING || w.event === THUNDERSTORM_WARNING || w.event === HURRICANE_WARNING) && w.polygons.length > 0 && isActive(w, instantMs));
   const sorted = active
     .map((w, index) => ({ w, index }))
     .sort(
