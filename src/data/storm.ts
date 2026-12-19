@@ -74,6 +74,21 @@ export function parseMotion(text: string | null | undefined): Motion | null {
   const last = pairs[pairs.length - 1];
   return { fromDeg: Number(deg[1]), knots: Number(kt[1]), latitude: last ? Number(last[1]) : null, longitude: last ? Number(last[2]) : null };
 }
+/**
+ * What the weather service says its motion line holds (STATED, NWSI 10-1701, the tracking line): a "direction the
+ * event is moving from, in degrees from 000 to 360" and a "speed of movement of the event, in knots from 0 to 99";
+ * "If the speed is less than 0.5 knots, it will be rounded down to zero", and a nearly stationary cell is sent as
+ * "254DEG_0KT". Until Dec 18, 2026 the line was read whatever it held: "0DEG...0KT" was a storm going south.
+ */
+export const MOTION_SENT = { fromDeg: [0, 360], knots: [0, 99], latitude: [-90, 90], longitude: [-180, 180] } as const;
+/** Under this many knots the storm is not moving, and no direction is written for it. */
+export const MOTION_STILL_UNDER_KT = 0.5;
+/** The motion of the warning's own line: `still` at 0 knots; null with no line, or one outside what the service sends. */
+const lineMotion = (w: Warning): { fromDeg: number; knots: number } | 'still' | null => {
+  const motion = parseMotion(w.motion);
+  if (motion === null || within(motion.fromDeg, MOTION_SENT.fromDeg) === null || within(motion.knots, MOTION_SENT.knots) === null) return null;
+  return motion.knots < MOTION_STILL_UNDER_KT ? 'still' : motion;
+};
 
 const rejoin = (text: string): string => text.replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
 const escapeForPattern = (name: string): string => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -127,8 +142,8 @@ export function stormValues(w: Warning, names: readonly string[] = []): Record<s
     // The bare time, for the words of `storm-ended` ("Ended 11:00 PM EDT", row 50).
     if (long !== null) put('storm.untilTime', long, w.ends, spoken, short);
   }
-  const motion = parseMotion(w.motion);
-  if (motion) {
+  const motion = lineMotion(w);
+  if (motion !== null && motion !== 'still') {
     const going = u.goingTo(motion.fromDeg);
     const point = u.pointOf(going);
     const mph = u.ktToMph(motion.knots);
@@ -191,10 +206,12 @@ export interface StormContext {
   instantMs: number;
 }
 
-/** Where the storm is: the last pair of its motion line; else the middle of its polygon's corners. */
+/** Where the storm is: the last pair of its motion line, when it is a place on the globe; else the middle of its polygon's corners. */
 export function stormPosition(w: Warning): { latitude: number; longitude: number } | null {
   const motion = parseMotion(w.motion);
-  if (motion && motion.latitude !== null && motion.longitude !== null) return { latitude: motion.latitude, longitude: motion.longitude };
+  const latitude = within(motion?.latitude ?? null, MOTION_SENT.latitude);
+  const longitude = within(motion?.longitude ?? null, MOTION_SENT.longitude);
+  if (latitude !== null && longitude !== null) return { latitude, longitude };
   const ring = w.polygons[0];
   if (!ring || ring.length === 0) return null;
   const corners = ring.length > 1 ? ring.slice(0, -1) : ring;
@@ -216,7 +233,8 @@ export function stormValuesWith(w: Warning, context: StormContext): Record<strin
 
   // Direction and speed: the warning's own line first, then the block's motion (3.9).
   let going: number | null = (values['storm.dir']?.raw as number | undefined) ?? null;
-  if (going === null && fresh && entry.motion !== null) {
+  // A warning whose own line says 0 knots is not moving: the block's motion does not stand in for it.
+  if (going === null && fresh && entry.motion !== null && lineMotion(w) !== 'still') {
     going = entry.motion.toDegrees;
     const point = u.pointOf(going);
     values['storm.dir'] = { text: point, spoken: u.pointWord(point), raw: going };
