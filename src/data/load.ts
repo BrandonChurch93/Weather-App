@@ -1139,7 +1139,27 @@ export function withVisitSaved(manifest: unknown, saved: readonly string[]): unk
 
 /** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
 export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait, options: LiveOptions = {}): Promise<RawSet> {
-  const polite = courteous(readJson, wait, options.leftAlone, options.back);
+  // A PLACE ONE OF WHOSE CALLS HAS FAILED GIVES UP ITS TURN (`turn`, below). Which address failed its first try in this
+  // round, which places wait on it, and how each place's turn is ended.
+  const failedFirst = new Set<string>();
+  const waitingOn = new Map<string, Set<string>>();
+  const gaveUp = new Map<string, () => void>();
+  const tried: ReadJson = async (address) => {
+    const reply = await readJson(address).catch(() => null);
+    if (reply === null && !failedFirst.has(address)) {
+      failedFirst.add(address);
+      waitingOn.get(address)?.forEach((id) => gaveUp.get(id)?.());
+    }
+    return reply;
+  };
+  /** Says that the place `by` waits on the address: when its first try fails, or has failed, the place gives up its turn. */
+  const watch = (address: string, by: string): void => {
+    if (failedFirst.has(address)) return void gaveUp.get(by)?.();
+    const set = waitingOn.get(address) ?? new Set<string>();
+    set.add(by);
+    waitingOn.set(address, set);
+  };
+  const polite = courteous(tried, wait, options.leftAlone, options.back);
   // AN ADDRESS IS ASKED ONCE A ROUND. Places that share an address (the own place and a town at the device's very
   // position, two towns under one station) were served by one call while every place was asked at one time
   // (`courteous`). Asked one after another (`PLACES_AT_ONCE`) they are served by the first one's answer, also where
@@ -1170,7 +1190,8 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     if (fresh.length > 0) files[file] = { ...list, features: [...(list.features as unknown[]), ...fresh] };
     return fresh.length > 0;
   };
-  const take = async (file: string, address: string): Promise<void> => {
+  const take = async (file: string, address: string, by?: string): Promise<void> => {
+    if (by !== undefined) watch(address, by);
     files[file] = await ask(address);
     options.onReply?.(set);
   };
@@ -1200,7 +1221,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     return POINT_KEPT_MS;
   };
   /** A reply the device keeps (`keptFor`): asked only when none is kept or the kept one is older than its kind may be. */
-  const takeKept = async (file: string, address: string, own: string | null = null): Promise<void> => {
+  const takeKept = async (file: string, address: string, own: string | null = null, by?: string): Promise<void> => {
     const kept = options.kept ?? null;
     const now = options.nowMs ?? null;
     // The own place's: a key that names no position, and a record that says which address it is of (`KEPT_OWN_POINT`).
@@ -1227,7 +1248,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
         // Text that does not read as a kept reply is asked again.
       }
     }
-    await take(file, address);
+    await take(file, address, by);
     if (kept !== null && now !== null && keptFor(file, files[file]) > 0) {
       try {
         const text = JSON.stringify(options.readingsAlone ? { atMs: now, row: true, ...of, reply: files[file] } : { atMs: now, ...of, reply: files[file] });
@@ -1284,15 +1305,15 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
   const tails: Promise<void>[] = [];
   /** One place's calls: its POINT, then its stations with their records beside its hours, its week and its grid. */
   const askPlace = async (place: LivePlace): Promise<void> => {
-    await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE ? KEPT_OWN_POINT : null);
+    await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude), place.id === HERE ? KEPT_OWN_POINT : null, place.id);
     const point = read(files, path.point(place.id), parsePoint);
     if (point === null) return;
     const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
     // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
     const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
-      await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`, place.id === HERE ? KEPT_OWN_STATIONS : null);
+      await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`, place.id === HERE ? KEPT_OWN_STATIONS : null, place.id);
       const ladder = askedStations(read(files, path.stations(place.id), parseStations));
-      await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
+      await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id), place.id), take(path.obsList(station.id), obsListAddress(station.id), place.id)]));
       // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
       // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.
       // What a window asked earlier in the visit gave is put with the list first: a station's window is then asked
@@ -1312,7 +1333,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       return { landed };
     })();
     open.add(place.id);
-    const [window] = await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`), take(path.grid(place.id), point.gridUrl ?? grid)]);
+    const [window] = await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`, place.id), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`, place.id), take(path.grid(place.id), point.gridUrl ?? grid, place.id)]);
     tails.push(
       (async (): Promise<void> => {
         if (window) await Promise.race([window.landed, wait(PAST3_WAIT_MS)]);
@@ -1326,20 +1347,36 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
   // the list where none is named) is asked alone, to its last call; then the others in the list's order, never more
   // than `PLACES_AT_ONCE` of them at a time. The warnings and the data repo's two files are asked at the start, as
   // before. No call is made that was not made before, and an address two places share is asked once (`answers`).
+  // A PLACE ONE OF WHOSE CALLS HAS FAILED GIVES UP ITS TURN. DECIDED BY DATA, Dec 18, 2026; the spec does not say it.
+  // A failed call is tried again after 5 and after 30 seconds, and while a place did nothing but wait for those the
+  // places after it waited too. MEASURED that day, 4:54 PM MT, by stand-in on a clock of its own, 5 places, every
+  // call failing 0.3 seconds after it was made: the round was whole after 35.9 seconds when all were asked at once
+  // and after 107.7 seconds when they were spread; with no call answering inside its 10 seconds, 65 and 195 seconds.
+  // A first visit says nothing but that it is loading until its round is whole. So: at the first failed try of a call
+  // a place waits on, that place's turn ends. It goes on by itself, its later tries too, and the next place begins.
+  // Of the places no call of which has failed the place in view is still asked alone, and the others two at a time.
+  const runs: Promise<void>[] = [];
+  const turn = (place: LivePlace): Promise<void> => {
+    const given = new Promise<void>((resolve) => gaveUp.set(place.id, resolve));
+    const run = askPlace(place);
+    runs.push(run);
+    return Promise.race([run, given]);
+  };
   const spread = async (): Promise<void> => {
     const first = places.find((place) => place.id === options.first) ?? places[0];
     if (first === undefined) return;
-    await askPlace(first);
+    await turn(first);
     const rest = places.filter((place) => place !== first);
     let next = 0;
     const lane = async (): Promise<void> => {
       while (next < rest.length) {
         const place = rest[next];
         next += 1;
-        if (place !== undefined) await askPlace(place);
+        if (place !== undefined) await turn(place);
       }
     };
     await Promise.all(Array.from({ length: PLACES_AT_ONCE }, () => lane()));
+    await Promise.all(runs);
     await Promise.all(tails);
   };
   await Promise.all([
