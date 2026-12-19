@@ -122,15 +122,25 @@ export function hostHolds(wait: Wait): HostHolds {
   };
 }
 
+/** A reader of a source that ends its call when `signal` says so; given none, it reads as a plain reader does. */
+export type EndedRead<T> = (address: string, signal?: AbortSignal) => Promise<T | null>;
+/**
+ * What `fetch` is given, with the call's end beside it. `Fetch` names the cache alone, so that a stand-in written
+ * for it stands as it is; the page's own `fetch` is handed the whole of it (src/app/main.tsx passes it on) and ends
+ * the call when told to. A stand-in that reads no `signal` leaves its call out, as before.
+ */
+const withEnd = (init: { cache: 'no-cache' } | undefined, signal: AbortSignal | undefined): { cache: 'no-cache' } | undefined =>
+  signal ? ({ ...init, signal } as unknown as { cache: 'no-cache' }) : init;
+
 /**
  * Reads an address of a source. No header is added and no query is made up (2.4). A reply that is not `ok` or not JSON is a failed call.
  * Given `holds`: a reply that is not `ok` and names a `Retry-After` leaves its host alone that long, and a call to a host left alone is not made.
  */
-export function outsideReader(fetchOf: Fetch, holds?: HostHolds): ReadJson {
-  return async (address) => {
+export function outsideReader(fetchOf: Fetch, holds?: HostHolds): EndedRead<unknown> {
+  return async (address, signal) => {
     try {
       if (holds?.held(address)) return null;
-      const reply = await fetchOf(address, recheck(address));
+      const reply = await fetchOf(address, withEnd(recheck(address), signal));
       if (reply.ok) return await reply.json();
       const ms = holds ? retryAfterMs(reply.headers) : null;
       if (ms !== null) holds?.ask(address, ms);
@@ -142,11 +152,11 @@ export function outsideReader(fetchOf: Fetch, holds?: HostHolds): ReadJson {
 }
 
 /** Reads an address of a source and gives the status with the body: POINT for the device's position, where a 404 is itself the answer (12.6). */
-export function outsideAnswerReader(fetchOf: Fetch, holds?: HostHolds): ReadAnswer {
-  return async (address) => {
+export function outsideAnswerReader(fetchOf: Fetch, holds?: HostHolds): EndedRead<NonNullable<Awaited<ReturnType<ReadAnswer>>>> {
+  return async (address, signal) => {
     try {
       if (holds?.held(address)) return null;
-      const reply = await fetchOf(address, recheck(address));
+      const reply = await fetchOf(address, withEnd(recheck(address), signal));
       const ms = holds && !reply.ok ? retryAfterMs(reply.headers) : null;
       if (ms !== null) holds?.ask(address, ms);
       return { status: reply.status ?? (reply.ok ? 200 : 0), body: await reply.json().catch(() => null) };
@@ -161,12 +171,12 @@ export function outsideAnswerReader(fetchOf: Fetch, holds?: HostHolds): ReadAnsw
  * Given `holds`, as the readers of replies are: a picture is not asked of a host that is left alone, and a reply
  * that is not `ok` and names a `Retry-After` leaves its host alone that long.
  */
-export function outsideBytesReader(fetchOf: Fetch, holds?: HostHolds): (address: string) => Promise<Uint8Array | null> {
-  return async (address) => {
+export function outsideBytesReader(fetchOf: Fetch, holds?: HostHolds): EndedRead<Uint8Array> {
+  return async (address, signal) => {
     try {
       if (!address.startsWith(DATA_REPO)) return null;
       if (holds?.held(address)) return null;
-      const reply = await fetchOf(address);
+      const reply = await (signal ? fetchOf(address, withEnd(undefined, signal)) : fetchOf(address));
       if (reply.ok) return new Uint8Array(await reply.arrayBuffer());
       const ms = holds ? retryAfterMs(reply.headers) : null;
       if (ms !== null) holds?.ask(address, ms);
@@ -209,8 +219,8 @@ export const CALL_LIMIT_MS = 10 * 1000;
  * A reader that waits on each call no longer than `ms` of the app's clock, looked at once a frame as every wait is
  * (`waitOn`): a call with no answer by then is a failed call (null), and the tries of 12.2 follow as after any
  * failed call. AN ANSWER THAT LANDS AFTER THE LIMIT IS DISCARDED: the call has failed, and what it brings late is
- * read by no one. The call itself is not ended (the reader is given no way to end one): RECKONED, the browser
- * leaves it out until its own limit. No frame is asked for once a call has ended.
+ * read by no one. The call itself is not ended here: `onePerAddress` ends it when its address is asked again.
+ * No frame is asked for once a call has ended.
  */
 export function withinLimit<T>(read: (address: string) => Promise<T | null>, clock: SecondsClock, nextFrame: NextFrame, ms: number = CALL_LIMIT_MS): (address: string) => Promise<T | null> {
   return (address) =>
@@ -234,6 +244,57 @@ export function withinLimit<T>(read: (address: string) => Promise<T | null>, clo
       }
       if (!over) nextFrame(step);
     });
+}
+
+/**
+ * ONE REQUEST AT A TIME PER ADDRESS (kit/spec/DATA.md 2.4), over a reader that waits no longer than `ms` on a call
+ * (`withinLimit`). Each asker of the source keeps its own count of what is out (`courteous`, src/data/load.ts), and
+ * a call past its limit stayed out while every try and every later round put one more beside it. MEASURED Dec 18,
+ * 2026, 6:02 PM MT, by stand-in (no browser): with a host that took 4 seconds a call an address of the data repo
+ * was out 3 times at once; with every third call unanswered, up to 9 calls were out at one address. Here:
+ *   - an address whose call is out and within its limit is not called again: the asker is given that call's
+ *     answer, and so waits no longer than that call does;
+ *   - a call past its limit is left out until its address is asked again, and is ended then (`AbortController`),
+ *     before the new call is made. DECIDED BY DATA: not ended at the limit, because RECKONED an answer that lands
+ *     late is kept by the browser where its headers allow, and the try after it is then answered from there.
+ * Where the device has no `AbortController` a late call cannot be ended, and the address is asked as before.
+ * Kept for the visit, by address, for this one reader: a reply and a status of one address are two readers.
+ */
+export function onePerAddress<T>(read: EndedRead<T>, clock: SecondsClock, nextFrame: NextFrame, ms: number = CALL_LIMIT_MS): (address: string) => Promise<T | null> {
+  const out = new Map<string, { answer: Promise<T | null>; late: boolean; end: () => void }>();
+  return (address) => {
+    const had = out.get(address);
+    if (had && !had.late) return had.answer;
+    had?.end();
+    const ender = typeof AbortController === 'function' ? new AbortController() : null;
+    const call: { answer: Promise<T | null>; late: boolean; end: () => void } = { answer: Promise.resolve(null), late: false, end: () => ender?.abort() };
+    out.set(address, call);
+    const gone = (): void => {
+      if (out.get(address) === call) out.delete(address);
+    };
+    let asked: Promise<T | null>;
+    try {
+      asked = read(address, ender?.signal);
+    } catch {
+      asked = Promise.resolve(null);
+    }
+    const whole = asked.then(
+      (value) => {
+        gone();
+        return value;
+      },
+      () => {
+        gone();
+        return null;
+      },
+    );
+    call.answer = withinLimit(() => whole, clock, nextFrame, ms)(address).then((value) => {
+      // Still listed once its wait is over: the call itself has not ended, and is past its limit.
+      if (out.get(address) === call) call.late = true;
+      return value;
+    });
+    return call.answer;
+  };
 }
 
 /** A wait counted on the app's clock, looked at once a frame. */
@@ -497,11 +558,12 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
     sameOriginBytes: sameOriginBytesReader(parts.fetch, parts.root),
     shippedBytes: shippedBytesReader(parts.fetch, parts.root),
     // No call to a source is waited on longer than `CALL_LIMIT_MS` of the page's own clock (`withinLimit`): the
-    // weather service's replies, the data repo's lists, and its pictures.
-    outside: live ? withinLimit(outsideReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
+    // weather service's replies, the data repo's lists, and its pictures. And no address is out twice at once
+    // (`onePerAddress`, 2.4).
+    outside: live ? onePerAddress(outsideReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     wait: live ? waitOn(parts.clock!, parts.nextFrame!) : undefined,
-    outsideBytes: live ? withinLimit(outsideBytesReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
-    answer: live ? withinLimit(outsideAnswerReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
+    outsideBytes: live ? onePerAddress(outsideBytesReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
+    answer: live ? onePerAddress(outsideAnswerReader(parts.fetch, holds), parts.clock!, parts.nextFrame!) : null,
     kept: live ? (parts.kept ?? null) : null,
     // The device keeps replies only where it keeps the places (a page given no store keeps nothing), and never in capture.
     // The page's store keeps a forecast a day and a station's record 12 hours (`keptADay`, 12.1).
