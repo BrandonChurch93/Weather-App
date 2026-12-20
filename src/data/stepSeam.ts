@@ -5,7 +5,7 @@
 //   step k shows forecast(k) + (shown at NOW - the forecast's own word on the hour of NOW) x (1 - k / STEP_SEAM_HOURS)
 // ONLY ON A FRESH READING: a station's reading that is not stale (DATA 3.2: under 90 minutes old), a `now` field valid
 // within STEP_SEAM_FRESH_MS of the instant. With no fresh reading the forecast stands as it is.
-import { cellValue, cellsIn, type LayerRead, type Picture } from './fields';
+import { cellHeld, cellsIn, type LayerRead, type Picture } from './fields';
 
 /** The hours over which the reading of NOW is let go into the forecast's own. */
 export const STEP_SEAM_HOURS = 6;
@@ -31,7 +31,10 @@ export function easedTemp(forecastF: number, shownNow: unknown, forecastNow: num
 /**
  * The Temperature layer's picture of a step by the same rule, cell by cell: `at` the forecast's picture of the step,
  * `base` the forecast's picture of the hour of NOW, `now` the field shown at NOW. A cell where any of the three holds
- * no data keeps the forecast's own. With grids that differ, or past the seam, it is `at`'s picture itself.
+ * no data keeps the forecast's own, and so does a cell where any of the three is outside the bounds of the layer
+ * (`cellHeld`, 12.3). With grids that differ, or past the seam, it is `at`'s picture itself. Until Dec 19, 2026 the
+ * three were read as they came: a field of NOW whose meta's offset was wrong by 1,000,000,000 put every cell of the
+ * steps inside the seam at the top of the scale, 130 degrees across the country.
  */
 export function easedTempPicture(at: LayerRead, base: LayerRead, now: LayerRead, step: number): Picture {
   const share = seamShare(step), L = at.meta.layers.temp, B = base.meta.layers.temp, N = now.meta.layers.temp;
@@ -43,7 +46,7 @@ export function easedTempPicture(at: LayerRead, base: LayerRead, now: LayerRead,
   const walk = cellsIn(L, at.picture);
   for (let row = 0; row < walk.rows; row += 1) {
     for (let column = 0; column < walk.columns; column += 1) {
-      const f = cellValue(L, at.picture, column, row), b = cellValue(B, base.picture, column, row), n = cellValue(N, now.picture, column, row);
+      const f = cellHeld('temp', L, at.picture, column, row), b = cellHeld('temp', B, base.picture, column, row), n = cellHeld('temp', N, now.picture, column, row);
       if (f === null || b === null || n === null) continue;
       let stored = Math.max(0, Math.min(most, Math.round((f + (n - b) * share - L.offset) / L.step)));
       if (stored === L.noData) stored += stored > 0 ? -1 : 1;

@@ -6,8 +6,8 @@
 // cloud lines take their iPhone forms. A sentence whose rule does not hold is
 // left out, never filled.
 
-import { readLayerNow, readLayersAtSteps, readRain, valueAt, windOfLayer, type LayerRead, type ReadFieldBytes, type ReadFieldJson, type WindAt } from './fields';
-import { bearingDeg, milesBetween, placeId, type Places } from './places';
+import { FIELD_RAIN_MOST_MMH, readLayerNow, readLayersAtSteps, readRain, valueAt, windOfLayer, type LayerRead, type ReadFieldBytes, type ReadFieldJson, type WindAt } from './fields';
+import { bearingDeg, cityRows, milesBetween, placeId, type Places } from './places';
 import { REGION_CELLS_LEAST, cellsMeeting, middleOfCells, regionOfCells, regionOfCity, regionWords, type CellsMet, type StateLines } from './regions';
 import * as u from './units';
 import type { Written } from './values';
@@ -143,7 +143,9 @@ export function headlineCities(saved: readonly { id: string; name: string | null
   const byId = new Map<string, HeadlineCity>();
   const anchors: readonly string[] = ANCHOR_CITIES;
   if (places !== null) {
-    for (let i = 0; i < places.count; i += 1) {
+    // The gazetteer's places alone: a town of the rows after them holds the people of its villages, and is no city of the Map.
+    const rows = cityRows(places);
+    for (let i = 0; i < rows; i += 1) {
       const population = places.population[i] ?? 0;
       const id = placeId(places.name[i]!, places.state[i]!);
       if (population >= HEADLINE_POPULATION || anchors.includes(id) || saved.some((place) => place.id === id)) byId.set(id, { id, name: places.name[i]!, state: places.state[i]!, latitude: places.latitude[i]!, longitude: places.longitude[i]!, population });
@@ -165,7 +167,11 @@ export const RAINY_FROM_MMH = 0.5;
 const MS_PER_HOUR = 3600000;
 /** 3.11: the rain's motion is read within this many miles of the current place. */
 export const RAIN_MOTION_WITHIN_MILES = 150;
-const rainyCell = (cell: (part: number) => number | null): boolean => (cell(0) ?? 0) >= RAINY_FROM_MMH;
+/** A cell of rain: from `RAINY_FROM_MMH`, and no more than a rate of rain can be (`FIELD_RAIN_MOST_MMH`). */
+export const rainyCell = (cell: (part: number) => number | null): boolean => {
+  const rate = cell(0) ?? 0;
+  return rate >= RAINY_FROM_MMH && rate <= FIELD_RAIN_MOST_MMH;
+};
 const overcastCell = (cell: (part: number) => number | null): boolean => (cell(0) ?? 0) >= OVERCAST_FROM_PERCENT;
 const clearCell = (cell: (part: number) => number | null): boolean => {
   const cover = cell(0);

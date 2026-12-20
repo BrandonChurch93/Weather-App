@@ -268,6 +268,8 @@ export const AURORA_REACH_SIDE_DEG = 2;
 export const AURORA_MAX_AGE_MS = 3 * 3600000;
 /** 12.3: "A record whose time is in the future by more than 10 minutes is dropped." The same length as `FUTURE_MS` of values.ts, which reads this file. */
 export const AURORA_FUTURE_MS = 10 * 60000;
+/** 4.5: "Values are whole numbers from 0 to 100." A value outside 0 to this takes no part in A (12.3). */
+export const AURORA_VALUE_MOST = 100;
 export interface AuroraGrid {
   observation: number | null;
   north: number;
@@ -278,7 +280,7 @@ export interface AuroraGrid {
   columns: number;
   values: number[];
 }
-/** The aurora number A at a place and an instant; null when the copy is missing, too old, timed over 10 minutes ahead, or holds no point in reach. */
+/** The aurora number A at a place and an instant; null when the copy is missing, too old, timed over 10 minutes ahead, or holds no point in reach with a value from 0 to 100. */
 export function auroraAt(grid: AuroraGrid | null | undefined, latitude: number, longitude: number, instantMs: number): number | null {
   if (!grid || grid.observation === null || grid.observation > instantMs + AURORA_FUTURE_MS || instantMs - grid.observation >= AURORA_MAX_AGE_MS) return null;
   const stepLat = grid.rows > 1 ? (grid.north - grid.south) / (grid.rows - 1) : 1;
@@ -291,6 +293,7 @@ export function auroraAt(grid: AuroraGrid | null | undefined, latitude: number, 
       const lon = grid.west + column * stepLon;
       if (Math.abs(lon - longitude) > AURORA_REACH_SIDE_DEG) continue;
       const value = grid.values[row * grid.columns + column] ?? 0;
+      if (!(value >= 0 && value <= AURORA_VALUE_MOST)) continue;
       highest = highest === null ? value : Math.max(highest, value);
     }
   }

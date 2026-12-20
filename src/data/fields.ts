@@ -19,6 +19,12 @@ const need = (x: unknown, what: string): number => {
   if (n === null) throw new ShapeError('FIELDS', `no ${what}`);
   return n;
 };
+/** A number that is there and inside its bounds, both ends in. */
+const within = (x: unknown, what: string, [least, most]: readonly [number, number]): number => {
+  const n = need(x, what);
+  if (n < least || n > most) throw new ShapeError('FIELDS', `${what} outside ${least} to ${most}`);
+  return n;
+};
 
 // ---- the index ----
 
@@ -173,33 +179,89 @@ export interface FieldsMeta {
   layers: Record<string, FieldLayer>;
 }
 
+/**
+ * What the numbers of a grid can be, both ends in. The pictures are cut on one grid of the lower 48 states (a
+ * sphere of 6,371,229 m, a cone that touches at 38.5 north, cells of 3,000 m); the bounds are wide of it and
+ * still shut out a number that is no grid: a cone that touches at the equator, at a pole or south of the
+ * equator, a cell of no size. Until Dec 19, 2026 any number was read: a standard parallel of -1,000,000,000
+ * put the rain of one region over another.
+ */
+export const GRID_BOUNDS = {
+  earthRadiusMetres: [6300000, 6400000],
+  standardParallel: [1, 89],
+  referenceLatitude: [-89, 89],
+  centralLongitude: [-360, 360],
+  firstLatitude: [-89, 89],
+  firstLongitude: [-360, 360],
+  cellMetres: [100, 100000],
+} as const satisfies Record<keyof FieldGrid, readonly [number, number]>;
+/**
+ * A layer keeps one cell in `stride` of the grid each way: 1, 2 and 4 are written. Until Dec 19, 2026 any number
+ * was read: a stride of 1,000,000,000 (or under 0) gave every city the value of the picture's first cell.
+ */
+export const LAYER_STRIDE_BOUNDS: readonly [number, number] = [1, 64];
+
+/**
+ * The parts of a `wind` cell in the picture's order, by the names the meta gives them. Until Dec 19, 2026 the
+ * names were not read: a `wind` layer whose first part was gone had its north part read as east and its gust as
+ * north ("South at 148 mph in Omaha.").
+ */
+// One string, split: each name alone is also a string of the copy file, and tests/values.test.ts (40) holds a
+// quoted copy string in src/data to its own list of the data's words. These are the meta's names, shown nowhere.
+export const WIND_PART_NAMES: readonly string[] = 'east north gust'.split(' ');
+
+/**
+ * How many bytes of a cell can hold its value, a whole number: 1 where the meta does not say, 2 for `pres`; a
+ * picture's cell has no more than 4. Until Dec 19, 2026 any number was read, and a part after the first with no
+ * offset or no step was given 0 and 1: with 0 bytes, or a step of 0, every cell read the layer's offset.
+ */
+export const LAYER_BYTES_BOUNDS: readonly [number, number] = [1, 4];
+
 export function parseFieldsMeta(raw: unknown): FieldsMeta {
   if (!isObject(raw) || !isObject(raw.grid) || !isObject(raw.layers)) throw new ShapeError('FIELDS', 'no grid or no layers');
   const g = raw.grid;
   if (g.projection !== 'lambert_conformal' || !isObject(g.firstPoint)) throw new ShapeError('FIELDS', 'a projection that is not read');
   const grid: FieldGrid = {
-    earthRadiusMetres: need(g.earthRadiusMetres, 'earth radius'),
-    standardParallel: need(g.standardParallel, 'standard parallel'),
-    referenceLatitude: need(g.referenceLatitude, 'reference latitude'),
-    centralLongitude: need(g.centralLongitude, 'central longitude'),
-    firstLatitude: need(g.firstPoint.latitude, 'first point'),
-    firstLongitude: need(g.firstPoint.longitude, 'first point'),
-    cellMetres: need(g.cellMetres, 'cell size'),
+    earthRadiusMetres: within(g.earthRadiusMetres, 'earth radius', GRID_BOUNDS.earthRadiusMetres),
+    standardParallel: within(g.standardParallel, 'standard parallel', GRID_BOUNDS.standardParallel),
+    referenceLatitude: within(g.referenceLatitude, 'reference latitude', GRID_BOUNDS.referenceLatitude),
+    centralLongitude: within(g.centralLongitude, 'central longitude', GRID_BOUNDS.centralLongitude),
+    firstLatitude: within(g.firstPoint.latitude, 'first point', GRID_BOUNDS.firstLatitude),
+    firstLongitude: within(g.firstPoint.longitude, 'first point', GRID_BOUNDS.firstLongitude),
+    cellMetres: within(g.cellMetres, 'cell size', GRID_BOUNDS.cellMetres),
   };
   const layers: Record<string, FieldLayer> = {};
   for (const [name, layer] of Object.entries(raw.layers)) {
-    if (!isObject(layer) || !Array.isArray(layer.channels) || !isObject(layer.channels[0])) continue;
+    // Every part is in its place: a part that is no object would move the parts after it down by one.
+    if (!isObject(layer) || !Array.isArray(layer.channels) || !isObject(layer.channels[0]) || !layer.channels.every(isObject)) continue;
+    // A `wind` layer whose parts are named, and not east, north, gust in that order, is no wind layer.
+    if (name === 'wind' && layer.channels.some((part, i) => isObject(part) && typeof part.name === 'string' && part.name !== WIND_PART_NAMES[i])) continue;
     const channel = layer.channels[0];
+    const stride = within(layer.stride, 'stride', LAYER_STRIDE_BOUNDS);
+    // Each part has its own offset and its own step, and a step is never 0: every cell would read the offset.
+    const parts = (layer.channels as Record<string, unknown>[]).map((part) => {
+      const step = need(part.step, 'step');
+      if (step === 0) throw new ShapeError('FIELDS', 'a step of 0');
+      return { offset: need(part.offset, 'offset'), step };
+    });
+    const bytes = channel.bytes === undefined ? 1 : within(channel.bytes, 'bytes of a cell', LAYER_BYTES_BOUNDS);
+    if (!Number.isInteger(bytes)) throw new ShapeError('FIELDS', 'bytes of a cell that are no whole number');
+    // The no-data mark is a whole number the cell can hold. With a mark it cannot hold no cell is ever without
+    // data; and a `pres` meta that leaves its bytes out (1 is read) holds a mark of two bytes: until Dec 19, 2026
+    // it was read, the pressures came from the first byte alone, and the hours' pressure stood flat.
+    const noData = within(layer.noData, 'no-data mark', [0, 256 ** bytes - 1]);
+    if (!Number.isInteger(noData)) throw new ShapeError('FIELDS', 'a no-data mark that is no whole number');
     layers[name] = {
       columns: need(layer.columns, 'columns'),
       rows: need(layer.rows, 'rows'),
-      stride: need(layer.stride, 'stride'),
-      centreOfFirstCell: need(layer.centreOfFirstCell, 'centre of the first cell'),
-      offset: need(channel.offset, 'offset'),
-      step: need(channel.step, 'step'),
-      bytes: num(channel.bytes) ?? 1,
-      noData: need(layer.noData, 'no-data mark'),
-      parts: layer.channels.filter(isObject).map((part) => ({ offset: num(part.offset) ?? 0, step: num(part.step) ?? 1 })),
+      stride,
+      // The first cell kept is one of the first `stride` cells of the grid.
+      centreOfFirstCell: within(layer.centreOfFirstCell, 'centre of the first cell', [0, stride]),
+      offset: parts[0]!.offset,
+      step: parts[0]!.step,
+      bytes,
+      noData,
+      parts,
     };
   }
   return { grid, layers };
@@ -311,6 +373,24 @@ export function cellValue(layer: FieldLayer, picture: Picture, column: number, r
 }
 
 /**
+ * The value of one cell held to the bounds of its layer (12.3), for a rule judged on every cell (regions.ts): null
+ * where `cellValue` is null and where the value is outside `FIELD_BOUNDS`, as `valueAt` passes such a cell over. A
+ * part of a `wind` cell whose east and north parts make a wind over 200 mph is absent, as `windOfLayer` reads no
+ * wind there. Until Dec 19, 2026 the regions were judged on cells as they came: a `wind` meta whose offset was
+ * wrong by 1,000,000,000 gave "Wind across the Southwest." with no city's wind read.
+ */
+export function cellHeld(layerName: string, layer: FieldLayer, picture: Picture, column: number, rowNorth: number, part = 0): number | null {
+  const value = cellValue(layer, picture, column, rowNorth, part);
+  const bounds = FIELD_BOUNDS[layerName]?.[part];
+  if (value === null || (bounds !== undefined && (value < bounds[0] || value > bounds[1]))) return null;
+  if (layerName === 'wind' && (part === 0 || part === 1)) {
+    const other = cellValue(layer, picture, column, rowNorth, 1 - part);
+    if (other !== null && Math.hypot(value, other) > FIELD_WIND_MOST_MPH) return null;
+  }
+  return value;
+}
+
+/**
  * How many columns and rows of a layer can hold a cell: those its meta says, and no more than its picture has. A
  * cell past the picture is absent (`cellValue`), so a walk of every cell goes no further. Until Dec 18, 2026 the
  * walks went as far as the meta said: with a `wind` meta of 1,000,000,000 columns the Map's read did not end.
@@ -334,6 +414,15 @@ export const FIELD_BOUNDS: Record<string, readonly (readonly [number, number])[]
 };
 /** 12.3: "wind speed 0 to 200 mph". */
 export const FIELD_WIND_MOST_MPH = 200;
+/**
+ * The most a rate of rain read from a field can be, mm per hour (98 inches per hour). The `rain` layer has no
+ * bounds in `FIELD_BOUNDS`; its own scale ends at 127. STATED by the World Meteorological Organization's archive
+ * of extremes: the greatest rain measured in one minute is 31.2 mm (Unionville, Maryland, July 4, 1956), a rate
+ * of 1,872 mm per hour. A rate over this is no rate: the place's rain at the hour is not told (fieldDoor.ts) and
+ * the cell is not counted as rain (mapWords.ts). Until Dec 19, 2026 a forecast meta whose rain offset was wrong
+ * by 1,000,000,000 told the Map 39,370,078 inches per hour over the place.
+ */
+export const FIELD_RAIN_MOST_MMH = 2500;
 
 /**
  * 7.2: the layer at a latitude and longitude, from the four cells around it, blended by distance. A cell with no

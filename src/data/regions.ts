@@ -3,7 +3,7 @@
 // state; a cell of a field falls in the region of the state whose line holds
 // its centre (the state lines are the Census Bureau's, 1 : 20,000,000).
 
-import { cellCentre, cellValue, cellsIn, type FieldsMeta, type Picture } from './fields';
+import { cellCentre, cellHeld, cellsIn, type FieldsMeta, type Picture } from './fields';
 
 export const REGION_STATES: Record<string, readonly string[]> = {
   Northwest: ['WA', 'OR', 'ID'],
@@ -124,7 +124,7 @@ export function regionByCells(lines: StateLines, meta: FieldsMeta, layerName: st
   const { columns, rows } = cellsIn(layer, picture);
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
-      if (!meets((part) => cellValue(layer, picture, column, row, part))) continue;
+      if (!meets((part) => cellHeld(layerName, layer, picture, column, row, part))) continue;
       const centre = cellCentre(meta, layer, column, row);
       const state = stateAt(lines, centre.longitude, centre.latitude);
       const region = regionOfState(state, centre.longitude);
@@ -155,7 +155,7 @@ export function cellsMeeting(lines: StateLines | null, meta: FieldsMeta, layerNa
   const { columns, rows } = cellsIn(layer, picture);
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
-      if (!meets((part) => cellValue(layer, picture, column, row, part))) continue;
+      if (!meets((part) => cellHeld(layerName, layer, picture, column, row, part))) continue;
       const centre = cellCentre(meta, layer, column, row);
       const state = lines === null ? null : stateAt(lines, centre.longitude, centre.latitude);
       out.latitude.push(centre.latitude);

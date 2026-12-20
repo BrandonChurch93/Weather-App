@@ -422,10 +422,12 @@ export interface Aurora {
   /** Rows north to south, columns west to east, one value per whole degree. */
   values: number[];
 }
+/** A count of rows or columns: a whole number from 1 up. With it and the length check below, neither can be more than the list is long. */
+const whole = (x: number): boolean => Number.isInteger(x) && x >= 1;
 export function parseAurora(reply: unknown): Aurora {
   if (!isObject(reply)) throw new ShapeError('SKY', 'not an object');
   const [north, south, west, east, rows, columns] = [reply.north, reply.south, reply.west, reply.east, reply.rows, reply.columns].map(number);
   const values = Array.isArray(reply.values) ? reply.values : null;
-  if (north == null || south == null || west == null || east == null || rows == null || columns == null || values === null || values.length !== rows * columns) throw new ShapeError('SKY', 'not a grid');
+  if (north == null || south == null || west == null || east == null || rows == null || columns == null || values === null || !whole(rows) || !whole(columns) || values.length !== rows * columns) throw new ShapeError('SKY', 'not a grid');
   return { observation: instant(reply.observation), north, south, west, east, rows, columns, values: values.map((v) => number(v) ?? 0) };
 }

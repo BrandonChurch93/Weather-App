@@ -16,6 +16,53 @@ export const SOURCES = [
   { key: 'estimates', file: 'sub-est2024.csv', inside: null, address: 'https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv' },
   { key: 'census2010', file: 'gaz2010.zip', inside: 'Gaz_places_national.txt', address: 'https://www2.census.gov/geo/docs/maps-data/data/gazetteer/Gaz_places_national.zip' },
 ];
+// County subdivisions (DATA 9.1 names places alone; this is the part of the list that is not a place).
+// In twelve states a town or township is a government of its own, and a visitor's home may be one that the place
+// gazetteer does not hold under its name: Edison, New Jersey (110,002 people), Natick, Massachusetts, North Hempstead,
+// New York (237,692). STATED by the Census Bureau's glossary: the minor civil divisions of these twelve states "also
+// serve as general-purpose local governments that can perform the same governmental functions as incorporated places".
+// Their rows come from the gazetteer of county subdivisions and the same estimates file, by the rules of 9.1, and go
+// into the file's block `subdivisions`, which has the same fields. The places of 9.1 are not changed by a byte.
+export const SUBDIVISION_SOURCE = { key: 'subdivisions', file: 'gaz2024cousubs.zip', inside: '2024_Gaz_cousubs_national.txt', address: 'https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_cousubs_national.zip' };
+export const SUBDIVISION_STATES = ['CT', 'ME', 'MA', 'MI', 'MN', 'NH', 'NJ', 'NY', 'PA', 'RI', 'VT', 'WI'];
+// A, B and C are the three statuses of an active government (the Census Bureau's functional status codes). F is a row
+// made to fill the hierarchy (a city that stands in no town), N a legal entity that does nothing, S a statistical one.
+export const SUBDIVISION_STATUS = ['A', 'B', 'C'];
+// G is an active government that is subordinate to another (the same code list): a part of a city under its own name.
+// MEASURED Dec 19, 2026 on the gazetteer: in the twelve states five rows have it, the boroughs of New York (Bronx,
+// Brooklyn, Manhattan, Queens and Staten Island), and "brooklyn" found Brooklyn Park, Minnesota. STATED by the Census
+// Bureau's guide to the geography of New York: the city has "one borough in each of the five counties" and "is
+// coextensive with the five boroughs". The estimates file has no row of level 061 for them, so a borough's people are
+// its county's: the row of level 050 whose state and county begin the borough's GEOID. The bake stops unless the part
+// of the city in that county (level 157, the place of SUBDIVISION_PART_CITY) holds every one of them, which says from
+// the file that the county is the borough. A place of the same name and state stops the bake too: there is none.
+export const SUBDIVISION_PART_STATUS = 'G';
+export const SUBDIVISION_PART_KIND = ' borough';
+export const SUBDIVISION_PART_CITY = { NY: '51000' }; // New York city, the place code of the estimates file
+const COUNTY = '050';
+const PLACE_IN_COUNTY = '157';
+// From this many people. 9.1 draws its own line here (a name of 5,000 people or more must be right), and the whole
+// file stays under the 0.6 MB of 13 row 13 (MEASURED Dec 19, 2026: 588,116 bytes with gzip, 23,205 of them the towns and
+// the five boroughs).
+// RECKONED the same day: from 2,500 people (1,587 rows) the file would stand within 1,000 bytes of that limit.
+export const SUBDIVISION_FROM_PEOPLE = 5000;
+// The kinds these rows end in, the longer first. MEASURED Dec 19, 2026: the 1,599 rows of 5,000 people or more end in
+// "town" (812) or "township" (787, of which 95 "charter township"); "plantation" is Maine's, all smaller.
+const SUBDIVISION_TYPE_WORDS = ['charter township', 'township', 'town', 'plantation'];
+// A place that has a town's name stands for the town where it lies within this many miles of the town's point: the
+// village inside its town (Hempstead, New York), the city its township lies around. The app's own line: a storm's
+// next town is one from 10 miles on (NEXT_TOWN_MILES, src/data/places.ts). Farther off it is another community, and
+// the town is listed with its kind after its name: Clinton Township, Michigan (101,359 people; the village of Clinton
+// is 65 miles away). MEASURED Dec 19, 2026: of the 620 such towns 536 lie within 10 miles of the place (521 within
+// 5), 5 between 10 and 25, 79 farther than 25.
+export const SUBDIVISION_PLACE_MILES = 10;
+const COUNTY_SUBDIVISION = '061'; // the summary level of the estimates file's rows of this kind
+// A town's zone is its state's, where the state has one (zones.json). Michigan has two. STATED by 49 CFR 71.5(a): the
+// line between the eastern and the central zone runs along the lines of Gogebic, Iron, Dickinson and Menominee
+// Counties, which are on Central time. A county subdivision's GEOID begins with its state and county.
+const CENTRAL_COUNTIES = ['26043', '26053', '26071', '26109'];
+const SUBDIVISION_ZONES = { MI: (geoid) => (CENTRAL_COUNTIES.includes(geoid.slice(0, 5)) ? 'America/Chicago' : 'America/New_York') };
+
 // The file holds one list a field, all in the order of the GEOID: that form is the one that packs under the 0.6 MB of
 // DATA 13 row 13 with every place kept. The place id is not stored: it is `placeId(name, state)`, and the bake stops if two places share one.
 export const FIELDS = ['geoid', 'name', 'state', 'latitude', 'longitude', 'population', 'landSqMi', 'zone'];
@@ -102,6 +149,20 @@ export function displayName(gazetteerName) {
   for (const word of TYPE_WORDS) if (name.endsWith(` ${word}`)) { name = name.slice(0, -word.length - 1); break; }
   return name;
 }
+/** The display name of a county subdivision: its gazetteer name without its closing kind ("Edison township" is Edison). */
+export function subdivisionName(gazetteerName) {
+  for (const word of SUBDIVISION_TYPE_WORDS) if (gazetteerName.endsWith(` ${word}`)) return gazetteerName.slice(0, -word.length - 1);
+  return gazetteerName;
+}
+/** The kind a town carries after its name where a place elsewhere in its state has the name alone: "Township" (a charter township too) or "Town". */
+export const subdivisionKind = (gazetteerName) => (gazetteerName.endsWith(' township') ? 'Township' : gazetteerName.endsWith(' town') ? 'Town' : '');
+const EARTH_RADIUS_MILES = 3958.7613; // as src/data/places.ts
+/** Miles between two points on the sphere. */
+export function milesApart(lat1, lon1, lat2, lon2) {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
+  return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(h)));
+}
 /** The place id of 9.1: the display name and the state code in lower case, joined by hyphens. */
 export const placeId = (name, state) => `${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${state.toLowerCase()}`;
 
@@ -145,6 +206,73 @@ export async function bake() {
   return { count, places: kept };
 }
 
+/**
+ * The county subdivisions that the place list does not hold under their name, by the rules of 9.1.
+ * A name that a place of the same state has is the place's. Where that place lies within SUBDIVISION_PLACE_MILES of
+ * the town it stands for it, and the town is left out (`placeStands`); where it lies farther off the town is another
+ * community and is listed with its kind after its name (`placeElsewhere`). Two towns of one name and one state: the
+ * larger is kept, as 9.1 keeps the larger of two places (`sameName`).
+ */
+export async function bakeSubdivisions(places) {
+  const [gaz, est] = await Promise.all([source(SUBDIVISION_SOURCE), source(SOURCES[1])]);
+  const gazetteer = table(gaz.toString('utf8'), (l) => l.split('\t'));
+  const estimated = table(est.toString('latin1'), csvLine);
+  const estimates = new Map(estimated.filter((r) => r.SUMLEV === COUNTY_SUBDIVISION).map((r) => [r.STATE + r.COUNTY + r.COUSUB, Number(r.POPESTIMATE2024)]));
+  const counties = new Map(estimated.filter((r) => r.SUMLEV === COUNTY).map((r) => [r.STATE + r.COUNTY, Number(r.POPESTIMATE2024)]));
+  const cityInCounty = new Map(estimated.filter((r) => r.SUMLEV === PLACE_IN_COUNTY).map((r) => [r.STATE + r.COUNTY + r.PLACE, Number(r.POPESTIMATE2024)]));
+  const count = { gazetteer: gazetteer.length, states: 0, governments: 0, noEstimate: 0, fromPeople: 0, placeStands: 0, placeElsewhere: 0, sameName: 0, parts: 0 };
+  const placeOf = new Map(places.map((p) => [`${p.name}|${p.state}`, p]));
+  const taken = new Set(places.map((p) => `${p.name}|${p.state}`));
+  const ids = new Set(places.map((p) => placeId(p.name, p.state)));
+  const rows = [];
+  for (const r of gazetteer) {
+    if (!SUBDIVISION_STATES.includes(r.USPS)) continue;
+    count.states += 1;
+    if (r.FUNCSTAT === SUBDIVISION_PART_STATUS) {
+      const county = r.GEOID.slice(0, 5);
+      const people = counties.get(county);
+      if (!r.NAME.endsWith(SUBDIVISION_PART_KIND) || !(r.USPS in SUBDIVISION_PART_CITY)) throw new Error(`${r.USPS}|${r.NAME} is a part of a city of a kind this bake does not know`);
+      if (!Number.isInteger(people) || cityInCounty.get(county + SUBDIVISION_PART_CITY[r.USPS]) !== people) throw new Error(`${r.USPS}|${r.NAME} is not the whole of its county ${county} in the estimates file`);
+      const name = r.NAME.slice(0, -SUBDIVISION_PART_KIND.length);
+      if (placeOf.has(`${name}|${r.USPS}`)) throw new Error(`${r.USPS}|${r.NAME} has the name of a place of its state`);
+      count.parts += 1;
+      rows.push({ geoid: r.GEOID, name, state: r.USPS, latitude: Number(Number(r.INTPTLAT).toFixed(4)), longitude: Number(Number(r.INTPTLONG).toFixed(4)), population: people, landSqMi: Number(r.ALAND_SQMI) });
+      continue;
+    }
+    if (!SUBDIVISION_STATUS.includes(r.FUNCSTAT)) continue;
+    count.governments += 1;
+    if (!estimates.has(r.GEOID)) { count.noEstimate += 1; continue; }
+    const population = estimates.get(r.GEOID);
+    if (population < SUBDIVISION_FROM_PEOPLE) continue;
+    count.fromPeople += 1;
+    let name = subdivisionName(r.NAME);
+    if (NEEDS_ALIAS.test(name) || /(^| )[a-z][^ ]*$/.test(name)) throw new Error(`${r.USPS}|${r.NAME} has ${population} people and needs a name (9.1)`);
+    const latitude = Number(Number(r.INTPTLAT).toFixed(4));
+    const longitude = Number(Number(r.INTPTLONG).toFixed(4));
+    const place = placeOf.get(`${name}|${r.USPS}`);
+    if (place) {
+      const kind = subdivisionKind(r.NAME);
+      if (kind === '' || milesApart(latitude, longitude, place.latitude, place.longitude) <= SUBDIVISION_PLACE_MILES || placeOf.has(`${name} ${kind}|${r.USPS}`)) { count.placeStands += 1; continue; }
+      count.placeElsewhere += 1;
+      name = `${name} ${kind}`;
+    }
+    rows.push({ geoid: r.GEOID, name, state: r.USPS, latitude, longitude, population, landSqMi: Number(r.ALAND_SQMI) });
+  }
+  rows.sort((a, b) => b.population - a.population || b.landSqMi - a.landSqMi || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || (a.state < b.state ? -1 : 1));
+  const kept = [];
+  for (const r of rows) {
+    const key = `${r.name}|${r.state}`;
+    if (taken.has(key)) { count.sameName += 1; continue; }
+    taken.add(key);
+    r.id = placeId(r.name, r.state);
+    if (ids.has(r.id)) throw new Error(`a county subdivision and another row share the id ${r.id}`);
+    ids.add(r.id);
+    kept.push(r);
+  }
+  kept.sort((a, b) => (a.geoid < b.geoid ? -1 : 1));
+  return { count, subdivisions: kept };
+}
+
 async function main() {
   const { count, places } = await bake();
   const z = JSON.parse(readFileSync(ZONES, 'utf8'));
@@ -153,9 +281,19 @@ async function main() {
     if (!Number.isInteger(p.zone) || !z.zones[p.zone]) throw new Error(`no zone for ${p.geoid} ${p.name}, ${p.state}: run node pipeline/places/zones.mjs`);
   }
   const head = { schema: 1, credit: 'U.S. Census Bureau', sources: SOURCES.map((x) => x.address), zoneCredit: 'National Weather Service; U.S. Census Bureau; U.S. Department of Transportation', zoneSources: z.sources, order: 'by GEOID', id: ID_RULE, count: { ...count, places: places.length }, zones: z.zones, fields: FIELDS };
-  const text = `${JSON.stringify(head).slice(0, -1)},"columns":{\n${FIELDS.map((f) => `${JSON.stringify(f)}:${JSON.stringify(places.map((p) => p[f]))}`).join(',\n')}\n}}\n`;
+  const columnsOf = (rows) => `"columns":{\n${FIELDS.map((f) => `${JSON.stringify(f)}:${JSON.stringify(rows.map((p) => p[f]))}`).join(',\n')}\n}`;
+  const alone = `${JSON.stringify(head).slice(0, -1)},${columnsOf(places)}}\n`;
+  const more = await bakeSubdivisions(places);
+  for (const p of more.subdivisions) {
+    const zone = p.state in z.states ? z.states[p.state] : z.zones.indexOf(SUBDIVISION_ZONES[p.state]?.(p.geoid));
+    if (!Number.isInteger(zone) || !z.zones[zone]) throw new Error(`no zone for the county subdivision ${p.geoid} ${p.name}, ${p.state}`);
+    p.zone = zone;
+  }
+  const block = { credit: 'U.S. Census Bureau', sources: [SUBDIVISION_SOURCE.address, SOURCES[1].address], states: SUBDIVISION_STATES, status: SUBDIVISION_STATUS, partStatus: SUBDIVISION_PART_STATUS, fromPeople: SUBDIVISION_FROM_PEOPLE, placeMiles: SUBDIVISION_PLACE_MILES, order: 'by GEOID', count: { ...more.count, subdivisions: more.subdivisions.length }, fields: FIELDS };
+  const text = `${alone.slice(0, -2)},"subdivisions":${JSON.stringify(block).slice(0, -1)},${columnsOf(more.subdivisions)}}}\n`;
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, text);
-  console.log(JSON.stringify({ ...count, places: places.length, bytes: Buffer.byteLength(text), gzipBytes: gzipSync(text, { level: 9 }).length }));
+  const gzip = (t) => gzipSync(t, { level: 9 }).length;
+  console.log(JSON.stringify({ ...count, places: places.length, subdivisions: { ...more.count, subdivisions: more.subdivisions.length }, bytes: Buffer.byteLength(text), gzipBytes: gzip(text), placesAloneBytes: Buffer.byteLength(alone), placesAloneGzipBytes: gzip(alone) }));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();

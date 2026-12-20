@@ -5,7 +5,7 @@
 // `data/recorded/` is never named here: recorded days are left out of dist/.
 
 import type { ReadJson } from './load';
-import type { Places } from './places';
+import { withSubdivisions, type Places } from './places';
 
 /** Where the shipped sets sit, as a set folder is named everywhere else. */
 export const SHOWCASE_ROOT = 'data/showcase';
@@ -49,10 +49,10 @@ export async function shippedKinds(): Promise<string[]> {
 // PLACES, the baked place list (section 9): one piece of the site, fetched the first time Search, Places, a recorded day's storm or Live asks for it.
 const PLACES = import.meta.glob<unknown>('../../data/places/places.json', { import: 'default' });
 
-/** The baked place list as shipped, or null while the build holds none. */
+/** The baked place list as shipped, its county subdivisions laid after its places (`withSubdivisions`), or null while the build holds none. */
 export const shippedPlaces = async (): Promise<unknown | null> => {
   const load = Object.values(PLACES)[0];
-  return load ? load() : null;
+  return load ? withSubdivisions(await load()) : null;
 };
 
 /** The shipped sets' towns (`shippedTowns.ts`, written by scripts/values/shipped-towns.mjs): what a shipped set asks of the place list, a piece of its own. */

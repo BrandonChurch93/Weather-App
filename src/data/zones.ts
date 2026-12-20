@@ -102,9 +102,16 @@ const shipped: ZoneIndex = index;
 const otherZone = new Map<string, number>();
 for (const [zone, ids] of Object.entries(shipped.others)) for (const id of ids) otherZone.set(id, Number(zone));
 
+/**
+ * The county subdivisions of the place list (its block `subdivisions`) whose zone is not their state's first one, by
+ * id: the index beside the list is made from the places alone. One town: Breitung, Michigan lies in Dickinson County,
+ * which is on Central time (49 CFR 71.5(a)). A test makes this again from the list and compares.
+ */
+export const SUBDIVISION_ZONES: Readonly<Record<string, number>> = { 'breitung-mi': 1 };
+
 /** The zone name of a place id (`denver-co`); null for an id whose state the place list does not hold. */
 export function zoneOfPlace(placeId: string): string | null {
-  const other = otherZone.get(placeId);
+  const other = otherZone.get(placeId) ?? (Object.prototype.hasOwnProperty.call(SUBDIVISION_ZONES, placeId) ? SUBDIVISION_ZONES[placeId] : undefined);
   if (other !== undefined) return shipped.zones[other] ?? null;
   const state = placeId.slice(placeId.lastIndexOf('-') + 1).toUpperCase();
   const main = Object.prototype.hasOwnProperty.call(shipped.states, state) ? shipped.states[state] : undefined;

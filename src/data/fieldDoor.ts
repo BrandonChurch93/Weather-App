@@ -6,7 +6,7 @@
 //     host's rest count for these as for every other call). The source opens the door when it is made for a Live
 //     address and leaves it shut for a made one, so capture and the showcase never call out.
 // A first form: the door is the page's one, opened once; a page that changes from made to Live without a new load keeps it shut.
-import { decodePng, gridPosition, parseFieldsIndex, parseFieldsMeta, readLayerNow, readRain, stepHourMs, valueAt, type LayerRead, type MapLayer, type Picture, type ReadFieldBytes, type ReadFieldJson } from './fields';
+import { FIELD_RAIN_MOST_MMH, decodePng, gridPosition, parseFieldsIndex, parseFieldsMeta, readLayerNow, readRain, stepHourMs, valueAt, type LayerRead, type MapLayer, type Picture, type ReadFieldBytes, type ReadFieldJson } from './fields';
 import { STEP_SEAM_HOURS, easedTempPicture, freshField } from './stepSeam';
 import { mmhToInh } from './units';
 
@@ -279,7 +279,8 @@ export interface StormAtHour { id: string; inForce: boolean; lat: number | null;
  * THE MAP'S HOUR IN NUMBERS (the land's ask of Dec 11, 2026, 5:17 PM MT, for the Rain layer by the hour; MOTION.md 8.1).
  * `storms`: every storm the values list, at the hour of the values' own step (src/data/load.ts moves `storm[<id>].lat`
  * and `.lon` along the storm's way and tells none past the warning's end). `place`: over the place the Map stands on,
- * the share of the sky covered (0 to 1) and the rate of rain in inches an hour, each null where its field has no word.
+ * the share of the sky covered (0 to 1) and the rate of rain in inches an hour, each null where its field has no word
+ * (a rate over `FIELD_RAIN_MOST_MMH` is no word).
  * `rain`: the rate of rain over the land as a picture (`readRainAtStep`), null with none.
  */
 export interface MapHour {
@@ -311,7 +312,7 @@ export async function readMapHourAtStep(instantMs: number, step: number, values:
   const rate = place !== null && rain !== null ? valueAt(rain.meta, 'rain', rain.picture, place.latitude, place.longitude) : null;
   return {
     step, shownMs: step > 0 ? stepHourMs(instantMs, step) : instantMs, storms: stormsAtHour(values), rain,
-    place: place === null ? null : { cloudShare: cover === null ? null : Math.min(Math.max(cover / 100, 0), 1), rainInHr: rate === null ? null : Math.max(0, mmhToInh(rate)) },
+    place: place === null ? null : { cloudShare: cover === null ? null : Math.min(Math.max(cover / 100, 0), 1), rainInHr: rate === null || rate > FIELD_RAIN_MOST_MMH ? null : Math.max(0, mmhToInh(rate)) },
   };
 }
 

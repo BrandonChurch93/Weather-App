@@ -4,7 +4,7 @@
 // places alone: `far/index.json` names one picture an hour on a grid of latitude and longitude, baked from GFS
 // by the data repo's job (Weather-App-Data, job/far.py). A place the country's field answers never asks for it.
 
-import { FIELDS_MAX_AGE_H, PRESSURE_STEPS, cellValue, decodePng, pressureStepsOf, type FieldLayer, type Picture, type ReadFieldBytes, type ReadFieldJson } from './fields';
+import { FIELDS_MAX_AGE_H, LAYER_BYTES_BOUNDS, PRESSURE_STEPS, cellValue, decodePng, pressureStepsOf, type FieldLayer, type Picture, type ReadFieldBytes, type ReadFieldJson } from './fields';
 
 const HOUR_MS = 3600000;
 /** The list of the far field, from the root of the data repo. */
@@ -88,7 +88,18 @@ export function farIndexYoung(index: FarIndex, instantMs: number): boolean {
   return instantMs - index.generatedMs <= FIELDS_MAX_AGE_H * HOUR_MS && instantMs - index.runMs <= FAR_RUN_MAX_AGE_H * HOUR_MS;
 }
 
-/** The far field's `meta.json`, or null when its grid is not one of latitude and longitude or its `pres` layer is not whole. */
+/**
+ * What the numbers of the far grid can be, both ends in. The job writes cells of 0.25 degrees from 17 north,
+ * 188 west. Until Dec 19, 2026 any cell over 0 was read: with a cell of 1,000,000,000 degrees every far place
+ * read the picture's first cell.
+ */
+export const FAR_GRID_BOUNDS = {
+  cellDegrees: [0.01, 5],
+  firstLatitude: [-90, 90],
+  firstLongitude: [-360, 360],
+} as const;
+
+/** The far field's `meta.json`, or null when its grid is not one of latitude and longitude, a number of the grid is outside `FAR_GRID_BOUNDS`, its `pres` layer is not whole, its step is 0, its cell is not 1 to 4 bytes or its no-data mark is not a whole number that cell can hold. */
 export function parseFarMeta(raw: unknown): FarMeta | null {
   if (!isObject(raw) || !isObject(raw.grid) || !isObject(raw.layers)) return null;
   const g = raw.grid;
@@ -98,12 +109,20 @@ export function parseFarMeta(raw: unknown): FarMeta | null {
   const numbers = [g.firstPoint.latitude, g.firstPoint.longitude, g.cellDegrees, pres.columns, pres.rows, channel.offset, channel.step, pres.noData].map(num);
   if (numbers.some((n) => n === null)) return null;
   const [firstLatitude, firstLongitude, cellDegrees, columns, rows, offset, step, noData] = numbers as number[];
-  if (cellDegrees! <= 0) return null;
+  const inside = (n: number, [least, most]: readonly [number, number]): boolean => n >= least && n <= most;
+  if (!inside(cellDegrees!, FAR_GRID_BOUNDS.cellDegrees) || !inside(firstLatitude!, FAR_GRID_BOUNDS.firstLatitude) || !inside(firstLongitude!, FAR_GRID_BOUNDS.firstLongitude)) return null;
+  // The scale as the country's field holds it: a step is never 0, and a cell is a whole number of bytes, 1 to 4.
+  const bytes = channel.bytes === undefined ? 1 : num(channel.bytes);
+  if (step === 0 || bytes === null || !Number.isInteger(bytes) || !inside(bytes, LAYER_BYTES_BOUNDS)) return null;
+  // The no-data mark as the country's field holds it: a whole number the cell can hold. A meta that leaves its bytes
+  // out (1 is read) and holds the job's mark of two bytes was read until Dec 19, 2026: each pressure came from the
+  // first byte of its cell alone, and the hours stood flat.
+  if (!Number.isInteger(noData) || !inside(noData!, [0, 256 ** bytes - 1])) return null;
   return {
     firstLatitude: firstLatitude!,
     firstLongitude: firstLongitude!,
     cellDegrees: cellDegrees!,
-    layer: { columns: columns!, rows: rows!, stride: 1, centreOfFirstCell: 0, offset: offset!, step: step!, bytes: num(channel.bytes) ?? 1, noData: noData!, parts: [{ offset: offset!, step: step! }] },
+    layer: { columns: columns!, rows: rows!, stride: 1, centreOfFirstCell: 0, offset: offset!, step: step!, bytes, noData: noData!, parts: [{ offset: offset!, step: step! }] },
   };
 }
 
