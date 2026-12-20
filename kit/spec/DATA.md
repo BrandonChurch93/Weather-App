@@ -832,6 +832,8 @@ Facts close up, so three facts sit as three, never as four with a blank. Test: a
 
 ### 9.1 The place list (PLACES)
 
+Implementation note, December 20: the current search fixture contains 33,094 places and 55 state names. The December 4 counts below describe the original input and filtering, not a target length for the current list. Search loads the list locally on demand; matching a name does not require contacting a geocoder.
+
 - Built once at build time from three public files (section 2) and shipped with the app. No search call is made at run time.
 - Rows: the 32,299 places of the 2024 gazetteer whose status is not I, which means inactive (MEASURED Dec 4, 2026, 6:05 PM MT: 34 of 32,333 rows are inactive). Rows of every other status stay: Washington DC has status N, Baton Rouge and Lafayette have status B, and Nashville, Louisville and Indianapolis have status F.
 - Fields per place: place id (the display name and the state code in lower case, joined by hyphens: `denver-co`; this is the id SCREENS.md uses in addresses; the current place from the device's position is `here`), the 7-digit GEOID, display name, state code, latitude and longitude to 4 decimals, population, land area in square miles.
@@ -858,6 +860,10 @@ Facts close up, so three facts sit as three, never as four with a blank. Test: a
 
 ### 9.2 Ranking
 
+Implementation note, DATA through revision 80: keep the two-letter threshold and six-result cap. Normalize compatibility characters (NFKC), handle an initial “the” and recognize township forms including “twp”. Resolve explicit state abbreviations and qualifying state-name prefixes before trying fuzzy matches. A comma is optional in queries such as “Clinton twp, MI” and “Shelby twp MI”. A single trailing letter can still be ambiguous: “Shelby charter township m” need not put the township first.
+
+The state-prefix cache is scoped to the place list, query and state-name table identity. Keep at most two recent entries per list and return copies so a consumer cannot alter the next result. Do not persist a result position as a place identity.
+
 Settled: by prefix, then by population; fallback land area. Planner's ruling, Dec 4, 2026 (D30), the detail:
 
 1. From 2 typed letters on. Letter case and accents are ignored. Text after a comma filters by state code or state name.
@@ -870,6 +876,8 @@ The Census population address with a query (`https://api.census.gov/data/...`) n
 Test (MEASURED with the real files, Dec 4, 2026, 6:05 PM MT): "Sea" gives Seattle WA (780,995), SeaTac WA (34,024), Seaside CA (31,524), Seal Beach CA (24,421), Searcy AR (23,997), Seagoville TX (20,124). "Sea, OR" gives Seaside OR first. "Wash" gives Washington DC first, "Nash" gives Nashville TN first, "Baton" gives Baton Rouge LA first.
 
 ### 9.3 From a place to a forecast
+
+Implementation note, December 20: resolve a numeric result with `placeAt`, including index zero. Reuse the supplied first place only when it matches. Carry the selected name through a missing forecast rather than sending an index to the text layer or keeping the previous city's reading. An explicit showcase kind retains its example city (Miami for hurricane); a normal choice in the showcase is still the visitor's choice. See [phone search regression](../../FLOWS.md#phone-search-regression).
 
 - The place's latitude and longitude go to POINT. The reply gives the forecast office and grid cell, the time zone, and the links for HOURLY, FORECAST, GRID and STATIONS. The app keeps these with the place for 7 days and asks again after that, since STATED https://www.weather.gov/documentation/services-web-api : the grid for a point "may occasionally change".
 - If POINT gives one of the three answers of 12.6 for a listed place, that is `source-down` for that place (12.6) and the place is not saved.

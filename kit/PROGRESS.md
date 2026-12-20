@@ -1,5 +1,12 @@
 # Progress
 
+### December 20, 2026 · 3:34 PM MST · application integration
+
+- DATA through 80 integrated. MEASURED in Walk 50 holds 1–3: 128 files, 2,420 passed, nine skipped, none failed. Holds 4–5 not counted in this checkpoint.
+- The earlier search check recorded all 15 Michigan township names first with both “twp, mi” and “twp mi”. The timing run covered the search function, not the browser. Do not infer that all incomplete queries rank first.
+- Boise selection now resolves the place before formatting, including when no example forecast exists. Forced hurricane retains Miami. Source checks completed; the revised phone assertions have not run against a corrected build. C404 pictures show the old failure.
+- Preserve the approved HD30 edit. The isolated Aurora correction has no confirmed native 4K entry/exit proof; no final render is authorized without that evidence. ElevenLabs: 0 of 0.
+
 The Builder's memory. Read it at the start of every task and after every compaction, then read `AGENTS.md` whole: its Memory section lists what to read next. Keep every section. Write `none` where there is nothing.
 
 ## Status

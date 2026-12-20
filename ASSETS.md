@@ -30,6 +30,12 @@ Pinned exact in `package.json`. MEASURED Dec 5, 2026, 1:13 AM MT: the `license` 
 | react, react-dom | 19.3.1 | MIT |
 | astronomy-engine | 2.1.19 | MIT |
 
+## Place lookup and weather coverage
+
+The place list and state-name table are local search inputs, not a feed of weather observations. The December 20 integration uses a lookup fixture of 33,094 places and 55 state names. A match identifies a place; it does not guarantee an observation or a saved example for that place.
+
+Search keeps typed text on the device. Selecting a place is a separate step from fetching its forecast. See [the place and ranking rules](kit/spec/DATA.md#92-ranking) and [the phone selection checks](FLOWS.md#phone-search-regression) for the boundary between lookup and weather.
+
 ## The weather sources
 
 The sources the app reads, their terms and their credit lines are in `kit/spec/DATA.md`, 12.4 Credit lines, and what was measured of each is in `lab/sources/RECORD.md`. The Sources page shows the credits.
