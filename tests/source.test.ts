@@ -1,4 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { ScreenProps, Values } from '../src/ui/screens/contract';
+import { SCREENS } from '../src/ui/screens/registry';
+
+function phoneNow(address: ScreenProps['address'], values: Values): string {
+  const noop = () => undefined;
+  const props = {
+    frame: frameLayout(393, 852),
+    address,
+    nav: { go: noop, set: noop, back: noop, openSearch: noop, closeSearch: noop, askLocation: noop, savePlace: noop, href: () => '' },
+    values,
+    state: { name: null, words: [], slot: null, note: null, bare: false },
+    time: { motionBars: 0, worldMinutes: 0 },
+    reducedMotion: false,
+  } as unknown as ScreenProps;
+  return SCREENS.now.parts(props).map(part => renderToStaticMarkup(part.content as ReactElement)).join('');
+}
 import { loadConfig } from '../src/core/config';
 import { parseAddress } from '../src/app/address';
 import { LIVE_REFRESH_MS, SEARCH_HOLD_MS, createSource } from '../src/data/source';
@@ -23,6 +42,34 @@ const at = (address: string) => parseAddress(address, config);
 const INSTANT = Date.parse(config.showcase.moment);
 
 describe('the source: the showcase day', () => {
+  it('keeps Boise identified without borrowing a forecast on direct showcase load', async () => {
+    const boise = at('/?place=boise-id&data=showcase');
+    const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+    const source = createSource(config, boise, { places });
+    await source.load(boise);
+    const seen = source.values(boise, INSTANT);
+    const markup = phoneNow(boise, seen);
+    expect(markup).toContain('Boise');
+    expect(seen.get('place.name')?.text).toBe('Boise');
+    expect(seen).toMatchObject({ state: 'source-down', down: 'forecast' });
+  });
+
+  it('switches from Nampa to Boise in showcase without keeping Nampa readings', async () => {
+    const nampa = at('/?place=nampa-id&data=showcase');
+    const boise = at('/?place=boise-id&data=showcase');
+    const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+    const source = createSource(config, nampa, { places });
+    await source.load(nampa);
+    const first = source.values(nampa, INSTANT);
+    await source.load(boise);
+    const next = source.values(boise, INSTANT);
+    const markup = phoneNow(boise, next);
+    expect(markup).toContain('Boise');
+    expect(first.get('city[nampa-id].temp' as never)?.text).toBeTruthy();
+    expect(next.get('place.name')?.text).toBe('Boise');
+    expect(next).toMatchObject({ state: 'source-down', down: 'forecast' });
+  });
+
   it('gives the figures of the showcase day through the shipped files', async () => {
     const address = at('/?mode=capture');
     const source = createSource(config, address);

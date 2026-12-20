@@ -1698,8 +1698,32 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const set = fill === undefined ? whole : whileFilling(whole, address.place, fill.hold && stationsInFlight(found.raw, address.place));
     // The rain's and the field's stamps are of files of the set's own hour: under a clock they are named as far on as the clock is.
     const on = clock === null ? 0 : clock - set.instantMs;
-    // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
-    const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? inPlaceOf(set, live, address.place) ?? null;
+    // Showcase covers only a few cities. An explicit city outside that sample
+    // must keep its identity, even while the local place index is loading.
+      // A requested weather kind owns its example city (e.g. Miami for a
+      // hurricane). Ordinary searches must not borrow another city's weather.
+      const useCurrent = found.way !== 'showcase' || !!address.kind
+        || !address.place || noSuchPlace(address.place);
+      // Search covers more cities than the showcase has forecasts for.
+    let indexedCity: LivePlace | undefined;
+    if (!useCurrent && address.place) {
+      const id = address.place;
+      if (options.firstPlace?.id === id) {
+        indexedCity = options.firstPlace;
+      } else if (placesRead !== null) {
+        const i = indexOf(placesRead, id);
+        if (i !== undefined) {
+          const city = placeAt(placesRead, i);
+          indexedCity = {
+            id, name: city.name, state: city.state,
+            latitude: city.latitude, longitude: city.longitude,
+          };
+        }
+      }
+    }
+    const place = set.places.find((p) => p.id === address.place)
+      ?? (useCurrent ? set.places.find((p) => p.id === set.currentPlace) : undefined)
+      ?? inPlaceOf(set, live, address.place) ?? null;
     const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, seen, address.route === 'map' ? address.step : 0);
     const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
     // A host left alone (the ceiling, D55) is a source that cannot be asked: `source-down`, with what is held still shown.
@@ -1770,7 +1794,17 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // read "Quiet everywhere." over one empty dome with no word of how to add a place. `no-places` stands before it.
     const nothingShown = noPlaces && slot.ids('place').length === 0;
     return {
-      get: (name) => (ended !== null && (name.startsWith('storm.') || name.startsWith('warning.')) ? last(name) : slot.get(name as ValueName)),
+        get: (name) => {
+          if (place === null && indexedCity) {
+            if (name === 'place.id') return { text: indexedCity.id, spoken: indexedCity.id, raw: indexedCity.id };
+            if (name === 'place.name') return { text: indexedCity.name, spoken: indexedCity.name, raw: indexedCity.name };
+            if (name === 'place.state') {
+              const state = stateName(indexedCity.state) ?? indexedCity.state;
+              return { text: state, spoken: state, raw: indexedCity.state };
+            }
+          }
+          return ended !== null && (name.startsWith('storm.') || name.startsWith('warning.')) ? last(name) : slot.get(name as ValueName);
+        },
       count: slot.count,
       ids: slot.ids,
       mode: slot.mode,
@@ -1781,7 +1815,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // stands before the device's answer (`location-off`, `outside-us`), which has no word on Places.
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
-      state: address.state ?? (live && (offline || cutOff) ? 'offline' : quiet ? 'source-down' : nothingShown ? 'no-places' : fill !== undefined && slot.get('now.temp') === undefined ? 'loading' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
+      state: address.state ?? (live && (offline || cutOff) ? 'offline' : quiet || (address.route === 'now' && place === null && indexedCity !== undefined) ? 'source-down' : nothingShown ? 'no-places' : fill !== undefined && slot.get('now.temp') === undefined ? 'loading' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
       // With no connection the Updated words give the time of the oldest reading on screen, whatever its age (SCREENS 5, `offline`).
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? ((live && (offline || cutOff)) || address.state === 'offline' ? place?.readTime : null) ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
       // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
@@ -1793,7 +1827,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // a source of its own: on the Map the radar on the Rain layer and the warnings on the others (the notes the Map
       // shows), the forecast on every other page. A source that IS down keeps its own name. A first form.
       down: ((own: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null) => own ?? (address.state === 'source-down' ? (address.route === 'map' ? (address.layer === 'rain' ? 'radar' : 'warnings') : 'forecast') : null))(
-        address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null)),
+        address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet || (address.route === 'now' && place === null && indexedCity !== undefined) ? 'forecast' : slot.state === null ? mapDown : null)),
       ),
       locationOn: live ? hereNow() !== null : set.currentPlace !== null,
       recorded: found.way === 'recorded' ? found.id : null,
