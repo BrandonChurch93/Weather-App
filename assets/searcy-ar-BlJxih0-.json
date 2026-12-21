@@ -1,0 +1,112 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "s": "https://schema.org/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#",
+            "geometry": {
+                "@id": "s:GeoCoordinates",
+                "@type": "geo:wktLiteral"
+            },
+            "city": "s:addressLocality",
+            "state": "s:addressRegion",
+            "distance": {
+                "@id": "s:Distance",
+                "@type": "s:QuantitativeValue"
+            },
+            "bearing": {
+                "@type": "s:QuantitativeValue"
+            },
+            "value": {
+                "@id": "s:value"
+            },
+            "unitCode": {
+                "@id": "s:unitCode",
+                "@type": "@id"
+            },
+            "forecastOffice": {
+                "@type": "@id"
+            },
+            "forecastGridData": {
+                "@type": "@id"
+            },
+            "publicZone": {
+                "@type": "@id"
+            },
+            "county": {
+                "@type": "@id"
+            }
+        }
+    ],
+    "id": "https://api.weather.gov/points/35.2419,-91.7351",
+    "type": "Feature",
+    "geometry": {
+        "type": "Point",
+        "coordinates": [
+            -91.7351,
+            35.2419
+        ]
+    },
+    "properties": {
+        "@id": "https://api.weather.gov/points/35.2419,-91.7351",
+        "@type": "wx:Point",
+        "cwa": "LZK",
+        "type": "land",
+        "forecastOffice": "https://api.weather.gov/offices/LZK",
+        "gridId": "LZK",
+        "gridX": 102,
+        "gridY": 95,
+        "forecast": "https://api.weather.gov/gridpoints/LZK/102,95/forecast",
+        "forecastHourly": "https://api.weather.gov/gridpoints/LZK/102,95/forecast/hourly",
+        "forecastGridData": "https://api.weather.gov/gridpoints/LZK/102,95",
+        "observationStations": "https://api.weather.gov/gridpoints/LZK/102,95/stations",
+        "relativeLocation": {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -91.7352233,
+                    35.2411343
+                ]
+            },
+            "properties": {
+                "city": "Searcy",
+                "state": "AR",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 0
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 0
+                }
+            }
+        },
+        "forecastZone": "https://api.weather.gov/zones/forecast/ARZ033",
+        "county": "https://api.weather.gov/zones/county/ARC145",
+        "fireWeatherZone": "https://api.weather.gov/zones/fire/ARZ033",
+        "timeZone": "America/Chicago",
+        "radarStation": "KLZK",
+        "astronomicalData": {
+            "sunrise": "2026-12-05T07:00:45-06:00",
+            "sunset": "2026-12-05T16:54:31-06:00",
+            "transit": "2026-12-05T11:57:38-06:00",
+            "civilTwilightBegin": "2026-12-05T06:32:53-06:00",
+            "civilTwilightEnd": "2026-12-05T17:22:23-06:00",
+            "nauticalTwilightBegin": "2026-12-05T06:01:22-06:00",
+            "nauticalTwilightEnd": "2026-12-05T17:53:55-06:00",
+            "astronomicalTwilightBegin": "2026-12-05T05:30:36-06:00",
+            "astronomicalTwilightEnd": "2026-12-05T18:24:40-06:00"
+        },
+        "nwr": {
+            "transmitter": "KXI96",
+            "sameCode": "005145",
+            "areaBroadcast": "https://api.weather.gov/radio/KXI96/broadcast",
+            "pointBroadcast": "https://api.weather.gov/points/35.2419,-91.7351/radio"
+        }
+    }
+}
