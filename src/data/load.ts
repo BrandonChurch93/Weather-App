@@ -119,6 +119,7 @@ export function parseManifest(raw: unknown, files: Record<string, unknown> = {})
 }
 
 export interface SetOptions {
+  visitor?: boolean;
   /** World time in Live mode. In Showcase mode and on a recorded day the set's own instant is the time and this is not read. */
   instantMs?: number;
   /** The clock shown where `?time=` names one (1.3): the weather stays the set's own, at its instant. Not read in Live mode or on a recorded day. */
@@ -220,9 +221,11 @@ export function repliesOf(files: Record<string, unknown>, place: string): PlaceR
   const obsList: Record<string, Observation[] | null> = {};
   const obsSeen: Record<string, Observation[] | null> = {};
   for (const station of askedStations(stations)) {
-    obs[station.id] = read(files, path.obs(station.id), parseObs);
-    obsList[station.id] = read(files, path.obsList(station.id), parseObsList);
-    if (files[path.obsSeen(station.id)] !== undefined) obsSeen[station.id] = read(files, path.obsSeen(station.id), parseObsList);
+    const matches = (o: Observation) => !o.stationId || o.stationId === station.id;
+    const latest = read(files, path.obs(station.id), parseObs);
+    obs[station.id] = latest && matches(latest) ? latest : null;
+    obsList[station.id] = read(files, path.obsList(station.id), parseObsList)?.filter(matches) ?? null;
+    if (files[path.obsSeen(station.id)] !== undefined) obsSeen[station.id] = read(files, path.obsSeen(station.id), parseObsList)?.filter(matches) ?? null;
   }
   return {
     point: read(files, path.point(place), parsePoint),
@@ -413,7 +416,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   if (instantMs === null) throw new ShapeError('manifest', 'no instant');
   const currentPlace = way === 'live' ? options.currentPlace ?? null : manifest.currentPlace;
   const clockMs = way === 'showcase' ? options.clockMs ?? null : null;
-  const alerts = read(set.files, path.alerts, parseAlerts);
+  const alerts = read(set.files, path.alerts, reply => parseAlerts(reply, options.visitor === true));
   const alertsStamp = (set.files[path.alerts] as { updated?: unknown } | null | undefined)?.updated;
   const alertsAt = typeof alertsStamp === 'string' ? Date.parse(alertsStamp) : Number.NaN;
   const alertsMs = Number.isFinite(alertsAt) ? alertsAt : null;
@@ -422,7 +425,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     // The height of the ground (5.2, D16): in Showcase mode the fixture's own where its manifest gives one; else the
     // place's own reply gives it, and a recorded day keeps what its reply gives.
     const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace, ...(way === 'showcase' && place.elevationM !== undefined ? { elevationM: place.elevationM } : {}) };
-    return placeValues({ instantMs, clockMs, place: meta, replies: repliesOf(set.files, place.id), alerts, ...(options.seeded ? { alertsUnasked: true } : {}), auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, carryPressure: way === 'showcase' && options.carryPressure === true, ownSteps: way === 'showcase' && options.ownSteps === true, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
+    return placeValues({ visitor: way === 'live' && options.visitor, instantMs, clockMs, place: meta, replies: repliesOf(set.files, place.id), alerts, ...(options.seeded ? { alertsUnasked: true } : {}), auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, carryPressure: way === 'showcase' && options.carryPressure === true, ownSteps: way === 'showcase' && options.ownSteps === true, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
@@ -1092,9 +1095,46 @@ export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[], here?
 
 /** How many places beside the place in view are asked at one time (12.2: "other places two at a time"). */
 export const PLACES_AT_ONCE = 2;
+
+/** A malformed 200 response isn't a successful refresh. Check each product
+ * independently, including the identity of the station and forecast grid. */
+function usableProduct(file: string, reply: unknown, nowMs?: number, address?: string): boolean {
+  if (!isObject(reply) || isAuthored(reply)) return false;
+  try {
+    if (POINT_FILE.test(file)) {
+      const p = parsePoint(reply);
+      if (!pointZoneReads(reply) || !/^[A-Z0-9]{3,4}$/i.test(p.office) || !Number.isInteger(p.gridX) || !Number.isInteger(p.gridY)) return false;
+      if (p.latitude !== null && p.longitude !== null && address && pointAddress(p.latitude, p.longitude) !== address) return false;
+      const base = `${NWS}/gridpoints/${p.office}/${p.gridX},${p.gridY}`;
+      return Object.entries(addressesNamed(reply) ?? {}).every(([kind, url]) => {
+        const suffix = { hourly: '/forecast/hourly', forecast: '/forecast', stations: '/stations', grid: '' }[kind];
+        return url.split('?')[0].replace(/\/$/, '') === base + suffix;
+      });
+    }
+    if (file.startsWith('stations/')) return parseStations(reply).length > 0;
+    if (file.startsWith('hourly/') || file.startsWith('forecast/') || file.startsWith('grid/')) {
+      const data = file.startsWith('grid/') ? parseGrid(reply) : parseForecast(reply);
+      if (nowMs !== undefined && data.updateTime !== null && (nowMs - data.updateTime > DEVICE_FORECAST_OLD_MS || data.updateTime > nowMs + FUTURE_MS)) return false;
+      return !('periods' in data) || data.periods.some(p => nowMs === undefined || p.end > nowMs);
+    }
+    const station = STATION_FILE.exec(file);
+    if (station) {
+      const records = station[1] === 'obs' ? [parseObs(reply)] : parseObsList(reply);
+      return records.some(o => (!o.stationId || o.stationId === station[2]) &&
+        (nowMs === undefined || (o.time <= nowMs + FUTURE_MS && nowMs - o.time < DEVICE_REPLY_OLD_MS)));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export interface LiveOptions {
+  /** Validate each visitor product before it can replace a usable reply. */
+  visitor?: boolean;
   /** Called with the set so far each time a reply lands, so a value shows when its reply arrives and not after the whole round. */
   onReply?: (set: RawSet) => void;
+  onFailure?: (file: string) => void;
   /** True: STORMS and the aurora grid are read from the data repo (6.6). */
   dataRepo?: boolean;
   /** The id of the place in view: it is asked first and alone, the others after it (`PLACES_AT_ONCE`). Left out, or the id of no place asked: the first of the list. */
@@ -1142,12 +1182,20 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
   // A PLACE ONE OF WHOSE CALLS HAS FAILED GIVES UP ITS TURN (`turn`, below). Which address failed its first try in this
   // round, which places wait on it, and how each place's turn is ended.
   const failedFirst = new Set<string>();
+  const watching = new Map<string, Set<string>>();
+  const notified = new Set<string>();
+  function reportFailure(file: string) {
+    if (notified.has(file)) return;
+    notified.add(file);
+    options.onFailure?.(file);
+  }
   const waitingOn = new Map<string, Set<string>>();
   const gaveUp = new Map<string, () => void>();
   const tried: ReadJson = async (address) => {
     const reply = await readJson(address).catch(() => null);
     if (reply === null && !failedFirst.has(address)) {
-      failedFirst.add(address);
+    failedFirst.add(address);
+    for (const file of watching.get(address) ?? []) reportFailure(file);
       waitingOn.get(address)?.forEach((id) => gaveUp.get(id)?.());
     }
     return reply;
@@ -1192,7 +1240,13 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
   };
   const take = async (file: string, address: string, by?: string): Promise<void> => {
     if (by !== undefined) watch(address, by);
-    files[file] = await ask(address);
+    let listeners = watching.get(address);
+    if (!listeners) watching.set(address, listeners = new Set());
+    listeners.add(file);
+    if (failedFirst.has(address)) reportFailure(file);
+    const reply = await ask(address);
+    files[file] = options.visitor && !usableProduct(file, reply, options.nowMs, address) ? null : reply;
+    if (files[file] == null) reportFailure(file);
     options.onReply?.(set);
   };
   /**
@@ -1222,7 +1276,9 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
   };
   /** A reply the device keeps (`keptFor`): asked only when none is kept or the kept one is older than its kind may be. */
   const takeKept = async (file: string, address: string, own: string | null = null, by?: string): Promise<void> => {
-    const kept = options.kept ?? null;
+  // A station list or points reply can identify a GPS fix even without
+  // storing its coordinates directly. Keep device lookups in memory only.
+  const kept = own == null ? options.kept ?? null : null;
     const now = options.nowMs ?? null;
     // The own place's: a key that names no position, and a record that says which address it is of (`KEPT_OWN_POINT`).
     const key = own ?? KEPT_REPLY + address;
@@ -1231,7 +1287,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       try {
         const held: unknown = JSON.parse(kept.get(key) ?? 'null');
         // A kept reply past the time its kind may be kept (an empty list of stations after an hour, whenever it was written) is asked again.
-        if (isObject(held) && typeof held.atMs === 'number' && (own === null || held.at === address) && now - held.atMs >= 0 && now - held.atMs < keptFor(file, held.reply)) {
+        if (isObject(held) && typeof held.atMs === 'number' && (own === null || held.at === address) && now - held.atMs >= 0 && now - held.atMs < keptFor(file, held.reply) && (!options.visitor || usableProduct(file, held.reply, now, address))) {
           files[file] = held.reply;
           // A reply a row of Search wrote, read now by a round: its place was opened, and it is kept as a place's from here on (`tidyKept`).
           if (held.row === true && !options.readingsAlone) {
@@ -1379,6 +1435,12 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     await Promise.all(runs);
     await Promise.all(tails);
   };
+  // Visitor warning and regional products have their own refresh lifetimes.
+  // Only the selected point's products belong to this promise.
+  if (options.visitor) {
+    await spread();
+    return set;
+  }
   await Promise.all([
     take(path.alerts, ALERTS_ADDRESS),
     ...(options.dataRepo ? [take(path.aurora, `${DATA_REPO}sky/aurora.json`), take(path.storms, `${DATA_REPO}storms/index.json`)] : []),
@@ -1614,7 +1676,7 @@ export const DEVICE_REWRITE_MS = 3 * 3600000;
  * or a station's record of the place in view (the first asked for); null when it does not. The values keep their own limits (a reading by its time, a forecast
  * by its `updateTime`). `old` names the files past the age, to be dropped. Never the warnings.
  */
-export function deviceSeed(places: readonly LivePlace[], kept: Record<string, DeviceReply>, nowMs: number): { set: RawSet | null; old: string[] } {
+export function deviceSeed(places: readonly LivePlace[], kept: Record<string, DeviceReply>, nowMs: number, selected?: string): { set: RawSet | null; old: string[] } {
   const files: Record<string, unknown> = {};
   const old: string[] = [];
   for (const [file, entry] of Object.entries(kept)) {
@@ -1630,18 +1692,33 @@ export function deviceSeed(places: readonly LivePlace[], kept: Record<string, De
   // The kept POINT itself is read whatever position it was asked for, as a round with no POINT keeps the place of the
   // round before whole: a device some yards on keeps its weather, and the name shown is the kept POINT's own.
   const saidOf = (file: string): string | null => (has(file) && typeof kept[file]?.of === 'string' ? kept[file]!.of! : null);
+  if (selected) {
+    const intended = new Set(places.flatMap(p => [path.point(p.id), path.stations(p.id), path.hourly(p.id), path.forecast(p.id), path.grid(p.id)]));
+    for (const p of places) {
+      for (const station of askedStations(read(files, path.stations(p.id), parseStations))) {
+        intended.add(path.obs(station.id));
+        intended.add(path.obsList(station.id));
+      }
+    }
+    for (const file of Object.keys(files)) {
+      if (!intended.has(file) || !usableProduct(file, files[file], nowMs, saidOf(file) ?? undefined)) delete files[file];
+    }
+  }
   for (const place of places) {
     const point = path.point(place.id);
+    // A visitor who requested a new GPS fix must never open on the old fix,
+    // even though both places have the same logical id ("here").
+    if (selected && saidOf(point) !== pointAddress(place.latitude, place.longitude)) delete files[point];
     const named = has(point) ? addressesNamed(files[point]) : null;
     for (const kind of ['stations', 'hourly', 'forecast', 'grid'] as const) {
       const file = `${kind}/${place.id}.json`;
-      if (saidOf(file) === null || saidOf(file) === named?.[kind]) continue;
+      if ((!selected && saidOf(file) === null) || saidOf(file) === named?.[kind]) continue;
       delete files[file];
-      old.push(file);
+      if (!selected) old.push(file);
     }
   }
   // The place in view is the first asked for: without its own replies the kept set would open on a place with no weather.
-  const view = places[0];
+  const view = selected ? places.find(p => p.id === selected) : places[0];
   // A READING IS WEATHER TOO. MEASURED Dec 18, 2026, 12:20 PM MT: a visit in which the hours and the week both failed
   // read 41 values from the stations (the temperature, the sky's word, the wind, the humidity, the pressure, the sun);
   // the visit 20 minutes on with no connection read none, with the reading and 22 files still kept, because the kept
@@ -1784,6 +1861,28 @@ export interface OwnGuard {
  */
 export function ownGuard(kept: Kept | null | undefined, replies: ReplyStore | null | undefined): OwnGuard {
   let shut = false;
+  // Older versions kept a GPS point and its products on disk. Retire only
+  // those records, leaving manual cities and their shared stations intact.
+  if (kept) {
+    for (const key of [KEPT_OWN_POINT, KEPT_OWN_STATIONS]) {
+      try { kept.remove?.(key); } catch { /* Storage may be unavailable. */ }
+    }
+    try {
+      const text = kept.get(KEPT_PLACES);
+      if (text != null) {
+        const clean = placesWithoutOwn(text);
+        if (clean !== text) kept.set(KEPT_PLACES, clean);
+      }
+    } catch { /* A blocked store must not prevent startup. */ }
+  }
+  if (replies) {
+    void (async () => {
+      try {
+        const files = ownFilesOf(await replies.all());
+        if (files.length > 0) await replies.drop(files);
+      } catch { /* An unavailable cache is retried on the next visit. */ }
+    })();
+  }
   const guardedKept: Kept | null = !kept
     ? null
     : {

@@ -211,6 +211,7 @@ export interface Period {
   windDirectionText: string | null;
   icon: string | null;
   shortForecast: string | null;
+  detailedForecast?: string | null;
 }
 export interface Periods {
   updateTime: number | null;
@@ -227,7 +228,7 @@ function periods(reply: unknown, shape: string): Periods {
     if (!isObject(row)) continue;
     const start = instant(row.startTime);
     const end = instant(row.endTime);
-    if (start === null || end === null) continue;
+    if (start === null || end === null || end <= start) continue;
     const degrees = number(row.temperature);
     // The temperature comes as a bare number with its unit beside it, or as a quantity.
     const unit = TEMPERATURE_UNITS[text(row.temperatureUnit) ?? ''];
@@ -244,6 +245,7 @@ function periods(reply: unknown, shape: string): Periods {
       windDirectionText: text(row.windDirection),
       icon: text(row.icon),
       shortForecast: text(row.shortForecast),
+      detailedForecast: text(row.detailedForecast),
     });
   }
   const elevation = quantity(p.elevation);
@@ -373,14 +375,18 @@ function rings(geometry: unknown): [number, number][][] {
   }
   return out;
 }
-export function parseAlerts(reply: unknown): Alerts {
+export function parseAlerts(reply: unknown, respectExpiry = false): Alerts {
   const warnings: Warning[] = [];
   for (const feature of features(reply, 'ALERTS')) {
     const p = isObject(feature.properties) ? feature.properties : null;
     const event = p ? text(p.event) : null;
     if (!p || event === null) continue;
     const parameters = isObject(p.parameters) ? p.parameters : {};
-    const endsIso = text(p.ends) ?? firstOf(parameters.eventEndingTime) ?? text(p.expires);
+    const eventEnd = text(p.ends) ?? firstOf(parameters.eventEndingTime) ?? text(p.expires);
+    // A CAP message may expire before the forecast event ends. Without a newer
+    // bulletin we cannot keep claiming an active warning past message expiry.
+    const expires = instant(p.expires);
+    const endsIso = respectExpiry && expires !== null && expires < (instant(eventEnd) ?? Infinity) ? text(p.expires) : eventEnd;
     const vtec = firstOf(parameters.VTEC);
     const code = vtec?.match(/^\/\w\.(\w+)\.(\w{4})\.(\w{2})\.\w\.(\d{4})\./) ?? null;
     warnings.push({

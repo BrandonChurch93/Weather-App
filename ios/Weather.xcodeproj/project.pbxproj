@@ -1,0 +1,253 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		BA65C4E0E80143EFABBE7001 /* Settings.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; name = Settings.bundle; path = Weather/Settings.bundle; sourceTree = SOURCE_ROOT; };
+		BA65C4E0E80143EFABBE7002 /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = BA65C4E0E80143EFABBE7001 /* Settings.bundle */; };
+
+/* Begin PBXBuildFile section */
+		100000000000000000000001 /* WeatherApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000001; };
+		100000000000000000000002 /* WeatherSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000002; };
+		100000000000000000000003 /* WeatherSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000003; };
+		100000000000000000000004 /* LocationRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000004; };
+		100000000000000000000005 /* WeatherAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000005; };
+		100000000000000000000006 /* WeatherAssets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000006; };
+		100000000000000000000007 /* WeatherBridge.js in Resources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000007; };
+		100000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000008; };
+		100000000000000000000009 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000009; };
+		10000000000000000000000A /* CoreLocation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 20000000000000000000000A; };
+		10000000000000000000000B /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 20000000000000000000000B; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		200000000000000000000001 /* WeatherApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherApp.swift; sourceTree = "<group>"; };
+		200000000000000000000002 /* WeatherSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherSurface.swift; sourceTree = "<group>"; };
+		200000000000000000000003 /* WeatherSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherSession.swift; sourceTree = "<group>"; };
+		200000000000000000000004 /* LocationRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationRequest.swift; sourceTree = "<group>"; };
+		200000000000000000000005 /* WeatherAddress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherAddress.swift; sourceTree = "<group>"; };
+		200000000000000000000006 /* WeatherAssets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherAssets.swift; sourceTree = "<group>"; };
+		200000000000000000000007 /* WeatherBridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = WeatherBridge.js; sourceTree = "<group>"; };
+		200000000000000000000008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		200000000000000000000009 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		20000000000000000000000A /* CoreLocation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreLocation.framework; path = System/Library/Frameworks/CoreLocation.framework; sourceTree = SDKROOT; };
+		20000000000000000000000B /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		20000000000000000000000C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		20000000000000000000000D /* Weather.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Weather.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		20000000000000000000000E /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		20000000000000000000000F /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		200000000000000000000010 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		200000000000000000000011 /* prepare-web.mjs */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "prepare-web.mjs"; sourceTree = "<group>"; };
+		200000000000000000000012 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		300000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				10000000000000000000000A /* CoreLocation.framework in Frameworks */,
+				10000000000000000000000B /* WebKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		400000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				BA65C4E0E80143EFABBE7001 /* Settings.bundle */,
+				200000000000000000000012 /* README.md */,
+				400000000000000000000002 /* Weather */,
+				400000000000000000000003 /* Config */,
+				400000000000000000000004 /* Tools */,
+				400000000000000000000005 /* Frameworks */,
+				400000000000000000000006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		400000000000000000000002 /* Weather */ = {
+			isa = PBXGroup;
+			children = (
+				200000000000000000000001 /* WeatherApp.swift */,
+				200000000000000000000002 /* WeatherSurface.swift */,
+				200000000000000000000003 /* WeatherSession.swift */,
+				200000000000000000000004 /* LocationRequest.swift */,
+				200000000000000000000005 /* WeatherAddress.swift */,
+				200000000000000000000006 /* WeatherAssets.swift */,
+				200000000000000000000007 /* WeatherBridge.js */,
+				200000000000000000000008 /* Assets.xcassets */,
+				200000000000000000000009 /* PrivacyInfo.xcprivacy */,
+				20000000000000000000000C /* Info.plist */,
+			);
+			path = Weather;
+			sourceTree = "<group>";
+		};
+		400000000000000000000003 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				20000000000000000000000E /* Base.xcconfig */,
+				20000000000000000000000F /* Debug.xcconfig */,
+				200000000000000000000010 /* Release.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		400000000000000000000004 /* Tools */ = {
+			isa = PBXGroup;
+			children = (200000000000000000000011 /* prepare-web.mjs */,);
+			path = Tools;
+			sourceTree = "<group>";
+		};
+		400000000000000000000005 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (20000000000000000000000A, 20000000000000000000000B,);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		400000000000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (20000000000000000000000D /* Weather.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		500000000000000000000001 /* Weather */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 700000000000000000000002;
+			buildPhases = (
+				300000000000000000000001 /* Sources */,
+				300000000000000000000002 /* Frameworks */,
+				300000000000000000000003 /* Resources */,
+				300000000000000000000004 /* Install verified visitor resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = Weather;
+			productName = Weather;
+			productReference = 20000000000000000000000D /* Weather.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		600000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					500000000000000000000001 = {CreatedOnToolsVersion = 16.0; ProvisioningStyle = Automatic; };
+				};
+			};
+			buildConfigurationList = 700000000000000000000001;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = 400000000000000000000001;
+			productRefGroup = 400000000000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (500000000000000000000001 /* Weather */,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		300000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BA65C4E0E80143EFABBE7002 /* Settings.bundle in Resources */,
+				100000000000000000000007 /* WeatherBridge.js in Resources */,
+				100000000000000000000008 /* Assets.xcassets in Resources */,
+				100000000000000000000009 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		300000000000000000000004 /* Install verified visitor resources */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = (
+				"$(SRCROOT)/Tools/prepare-web.mjs",
+				"$(SRCROOT)/Bundle",
+			);
+			name = "Install verified visitor resources";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Web",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nexport PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\nexec \"$NODE_BINARY\" \"$SRCROOT/Tools/prepare-web.mjs\" install\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		300000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				100000000000000000000001 /* WeatherApp.swift in Sources */,
+				100000000000000000000002 /* WeatherSurface.swift in Sources */,
+				100000000000000000000003 /* WeatherSession.swift in Sources */,
+				100000000000000000000004 /* LocationRequest.swift in Sources */,
+				100000000000000000000005 /* WeatherAddress.swift in Sources */,
+				100000000000000000000006 /* WeatherAssets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		800000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; CLANG_ENABLE_MODULES = YES; };
+			name = Debug;
+		};
+		800000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; CLANG_ENABLE_MODULES = YES; };
+			name = Release;
+		};
+		800000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 20000000000000000000000F /* Debug.xcconfig */;
+			buildSettings = {};
+			name = Debug;
+		};
+		800000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 200000000000000000000010 /* Release.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		700000000000000000000001 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (800000000000000000000001, 800000000000000000000002,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		700000000000000000000002 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (800000000000000000000003, 800000000000000000000004,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 600000000000000000000001 /* Project object */;
+}

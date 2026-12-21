@@ -52,3 +52,47 @@ while viewing Now: the forecast must make room before the hour ring draws
 around the clock. Check a network failure and recovery, a fresh deep link,
 and reload of the same hash route on the actual host. Confirm no film-only
 controls, private audio, reference images or QA tools ship in the visitor app.
+
+## Visitor experience release checks — December 21
+
+These are acceptance criteria, not results. Use a production build and the real
+visitor entry point, without capture controls. Record the build, browser, renderer,
+viewport and network conditions with each timing run.
+
+1. Fresh profile, permission undecided: show Use my location and a city or ZIP
+   search without a false current city. Do not prompt until asked. With an
+   existing grant and no manually selected place, start local weather automatically.
+   Exercise denied, revoked, unavailable, timeout and missing Permissions API;
+   typing and retry must still work. A late fix must not undo a manual choice.
+2. Search Meridian, Idaho, select it, open Forecast, reload, then switch to Boise
+   and back. Repeat by ZIP and with a simulated Meridian location in a browser.
+   Match the selected place, local clock, forecast point, station attribution,
+   map marker and alert area. Distinguish the city from the reporting station.
+   No old default or prior city's reading may appear under a new name.
+3. Now, Forecast, Map and Places are discoverable in one navigation control.
+   Open Forecast directly and through history; select an hour, scrub across
+   midnight, open a day, change days and return to Now. Expose up to 48 available
+   hours and seven local dates without inventing missing periods. Check keyboard,
+   touch, focus, visible selection, environment response and reduced motion.
+4. Delay the scene bundle and weather separately. Search and navigation must work
+   before WebGL warms. Test no WebGL, context loss, cached return, stale data,
+   blocked storage, partial feed, delayed map metadata and offline/reconnect.
+   Never present a showcase, archived warning or unknown reading as live.
+5. In quick succession choose Now → Map → Places → Forecast → Now, reverse
+   mid-transition, resize across both breakpoints, then use Back and Forward.
+   Repeat with a late weather reply, an open sheet, reduced motion and a slow
+   renderer. The last choice wins. No click-through, duplicate labels, reappearing
+   panels, detached chips, rigid pop, blank frame or inaccessible controls.
+   After layout makes room the hour ring draws around its circumference, followed
+   by each matching label. Check intermediate frames, not just endpoints.
+6. Measure cold and cached useful interaction separately from first local forecast
+   and first complete scene. Target <2 s cold, <1 s warm, <100 ms to visible
+   acknowledgement, <550 ms for ordinary navigation, 600–900 ms for complex
+   scene moves and 700–1,000 ms for circular entry. Sample sustained frame
+   pacing after warmup: aim for 60 fps on capable hardware, stable 30 or a
+   usable lightweight path on constrained hardware. Do not infer fps from startup.
+7. Walk all existing flows at desktop, tablet, narrow portrait and short landscape
+   widths. Include large text, safe areas, keyboard-only use, reduced motion,
+   deep links, long place names, retry and touch. Check console, network, startup
+   dependencies, release contents and public URL in a clean session after deploy.
+   Keep deterministic capture motion and the approved Aurora treatment isolated.

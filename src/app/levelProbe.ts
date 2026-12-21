@@ -54,7 +54,9 @@ const PROBE_FRAGMENT = /* glsl */ `
 export function runLevelProbe(
   renderer: CoreRenderer, frames: number, floors: Record<Level, number>, seconds: () => number, nextTick: (step: () => void) => void,
   wasHidden: () => boolean = () => false,
-): Promise<LevelProbe> {
+  signal?: AbortSignal,
+): Promise<LevelProbe | null> {
+  if (signal?.aborted) return Promise.resolve(null);
   const three = renderer.three, gl = renderer.gl;
   const buffer = three.getDrawingBufferSize(new Vector2());
   const target = new WebGLRenderTarget(Math.max(1, buffer.x), Math.max(1, buffer.y), { depthBuffer: false });
@@ -70,25 +72,36 @@ export function runLevelProbe(
   let drawn = 0;
   const draw = () => {
     const before = three.getRenderTarget();
-    three.setRenderTarget(target);
+      try {
+        three.setRenderTarget(target);
     for (let pass = 0; pass < PROBE_PASSES; pass += 1) {
       material.uniforms.uFrame.value = drawn + pass / PROBE_PASSES;
       three.render(scene, camera);
     }
-    three.setRenderTarget(before);
+      } finally {
+        three.setRenderTarget(before);
+      }
     drawn += 1;
     fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
   };
   return new Promise((resolve) => {
-    const end = (found: LevelProbe) => {
+    let finished = false;
+    const abort = () => end(null);
+    const end = (found: LevelProbe | null) => {
+      if (finished) return;
+      finished = true;
+      signal?.removeEventListener('abort', abort);
       if (fence !== null) gl.deleteSync(fence);
       geometry.dispose();
       material.dispose();
       target.dispose();
       resolve(found);
     };
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) return abort();
     const tick = () => {
+      if (finished || signal?.aborted) return abort();
       const now = seconds();
       const lost = gl.isContextLost();
       if (wasHidden()) {

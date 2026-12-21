@@ -18,6 +18,9 @@ export const SEPARATOR = ' · ';
 /** Joins already written parts with the separator of row 53. */
 export const joined = (...parts: readonly string[]): string => parts.join(SEPARATOR);
 
+/** Visitor release only: keep the original film's section 6 table unchanged. */
+export const visitorNavigationCopy = { name: 'Weather views', forecast: 'Forecast' } as const;
+
 export const copy = {
   /**
    * Rows 40 to 53. The words and signs of the numbers and units. One units

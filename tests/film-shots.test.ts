@@ -99,10 +99,11 @@ describe('film-shots', () => {
     for (const frame of [cueFrame('tour:map'), cueFrame('tour:dataline'), cueFrame('tour:play') + 40, cueFrame('desk:dark') - 1]) {
       expect(shotState(frame).address).toMatch(/^\/map\?(step=\d+&)?recorded=\d{8}T\d{4}Z&size=desktop$/);
     }
-    // Measured on the Map at 1920 by 1080 (Dec 5, 2026): the layer names end at y 181, the country's far edge is at y 286 or lower.
+    // FILM §7: reserve the full 60 px caption line between the layer names and the map.
     const half = (REAL_DATA_LINE.sizePx * 1.25) / 2;
-    expect(REAL_DATA_LINE.centre.y * FILM_PAGE.height - half).toBeGreaterThanOrEqual(181 + 8);
-    expect(REAL_DATA_LINE.centre.y * FILM_PAGE.height + half).toBeLessThanOrEqual(286 - 8);
+    const centre = REAL_DATA_LINE.centre.y * FILM_PAGE.height;
+    expect(Math.round(centre - half)).toBe(216);
+    expect(Math.round(centre + half)).toBe(276);
     expect(REAL_DATA_LINE.centre.x).toBe(0.5);
   });
 

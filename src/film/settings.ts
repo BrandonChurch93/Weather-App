@@ -5,7 +5,8 @@
 import { OPENING_BLUE } from '../motion/settings';
 
 /** The film page, CSS px. The recorder gives it device scale 2, 1 or 0.5. */
-export const FILM_PAGE = { width: 1920, height: 1080 } as const;
+import { MAP_LINE, REFERENCE_PAGE } from '../core/mapClearance';
+export const FILM_PAGE = REFERENCE_PAGE;
 
 /** The app's three frames, CSS px. Equal to `sizes` in config/showcase.json (tests/film-shots.test.ts). */
 export const APP_FRAMES = {
@@ -191,7 +192,7 @@ export const DIVE_FILLS_AT_CUE = 'desk:glow3';
  * 48 px is the least the spec allows at 1920 by 1080.
  */
 export const REAL_DATA_LINE = {
-  sizePx: 48,
+  sizePx: MAP_LINE.sizePx,
   colour: '#ffffff',
   family: "'Inter', system-ui, sans-serif",
   weight: 500,
@@ -199,9 +200,9 @@ export const REAL_DATA_LINE = {
    * Its place on the frame, as shares of the frame: the centre of the line. Measured on the Map at its national
    * view, desktop, Dec 5, 2026: the band of sky between the header (the layer names end at y 181, the legend at
    * x 308, the search field at y 128, of 1920 by 1080) and the country's far edge (y 286 at its nearest). The
-   * line's box there is x 329 to 1591, y 195 to 255, and lies on no word, control, chip or legend of the Map.
+   * line's box there is x 329 to 1591, y 216 to 276, and lies on no word, control, chip or legend of the Map.
    */
-  centre: { x: 0.5, y: 0.208 },
+  centre: MAP_LINE.centre,
 } as const;
 /**
  * Which screen the shot `tour:map` is on. The spec's screen is `map`; `places` is the spec's fallback, used only

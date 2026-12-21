@@ -40,8 +40,12 @@ import { GLASS_HOVER_WHITE, GLASS_PRESSED_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGH
 import { fontWordWidth } from './wordWidth';
 import { textSizeNow } from '../screens/shared/textSize';
 import styles from './Frame.module.css';
+import { VisitorPill, type VisitorNavigation } from './VisitorNavigation';
+export type { VisitorTab, VisitorNavigation } from './VisitorNavigation';
 
 export interface FrameProps {
+  /** The visitor's requested destination, independent of the scene currently drawn. */
+  visitorNavigation?: VisitorNavigation;
   /** The frame's own width and height, CSS px. */
   W: number;
   H: number;
@@ -224,7 +228,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, coverStands = 0, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [], rowLit: rowLitGiven }: FrameProps) {
+export function Frame({ W, H, visitorNavigation, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: worldGlass = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, coverStands = 0, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [], rowLit: rowLitGiven }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -252,6 +256,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const [, rowLitMoved] = useState(0);
   const openByButton = () => {
     store.nav.openSearch();
+    // Only expose the temporary input during the handoff. Leaving a second
+    // named searchbox in the accessibility tree makes voice navigation ambiguous.
+    if (visitorNavigation && early.current) early.current.hidden = false;
     early.current?.focus({ preventScroll: true });
   };
   const root = useRef<HTMLDivElement | null>(null);
@@ -270,9 +277,11 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // Read off the address drawn, as the store reads them off its own.
   const backTo = BACK_TREE[route] ?? null;
   const tab: Tab = route === 'search' ? store.tab() : tabOfRoute(route);
-  const places = controlPlaces(frame, route, backTo !== null);
   const searching = route === 'search';
+  const visitorBody = searching ? undefined : visitorNavigation?.forecast ? 'forecast' : visitorNavigation?.lightMap ? 'map' : undefined;
+  const places = controlPlaces(frame, visitorBody ? 'now' : route, !visitorBody && backTo !== null);
   // Under Search's plain dark screen (iPhone) the canvas is covered: the page fills there, whoever draws the glass elsewhere.
+  const canvasGlassAsked = worldGlass && !visitorBody;
   const canvasGlass = glassByCanvasAt(canvasGlassAsked, route, frame.layout);
 
   // SCREENS 4 has the field open Search when it takes the focus; SCREENS 9 puts the field in the Tab order
@@ -401,6 +410,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
       }
     }
     if (active?.closest('[data-part="bottom-row"]')) return; // The arrow keys of the bottom row keep the focus in the row.
+    if (active?.closest('[data-visitor-nav]') && !OVER.includes(route)) return;
     if (field.current && active === field.current) field.current.blur();
     const toTitle = () => root.current?.querySelector<HTMLElement>(':scope > [data-title]')?.focus({ preventScroll: true });
     if (OVER.includes(before) && opener.current?.route === before) {
@@ -474,7 +484,12 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // Where two touch targets overlap, the tap goes to the control whose drawn centre is nearest.
   const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (event.detail === 0 || !root.current) return; // A key press, or a tap already passed on.
-    const candidates = Array.from(root.current.querySelectorAll<HTMLElement>('button > [data-target]')).map((target) => ({
+    // The pill's four buttons own full-height, disjoint targets. Never redirect
+    // a press to a departing or inert scene control underneath the glass.
+    if (visitorNavigation && (event.target as HTMLElement).closest('[data-visitor-nav], [data-part="search-field"], [data-part="own:cancel"]')) return;
+    const candidates = Array.from(root.current.querySelectorAll<HTMLElement>('button > [data-target]'))
+      .filter(target => !visitorNavigation || !target.closest('[inert], [aria-hidden="true"], [data-visitor-nav]'))
+      .map((target) => ({
       control: target.parentElement as HTMLElement,
       drawn: (target.parentElement as HTMLElement).getBoundingClientRect(),
       target: target.getBoundingClientRect(),
@@ -492,6 +507,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const cover = coverShare(moving, address, frame);
   const controlsArrived = controlsShare(opening) * cover;
   const arriving = <T extends object>(style: T): T & { opacity?: number } => (controlsArrived < 1 ? { ...style, opacity: controlsArrived } : style);
+  const searchStyle = (part: string, box: Box) => visitorNavigation
+    ? { ...boxStyle(box), zIndex: 3 }
+    : arriving(posed(part, boxStyle(box)));
   // The screen's props, built where the canvas's frame builds them (src/ui/frame/face.ts).
   // A reduced fade (fade.ts, Q41): both sides are drawn, each as it rests (the screens are handed no move), and the
   // frame lays the fade's share on each: the side left at 1 less the share, the side arrived at at the share.
@@ -503,10 +521,10 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll, litRow: rowLit.read(address.q) });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;
-  // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`): whole under the
+  // Both page and canvas glass need the same cutout behind search results (`underCut`): whole under the
   // list's own box and down the room the full list takes (`listRoom`), thinning only over the room's last stretch
   // (`listClear`), so under a short list nothing stands half covered and nothing stands half read.
-  const listPanel = canvasGlass && route === 'search' ? screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null : null;
+  const listPanel = route === 'search' ? screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null : null;
   const listFoot = listRoom(listPanel, frame.s);
   const listCut = underCut(listPanel, listFoot ? listFoot.rect.y + listFoot.rect.height : null, listClear(listPanel, frame.s));
   // The Back pill and the bottom row go and come with their screen through a move (R05), under the opening's share.
@@ -555,7 +573,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // under reduced motion goes and comes with the fade, on the boxes the canvas's face is formed from (panels.ts).
   // The lit word turns with the pill, at the half of its travel (D214). At rest the fill is the lit word's own box
   // and nothing is measured.
-  const lit = searching ? null : litMove(moving);
+  const lit = searching || visitorNavigation ? null : litMove(moving);
   const litWords = lit && places.tabPill ? fontWordWidth(frame.layout) : null;
   const litAt = lit && litWords && places.tabPill ? litNow(places.tabPill, frame.s, tab, litWords, lit) : null;
   const tabFills = litAt ? litAt.fills.map((fill) => ({ x: fill.rect.x - litAt.boxes.pill.x, width: fill.rect.width, shown: fill.shown })) : null;
@@ -610,7 +628,8 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const litRowNow = searching ? rowLit.read(address.q) : null;
   const litRing = !wide && litRowNow !== null ? `own:row:${litRowNow}` : null;
   // While Search closes, the store is already on the screen it closes to: that screen is the one underneath.
-  const underAddress = searching && wide ? addressDrawn(held.route === 'search' ? store.underAddress() : { ...held, q: '' }, values) : null;
+  const externalUnder = visitorNavigation?.selected === 'forecast' || visitorNavigation?.lightMap;
+  const underAddress = searching && wide && !externalUnder ? addressDrawn(held.route === 'search' ? store.underAddress() : { ...held, q: '' }, values) : null;
   const underDefinition = underAddress ? SCREENS[routeDrawn(underAddress.route, state.name)] : null;
   const underPlaces = underAddress ? controlPlaces(frame, underAddress.route, (BACK_TREE[underAddress.route] ?? null) !== null) : null;
   const underBack = underAddress ? BACK_TREE[underAddress.route] ?? null : null;
@@ -624,11 +643,13 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     <FocusShown.Provider value={store.address().focus ?? litRing}>
     <LookShown.Provider value={store.address().look}>
     <LooksWorn.Provider value={looks}>
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} data-rows-round={wide ? undefined : ''} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) && !canvasGlass ? PHONE_SEARCH_GLASS : null), ...(sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} data-rows-round={wide ? undefined : ''} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) && !canvasGlass ? PHONE_SEARCH_GLASS : null), ...(!visitorNavigation && sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-visitor-body={visitorBody} data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {!wide && frame.layout !== 'glance' ? (
         <input
           key="early-keys"
           ref={early}
+          hidden={visitorNavigation ? true : undefined}
+          onBlur={visitorNavigation ? event => { event.currentTarget.hidden = true; } : undefined}
           type="search"
           tabIndex={-1}
           aria-label={copy.searchField}
@@ -644,7 +665,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         />
       ) : null}
       {underAddress && underDefinition && underPlaces ? (
-        <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${1 - (1 - SEARCH_DIM_BRIGHTNESS) * dimShare(moving, address)})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+        <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${1 - (1 - SEARCH_DIM_BRIGHTNESS) * dimShare(moving, address)})`, ...(listCut ?? {}) } : listCut ?? undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
             <div className={styles.part} style={boxStyle(underPlaces.backPill)}>
               <BackPill s={frame.s} word={copy.tab[underBack as Tab]} onBack={() => undefined} />
@@ -671,7 +692,10 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         </div>
       ) : null}
       {/* LAB (step 2): in a change of size between a pill at the foot and a pill at the top the pill is two parts, each in its layout's own type and size at its rest place (slide.ts, `pills`). */}
-      {slide?.pills ? (
+      {visitorNavigation ? (
+        places.tabPill && <VisitorPill key="visitor-nav" frame={frame} place={places.tabPill}
+          navigation={visitorNavigation} reduced={reducedMotion} dimmed={searching} />
+      ) : slide?.pills ? (
         ([['was:tab-pill', slide.pills.was], ['tab-pill', slide.pills.here]] as const).map(([name, pill]) => (pill ? (
           <div
             key={name}
@@ -690,10 +714,10 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         </div>
       ) : null}
       {places.searchField ? (
-        <div key="search-field" className={styles.part} style={arriving(posed('search-field', boxStyle(places.searchField)))} data-part="search-field">
+        <div key="search-field" className={styles.part} style={searchStyle('search-field', places.searchField)} data-part="search-field">
           <SearchField
             s={frame.s}
-            open={slide?.('search-field')?.open}
+            open={visitorNavigation ? undefined : slide?.('search-field')?.open}
             phone={frame.layout !== 'desktop' && frame.layout !== 'ipad'}
             words={copy.searchField}
             value={held.q}
@@ -718,20 +742,21 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         </div>
       ) : null}
       {places.cancel ? (
-        <div key="cancel" className={styles.part} style={arriving(posed('own:cancel', boxStyle(places.cancel)))} data-part="own:cancel">
+        <div key="cancel" className={styles.part} style={searchStyle('own:cancel', places.cancel)} data-part="own:cancel">
           <CancelWord word={copy.action.cancel} onCancel={store.nav.closeSearch} />
         </div>
       ) : null}
       {places.searchButton ? (
-        <div key="search-field" className={styles.part} style={arriving(posed('search-field', boxStyle(places.searchButton)))} data-part="search-field">
+        <div key="search-field" className={styles.part} style={searchStyle('search-field', places.searchButton)} data-part="search-field">
           {/* LAB (step 2): in a change of size to or from a layout with the field, the button is the field at its least width. */}
-          {slide?.('search-field')?.open !== undefined ? (
+          {!visitorNavigation && slide?.('search-field')?.open !== undefined ? (
             <SearchField s={frame.s} open={slide('search-field')!.open} words={copy.searchField} value="" inUse={false} onOpen={() => undefined} onType={() => undefined} clearWord={controlName('clear')} onClear={() => undefined} field={field} />
           ) : (
             <SearchButton s={frame.s} words={copy.searchField} onOpen={openByButton} />
           )}
         </div>
       ) : null}
+      {visitorBody ? null : <>
       {crossing && beforeDefinition && beforeProps ? (
         <div key="late-before" className={styles.under} style={{ opacity: lateNow.before }} data-late-before="" aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           <ScreenHost definition={beforeDefinition} props={beforeProps} land={land} shownOf={stoodShown} />
@@ -745,7 +770,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
             </div>
           ) : null}
           <ScreenHost definition={otherDefinition} props={otherProps} share={fade ? fade.otherShare : 1} land={land} />
-          {otherPlaces && otherRoute && otherPlaces.tabPill && pillFade.other !== null ? (
+          {!visitorNavigation && otherPlaces && otherRoute && otherPlaces.tabPill && pillFade.other !== null ? (
             <div className={`${styles.part}${near}`} style={fading(boxStyle(otherPlaces.tabPill), pillFade.other)} data-other-part="tab-pill">
               <TabPill s={frame.s} tabs={TABS} lit={otherRoute === 'search' ? store.tab() : tabOfRoute(otherRoute)} dimmed={false} onTab={() => undefined} />
             </div>
@@ -769,6 +794,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           <ScreenHost key="sheet-over" definition={SCREENS.warning} props={sheetProps} only={SHEET_PART} pose={sheetPose} land={land} />
         </div>
       ) : null}
+      </>}
       {reviewing && menuShown ? (
         <Review
           frame={frame}
@@ -780,7 +806,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           onChange={store.review}
         />
       ) : null}
-      {noPicture !== null ? (
+      {!visitorBody && noPicture !== null ? (
         <NoPicture words={noPicture} left={frame.area.x + frame.margin} width={frame.area.width - 2 * frame.margin} top={frame.top} bottom={frame.foot} />
       ) : null}
       {deviceBarsNow && deviceBarsNow.statusTop !== null ? (

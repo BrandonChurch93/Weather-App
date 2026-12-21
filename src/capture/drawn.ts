@@ -40,6 +40,7 @@ import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/a
 import { utcOffsetMinutes } from '../data/zones';
 import { frameLayoutOf, stagingFor, unstagedLayoutOf } from './layout';
 import { addressStaged, formatSeams, moverOfLiveFrame, type FormatSeams } from './seams';
+import { followVisitor } from '../motion/visitor';
 import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_LENS_DECIMALS, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
 import { EVENT_SCREEN_ROUTES, OPENING_BLUE } from '../motion/settings';
@@ -239,6 +240,8 @@ export interface RuntimeOptions {
    * the page's own, which goes on by the time between two drawn frames and by no more than the cap). World time is always read from `clock`.
    */
   motionClock?: InjectedClock | null;
+  /** Opt-in only for an interactive, non-stepped visitor. */
+  visitorMotion?: boolean;
   /** The real instant at start, for Live data only. */
   realStartMs: number | null;
   /** The values of the address in view for the scenes, from the value source of src/data/. Null or left out: a scene stages from the config's own figures. */
@@ -351,6 +354,8 @@ export interface Runtime {
    */
   setLevel(next: Level): void;
   level(): Level;
+  /** Terminal teardown. Stop the frame loop and pending warm-up slices first. */
+  dispose(): void;
   /**
    * The door behind the preloader (kit/03-METHOD.md, part 16; the seam granted to the frame's builder by the lead,
    * Dec 6, 2026, 9:09 PM MT): the world's own `warmBuffers(layout)`, one call a slice, for the layout in hand (this
@@ -660,6 +665,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     sealRandom();
   };
+  let disposed = false;
   const disposeWorld = () => {
     world?.dispose();
     heavy?.dispose();
@@ -1246,8 +1252,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const worldInfo = (): object => {
     if (built === INTERFACE_VIEW) return { view: built, built: false, drawn: false, says: 'The interface view: the world is neither built nor drawn; the canvas is one flat colour.' };
-    if (import.meta.env.DEV && built === HEAVY_VIEW) return { view: built, ...heavy!.info() };
-    return { view: built, ...world!.info() };
+    if (disposed) return { view: built };
+    if (import.meta.env.DEV && built === HEAVY_VIEW) return { view: built, ...heavy?.info() };
+    return { view: built, ...world?.info() };
   };
 
   /** Which picture the still holds, so that one held through a fade is handed to it once. */
@@ -1643,10 +1650,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameNumber = null;
       motionBars = liveMotionBarsOf(clock, options.motionClock, config.motion.liveBeatSeconds);
       if (openingForm !== null && liveFramesDrawn <= OPENING_COUNTS_AFTER_FRAMES) openingZeroBars = motionBars;
-      // A change of the address or of the layout starts its move at this frame's motion time; the window's first frame
-      // stages the state as it stands, at rest (`moverOfLiveFrame`, src/capture/seams.ts).
-      // Under the finger on the hours a kind changes in its short form, one change at a time (9.5).
-      mover = moverOfLiveFrame(mover, shownOf(address), motionBars, liveFramesDrawn === 0, { underFinger: hand !== null && hand.dragging });
+      // The visitor's UI follows wall time even if the weather clock is capped.
+      // Stepped checks and recordings retain the original beat-locked path.
+      const underFinger = hand !== null && hand.dragging;
+      mover = options.visitorMotion && address.mode === 'live'
+        ? followVisitor(mover, shownOf(address), motionBars, { elapsedMs: seconds * 1000, first: liveFramesDrawn === 0, underFinger })
+        : moverOfLiveFrame(mover, shownOf(address), motionBars, liveFramesDrawn === 0, { underFinger });
       liveFramesDrawn += 1;
       nowMs = worldStartNow() + seconds * 1000;
       worldMs = nowMs + hoursFromNow() * HOUR_MS;
@@ -1754,6 +1763,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       fit();
     },
     level: () => level,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      heldLive = heldLate = null;
+      blueHeld = heldInStill = warmHeld = null;
+      lateBy.clear();
+      lateDoneBars.clear();
+      touched.clear();
+      try { disposeWorld(); }
+      finally {
+        world = heavy = null;
+        try { still.dispose(); }
+        finally { renderer.dispose(); }
+      }
+    },
     warmBuffers: () => world?.warmBuffers(layout()) ?? 0,
     partsOf: () => (world ? [...new Set(warmFrames().flatMap((one) => one.parts))] : []),
     warmPart: (part, step) => {

@@ -135,7 +135,12 @@ export function balancedLines(text: string, size: number, weight: MeasuredWeight
  * type grows and the legend goes down by that growth too (FOUND Dec 14, 2026 by the frame seat on the reference
  * phone at the text size 1.3: the legend's bar ran through the line's second row): `f`, the text size in hand.
  */
-export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'headline' | 'line' | 'note'> = {}, f: number = textSizeNow()): MapBlockPlaces {
+export function mapBlockPlaces(
+  frame: FrameLayout,
+  words: Pick<MapBlockWords, 'headline' | 'line' | 'note'> = {},
+  f: number = textSizeNow(),
+  clearance?: MapCaptionClearance,
+): MapBlockPlaces {
   const layout = group3Layout(frame);
   const phone = layout === 'iphone';
   const short = frame.layout === 'short';
@@ -156,7 +161,10 @@ export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'h
   // block, so where the line stands and the note follows it the legend goes down by the note's row, as it does by a
   // further row of the line. With no line the note stands in the line's own room and the legend keeps its place.
   const noteRow = phone && !short && words.line !== undefined && words.note !== undefined ? TYPE_ROLES.body.size[layout] * MAP_LINE_PITCH * g : 0;
-  const legendTop = at.legend.top + further * lineSize * MAP_LINE_PITCH + noteRow + grown;
+  const legendTop = Math.max(
+    at.legend.top + further * lineSize * MAP_LINE_PITCH + noteRow + grown,
+    clearance?.legendFloor ?? 0,
+  );
   const barWidth = short ? Math.min(at.bar.width, frame.W - 2 * frame.margin) : phone ? Math.min(at.bar.width, room - 2 * at.bar.left) : at.bar.width;
   return {
     headline: short
@@ -206,14 +214,20 @@ function boxAt(frame: FrameLayout, at: Place, width: number, height: number): Bo
   return { x: inFrame ? at.x : frame.x(at.x, across), y: inFrame ? at.y : frame.y(at.y, down), width: width * scale, height: height * scale };
 }
 
+/** Reserved space for the recorded forecast caption, in the map's layout units. */
+export interface MapCaptionClearance {
+  legendFloor: number;
+  rect: Box;
+}
+
 /**
  * The room of the chips: `keepOut` holds the boxes of what a chip keeps 8 px from, `within` the frame inside
  * its margins. Glance shows no chip.
  */
-export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: Box[]; within: Box } {
+export function chipRoom(frame: FrameLayout, words: MapBlockWords, clearance?: MapCaptionClearance): { keepOut: Box[]; within: Box } {
   const layout = group3Layout(frame);
   const at = MAP_PLACES[layout];
-  const place = mapBlockPlaces(frame, words);
+  const place = mapBlockPlaces(frame, words, undefined, clearance);
   const size = (role: keyof typeof TYPE_ROLES): number => TYPE_ROLES[role].size[layout];
   const wide = (text: string | undefined, role: keyof typeof TYPE_ROLES): number => (text === undefined ? 0 : typeWidth(text, size(role), HEAVY));
   const keepOut: Box[] = [];
@@ -243,6 +257,7 @@ export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: B
   const rowWord = TYPE_ROLES.rowWord;
   const controls = interfacePanels({ route: 'map', ui: true }, frame, null, (word, lit) => typeWidth(word, rowWord.size[layout], lit ? HEAVY : 500));
   for (const panel of controls.panels) if (panel.id === 'tab-pill' || panel.id === 'search-field' || panel.id === 'search-button') keepOut.push(panel.rect);
+  if (clearance) keepOut.push(clearance.rect);
 
   // The room inside the frame: between the side margins (on a phone on its side they clear the covered sides), under the
   // larger of the layout's own margin and the top inset, over the larger of the frame's foot and the bottom inset. A side

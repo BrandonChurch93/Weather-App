@@ -249,9 +249,12 @@ export function stormValuesWith(w: Warning, context: StormContext): Record<strin
     values['storm.dir'] = { text: point, spoken: u.pointWord(point), raw: going };
     values['storm.speed'] = { text: u.writeStormSpeed(blockMotion.mph), spoken: u.speakStormSpeed(blockMotion.mph), raw: blockMotion.mph };
   }
-  if (fresh && entry.echoTopKm !== null) {
+  if (fresh && typeof entry.echoTopKm === 'number' && Number.isFinite(entry.echoTopKm)) {
     const feet = within(u.kmToFeet(entry.echoTopKm), STORM_BOUNDS.topFt);
-    if (feet !== null) values['storm.top'] = { text: u.writeHeight(feet), spoken: u.speakHeight(feet), raw: feet };
+    // Check the unrounded reading first; a top displayed as 0 ft is not useful.
+    if (feet !== null && u.roundCloudTopFt(feet) > 0) {
+      values['storm.top'] = { text: u.writeHeight(feet), spoken: u.speakHeight(feet), raw: feet };
+    }
   }
   if (context.places !== null) {
     const place = stormPlace(context.places, w, position);

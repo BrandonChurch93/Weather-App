@@ -147,6 +147,7 @@ export interface PlaceReplies {
   grid: Grid | null;
 }
 export interface ValueInputs {
+  visitor?: boolean;
   /** World time. The only time this module knows. */
   instantMs: number;
   /**
@@ -212,6 +213,8 @@ export interface PlaceValues {
   id: string;
   instantMs: number;
   zone: string;
+  /** Original, age-checked periods. The ring's compact chart is not a forecast feed. */
+  periods?: { hourly: Periods | null; daily: Periods | null };
   /** By the names of 3.12: `now.temp`, `hour[3].temp`, `day[0].high`. An absent value has no entry. */
   values: Record<string, Written>;
   /** How many `hour[k]` there are: hour[0], which is NOW, then hour[1], which is h0, and the whole hours after it. */
@@ -297,7 +300,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // places of 1,612 asked that day and at 34 more in daylight time, and the list is made on the law's own lines
   // (pipeline/places/README.md). A place the list cannot place (the device's own position): the forecast office's
   // word, the set's, a station's; the device's zone and UTC last.
-  const zone = zoneOfPlace(place.id) ?? replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? input.deviceZone ?? 'UTC';
+  const indexed = zoneOfPlace(place.id);
+  const provider = replies.point?.zone;
+  // Preserve the office's exact IANA name (e.g. America/Boise instead of the
+  // index's America/Denver) only where its rules agree across both seasons.
+  const compatible = input.visitor && indexed && provider && u.zoneReads(provider) &&
+    [instantMs, instantMs + 182 * 24 * HOUR_MS].every(at => u.zoneOffsetMinutes(at, indexed) === u.zoneOffsetMinutes(at, provider));
+  const zone = compatible && provider ? provider : indexed ?? provider ?? place.zone ?? stations.find((s) => s.zone && u.zoneReads(s.zone))?.zone ?? input.deviceZone ?? 'UTC';
   const name = place.isCurrent ? (replies.point?.city ?? place.name) : (place.name ?? replies.point?.city ?? null);
   // The device's own place is named by its POINT, and its state is the same POINT's: a name is of one place. MEASURED
   // Dec 18, 2026, 6:57 AM MT: a visit near Seattle; one at Denver in which the launch's POINT answered and every call of
@@ -315,7 +324,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
   put('place.id', place.id, place.id);
 
   // -- the forecast replies: none is given when over 24 hours old (12.1) --
-  const young = <T extends { updateTime: number | null }>(reply: T | null): T | null => (reply && (reply.updateTime === null || instantMs - reply.updateTime <= FORECAST_OLD_MS) ? reply : null);
+  const young = <T extends { updateTime: number | null }>(reply: T | null): T | null => (reply && (reply.updateTime === null || (reply.updateTime <= instantMs + FUTURE_MS && instantMs - reply.updateTime <= FORECAST_OLD_MS)) ? reply : null);
   const hourly = young(replies.hourly);
   const forecast = young(replies.forecast);
   const grid: Grid | null = young(replies.grid);
@@ -929,6 +938,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     id: place.id,
     instantMs,
     zone,
+    ...(input.visitor ? { periods: { hourly, daily: forecast } } : {}),
     values,
     hourCount: hours.length === 0 ? 0 : hours.length + 1,
     ...(steps && steps.length > 0 ? { steps } : {}),

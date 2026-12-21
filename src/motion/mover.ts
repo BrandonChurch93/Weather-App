@@ -13,7 +13,7 @@ import type { Address } from '../app/address';
 import type { Layout } from '../core/config';
 import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
-import { barsOfBeats, type Beats } from './clock';
+import { barsOfBeats, liveMotionBars, type Beats } from './clock';
 import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
 import { MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
 import { changedHands, fallStops, skyCrosses, skyFromShare, stageMove, travelPlace, type StagedMove } from './stageMove';
@@ -28,6 +28,8 @@ export interface Shown {
 /** One move running. */
 export interface Leg {
   from: Shown; to: Shown; move: MoveSpec; startedAtBars: MotionBars; film: boolean;
+  /** Live visitors only. Authored motion and ambient time remain independent. */
+  visitor?: { startMs: number; durationMs: number; share: number };
   /** The way back of a move between two screens turned back inside itself (`startLeg`): the move it turned in, which it is staged by, read backward (`moverStaged`). */
   turned?: MoveSpec;
 }
@@ -101,6 +103,15 @@ export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats, underFi
 }
 
 export function legState(leg: Leg, nowBars: MotionBars): MoveState {
+  if (leg.visitor) {
+    const { share, durationMs } = leg.visitor;
+    // Read all travellers at their authored relative positions without quantising
+    // to a beat or advancing the ambient weather by the transition's duration.
+    const state = moveState(leg.move, 0, barsOfBeats(leg.move.lengthBeats) * share, { film: true });
+    state.weatherBars = nowBars;
+    state.endBars = nowBars + liveMotionBars((1 - share) * durationMs / 1000);
+    return state;
+  }
   return moveState(leg.move, leg.startedAtBars, nowBars, { film: leg.film });
 }
 /**
@@ -108,6 +119,9 @@ export function legState(leg: Leg, nowBars: MotionBars): MoveState {
  * as the way back is before its end. Null for every other leg, and where the way back is not running.
  */
 export function turnedState(leg: Leg, nowBars: MotionBars): MoveState | null {
+  if (leg.turned && leg.visitor) {
+    return moveState(leg.turned, 0, barsOfBeats(leg.turned.lengthBeats) * (1 - leg.visitor.share), { film: true });
+  }
   const state = leg.turned ? legState(leg, nowBars) : null;
   return state?.running ? moveState(leg.turned!, leg.startedAtBars, leg.startedAtBars + state.endBars - nowBars, { film: true }) : null;
 }

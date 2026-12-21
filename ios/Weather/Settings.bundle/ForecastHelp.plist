@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PreferenceSpecifiers</key>
+	<array>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Forecast not updating</string>
+			<key>FooterText</key>
+			<string>Check your connection, then reopen Weather and select Now. Check the city and state before using the forecast. If the reading still looks old, check a current forecast from an official weather service.</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Wrong city</string>
+			<key>FooterText</key>
+			<string>In Search, enter the city followed by its state, such as Boise, ID. Select the matching result. You don’t need to turn on location access to search.</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Map looks blank</string>
+			<key>FooterText</key>
+			<string>Return to Now to check the forecast for your city. Reconnect and open Map again. A blank map does not mean the area is clear of storms.</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Severe weather</string>
+			<key>FooterText</key>
+			<string>If you can’t confirm that the forecast is current, follow local emergency alerts and official weather warnings. Don’t wait for the map to load.</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Reporting a problem</string>
+			<key>FooterText</key>
+			<string>Describe what you tapped, what you expected, and what appeared instead. Include the app and iOS versions if you know them. Leave out your address, coordinates, and any personal details visible in screenshots.</string>
+		</dict>
+	</array>
+</dict>
+</plist>

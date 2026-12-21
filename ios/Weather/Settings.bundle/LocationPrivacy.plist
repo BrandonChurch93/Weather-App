@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PreferenceSpecifiers</key>
+	<array>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Search without location</string>
+			<key>FooterText</key>
+			<string>Enter a city and state in Search instead of using your location. You can look up other cities even when location access is off.</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Device location</string>
+			<key>FooterText</key>
+			<string>Use My Location asks for your device’s location to find nearby weather. To change permission, review Weather under Location Services in Settings.</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Weather requests</string>
+			<key>FooterText</key>
+			<string>Looking up a city still requires requesting weather for that area. Turning off location access stops the app from getting your device’s location, not requests for a city you choose.</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Saved places</string>
+			<key>FooterText</key>
+			<string>Review the cities in Places and remove any you no longer want saved. Changing location permission does not remove saved places. If you also use Weather in a browser, manage that browser’s saved site data separately.</string>
+		</dict>
+	</array>
+</dict>
+</plist>

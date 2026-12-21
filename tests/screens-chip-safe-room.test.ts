@@ -71,6 +71,36 @@ describe('the chips\' room on a phone on its side', () => {
   });
 });
 
+describe('recorded desktop map caption', () => {
+  const frame = frameLayout(1920, 1080);
+  const rect = { x: 329, y: 216, width: 1262, height: 60 };
+  const clearance = { rect, legendFloor: (288 - frame.y(0, 'top')) / frame.s };
+  const ordinary = chipRoom(frame, WORDS);
+  const room = chipRoom(frame, WORDS, clearance);
+
+  it('reserves the caption and lowers only the legend, not the map or its other controls', () => {
+    expect(room.within).toEqual(ordinary.within);
+    expect(room.keepOut).toHaveLength(ordinary.keepOut.length + 1);
+    expect(room.keepOut.at(-1)).toEqual(rect);
+    expect(room.keepOut[2].y).toBeGreaterThanOrEqual(288 - 0.5);
+    expect(room.keepOut[2].y).toBeGreaterThan(ordinary.keepOut[2].y);
+    ordinary.keepOut.forEach((control, i) => {
+      if (i !== 2) expect(room.keepOut[i]).toEqual(control);
+    });
+    expect(chipRoom(frame, WORDS)).toEqual(ordinary);
+  });
+
+  it('omits a dot under the caption but leaves a neighbouring label at full width', () => {
+    const points = [at('dallas', 950, 246), at('miami', 1050, 340)];
+    const chips = placeChips({
+      layout: 'desktop', scale: 1, points, words: (id) => TOWNS[id], kind: () => 'plain', ...room,
+    });
+    expect(chips.map((chip) => chip.id)).toEqual(['miami']);
+    expect(chips[0]!.label.width).toBe(labelWidth('desktop', chips[0]!.words, chips[0]!.note, 1));
+    expect(boxGap(chips[0]!.body, rect)).toBeGreaterThanOrEqual(CHIP_CLEAR);
+  });
+});
+
 describe('a label is placed by the width its words stand at', () => {
   it('the width is the words\' own at the page\'s text size; with no page it is the width at 1', () => {
     const town = TOWNS.denver!;

@@ -1,0 +1,13 @@
+/Bundle/Prepared/
+/Bundle/.preparing-*/
+/Bundle/.previous-*/
+/Config/Signing.local.xcconfig
+/DerivedData/
+/build/
+*.xcuserstate
+xcuserdata/
+*.xcarchive/
+*.ipa
+*.p12
+*.mobileprovision
+.DS_Store

@@ -6,6 +6,7 @@
 import { Fragment } from 'react';
 
 import { loadConfig } from '../../core/config';
+import { MAP_LINE, REFERENCE_PAGE } from '../../core/mapClearance';
 import { mapCityPoints, mapViewOf } from '../../scenes/map/chips';
 import { copy } from '../copy';
 import { limitUnder } from '../frame/ink';
@@ -39,6 +40,18 @@ const LINE_PITCH = MAP_LINE_PITCH;
  * navigation: `parts` is called outside a component in a test, so it keeps no hook.
  */
 const HELD = new WeakMap<object, ChipsHeld>();
+
+function recordedMapClearance(frame: FrameLayout) {
+  const width = MAP_LINE.widthPx * frame.W / REFERENCE_PAGE.width;
+  const height = MAP_LINE.sizePx * MAP_LINE.lineHeight * frame.H / REFERENCE_PAGE.height;
+  const x = MAP_LINE.centre.x * frame.W - width / 2;
+  const y = MAP_LINE.centre.y * frame.H - height / 2;
+  const gap = MAP_LINE.gapPx * frame.H / REFERENCE_PAGE.height;
+  return {
+    rect: { x, y, width, height },
+    legendFloor: (y + height + gap - frame.y(0, 'top')) / frame.s,
+  };
+}
 
 const map: ScreenDefinition = {
   route: 'map',
@@ -76,7 +89,12 @@ const map: ScreenDefinition = {
     const body = TYPE_ROLES.line.size[layout];
     const lineWhite = { [TYPE_WHITE_VARIABLE]: HEADLINE_LINE_WHITE };
     // Where the blocks stand: the same places the chips keep clear of. Short: the same blocks in the frame's own px.
-    const place = mapBlockPlaces(frame, { headline, line, note });
+    // Keep the caption's lane clear through the fade and the entire forecast
+    // scrub. The compositor measures its type in film pixels, not map units.
+    const clearance = address.mode === 'capture' && address.recorded !== null && frame.layout === 'desktop'
+      ? recordedMapClearance(frame)
+      : undefined;
+    const place = mapBlockPlaces(frame, { headline, line, note }, undefined, clearance);
     // A line of two sentences that wraps on a phone breaks between them, so no town stands alone on the second line.
     // Measured at the text size in hand: a sentence that fits a row at the size 1 and not at a larger one is not kept
     // whole there, or it would wrap inside itself and the line would take a row more than the legend stands under.
@@ -215,12 +233,12 @@ const map: ScreenDefinition = {
           const wordsAt = (id: string): ChipWords | undefined => chipWords(of, id, values, kindAt(id), warnedAt(id), at);
           const headlineAt = said ? state.words[0] : at === 0 ? values.get('map.headline')?.text : undefined;
           const lineAt = said ? state.words[1] : at === 0 ? values.get('map.line')?.text : undefined;
-          const roomAt = chipRoom(frame, { title, date, stamp: stampWords(at, clock, date, fileOf), headline: headlineAt, line: lineAt, note });
+          const roomAt = chipRoom(frame, { title, date, stamp: stampWords(at, clock, date, fileOf), headline: headlineAt, line: lineAt, note }, clearance);
           // A step of the time bar (D516): the towns shown at NOW are taken first, so the count drops none of them; then the rest, to the cap.
           let first: string[] | undefined;
           if (at !== 0) {
             const kindNow = (id: string): ChipKind => (id === address.place ? 'selected' : warnedNow(id) && of === 'rain' ? 'storm' : 'plain');
-            const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, fileOf), headline: headlineNow, line: lineNow, note });
+            const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, fileOf), headline: headlineNow, line: lineNow, note }, clearance);
             first = placeChips({ layout, scale, points: pointsAt, words: (id) => chipWords(of, id, values, kindNow(id), warnedNow(id), 0), kind: kindNow, ...roomNow, named: citiesNamed(values, [headlineNow, lineNow]) })
               .map((chip) => chip.id);
           }
@@ -231,8 +249,8 @@ const map: ScreenDefinition = {
       };
       const { points, warned, placingAt } = placerOf(props.values);
       // Moving the map (section 4): the placing stands while the view moves and is worked out again when it has rested half a beat.
-      const room = chipRoom(frame, { title, date, stamp, headline, line, note });
-      const now = chipsNow(HELD.get(nav) ?? null, placingAt(step), [frame.layout, frame.W, frame.H, layer, step, address.place].join(' '), address.view ?? '', time.motionBars);
+      const room = chipRoom(frame, { title, date, stamp, headline, line, note }, clearance);
+      const now = chipsNow(HELD.get(nav) ?? null, placingAt(step), [frame.layout, frame.W, frame.H, layer, step, address.place, Boolean(clearance)].join(' '), address.view ?? '', time.motionBars);
       // A step of the time bar (MOTION 8.2, City chips): in the first quarter beat of the step's move the chips of the step left
       // stand under the new ones. A number, its unit and the note cross inside a chip that stays; a chip that comes or goes fades whole.
       // The values of one address hold one step: the step left is read from the same values at that step (`Values.step`).

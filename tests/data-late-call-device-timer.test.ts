@@ -129,6 +129,47 @@ describe('a call left out is ended by the device timer where no frame runs', () 
     expect(CALL_OUT_MOST_MS).toBe(60000);
   });
 
+  it('a late answer expires on the device clock even while the page is hidden', async () => {
+    const [w, d, r] = [world(), device(), reader()];
+    const ask = onePerAddress(r.read, w.clock, w.nextFrame, CALL_LIMIT_MS, CALL_OUT_MOST_MS, d.timer);
+    const first = told(ask(A));
+    await w.run(10);
+    expect(first.got).toBeNull();
+    w.hidden = true;
+    const frames = w.framesAsked();
+    r.calls[0]!.land('old');
+    await settle();
+    d.ring(0);
+    await settle();
+    expect(w.framesAsked()).toBe(frames);
+    w.hidden = false;
+    const second = told(ask(A));
+    expect(r.calls).toHaveLength(2);
+    r.calls[1]!.land('fresh');
+    await settle();
+    expect(second.got).toBe('fresh');
+  });
+
+  it('an old device timer cannot drop a newer saved answer for the same address', async () => {
+    const [w, d, r] = [world(), device(), reader()];
+    const ask = onePerAddress(r.read, w.clock, w.nextFrame, CALL_LIMIT_MS, CALL_OUT_MOST_MS, d.timer);
+    const first = told(ask(A));
+    await w.run(10);
+    expect(first.got).toBeNull();
+    r.calls[0]!.land('old');
+    await settle();
+    expect(await ask(A)).toBe('old');
+    const next = told(ask(A));
+    await w.run(10);
+    expect(next.got).toBeNull();
+    r.calls[1]!.land('new');
+    await settle();
+    d.ring(0);
+    await settle();
+    expect(await ask(A)).toBe('new');
+    expect(r.calls).toHaveLength(2);
+  });
+
   it('a call that answered, in time or late: its timer ends nothing', async () => {
     for (const afterS of [2, 30]) {
       const [w, d, r] = [world(), device(), reader()];

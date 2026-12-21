@@ -307,13 +307,20 @@ export function onePerAddress<T>(
   mostMs: number = CALL_OUT_MOST_MS,
   timer: DeviceTimer = deviceTimer,
 ): (address: string) => Promise<T | null> {
-  const out = new Map<string, { answer: Promise<T | null>; late: boolean; end: () => void }>();
+  type Call = { answer: Promise<T | null>; late: boolean; end: () => void };
+  const out = new Map<string, Call>();
+  const ready = new Map<string, { value: T; until: number; call: Call }>();
   return (address) => {
+    const saved = ready.get(address);
+    if (saved) {
+      ready.delete(address);
+      if (clock.seconds() < saved.until) return Promise.resolve(saved.value);
+    }
     const had = out.get(address);
     if (had && !had.late) return had.answer;
     had?.end();
     const ender = typeof AbortController === 'function' ? new AbortController() : null;
-    const call: { answer: Promise<T | null>; late: boolean; end: () => void } = { answer: Promise.resolve(null), late: false, end: () => ender?.abort() };
+    const call: Call = { answer: Promise.resolve(null), late: false, end: () => ender?.abort() };
     out.set(address, call);
     const gone = (): void => {
       if (out.get(address) === call) out.delete(address);
@@ -323,6 +330,7 @@ export function onePerAddress<T>(
       timer(mostMs)?.addEventListener(
         'abort',
         () => {
+          if (ready.get(address)?.call === call) ready.delete(address);
           if (out.get(address) !== call) return;
           out.delete(address);
           call.end();
@@ -347,6 +355,9 @@ export function onePerAddress<T>(
     }
     const whole = asked.then(
       (value) => {
+        if (call.late && out.get(address) === call && value !== null && clock.seconds() < until) {
+          ready.set(address, { value, until, call });
+        }
         gone();
         return value;
       },

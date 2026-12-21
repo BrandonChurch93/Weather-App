@@ -104,7 +104,7 @@ export const BOLT = {
   forkSheath: 0.35,
   forkSheathWide: 0.5,
   vary: { least: 0.45, knot: 0.7, knotAt: 0.8 },
-  crown: { drawn: false as boolean, count: [8, 11] as const, length: [0.1, 0.24] as const, flat: 0.55, share: 0.4, wide: 0.22, sheath: 0.1, splits: 5, sway: 0.32 },
+  crown: { drawn: true as boolean, count: [8, 11] as const, length: [0.1, 0.24] as const, flat: 0.55, share: 0.18, wide: 0.16, sheath: 0.1, splits: 5, sway: 0.32 },
   corePx: 1.3,
   coreSoftPx: 0.75,
   glowPx: 60,

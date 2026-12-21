@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Help with U.S. place search, location access, saved places, weather maps and forecast updates in Weather.">
+  <meta name="referrer" content="no-referrer">
+  <title>Support — Weather</title>
+  <link rel="icon" href="/icons/icon-512.png" type="image/png">
+  <link rel="stylesheet" href="/weather-help.css">
+</head>
+<body>
+  <header>
+    <a class="wordmark" href="/" aria-label="Weather home"><img src="/icons/icon-512.png" width="32" height="32" alt="">Weather</a>
+    <nav aria-label="Help and privacy">
+      <a href="/support/" aria-current="page">Support</a>
+      <a href="/privacy/">Privacy</a>
+    </nav>
+  </header>
+  <main id="main">
+    <h1>Weather support</h1>
+    <p class="intro">Looking for a forecast? Open Search and enter a U.S. city and state, such as Boise, ID. You can do this without sharing your device’s location.</p>
+    <a class="action primary" href="/">Open Weather</a>
+
+    <h2>Forecasts and maps</h2>
+    <details id="forecast">
+      <summary>Why is a forecast missing or out of date?</summary>
+      <p>Check the place name and the forecast day or hour first. If you see “No connection” or “Forecast unavailable,” reconnect and reopen the forecast.</p>
+      <p>Try a nearby town to see whether the problem is limited to one place. A nearby forecast is for that town, not necessarily for your location.</p>
+    </details>
+    <details id="map">
+      <summary>Why does the map look different from Now?</summary>
+      <p>Check the selected map layer and move the time control back to Now. A future hour shows a forecast, while current conditions can come from a nearby observation station.</p>
+      <p>The animated scene illustrates weather conditions. It is not a live camera view or a precise storm track.</p>
+    </details>
+    <details id="sources">
+      <summary>Where do the readings come from?</summary>
+      <p>Weather uses data from the National Weather Service API and NOAA. Check Sources in Weather for provider credits. A station reading and a forecast for the same area can differ.</p>
+    </details>
+    <p><strong>For severe weather, follow official warnings.</strong> Use the National Weather Service and local emergency alerts. Don’t wait for Weather to refresh before you take action.</p>
+
+    <h2>Places and location</h2>
+    <details id="search">
+      <summary>How do I find the right town?</summary>
+      <p>Add the state name or its two-letter abbreviation to narrow the results. Check the state before selecting a match. If you’re looking for a township, try including “Township” in the name.</p>
+    </details>
+    <details id="location">
+      <summary>What if “Use my location” doesn’t work?</summary>
+      <p>You can always search by name instead. To try again, check location access for Weather in your browser’s site settings or your device’s privacy settings, then return to Search and choose “Use my location.”</p>
+      <p>If the result is in the wrong area, select the place manually. You don’t need to grant more precise access to search by name.</p>
+    </details>
+    <details id="places">
+      <summary>Where are my saved places?</summary>
+      <p>Open Places on the same device and in the same app or browser profile you used to save them. If you’re using the website, check that you opened the same web address.</p>
+      <p>Private browsing or clearing site data can remove local settings. If a place is gone, find it in Search and add it again.</p>
+    </details>
+    <details id="display">
+      <summary>What if the weather scene is blank or frozen?</summary>
+      <p>Reopen Weather with a working connection. If only the graphics are missing, close other graphics-heavy tabs or apps and try again. On the web, try an up-to-date browser with graphics acceleration available.</p>
+      <p>If a saved link no longer opens, <a href="/">start from Weather home</a> and search for the place again. Clearing all your site data can remove saved places, so leave that as a last resort.</p>
+    </details>
+
+    <h2 id="contact">Still need help?</h2>
+    <p>Use this outline to describe the issue. A town and state are enough for a forecast problem. Leave out your street address, coordinates and any private details visible in screenshots.</p>
+    <pre id="note">Screen or feature:
+What I did:
+What I expected:
+What happened:
+Device and app or browser version:
+Approximate time and time zone:
+Town and state (optional):</pre>
+    <p><button type="button" class="action" id="copy-note" hidden>Copy outline</button> <span id="copy-result" role="status"></span></p>
+    <!-- weather:support-contact -->
+  </main>
+  <footer>
+    <a href="/">Back to Weather</a>
+    <a href="/privacy/">Privacy and location controls</a>
+  </footer>
+  <script defer src="/support/copy-note.js"></script>
+</body>
+</html>

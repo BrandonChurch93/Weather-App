@@ -1,0 +1,144 @@
+// Visitor-only. No world, Three, config data or clock in the startup graph.
+import type { Level } from '../../core/config';
+import { heavier, lighter } from '../level';
+
+export type GraphicsFallback = 'no-webgl2' | 'software' | 'context-lost' | 'slow' | 'stalled';
+export type GraphicsMode = Level | 'light';
+
+// Cap the whole pass, not just DPR: even DPR 1 is eight megapixels on a 4K
+// display. Layout, text, hit testing and the recording buffer are unaffected.
+const budget = {
+  high:   { pixels: 2_100_000, dpr: 2,    floor: 49 },
+  medium: { pixels: 1_100_000, dpr: 1.35, floor: 37 },
+  low:    { pixels:   520_000, dpr: 1,    floor: 25 },
+};
+
+export function visitorRatio(level: Level, width: number, height: number, dpr: number): number {
+  const w = Math.max(1, width), h = Math.max(1, height);
+  const { pixels, dpr: cap } = budget[level];
+  return Math.min(dpr > 0 ? dpr : 1, cap, 4096 / Math.max(w, h), Math.sqrt(pixels / (w * h)));
+}
+
+// Request the actual canvas once. The runtime reuses this context, so the
+// options match core/renderer. Live layout transitions also read the old frame.
+function acquire(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
+  try {
+    return canvas.getContext('webgl2', {
+      alpha: false, antialias: false, depth: true, stencil: false, premultipliedAlpha: true,
+      preserveDrawingBuffer: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true,
+    });
+  } catch { return null; }
+}
+
+function software(gl: WebGL2RenderingContext): boolean {
+  try {
+    const debug = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+    return /swiftshader|llvmpipe|softpipe|software|lavapipe|swrast|basic render driver|warp rasterizer/i.test(name);
+  } catch { return false; } // Masked GPU names: rely on completed frames.
+}
+
+/** Call before importing the runtime. Initial failure is returned by mode();
+ * the callback is for later failures only. Stop scheduling work and dispose
+ * the runtime before calling dispose(). A retry must use a new canvas. */
+export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (reason: GraphicsFallback) => void) {
+  const gl = acquire(canvas);
+  const doc = canvas.ownerDocument;
+  const device = doc.defaultView?.navigator as (Navigator & { deviceMemory?: number }) | undefined;
+  const memory = device?.deviceMemory ?? Infinity;
+  const cores = device?.hardwareConcurrency || Infinity;
+  let level: Level = memory <= 2 || cores <= 2 ? 'low' : memory <= 4 || cores <= 4 ? 'medium' : 'high';
+  let reason: GraphicsFallback | null = !gl ? 'no-webgl2' : gl.isContextLost() ? 'context-lost' : software(gl) ? 'software' : null;
+  let disposed = false;
+  let last: number | null = null;
+  let waitingSince: number | null = null;
+  let gaps: number[] = [];
+  let elapsed = 0, under = 0, over = 0, changes = 0;
+  let rate: number | null = null;
+  let longFrames = 0, measured = 0;
+  const left = new Set<Level>();
+  const mode = (): GraphicsMode => reason || disposed ? 'light' : level;
+  function reset() {
+    last = rate = waitingSince = null;
+    gaps = [];
+    elapsed = under = over = 0;
+  }
+  function fallback(why: GraphicsFallback) {
+    if (reason || disposed) return;
+    reason = why;
+    onFallback(why);
+  }
+  // Don't revive a stale world over a newer place or route on restoration.
+  const lost = () => fallback('context-lost');
+  if (!reason) {
+    canvas.addEventListener('webglcontextlost', lost);
+    doc.addEventListener('visibilitychange', reset);
+  }
+
+  // Check at warm-up slice and fence boundaries. Use the live wall clock,
+  // not the motion clock (which can be held waiting for the very same GPU).
+  // No extra timers, readPixels, finish() or second animation loop.
+  function active(nowSeconds: number): boolean {
+    if (mode() === 'light') return false;
+    if (gl?.isContextLost()) fallback('context-lost');
+    else if (!doc.hidden) {
+      waitingSince ??= nowSeconds;
+      if (nowSeconds - waitingSince >= (last === null ? 12 : 4)) fallback('stalled');
+    }
+    return mode() !== 'light';
+  }
+
+  // Pass only completed frames (not animation ticks). The first completion
+  // establishes a baseline. Trim the largest interval in each independent
+  // window so a single shader stall cannot permanently lower a tier.
+  function completed(nowSeconds: number): boolean {
+    if (mode() === 'light' || doc.hidden || !Number.isFinite(nowSeconds)) return false;
+    if (last !== null && nowSeconds <= last) return false;
+    const start = last;
+    last = waitingSince = nowSeconds;
+    if (start === null) return false;
+    const dt = nowSeconds - start;
+    measured++;
+    if (dt > 0.05) longFrames++;
+    gaps.push(dt);
+    elapsed += dt;
+    if (gaps.length < 4 || (elapsed < 0.85 && gaps.length < 256)) return false;
+    const sampled = elapsed - Math.max(...gaps);
+    rate = (gaps.length - 1) / sampled;
+    gaps = [];
+    elapsed = 0;
+    under = rate < budget[level].floor ? under + 1 : 0;
+    over = rate >= 56 ? over + sampled : 0;
+    const up = heavier(level);
+    let next: Level | null = level;
+    if (under >= 2 || rate < 12) {
+      next = level !== 'low' && rate < 22 ? 'low' : lighter(level);
+      left.add(level);
+    } else if (over >= 10 && up && !left.has(up)) next = up;
+    if (next === null) {
+      fallback('slow');
+      return false;
+    }
+    if (level === next) return false;
+    level = next;
+    changes++;
+    reset();
+    return true;
+  }
+  return {
+    mode, level: () => level, reset, active, completed,
+    ratio: (width: number, height: number, dpr: number) => visitorRatio(level, width, height, dpr),
+    read: () => ({ mode: mode(), reason, rate, changes, measured, longFrames }),
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      canvas.removeEventListener('webglcontextlost', lost);
+      doc.removeEventListener('visibilitychange', reset);
+      try {
+        if (gl && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch { /* Context already gone or extension disabled. */ }
+    },
+  };
+}
+
+export type VisitorGraphics = ReturnType<typeof createVisitorGraphics>;

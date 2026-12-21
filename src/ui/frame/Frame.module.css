@@ -9,6 +9,65 @@
   position: absolute;
   box-sizing: border-box;
 }
+.interface[data-visitor-body] {
+  pointer-events: none;
+}
+.interface[data-visitor-body] > :is([data-visitor-nav], [data-part='search-field']) {
+  pointer-events: auto;
+}
+/* Visitor glass lives with the controls, not either half of a scene move.
+   This is also the first paint and the fallback when WebGL is unavailable. */
+.visitorPill {
+  z-index: 3;
+  border-radius: 999px;
+  background: linear-gradient(174deg, rgb(27 42 64 / 68%), rgb(5 13 31 / 77%));
+  box-shadow: inset 0 0 0 1px rgb(225 240 255 / 31%), inset 0 1px rgb(255 255 255 / 30%), 0 3px 12px rgb(0 7 29 / 12%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  backdrop-filter: blur(14px) saturate(125%);
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+.visitorPill[data-dimmed]:not(:focus-within) {
+  opacity: .62;
+}
+.track {
+  position: relative;
+  height: 100%;
+  display: flex;
+}
+.selection {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(rgb(244 250 255 / 26%), rgb(214 232 255 / 15%));
+  box-shadow: inset 0 0 0 1px rgb(240 248 255 / 34%), inset 0 1px rgb(255 255 255 / 40%), 0 1px 5px rgb(0 7 29 / 20%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .visitorPill:not([data-reduced]) .selection {
+    transition: left 260ms cubic-bezier(.2, .78, .23, 1), width 260ms cubic-bezier(.2, .78, .23, 1);
+  }
+}
+.visitorPill .destination {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  flex: none;
+}
+.visitorPill .destination:focus-visible::after {
+  outline-offset: -3px;
+  outline-color: currentColor;
+}
+.destination[data-state='pressed'] > span:first-child {
+  opacity: .75;
+}
+@media (forced-colors: active) {
+  .selection {
+    outline: 1px solid Highlight;
+  }
+  .destination[aria-current] {
+    text-decoration: underline;
+  }
+}
 .block {
   box-sizing: border-box;
   padding: 18px 24px;

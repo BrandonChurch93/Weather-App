@@ -207,7 +207,7 @@ describe('one request at a time per address: the readers a page is given', () =>
     expect(s.twice).toEqual({});
   });
 
-  it('an answer that lands after the limit and before the next ask: the call is not ended, no one reads it, and the next ask is a new call', async () => {
+  it('an answer that lands after the limit and before the next ask is used once, then a new call starts', async () => {
     const w = world();
     const s = host(w, (_address, n) => (n === 1 ? 12 : 1));
     const made = page(w, s.fetch);
@@ -219,10 +219,63 @@ describe('one request at a time per address: the readers a page is given', () =>
     expect(s.ended).toEqual([]);
     expect(await ended(w, first)).toBeNull();
     const second = made.outside!(POINT);
-    expect(s.asked).toEqual([POINT, POINT]);
+    expect(await ended(w, second)).toEqual({ of: POINT, n: 1 });
+    expect(s.asked).toEqual([POINT]);
     expect(s.ended).toEqual([]);
+    const third = made.outside!(POINT);
+    expect(s.asked).toEqual([POINT, POINT]);
     await w.run(1);
-    expect(await ended(w, second)).toEqual({ of: POINT, n: 2 });
+    expect(await ended(w, third)).toEqual({ of: POINT, n: 2 });
+  });
+
+  it('expires an unclaimed late success 60 seconds from the original start, not its arrival', async () => {
+    const w = world();
+    const s = host(w, (_address, n) => n === 1 ? 12 : 1, (_address, n) => ({ n }));
+    const ask = page(w, s.fetch).outside!;
+    const first = ask('expiry');
+    await w.run(12);
+    expect(await ended(w, first)).toBeNull();
+    await w.run(48);
+    const fresh = ask('expiry');
+    expect(await ended(w, fresh)).toBe('out');
+    await w.run(1);
+    expect(await ended(w, fresh)).toEqual({ n: 2 });
+  });
+
+  it('never holds a late null for the next asker', async () => {
+    const w = world();
+    let calls = 0;
+    const ask = onePerAddress<string>(async () => {
+      const n = ++calls;
+      await w.wait(n === 1 ? 12_000 : 1_000);
+      return n === 1 ? null : 'fresh';
+    }, w.clock, w.nextFrame);
+    const first = ask('late-null');
+    await w.run(12);
+    expect(await ended(w, first)).toBeNull();
+    const fresh = ask('late-null');
+    expect(await ended(w, fresh)).toBe('out');
+    await w.run(1);
+    expect(await ended(w, fresh)).toBe('fresh');
+    expect(calls).toBe(2);
+  });
+
+  it('ignores an expired request that resolves after its replacement despite abort', async () => {
+    const w = world();
+    let calls = 0;
+    const ask = onePerAddress<string>(async () => {
+      const n = ++calls;
+      await w.wait(n === 1 ? 75_000 : 12_000);
+      return n === 1 ? 'expired' : 'replacement';
+    }, w.clock, w.nextFrame);
+    const first = ask('retry');
+    await w.run(60);
+    expect(await ended(w, first)).toBeNull();
+    const next = ask('retry');
+    await w.run(15);
+    expect(await ended(w, next)).toBeNull();
+    expect(await ended(w, ask('retry'))).toBe('replacement');
+    expect(calls).toBe(2);
   });
 
   it('the list of the data repo is still asked past the cache, and no other address is', async () => {

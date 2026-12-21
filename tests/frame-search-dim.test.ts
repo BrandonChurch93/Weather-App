@@ -67,7 +67,14 @@ describe('the dim behind Search', () => {
     expect(main).toMatch(/let canvasGlass = glassByCanvas\(drawerOf\(window\.location\.href\) === 'standins' \? 'standins' : 'pipeline'\);/);
     // Restated Dec 11, 2026 (was: `} catch (error) { note = error instanceof NoWebGL2Error ...; canvasGlass = false;`): with no
     // WebGL2 the frame says the line (noPicture), the plain block is for any other fault; the switch is still set off there.
-    expect(main).toMatch(/\} catch \(error\) \{[^}]*if \(error instanceof NoWebGL2Error\) noPicture = [^\n]*\n\s*else note = [^\n]*\n\s*canvasGlass = false;/);
+    // Limit the check to runtime creation. The visitor fallback can install
+    // subscriptions and redraw inside nested blocks before the legacy path.
+    const fallback = main.match(/const onCanvas\b[\s\S]*?runtime\s*=\s*createRuntime\([\s\S]*?\bcatch\s*\([^)]*\)\s*\{([\s\S]*?)\n    \}/)?.[1] ?? '';
+    expect(fallback).toMatch(/instanceof\s+NoWebGL2Error\b[\s\S]*?\bnoPicture\s*=/);
+    expect(fallback).toMatch(/\bnote\s*=/);
+    expect(fallback).toMatch(/\bcanvasGlass\s*=\s*false\s*;/);
+    expect(fallback).toMatch(/\bvisitor\b|\baddress\.mode\s*===\s*['"]live['"]/);
+    expect(fallback).toMatch(/\brender\s*\(/);
     // No flag is left: the layer is a means with a name, and its row is a fallback.
     expect(read('src/ui/frame/dim.tsx')).not.toMatch(/STAND_IN/);
   });

@@ -47,7 +47,7 @@ const feature = (parameters: Record<string, unknown> = {}, over: Record<string, 
 });
 const alerts = (features: unknown[]) => parseAlerts({ type: 'FeatureCollection', features, updated: '2026-06-19T01:40:00+00:00' });
 /** What the storm shows, by name: the warning with `parameters` over the day's, the storm block with a top of `topKm`. */
-const shown = (parameters: Record<string, unknown> = {}, topKm: number | null = 15.24): Record<string, string> => {
+const shown = (parameters: Record<string, unknown> = {}, topKm: unknown = 15.24): Record<string, string> => {
   const [warning] = sortStorms(alerts([feature(parameters)]), INSTANT);
   const storms = parseStormsIndex({ storms: [{ id: 'kffc-sv-0142', blockTime: '2026-06-19T01:36:00Z', echoTopKm: topKm }] });
   const values = stormValuesWith(warning!, { places: null, storms, instantMs: INSTANT });
@@ -88,7 +88,7 @@ describe('a storm gust, hail and cloud top outside their bounds are absent (12.3
   });
 
   it('a cloud top over 70,000 ft or under 0 is absent, and nothing else of the storm changes', () => {
-    for (const km of [21.4, 99, 9999, -1]) {
+    for (const km of [21.4, 99, 9999, -1, 0, 0.01, 0.15, NaN, Infinity, -Infinity, null, '15.24', '', true, [], {}]) {
       const got = shown({}, km);
       expect(got['storm.top'], `${km}`).toBeUndefined();
       expect(got, `${km}`).toEqual(without(day, ['storm.top']));
