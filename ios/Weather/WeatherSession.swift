@@ -30,7 +30,7 @@ final class WeatherSession: NSObject, ObservableObject, WKNavigationDelegate, WK
             Task { @MainActor [weak self, weak webView] in
                 let file = FileManager.default.temporaryDirectory.appendingPathComponent("weather-state")
                 for _ in 0..<24 {
-                    guard let self, let webView, !self.ready else { return }
+                    guard let self, let webView else { return }
                     let state = "active=\(self.phase == .active) pending=\(self.pendingLoad) installed=\(WeatherAssets.isInstalled) failed=\(self.issue != nil) loading=\(webView.isLoading)"
                     try? Data(state.utf8).write(to: file, options: .atomic)
                     let counts = try? await webView.evaluateJavaScript("""
@@ -237,8 +237,39 @@ final class WeatherSession: NSObject, ObservableObject, WKNavigationDelegate, WK
             #if DEBUG && targetEnvironment(simulator)
             // CI waits for the main-frame bridge's mounted surface, not just process launch.
             if ProcessInfo.processInfo.arguments.contains("--weather-smoke") {
-                let flag = FileManager.default.temporaryDirectory.appendingPathComponent("weather-ready")
-                try? Data("ready".utf8).write(to: flag, options: .atomic)
+                let folder = FileManager.default.temporaryDirectory
+                try? Data("ready".utf8).write(to: folder.appendingPathComponent("weather-ready"), options: .atomic)
+                // Exercise the public city search, never the device location command.
+                Task { @MainActor [weak view] in
+                    guard let view else { return }
+                    let passed = try? await view.callAsyncJavaScript("""
+                      const field = document.querySelector('.location-picker input[role=combobox]');
+                      if (!field) return false;
+                      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,'Boise');
+                      field.dispatchEvent(new Event('input',{bubbles:true}));
+                      const wait = () => new Promise(resolve => setTimeout(resolve,250));
+                      const visible = node => node.clientWidth && node.clientHeight &&
+                        (!node.checkVisibility || node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}));
+                      for (let i=0; i<120; ++i) {
+                        await wait();
+                        const option = [...document.querySelectorAll('#location-results [role=option]')]
+                          .find(node => /^Boise(?: City)?, ID/.test(node.textContent) && visible(node));
+                        if (!option) continue;
+                        option.click();
+                        for (let j=0; j<120; ++j) {
+                          await wait();
+                          if (!document.querySelector('.location-picker') &&
+                              [...document.querySelectorAll('canvas')].some(c => c.width>1 && c.height>1 && visible(c)) &&
+                              [...document.querySelectorAll('button,[role=button],[role=tab]')].some(visible)) return true;
+                        }
+                        return false;
+                      }
+                      return false;
+                      """, arguments: [:], in: nil, contentWorld: .page)
+                    if passed as? Bool == true {
+                        try? Data("forecast".utf8).write(to: folder.appendingPathComponent("weather-forecast"), options: .atomic)
+                    }
+                }
             }
             #endif
             startup?.cancel()

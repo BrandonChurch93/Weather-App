@@ -206,8 +206,8 @@
     check();
   }, true);
 
-  // A document load on its own isn't a successful boot. Wait for the
-  // weather surface and controls to mount and survive two paint cycles.
+  // A fresh visitor sees only the location picker until choosing a city.
+  // Require either that usable picker or the forecast, across two paints.
   let ready = false;
   let readyFrame = null;
   let readyTimer = null;
@@ -230,11 +230,21 @@
     }
     return true;
   };
-  const mounted = () => foreground() && document.body && !document.getElementById("pre") &&
+  const pickerMounted = () => {
+    const picker = document.querySelector(".location-picker");
+    if (!picker || !visibleForReady(picker)) return false;
+    const input = document.querySelector("input[role=combobox]");
+    const button = document.querySelector(".location-device");
+    return [input, button].every(el => el && !el.disabled &&
+      el.closest(".location-picker") === picker && visibleForReady(el));
+  };
+  const forecastMounted = () =>
     Array.from(document.querySelectorAll("button, [role=button], [role=tab], input[type=search]"))
       .some(visibleForReady) &&
     Array.from(document.querySelectorAll("canvas")).some(canvas =>
       canvas.width > 1 && canvas.height > 1 && !lost.has(canvas) && visibleForReady(canvas));
+  const mounted = () => foreground() && document.body && !document.getElementById("pre") &&
+    (pickerMounted() || forecastMounted());
   const observer = new MutationObserver(check);
   function pauseReadiness() {
     if (readyFrame !== null) cancelAnimationFrame(readyFrame);

@@ -35,6 +35,26 @@ test('Bundled app reads permission, waits for two paints, then sends a ready req
     [['weatherNative', 'permission'], ['weatherNative', 'ready']]);
 });
 
+test('Fresh start needs a usable location picker before a forecast canvas exists', () => {
+  const { add, calls, clock, canvas, mutate } = bridge();
+  canvas.isConnected = false;
+  const picker = add('section', { class: 'location-picker' });
+  add('button', { class: 'location-device' }, picker);
+  clock.frame(3);
+  assert.equal(calls.length, 1);
+  const input = add('input', { role: 'combobox' }, picker);
+  input.hidden = true;
+  mutate(input, null);
+  clock.frame(3);
+  assert.equal(calls.length, 1);
+  input.hidden = false;
+  mutate(input, null);
+  clock.frame();
+  assert.equal(calls.length, 1);
+  clock.frame();
+  assert.deepEqual(calls.map(c => c.body.kind), ['permission', 'ready']);
+});
+
 test('A trusted location selection reaches WebKit without waiting for a permission reply', async t => {
   const { gesture, calls, navigator, clock } = bridge();
   const errors = [];
