@@ -1,5 +1,13 @@
 # Progress
 
+## Dec 22, 12:24 AM Mountain — visitor forecasts, native launch and film
+
+- Step in hand: obtain the device-by-device outcome of the existing iOS check and inspect the authorized private return of the existing UHD Moon test before recording the master. Do not duplicate either run.
+- Visitor: 1997e7969d follows 5ad9d941c on main. It fits whole Hourly cards, centers the selected hour within the scroll limits, and distinguishes a saved forecast from a current one while the selected place refreshes. A private preview was uploaded; this is not a new public release. Keep the delivered Meridian walkthrough and its source recording.
+- Native: in run 50997785272 the reviewed web payload, unsigned device Release and simulator Debug builds had passed at this checkpoint. Launch was still in progress. Require the Boise picker selection, mounted canvas, controls and forecast evidence separately for iPhone and iPad. An unsigned build is not a signed distribution.
+- Film: the GPU worker reported the two UHD60 Aurora transition ranges complete, but the receipt is not the images. The supported file return was denied. Partner was asked once for an authorized private export, remote assembly space and a private large-file delivery route. Queued is not confirmed. No repeat access attempt, replacement render, public transfer or local assembly on the nearly full disk.
+- After private return: validate the manifest and files, inspect Moon entry and exit at native size, then finish the 6,600-frame 3840×2160 body at 60 fps and both prompt variants with the December 4 track. Verify sync, loop, poster and five stills before delivery. No master is claimed at this checkpoint.
+
 ### December 20, 2026 · 3:34 PM MST · application integration
 
 - DATA through 80 integrated. MEASURED in Walk 50 holds 1–3: 128 files, 2,420 passed, nine skipped, none failed. Holds 4–5 not counted in this checkpoint.
