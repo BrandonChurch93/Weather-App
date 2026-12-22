@@ -326,6 +326,14 @@ async function prepare(input, extra) {
   try {
     writeWeb(join(stage, 'Web'), files, index)
     writeFileSync(join(stage, receipt), proof, { flag: 'wx' })
+    // Xcode's script sandbox does not infer all descendants of Bundle.
+    // Declare the exact catalog and inputs, including directories we enumerate.
+    const inputs = new Set([catalog])
+    for (const name of files.keys()) {
+      for (let part = name; part !== '.'; part = posix.dirname(part)) inputs.add(part)
+    }
+    const list = [...inputs].sort().map(part => '$(SRCROOT)/Bundle/Prepared/Web/' + part + '\n').join('')
+    writeFileSync(join(stage, 'Inputs.xcfilelist'), list, { flag: 'wx' })
     validated(stage)
     const web = join(prepared, 'Web')
     const previous = join(stage, 'previous')
@@ -336,6 +344,7 @@ async function prepare(input, extra) {
     }
     try {
       renameSync(join(stage, 'Web'), web)
+      renameSync(join(stage, 'Inputs.xcfilelist'), join(prepared, 'Inputs.xcfilelist'))
       renameSync(join(stage, receipt), join(prepared, receipt))
     } catch (error) {
       if (lstatSync(web, { throwIfNoEntry: false })) renameSync(web, join(stage, 'Web'))

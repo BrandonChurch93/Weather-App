@@ -178,13 +178,17 @@
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = ();
+			inputFileListPaths = (
+				"$(SRCROOT)/Bundle/Prepared/Inputs.xcfilelist",
+			);
 			inputPaths = (
 				"$(SRCROOT)/Tools/prepare-web.mjs",
-				"$(SRCROOT)/Bundle",
+				"$(SRCROOT)/Bundle/Prepared/Receipt.json",
+				"$(SRCROOT)/Bundle/Prepared/Web/",
 			);
 			name = "Install verified visitor resources";
 			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Web",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Web/",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
