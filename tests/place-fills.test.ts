@@ -16,6 +16,7 @@ const RECORDED_AT = Date.parse('2026-12-05T06:39:00Z');
 const manifest = JSON.parse(readFileSync(join(RECORDED, 'manifest.json'), 'utf8')) as { files: { path: string; address: string }[]; places: { id: string; name: string; state: string; latitude: number; longitude: number }[] };
 const byAddress = new Map(manifest.files.map((f) => [f.address, f.path]));
 const denver = manifest.places.find((p) => p.id === 'denver-co')!;
+const seattlePlace = manifest.places.find((p) => p.id === 'seattle-wa')!;
 const repo = (address: string) => fromDisk(join(__dirname, '..', address));
 const list = () => fromDisk(join(__dirname, '..', 'data', 'places', 'places.json'));
 const turns = async (): Promise<void> => {
@@ -33,7 +34,7 @@ const ALERTS = 'https://api.weather.gov/alerts/active?event=Severe%20Thunderstor
  * `gate.fails` fails them; `gate.said` is the browser's word on its connection (with none, every call fails);
  * `gate.wait` keeps the 2.0 s hold of the readings from ending until `open`.
  */
-async function page() {
+async function page(visitor = false) {
   const gate: { holds: ((file: string, asked: string) => boolean) | null; fails: ((file: string) => boolean) | null; said: boolean; wait: boolean } = { holds: null, fails: null, said: true, wait: false };
   const opens: (() => void)[] = [];
   const calls: string[] = [];
@@ -48,11 +49,12 @@ async function page() {
     return JSON.parse(readFileSync(join(RECORDED, file), 'utf8'));
   };
   const wait = (ms: number): Promise<void> => (gate.wait && ms === 2000 ? new Promise<void>((done) => opens.push(done)) : Promise.resolve());
-  const source = createSource(config, home, { outside, wait, firstPlace: denver, sameOrigin: repo, places: list, online: () => gate.said });
-  source.values(home, RECORDED_AT);
-  await source.load(home, RECORDED_AT);
+  const initial = visitor ? at('/?place=denver-co') : home;
+  const source = createSource(config, initial, { outside, wait, firstPlace: denver, sameOrigin: repo, places: list, visitor, ...(visitor ? { livePlaces: [denver] } : {}), online: () => gate.said });
+  source.values(initial, RECORDED_AT);
+  await source.load(initial, RECORDED_AT);
   await turns();
-  expect(source.values(home, RECORDED_AT).get('now.temp')?.text).toBe('36°');
+  expect(source.values(initial, RECORDED_AT).get('now.temp')?.text).toBe('36°');
   // The place list is read off the disk at the first ask for a place it must name: the page asks again each frame, as here.
   const glance = async (address: typeof home, ms: number) => {
     for (let frame = 0; frame < 3; frame += 1) {
@@ -100,6 +102,44 @@ describe('Live: a place picked in Search', () => {
     expect(bare.down).toBeNull();
     await p.open();
     expect(p.source.values(seattle, RECORDED_AT + 2000).get('now.temp')?.text).toBe('48°');
+  });
+
+  it('keeps a visitor’s observation visible without claiming the pending forecasts failed', async () => {
+    const p = await page(true);
+    p.source.selectPlace(seattlePlace);
+    p.gate.holds = (file) => file === 'hourly/seattle-wa.json' || file === 'forecast/seattle-wa.json';
+    const part = await p.glance(seattle, RECORDED_AT + 1000);
+    expect(part.get('now.temp')?.text).toBe('48°');
+    expect(part.down).toBeNull();
+    await p.open();
+    const ended = p.source.values(seattle, RECORDED_AT + 2000);
+    expect(ended.down).toBeNull();
+  });
+
+  it.each(['hourly', 'forecast'])('keeps the visitor reading while only %s is pending', async (product) => {
+    const p = await page(true);
+    p.source.selectPlace(seattlePlace);
+    p.gate.holds = (file) => file === `${product}/seattle-wa.json`;
+    const part = await p.glance(seattle, RECORDED_AT + 1000);
+    expect(part.get('now.temp')?.text).toBe('48°');
+    expect(part.down).toBeNull();
+    await p.open();
+    const ended = p.source.values(seattle, RECORDED_AT + 2000);
+    expect(ended.get('now.temp')?.text).toBe('48°');
+    expect(ended.down).toBeNull();
+  });
+
+  it('reports a real visitor outage when both pending forecast calls fail', async () => {
+    const p = await page(true);
+    p.source.selectPlace(seattlePlace);
+    p.gate.holds = (file) => file === 'hourly/seattle-wa.json' || file === 'forecast/seattle-wa.json';
+    p.gate.fails = file => file === 'hourly/seattle-wa.json' || file === 'forecast/seattle-wa.json';
+    const part = await p.glance(seattle, RECORDED_AT + 1000);
+    expect(part.get('now.temp')?.text).toBe('48°');
+    expect(part.down).toBeNull();
+    await p.open();
+    const ended = p.source.values(seattle, RECORDED_AT + 2000);
+    expect(ended.down).toBe('forecast');
   });
 
   it('a call of it that fails for good is said when its calls have ended, and not before', async () => {

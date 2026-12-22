@@ -1629,7 +1629,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!repoQuiet && address.route === 'map' && address.layer === 'rain') void loadRain(address);
       if (!repoQuiet && address.route === 'map' && address.layer === 'rain') void loadHour(address);
     }
-    const cacheKey = `${live && cutOff ? 'c' : ''}${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}|${live ? '' : (address.time ?? '')}`;
+    const cacheKey = `${live && cutOff ? 'c' : ''}${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}${live && options.visitor && loading.has('live') ? 'p' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}|${live ? '' : (address.time ?? '')}`;
     if (live && arriving !== null && !isHeld(found)) return noted(address, withRows(address, key, live, makeArriving(address)), worldMs);
     // Live: a changed answer's raw numbers go to the stage eased (./easeLive.ts); a made page's values are handed as they are.
     if (cache !== null && cache.key === cacheKey) return live ? shown(address, cache.values, worldMs) : cache.values;
@@ -2005,9 +2005,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // the reading of the place in view (Denver, not saved, not shown) was past its age, the state was `stale`, and Places
     // read "Quiet everywhere." over one empty dome with no word of how to add a place. `no-places` stands before it.
     const nothingShown = noPlaces && slot.ids('place').length === 0;
-    const pending = live && options.visitor && !offline && !cutOff && loading.has('live') &&
-      !failedForecast &&
-      !slot.get('now.temp') && !place?.periods?.hourly && !place?.periods?.daily;
+    // The station, hourly and daily products can arrive in any order. Keep
+    // showing the available readings without treating a partial load as an outage.
+    const waitingForForecast = live && options.visitor && !offline && !cutOff &&
+      loading.has('live') && !failedForecast && (!place?.periods?.hourly || !place?.periods?.daily);
+    const pending = waitingForForecast && !slot.get('now.temp');
     return {
       ...(live && options.visitor && place ? products(place) : {}),
       get: (name): Value | undefined => {
@@ -2044,7 +2046,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // no note at all under the state it was asked for. With nothing down by the data the address's state now names
       // a source of its own: on the Map the radar on the Rain layer and the warnings on the others (the notes the Map
       // shows), the forecast on every other page. A source that IS down keeps its own name. A first form.
-      down: ((own: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null) => own ?? (address.state === 'source-down' ? (address.route === 'map' ? (address.layer === 'rain' ? 'radar' : 'warnings') : 'forecast') : null))(
+      down: ((own: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null) => (waitingForForecast && own === 'forecast' ? null : own) ?? (address.state === 'source-down' ? (address.route === 'map' ? (address.layer === 'rain' ? 'radar' : 'warnings') : 'forecast') : null))(
         address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet || (address.route === 'now' && place === null && indexedCity !== undefined) ? 'forecast' : slot.state === null ? mapDown : null)),
       ),
       locationOn: live ? hereNow() !== null : set.currentPlace !== null,

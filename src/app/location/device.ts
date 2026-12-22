@@ -3,9 +3,9 @@ import { deviceTimer } from '../../data/browser';
 import type { LivePlace } from '../../data/load';
 import { devicePlace } from './lookup';
 
-export const DENIED = 'Location access is off. Allow it in your browser’s site settings and try again, or search below.';
-const TIMEOUT = 'Finding your location took too long. Try again or search below.';
-const FAILED = 'Your location is unavailable. Try again or search below.';
+export const DENIED = 'Location access is off. Allow it in your browser’s site settings and try again, or enter a city or ZIP code.';
+const TIMEOUT = 'Finding your location took too long. Try again or enter a city or ZIP code.';
+const FAILED = 'Your location is unavailable. Try again or enter a city or ZIP code.';
 const LIMIT = 10_000;
 
 export async function permission(): Promise<PermissionStatus | null> {
