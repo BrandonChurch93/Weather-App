@@ -48,12 +48,17 @@ function directory(path, create = false) {
   check(lstatSync(path, { throwIfNoEntry: false })?.isDirectory(), 'Expected a directory, not a link: ' + path)
 }
 
+// Visitor 84fddabb: the entry imports this reduced settings object (not film
+// footage or source config). Re-review both path and bytes on any change.
+const reviewedSettings = 'assets/showcase-B7fJJEgs.js'
+const reviewedSettingsSHA = '09a9273c046c6b71bcd47de89c539baa137d67fc37a9eeeca8a356fe30ab869e'
+
 function typeFor(name) {
   const type = name === 'fonts/LICENSE.txt' ? 'text/plain' : mime.get(ext(name))
   check(name.length < 512 && name.split('/').every(part =>
     /^[a-zA-Z0-9_@-][a-zA-Z0-9_@.+ -]*$/.test(part) && !/[. ]$/.test(part)),
   'Unsafe asset path: ' + name)
-  check(type && !excluded.test(name) && name.toLowerCase() !== catalog.toLowerCase() &&
+  check(type && (!excluded.test(name) || name === reviewedSettings) && name.toLowerCase() !== catalog.toLowerCase() &&
     name.toLowerCase() !== receipt.toLowerCase(), 'Not a visitor asset: ' + name)
   check(type !== 'text/html' || name === 'index.html', 'Unexpected document: ' + name)
   check(!javascript(name) || name.startsWith('assets/'), 'Expected a built Vite module: ' + name)
@@ -72,7 +77,9 @@ function readInside(root, name, optional = false) {
     if (i !== parts.length - 1) check(stat.isDirectory(), 'Invalid asset directory: ' + name)
     else check(stat.isFile() && stat.size > 0 && stat.size <= maxBytes, 'Invalid file: ' + name)
   }
-  return readFileSync(path)
+  const data = readFileSync(path)
+  if (name === reviewedSettings) check(sha(data) === reviewedSettingsSHA, 'Unreviewed visitor settings')
+  return data
 }
 
 function resource(value, owner) {
