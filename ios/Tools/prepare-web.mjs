@@ -2,7 +2,7 @@
 // Xcode's sandboxed install phase needs only Node, this file and ios/Bundle.
 import { createHash } from 'node:crypto'
 import {
-  lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync,
+  lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync,
   rmSync, writeFileSync,
 } from 'node:fs'
 import { dirname, isAbsolute, join, posix, resolve } from 'node:path'
@@ -284,22 +284,18 @@ function validated(base) {
   directory(web)
   const files = new Map()
   let bytes = 0
-  function load(prefix) {
-    for (const part of readdirSync(join(web, prefix), { withFileTypes: true })) {
-      const name = prefix + part.name
-      if (part.isDirectory()) load(name + '/')
-      else if (name !== catalog) {
-        typeFor(name)
-        const data = readInside(web, name)
-        bytes += data.length
-        check(bytes <= maxBytes, 'Prepared package is too large')
-        files.set(name, data)
-      }
-    }
+  // Sandbox grants individual inputs, not directory enumeration. Never
+  // install unlisted files. Recompute both catalog and receipt before writing.
+  const manifest = readInside(web, catalog)
+  for (const name of Object.keys(JSON.parse(manifest).files)) {
+    typeFor(name)
+    const data = readInside(web, name)
+    bytes += data.length
+    check(bytes <= maxBytes, 'Prepared package is too large')
+    files.set(name, data)
   }
-  load('')
   const { index, proof, bytes: size } = describe(files)
-  check(readInside(web, catalog).equals(index) && readInside(base, receipt).equals(proof),
+  check(manifest.equals(index) && readInside(base, receipt).equals(proof),
     'Visitor bundle or packaging tool changed. Run prepare again from a fresh visitor export.')
   return { files, index, bytes: size }
 }
@@ -327,13 +323,15 @@ async function prepare(input, extra) {
     writeWeb(join(stage, 'Web'), files, index)
     writeFileSync(join(stage, receipt), proof, { flag: 'wx' })
     // Xcode's script sandbox does not infer all descendants of Bundle.
-    // Declare the exact catalog and inputs, including directories we enumerate.
+    // Declare the exact catalog and inputs, including directories we stat.
     const inputs = new Set([catalog])
     for (const name of files.keys()) {
       for (let part = name; part !== '.'; part = posix.dirname(part)) inputs.add(part)
     }
     const list = [...inputs].sort().map(part => '$(SRCROOT)/Bundle/Prepared/Web/' + part + '\n').join('')
     writeFileSync(join(stage, 'Inputs.xcfilelist'), list, { flag: 'wx' })
+    const outputs = list.replaceAll('$(SRCROOT)/Bundle/Prepared/', '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/')
+    writeFileSync(join(stage, 'Outputs.xcfilelist'), outputs, { flag: 'wx' })
     validated(stage)
     const web = join(prepared, 'Web')
     const previous = join(stage, 'previous')
@@ -345,6 +343,7 @@ async function prepare(input, extra) {
     try {
       renameSync(join(stage, 'Web'), web)
       renameSync(join(stage, 'Inputs.xcfilelist'), join(prepared, 'Inputs.xcfilelist'))
+      renameSync(join(stage, 'Outputs.xcfilelist'), join(prepared, 'Outputs.xcfilelist'))
       renameSync(join(stage, receipt), join(prepared, receipt))
     } catch (error) {
       if (lstatSync(web, { throwIfNoEntry: false })) renameSync(web, join(stage, 'Web'))

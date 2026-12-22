@@ -187,6 +187,9 @@
 				"$(SRCROOT)/Bundle/Prepared/Web/",
 			);
 			name = "Install verified visitor resources";
+			outputFileListPaths = (
+				"$(SRCROOT)/Bundle/Prepared/Outputs.xcfilelist",
+			);
 			outputPaths = (
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Web/",
 			);
