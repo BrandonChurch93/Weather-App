@@ -23,6 +23,18 @@ struct WeatherSurface: UIViewRepresentable {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.setURLSchemeHandler(WeatherAssets(), forURLScheme: WeatherAddress.scheme)
         let content = configuration.userContentController
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--weather-smoke") {
+            // Counters only: never collect page text, URL, errors or location.
+            content.addUserScript(WKUserScript(source: """
+              window.__weatherCounts = [0,0,0,0,0];
+              addEventListener('error', e => ++window.__weatherCounts[e.target === window ? 0 : 1], true);
+              addEventListener('unhandledrejection', () => ++window.__weatherCounts[2]);
+              addEventListener('securitypolicyviolation', () => ++window.__weatherCounts[3]);
+              addEventListener('webglcontextcreationerror', () => ++window.__weatherCounts[4], true);
+              """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
+        }
+        #endif
         content.addScriptMessageHandler(context.coordinator, contentWorld: .page,
                                         name: WeatherSession.channel)
         if let bridge = Self.bridge {

@@ -3,6 +3,7 @@
 set -euo pipefail
 app=${1:?Expected simulator app}
 bundle=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+result=0
 for family in iPhone iPad; do
   device=$(xcrun simctl list devices available -j | node -e '
     const {devices} = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
@@ -27,13 +28,18 @@ for family in iPhone iPad; do
   xcrun simctl launch "$device" "$bundle" --weather-smoke
   for ((i=0; i<90; i++)); do
     if [[ -s "$marker" ]]; then break; fi
+    if ((i % 10 == 0)) && [[ -s "$container/tmp/weather-state" ]]; then
+      echo "$family: $(<"$container/tmp/weather-state")"
+    fi
     sleep 1
   done
   if ! grep -qx ready "$marker" 2>/dev/null; then
     echo "::error::$family never reported the mounted Weather surface"
-    exit 1
+    result=1
+  else
+    echo "$family: native bridge received ready"
   fi
-  echo "$family: native bridge received ready"
   xcrun simctl shutdown "$device"
   trap - EXIT
 done
+exit "$result"

@@ -25,6 +25,29 @@ final class WeatherSession: NSObject, ObservableObject, WKNavigationDelegate, WK
         view = webView
         self.phase = phase
         webView.navigationDelegate = self
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--weather-smoke") {
+            Task { @MainActor [weak self, weak webView] in
+                let file = FileManager.default.temporaryDirectory.appendingPathComponent("weather-state")
+                for _ in 0..<24 {
+                    guard let self, let webView, !self.ready else { return }
+                    let state = "active=\(self.phase == .active) pending=\(self.pendingLoad) installed=\(WeatherAssets.isInstalled) failed=\(self.issue != nil) loading=\(webView.isLoading)"
+                    try? Data(state.utf8).write(to: file, options: .atomic)
+                    let counts = try? await webView.evaluateJavaScript("""
+                      [Number(document.hidden),Number(!!document.getElementById('pre')),
+                       document.querySelectorAll('canvas').length,
+                       document.querySelectorAll('button,[role=button],[role=tab],input[type=search]').length,
+                       Number(!!window.drawn),...(window.__weatherCounts||[])]
+                      """)
+                    if let numbers = counts as? [Int], numbers.count <= 10 {
+                        let report = state + " hidden/pre/canvas/controls/drawn/js/resource/rejection/csp/gl=\(numbers)"
+                        try? Data(report.utf8).write(to: file, options: .atomic)
+                    }
+                    try? await Task.sleep(for: .seconds(4))
+                }
+            }
+        }
+        #endif
         pendingLoad = true
         // Don't publish state while SwiftUI is still making the representable.
         Task { @MainActor [weak self, weak webView] in
