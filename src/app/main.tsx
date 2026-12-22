@@ -508,17 +508,21 @@ function resetVisitorGraphics() {
     forecastPreview = period;
     render();
   }
-  function selectLocation(place: LivePlace) {
-    if (disposed) return;
+  function adoptLocation(place: LivePlace) {
     locationGeneration++;
     restoringLocation = false;
-    if (!visitor) return;
-  currentPlace = place;
-  watchSelectedLocation();
+    currentPlace = place;
+    watchSelectedLocation();
     source.selectPlace(place);
-    if (visitor) rememberLocation(place);
-    source.values({ ...address, place: place.id }, realInstantMs());
+    rememberLocation(place);
+    source.values({ ...store.address(), place: place.id }, realInstantMs());
+    forecastPreview = null;
     choosing = false;
+  }
+
+  function selectLocation(place: LivePlace) {
+    if (disposed || !visitor) return;
+    adoptLocation(place);
     store.nav.go('now', { place: place.id });
     render();
   }
@@ -842,10 +846,30 @@ function resetVisitorGraphics() {
   // Keep a single Forecast mounted across hourly and daily history entries.
   // Navigation and weather must work even when the graphics runtime never starts.
   let followGraphicsRoute: (() => void) | undefined;
-  const unsubscribeRoute = store.subscribe(() => {
+  function showRoute() {
     if (disposed) return;
     const now = store.address();
     if (visitor) {
+      // Search, Places, Map and history change the address directly. Resolve
+      // the new point before loading: identical labels can span forecast grids.
+      if (currentPlace && now.place !== currentPlace.id && !choosing) {
+        const generation = ++locationGeneration;
+        const id = now.place;
+        forecastPreview = null;
+        const resolved = id && id !== 'here' ? lookupPlace(id) : Promise.resolve(null);
+        void resolved.catch(() => null).then(place => {
+          if (disposed || generation !== locationGeneration || choosing || store.address().place !== id) return;
+          if (!place || place.id !== id) {
+            // History cannot grant location access or reconstruct a GPS fix.
+            choosing = true;
+            render();
+            return;
+          }
+          adoptLocation(place);
+          showRoute();
+        });
+        return;
+      }
       if (now.route !== 'tonight' && now.route !== 'week') forecastPreview = null;
       render();
       resetVisitorGraphics();
@@ -853,7 +877,8 @@ function resetVisitorGraphics() {
     followGraphicsRoute?.();
     void source.load(now);
     if (!visitor) render();
-  });
+  }
+  const unsubscribeRoute = store.subscribe(showRoute);
 
   const visitorNavigationForFrame = (): { navigation: VisitorNavigation; forecast?: React.ReactNode; lightMap?: React.ReactNode } => {
     const at = store.address();
@@ -912,7 +937,13 @@ function resetVisitorGraphics() {
           clock={liveClock!}
           autoStart={!currentPlace && !restoringLocation}
           initialId={currentPlace ? null : new URL(window.location.href).searchParams.get('place')}
-          onSelect={(place) => { if (choosing && epoch === pickerEpoch) selectLocation(place); }}
+      onSelect={(place, restore) => {
+        if (!choosing || epoch !== pickerEpoch) return;
+        if (restore) {
+          adoptLocation(place);
+          showRoute();
+        } else selectLocation(place);
+      }}
           onClose={currentPlace ? () => {
             if (epoch !== pickerEpoch) return;
             pickerEpoch++;
@@ -1904,7 +1935,11 @@ function resetVisitorGraphics() {
     const place = savedPlace ?? (legacyId ? await lookupPlace(legacyId).catch(() => null) : null);
     if (disposed || generation !== locationGeneration || currentPlace || !choosing) return;
     restoringLocation = false;
-    if (place) selectLocation(place);
+    if (place) {
+      // Restoring a place is not a new selection: preserve the tab in the URL.
+      adoptLocation(place);
+      showRoute();
+    }
     else render();
   }
   render();

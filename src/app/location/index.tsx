@@ -16,7 +16,7 @@ interface LocationPickerProps {
   clock: InjectedClock;
   autoStart?: boolean;
   initialId?: string | null;
-  onSelect: (place: LivePlace) => void;
+  onSelect: (place: LivePlace, restore?: boolean) => void;
   onClose?: () => void;
 }
 
@@ -61,7 +61,7 @@ export function LocationPicker({ clock, autoStart = false, initialId, onSelect, 
       if (result === 'locate') request();
       else if (result !== 'choose') {
         if ('error' in result) say(result.error);
-        else select.current(result);
+      else select.current(result, true);
       }
     });
     else input.current?.focus();
