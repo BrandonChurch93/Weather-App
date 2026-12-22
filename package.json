@@ -13,6 +13,7 @@
     "status": "python3 tools/status.py",
     "dev": "vite",
     "build": "node tools/build.mjs",
+    "build:private": "node tools/build.mjs --private",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "still": "node tools/still.mjs",
     "build-mark": "node tools/build-mark.mjs",

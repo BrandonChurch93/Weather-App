@@ -39,7 +39,7 @@ function props(size: Size, route: string, vals: Values, state: StateView = NONE)
   const [path, query = ''] = route.split('?');
   const asked = new URLSearchParams(query);
   const address = { route: path, mode: 'capture', data: 'showcase', state: null, place: 'denver-co', q: asked.get('q') ?? '', page: Number(asked.get('page') ?? 1), editing: path === 'places' && asked.get('edit') === '1' };
-  const nav = { go: (...a: unknown[]) => went.push(a), set: (...a: unknown[]) => went.push(a), back() {}, openSearch() {}, closeSearch() {}, askLocation: () => went.push(['askLocation']), href: () => '' };
+  const nav = { go: (...a: unknown[]) => went.push(a), selectPlace: (place: string) => went.push(['now', { place }]), set: (...a: unknown[]) => went.push(a), back() {}, openSearch() {}, closeSearch() {}, askLocation: () => went.push(['askLocation']), href: () => '' };
   return { frame: frameLayout(W, H, { top: 0, right: 0, bottom: 0, left: 0 }), address, nav, values: vals, state, time: { motionBars: 0, worldMinutes: 0 }, reducedMotion: false } as unknown as ScreenProps;
 }
 const html = (parts: ScreenPart[]) => renderToStaticMarkup(createElement(Fragment, null, ...parts.map((p) => createElement('div', { key: p.name, 'data-part': p.name }, p.content))));

@@ -7,7 +7,7 @@ const PLACE = /^(?:[a-z0-9-]+-[a-z]{2}|zip-\d{5})$/;
 let volatile: string | undefined;
 
 function preference(): string | null {
-  try { return volatile ?? window.localStorage.getItem(KEY); }
+  try { return volatile ?? (import.meta.env.MODE === 'private' ? previewStorage : window.localStorage).getItem(KEY); }
   catch { return volatile ?? null; }
 }
 
@@ -26,7 +26,7 @@ export function readLocation(): LivePlace | null {
 export function legacyPreference(): string | null {
   if (preference() !== null) return null;
   try {
-    const id = window.localStorage.getItem('inview');
+    const id = (import.meta.env.MODE === 'private' ? previewStorage : window.localStorage).getItem('inview');
     return id && id !== 'denver-co' && PLACE.test(id) ? id : null;
   } catch { return null; }
 }
@@ -36,11 +36,12 @@ export function rememberLocation(place: LivePlace): void {
   // No device coordinates (or last known label) in browser preferences.
   const value = id === 'here' || place.isCurrent ? '"here"' : JSON.stringify({ id, name, state, latitude, longitude });
   try {
-    window.localStorage.setItem(KEY, value);
+    (import.meta.env.MODE === 'private' ? previewStorage : window.localStorage).setItem(KEY, value);
     volatile = undefined;
   } catch {
     volatile = value;
     // Do not resurrect an old manual choice on reload if quota was exhausted.
-    try { window.localStorage.removeItem(KEY); } catch { /* Storage denied. */ }
+  try { (import.meta.env.MODE === 'private' ? previewStorage : window.localStorage).removeItem(KEY); } catch { /* Storage denied. */ }
   }
 }
+import { previewStorage } from '../previewStorage';

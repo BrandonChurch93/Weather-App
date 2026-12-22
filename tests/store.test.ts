@@ -1,5 +1,5 @@
 // The store and the addresses (kit/spec/SCREENS.md R06 to R08; kit/05-ARCHITECTURE.md, The state).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { chooseWriteForm, parseAddress, ROUTES, writeAddress } from '../src/app/address';
 import { BACK_TREE, createStore, type StoreHost } from '../src/app/store';
 import type { AppConfig } from '../src/core/config';
@@ -53,6 +53,26 @@ const open = (start: string, form = chooseWriteForm(new URL(start, 'http://host.
   store.subscribe(() => undefined);
   return { ...fake, store };
 };
+
+describe('explicit place selections', () => {
+  it('delegates to the visitor without also navigating to a shared address', () => {
+    const { store } = open('#/places', 'hash')
+    const select = vi.fn()
+    const go = vi.spyOn(store.nav, 'go')
+    store.onSelectPlace(select)
+    store.nav.selectPlace!('seattle-wa')
+    store.nav.selectPlace!('here')
+    expect(select.mock.calls).toEqual([['seattle-wa'], ['here']])
+    expect(go).not.toHaveBeenCalled()
+  })
+
+  it('still opens Now at the chosen place when there is no visitor handler', () => {
+    const { store } = open('#/places', 'hash')
+    const go = vi.spyOn(store.nav, 'go')
+    store.nav.selectPlace!('seattle-wa')
+    expect(go).toHaveBeenCalledExactlyOnceWith('now', { place: 'seattle-wa' })
+  })
+})
 
 describe('R07, the two forms of an address', () => {
   it('reads every route as a real path and as the same name after #/', () => {

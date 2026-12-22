@@ -539,7 +539,7 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
     at: { x: at.x, y: at.y, width: at.space === 'frame' ? width * frame.s : width, height: at.space === 'frame' ? rows.height * frame.s : rows.height, space: at.space },
     // The place's time is a label, its name and temperature the title's white, its condition and its high and low the second line's.
     block: { limit: limitUnder(time ? 'label' : null, 'title', condition || (high && low) ? 'secondLine' : null) },
-    press: () => nav.go('now', { place: id }),
+      press: () => nav.selectPlace(id),
     spoken: temp && condition && time ? copy.readAloud.dome(name.spoken, current, temp.spoken.replace(/\D+$/, ''), condition.text, time.spoken) : `${name.spoken}. ${copy.readAloud.opens(copy.screen.now)}`,
     content: type,
   };

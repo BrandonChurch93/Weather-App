@@ -256,6 +256,7 @@ export type AddressChange = Partial<Pick<Address, 'place' | 'layer' | 'view' | '
 export interface Navigation {
   /** Opens a screen. `change` sets queries on the way (`go('map', { layer: 'wind' })`). */
   go(route: Route, change?: AddressChange): void;
+  selectPlace(id: string): void;
   /** Changes queries on the screen in view. `replace` leaves no step in the browser's history (typing, dragging the map). */
   set(change: AddressChange, how?: 'push' | 'replace'): void;
   /**

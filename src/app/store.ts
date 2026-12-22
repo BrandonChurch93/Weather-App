@@ -38,6 +38,8 @@ export interface StoreHost {
 
 export interface Navigation {
   go(route: Route, change?: AddressChange): void;
+  /** A visitor chose a result or saved place. Ordinary route changes are read-only. */
+  selectPlace(id: string): void;
   set(change: AddressChange, how?: 'push' | 'replace'): void;
   /** Places' edit state (D86): on Places, writes `edit=1` or takes it away, with `replace`. Off Places, nothing. */
   setEditing(editing: boolean): void;
@@ -60,6 +62,7 @@ export interface Store {
   address(): Address;
   /** The app takes the ask for the device's position here (the value source answers it). */
   onAskLocation(asked: () => void): void;
+  onSelectPlace(selected: (id: string) => void): void;
   /** The app takes the saved places' acts here (the value source's store carries them out). */
   onSavedPlaces(acted: (act: SavedPlacesAct) => void): void;
   /**
@@ -125,6 +128,7 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
   let mapLeft: Pick<Address, 'layer' | 'view' | 'step'> | null = null;
   let underSearch: Address | null = null;
   let askedLocation: (() => void) | null = null;
+  let onSelectPlace: ((id: string) => void) | null = null;
   let savedActed: ((act: SavedPlacesAct) => void) | null = null;
   let mapUnwritten: (() => string | null) | null = null;
   /** A place id as the address writes one; a move goes to a whole position from 0. Anything else is dropped, not passed on. */
@@ -173,6 +177,10 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
   };
 
   const nav: Navigation = {
+    selectPlace(id) {
+      if (onSelectPlace) onSelectPlace(id);
+      else nav.go('now', { place: id });
+    },
     go(route, change) {
       commit(target(route, change), 'push');
     },
@@ -252,6 +260,9 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     },
     onAskLocation(asked) {
       askedLocation = asked;
+    },
+    onSelectPlace(selected) {
+      onSelectPlace = selected;
     },
     onMapView(unwritten) {
       mapUnwritten = unwritten;

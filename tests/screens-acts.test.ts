@@ -69,7 +69,8 @@ let editingNow = false;
 function propsFor(route: string, place: string, source: Source, bars = 0): ScreenProps {
   const act = (given: SavedPlacesAct): void => void source.savedPlaces(given);
   const nav = {
-    go: (...a: unknown[]) => went.push(['go', ...a]),
+      go: (...a: unknown[]) => went.push(['go', ...a]),
+      selectPlace: (place: string) => went.push(['go', 'now', { place }]),
     set: (...a: unknown[]) => went.push(['set', ...a]),
     back() {},
     openSearch() {},

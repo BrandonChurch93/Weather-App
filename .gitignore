@@ -9,5 +9,6 @@ node_modules/
 
 # The built site (npm run build).
 dist/
+dist-private/
 review-page/
 node_modules

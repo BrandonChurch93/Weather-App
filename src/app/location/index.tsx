@@ -4,7 +4,6 @@ import type { LivePlace } from '../../data/load';
 import { copy } from '../../ui/copy';
 import { afterFrames, locate } from './device';
 import { findLocations } from './lookup';
-import { rememberLocation } from './preference';
 import { startLocation } from './start';
 import './location.css';
 
@@ -40,7 +39,6 @@ export function LocationPicker({ clock, autoStart = false, initialId, onSelect, 
   }
   function choose(place: LivePlace) {
     stop();
-    rememberLocation(place);
     select.current(place);
   }
   function request() {

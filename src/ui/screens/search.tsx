@@ -213,7 +213,7 @@ function parts(props: ScreenProps): ScreenPart[] {
   const rows = state.name === 'no-match' ? [] : resultRows(values);
   const typed = address.q ?? '';
   const recent = typed === '' && rows.length > 0 && values.recent === true;
-  const go = (row: ResultRow) => () => nav.go('now', { place: row.place });
+  const go = (row: ResultRow) => () => nav.selectPlace(row.place);
   // Until location is on, the first row of the empty list asks for it (R31, R37); a state's words take its place.
   const ask = typed === '' && values.locationOn !== true && said.length === 0 && !state.bare;
   const asks = ask ? 1 : 0;

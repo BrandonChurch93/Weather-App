@@ -1,6 +1,6 @@
 // npm run build: checks the whole config against what is on disk, then makes
 // the static site in dist/, then checks what was made.
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { devProblems } from './lib/built.mjs';
 import { ROOT, gatherFacts, loadSource, readJson } from './lib/facts.mjs';
@@ -47,6 +47,8 @@ const STRICT_FAILS_THE_BUILD = false;
 // and line of every element, this machine's folders. The mode is stated here, at the build, and the check of what
 // was made (tools/lib/built.mjs) fails the build on any mark of it.
 process.env.NODE_ENV = 'production';
+const privatePreview = process.argv.includes('--private');
+const appOutput = join(ROOT, privatePreview ? 'dist-private' : 'dist');
 const { build } = await import('vite');
 // The shaders' text is shipped lean (fault 122 again, the lead's order of Dec 6, 2026, 4:56 PM MT): their notes,
 // the spaces at each line's two ends and their empty lines are taken out here, in the product's build alone
@@ -130,7 +132,7 @@ const leanMethods = leanThree && process.env.BUILD_THREE_METHODS !== '0' ? await
   const { THREE_FILES, threeMethods } = await import('./lib/three-methods.mjs');
   return threeMethods(ROOT, THREE_FILES.map((end) => join(ROOT, 'node_modules', end)));
 })() : null;
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...dataChunks, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : [])] } : {}) });
+await build({ root: ROOT, logLevel: 'warn', mode: privatePreview ? 'private' : 'production', ...dataChunks, build: { ...dataChunks.build, outDir: appOutput }, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
@@ -159,9 +161,12 @@ else if (lean) console.log('lean: the shaders\' names are shipped as written (BU
 // read here, its lean text is proven the same program, and written back; where the proof fails the copy stays as
 // written and the line below says why. Under the same switch as the steps above, and BUILD_WORKER=0 leaves this
 // step alone out. The file in the repo is never written.
-if (lean && process.env.BUILD_LEAN !== 'shaders' && process.env.BUILD_WORKER !== '0') {
+if (privatePreview) {
+  // Public assets are copied by Vite even when worker registration is compiled out.
+  rmSync(join(appOutput, 'sw.js'), { force: true });
+} else if (lean && process.env.BUILD_LEAN !== 'shaders' && process.env.BUILD_WORKER !== '0') {
   const { WORKER_FILE, leanWorkerText } = await import('./lib/lean.mjs');
-  const worker = join(ROOT, 'dist', WORKER_FILE);
+  const worker = join(appOutput, WORKER_FILE);
   if (!existsSync(worker)) console.log(`lean: the product holds no ${WORKER_FILE}, so none is made lean`);
   else {
     const made = leanWorkerText(readFileSync(worker, 'utf8'));
@@ -173,7 +178,7 @@ if (lean && process.env.BUILD_LEAN !== 'shaders' && process.env.BUILD_WORKER !==
 } else if (lean) console.log('lean: the site\'s worker is shipped as written (BUILD_WORKER=0 or BUILD_LEAN=shaders)');
 
 // What was made.
-const dist = join(ROOT, 'dist');
+const dist = appOutput;
 const problems = [];
 // The library's own notice ships beside the program as a text file (fault 167; kit/spec/DATA.md line 1330; the
 // lead's ruling of Dec 6, 2026, 11:15 PM MT; tools/lib/lean.mjs, `shipAstroNotice`): read from the file the product

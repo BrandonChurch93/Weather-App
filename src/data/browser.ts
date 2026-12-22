@@ -407,6 +407,7 @@ export const DEVICE_STORE_WAIT_MS = 3000;
  */
 function browserStore(): IDBFactory | undefined {
   try {
+    if (import.meta.env.MODE === 'private') return undefined;
     return (globalThis as { indexedDB?: IDBFactory | null }).indexedDB ?? undefined;
   } catch {
     return undefined;
@@ -548,6 +549,7 @@ export interface ShellHost {
 
 /** The page's own host, or null where the browser has no workers (an old browser, a page not served over https, a test). */
 export function pageShellHost(): ShellHost | null {
+  if (import.meta.env.MODE === 'private') return null;
   const page = globalThis as { navigator?: Navigator; performance?: Performance; document?: Document; addEventListener?: Window['addEventListener']; PerformanceObserver?: typeof PerformanceObserver };
   // A page inside a sandboxed frame has no origin of its own, and the browser refuses the very read of its workers
   // (it throws). Such a page keeps no shell and opens as it did before there was a worker.

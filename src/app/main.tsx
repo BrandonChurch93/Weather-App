@@ -4,6 +4,7 @@
 import { flushSync } from 'react-dom';
 import { LocationPicker, rememberLocation, readLocation, lookupPlace, watchRevocation } from './location/index';
 import { legacyPreference } from './location/preference';
+import { placeSelection } from './location/selection';
 import { Forecast } from '../ui/forecast';
 import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
@@ -100,14 +101,15 @@ const PRELOADER_FRAME = 'page:the first frame';
 const kept = {
   get: (key: string): string | null => {
     try {
-      return window.localStorage.getItem(key);
+    return import.meta.env.MODE === 'private' ? previewStorage.getItem(key) : window.localStorage.getItem(key);
     } catch {
       return null;
     }
   },
   set: (key: string, value: string): void => {
     try {
-      window.localStorage.setItem(key, value);
+    if (import.meta.env.MODE === 'private') previewStorage.setItem(key, value);
+    else window.localStorage.setItem(key, value);
     } catch {
       // Nothing is kept.
     }
@@ -115,14 +117,15 @@ const kept = {
   // The two below let the kept replies be tidied (src/data/load.ts, `tidyKept`): old ones go, and they never fill the store.
   keys: (): string[] => {
     try {
-      return Object.keys(window.localStorage);
+    return import.meta.env.MODE === 'private' ? previewStorage.keys() : Object.keys(window.localStorage);
     } catch {
       return [];
     }
   },
   remove: (key: string): void => {
     try {
-      window.localStorage.removeItem(key);
+    if (import.meta.env.MODE === 'private') previewStorage.removeItem(key);
+    else window.localStorage.removeItem(key);
     } catch {
       // Nothing is taken away.
     }
@@ -514,17 +517,43 @@ function resetVisitorGraphics() {
     currentPlace = place;
     watchSelectedLocation();
     source.selectPlace(place);
-    rememberLocation(place);
     source.values({ ...store.address(), place: place.id }, realInstantMs());
     forecastPreview = null;
     choosing = false;
   }
 
+  function restoreLocation(place: LivePlace) {
+    adoptLocation(place);
+    if (store.address().place !== place.id) {
+      store.nav.set({ place: place.id }, 'replace');
+    } else {
+      showRoute();
+    }
+  }
+
   function selectLocation(place: LivePlace) {
     if (disposed || !visitor) return;
     adoptLocation(place);
+    // Only an explicit choice should change where a bare link opens.
+    rememberLocation(place);
     store.nav.go('now', { place: place.id });
     render();
+  }
+  if (visitor) {
+    const choosePlace = placeSelection({
+      lookup: lookupPlace,
+      select: selectLocation,
+      requestDevice: () => store.nav.askLocation(),
+      retry: () => store.nav.askLocation(),
+      isCurrent: () => {
+        const generation = locationGeneration, epoch = pickerEpoch, href = window.location.href;
+        return () => !disposed && generation === locationGeneration && epoch === pickerEpoch &&
+          href === window.location.href;
+      },
+    });
+    store.onSelectPlace(id => {
+      if (!disposed) void choosePlace(id);
+    });
   }
   store.onAskLocation(() => {
     if (!visitor) return;
@@ -865,8 +894,7 @@ function resetVisitorGraphics() {
             render();
             return;
           }
-          adoptLocation(place);
-          showRoute();
+            restoreLocation(place);
         });
         return;
       }
@@ -939,10 +967,8 @@ function resetVisitorGraphics() {
           initialId={currentPlace ? null : new URL(window.location.href).searchParams.get('place')}
       onSelect={(place, restore) => {
         if (!choosing || epoch !== pickerEpoch) return;
-        if (restore) {
-          adoptLocation(place);
-          showRoute();
-        } else selectLocation(place);
+        if (restore) restoreLocation(place);
+        else selectLocation(place);
       }}
           onClose={currentPlace ? () => {
             if (epoch !== pickerEpoch) return;
@@ -960,6 +986,7 @@ function resetVisitorGraphics() {
     const visitorForecast = Boolean(visitorFrame?.forecast);
     root.render(
     <>
+      <div style={{ display: 'contents' }} inert={locationOverlay}>
       <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note ?? (address.mode === 'probe' || !store.address().ui ? noPicture : null)}>
         {visitor && needsLightScene() && (
           <LightScene {...facePropsOf(
@@ -1014,6 +1041,7 @@ function resetVisitorGraphics() {
           </>
         )}
     </Shell>
+    </div>
     {picker}
     </>,
     );
@@ -1937,8 +1965,7 @@ function resetVisitorGraphics() {
     restoringLocation = false;
     if (place) {
       // Restoring a place is not a new selection: preserve the tab in the URL.
-      adoptLocation(place);
-      showRoute();
+      restoreLocation(place);
     }
     else render();
   }
@@ -2001,3 +2028,4 @@ function runProbe(runtime: Runtime, config: AppConfig, level: LevelRead, warm: W
 }
 
 start();
+import { previewStorage } from './previewStorage';

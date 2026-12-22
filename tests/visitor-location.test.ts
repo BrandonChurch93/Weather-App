@@ -3,6 +3,7 @@ import { afterFrames, DENIED, locate, watchRevocation } from '../src/app/locatio
 import { createManualClock } from '../src/core/liveClock';
 import { findLocations, devicePlace, lookupPlace } from '../src/app/location/lookup';
 import { readLocation, rememberLocation } from '../src/app/location/preference';
+import { placeSelection } from '../src/app/location/selection';
 import { startLocation } from '../src/app/location/start';
 
 const city = { id: 'meridian-id', name: 'Meridian', state: 'ID', latitude: 43.6115, longitude: -116.4007 };
@@ -65,6 +66,24 @@ describe('Visitor launch, independent of film and renderer', () => {
     expect(readLocation()).toBeNull();
     expect(await startLocation()).toBe('locate');
   });
+  it('opens a shared forecast without replacing the city chosen for a bare visit', async () => {
+    const meridian = { ...city, id: 'meridian-id', name: 'Meridian', state: 'ID', latitude: 43.6115, longitude: -116.4007 }
+    rememberLocation(meridian)
+    const saved = storage.get('weather.location.v1')
+    expect(saved).toBeDefined()
+    expect(await startLocation('seattle-wa')).toMatchObject({ id: 'seattle-wa' })
+    expect(storage.get('weather.location.v1')).toBe(saved)
+    expect(await startLocation()).toMatchObject({ id: 'meridian-id' })
+    const retry = vi.fn()
+    const choose = placeSelection({
+      lookup: lookupPlace, select: rememberLocation, requestDevice: vi.fn(),
+      retry, isCurrent: () => () => true,
+    })
+    await choose('seattle-wa')
+    expect(retry).not.toHaveBeenCalled()
+    expect(await startLocation()).toMatchObject({ id: 'seattle-wa' })
+  })
+
   it('never invents Denver from a legacy default; resolves a previous city by id', async () => {
     storage.set('inview', 'denver-co');
     expect(await startLocation()).toBe('choose');
