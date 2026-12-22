@@ -42,7 +42,7 @@ describe('a kept forecast is shown for a day with no connection', () => {
   const address = parseAddress('/?mode=live&place=here', config);
   const repo = (file: string) => fromDisk(join(__dirname, '..', file));
   const wait = async (): Promise<void> => undefined;
-  const nampa = town('nampa-id');
+    const nampa = { ...town('nampa-id'), zone: 'America/Boise' };
   const visit = async (kept: Kept, replies: ReplyStore, how: 'all' | 'none', min: number) => {
     const now = NOW + min * MINUTE;
     const service = async (asked: string): Promise<unknown | null> => (how === 'none' ? null : read(asked === at(P1) ? SEATTLE_POINT : asked));
@@ -52,7 +52,7 @@ describe('a kept forecast is shown for a day with no connection', () => {
     };
     const source = createSource(config, address, { outside: service, wait, kept, replies, firstPlace: nampa, sameOrigin: repo, position: async () => ({ latitude: P1[0], longitude: P1[1] }), answer });
     await source.load(address, now);
-    await source.locate(now);
+  await source.locate(now);
     await source.load(address, now);
     for (let i = 0; i < 80; i += 1) await Promise.resolve();
     source.values(address, now);
@@ -74,6 +74,121 @@ describe('a kept forecast is shown for a day with no connection', () => {
   const PLACE = /^(points|stations)\/here\.json$/;
   const READING = /^(obs|obslist)\//;
   const names = (held: Record<string, DeviceReply>, kind: RegExp) => Object.keys(held).filter((file) => kind.test(file));
+
+async function delayedSeattleRefresh() {
+  // HERE uses the visitor's rounded point; keep both mock responses tied to that point.
+  const point = structuredClone(read(SEATTLE_POINT)) as {
+    id: string;
+    properties: { '@id': string };
+    geometry: { coordinates: [number, number] };
+  };
+  point.id = point.properties['@id'] = at(P1);
+  point.geometry.coordinates = [P1[1], P1[0]];
+  const gate = forecastGate();
+  let refreshing = false;
+  const now = NOW + 11 * 60 * 60 * 1000;
+  const source = createSource(config, address, {
+    visitor: true,
+    position: async () => ({ latitude: P1[0], longitude: P1[1] }),
+    outside: async (asked: string) => {
+      if (refreshing) await gate.hold(asked);
+      return asked === at(P1) ? point : read(asked);
+    },
+      wait, firstPlace: nampa, sameOrigin: repo,
+      answer: async (asked) => {
+        const body = asked === at(P1) ? point : read(asked);
+        return { status: body == null ? 404 : 200, body };
+      },
+  });
+  // HERE forecasts live only in this visitor's memory, not the persistent cache.
+  await source.load(address, NOW);
+  await source.locate(NOW);
+  source.selectPlace({ ...town('seattle-wa'), id: 'here', latitude: P1[0], longitude: P1[1], isCurrent: true });
+  await source.load(address, NOW);
+  await Promise.resolve();
+  source.values(address, NOW);
+  await source.load(address, NOW);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const initial = source.values(address, NOW);
+  expect(initial.forecast?.zone).toBe('America/Los_Angeles');
+  expect(initial.forecast?.hours.length).toBeGreaterThan(0);
+  expect(initial.forecast?.days.length).toBeGreaterThan(0);
+
+  refreshing = true;
+  source.values(address, now);
+  const done = source.load(address, now);
+  try {
+    await gate.arrived();
+  } catch (error) {
+    gate.release();
+    await done;
+    throw error;
+  }
+  return { source, now, gate, done };
+}
+
+  it.each(['hourly', 'daily'] as const)('keeps saved Seattle forecasts usable when %s refreshes first', async first => {
+    const { source, now, gate, done } = await delayedSeattleRefresh();
+    try {
+      expect(gate.blocked.size).toBe(2);
+      const pending = source.values(address, now);
+      expect(pending.weather).toMatchObject({ hourlyCached: true, dailyCached: true, refreshing: true });
+      expect(pending.forecastStatus).toBe('Updating forecast');
+      expect.assert(pending.forecast);
+      expect(pending.forecast.hours.length).toBeGreaterThan(0);
+      expect(pending.forecast.days.length).toBeGreaterThan(0);
+      gate.release(first);
+      await drainForecastWork();
+      const partial = source.values(address, now);
+      expect(partial.weather).toMatchObject({
+        hourlyCached: first !== 'hourly', dailyCached: first !== 'daily', refreshing: true,
+      });
+      expect.assert(partial.forecast);
+      expect(partial.forecast.hours.length).toBeGreaterThan(0);
+      expect(partial.forecast.days.length).toBeGreaterThan(0);
+      if (first === 'hourly') expect(partial.forecast.days).toEqual(pending.forecast.days);
+      else expect(partial.forecast.hours).toEqual(pending.forecast.hours);
+    } finally {
+      gate.release();
+      await done;
+      await drainForecastWork();
+    }
+    const fresh = source.values(address, now);
+    expect(fresh.weather).toMatchObject({ hourlyCached: false, dailyCached: false, refreshing: false });
+    expect(fresh.forecastStatus).toBeNull();
+    expect.assert(fresh.forecast);
+    expect(fresh.forecast.hours.length).toBeGreaterThan(0);
+    expect(fresh.forecast.days.length).toBeGreaterThan(0);
+  });
+
+  it('does not put a late Seattle forecast on Nampa after a city switch', async () => {
+    const { source, now, gate, done } = await delayedSeattleRefresh();
+    const next = parseAddress('/?mode=live&place=nampa-id', config);
+    let switching: ReturnType<typeof source.load> | undefined;
+    try {
+    expect(gate.blocked.size).toBe(2);
+    source.selectPlace(nampa);
+    switching = source.load(next, now);
+      await drainForecastWork();
+      const before = source.values(next, now);
+      expect.assert(before.forecast);
+      expect.assert(before.weather);
+      expect(before.forecast.zone).toBe('America/Boise');
+      const expected = structuredClone(before.forecast);
+      gate.release();
+      await Promise.all([done, switching]);
+      await drainForecastWork();
+      const after = source.values(next, now);
+      expect(after.forecast).toEqual(expected);
+      expect(after.weather).toMatchObject({
+        hourlyCached: before.weather.hourlyCached, dailyCached: before.weather.dailyCached,
+      });
+    } finally {
+      gate.release();
+      await Promise.all([done, switching]);
+      await drainForecastWork();
+    }
+  });
   it('at 11 hours the page is whole', async () => {
     const d = await visited();
     const v = await visit(d.kept, d.replies, 'none', 11 * 60);
@@ -240,3 +355,52 @@ describe('the page is given the store that keeps a forecast a day', () => {
     }
   });
 });
+// Gate only the forecast replies, not the point lookup, station or map.
+// The two requests can finish in either order; no wall-clock sleeps.
+function forecastGate() {
+  type Feed = 'hourly' | 'daily'
+  const open = {} as Record<Feed, () => void>
+  const ready = {
+    hourly: new Promise<void>(resolve => { open.hourly = resolve }),
+    daily: new Promise<void>(resolve => { open.daily = resolve }),
+  }
+  function release(feed?: Feed) {
+    if (feed) open[feed]()
+    else { open.hourly(); open.daily() }
+  }
+  const point = read(SEATTLE_POINT) as {
+    properties?: { forecast?: string; forecastHourly?: string }
+  } | null
+  const { forecast, forecastHourly } = point?.properties ?? {}
+  if (!forecast || !forecastHourly || forecast === forecastHourly) {
+    throw new Error('Seattle point fixture needs two distinct forecast URLs')
+  }
+  const blocked = new Set<string>()
+  let signal!: () => void
+  const both = new Promise<void>(resolve => { signal = resolve })
+  async function arrived() {
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([both, new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(
+          'Seattle forecast requests missing: ' +
+          [forecast, forecastHourly].filter(url => !blocked.has(url!)).join(', '),
+        )), 2000)
+      })])
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
+  async function hold(url: string) {
+    if (url !== forecast && url !== forecastHourly) return
+    blocked.add(url)
+    if (blocked.size === 2) signal()
+    await ready[url === forecastHourly ? 'hourly' : 'daily']
+  }
+  return { hold, release, blocked, arrived }
+}
+
+async function drainForecastWork() {
+  // A macrotask boundary drains the entire chain of fixture reads.
+  await new Promise<void>(resolve => setImmediate(resolve))
+}
