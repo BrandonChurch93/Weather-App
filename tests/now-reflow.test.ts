@@ -4,12 +4,16 @@
 import { readFileSync } from 'node:fs';
 import { moverOfMove, moveNow } from '../src/motion/mover';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { moveAt, motionBars, moveEndBars } from '../src/film/moves';
+import { moveAt, motionBars, moveEndBars, pacedStart, beatsFromShare } from '../src/film/moves';
+import { shotState } from '../src/film/shots';
 import { ringClock } from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import { stageMove } from '../src/motion/stageMove';
 import { ringSeen } from '../src/scenes/ring';
 import { stagingFor } from '../src/capture/layout';
+import { rectIn, reflowOf, slideOf, type SlideNow } from '../src/ui/frame/slide';
+import { partBlockRect } from '../src/ui/frame/shade';
+import { hourClearance } from '../src/ui/frame/hourClearance';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -80,7 +84,141 @@ function pieces(markup: string): { left: number; top: number; hung: number; show
 /** A piece that is words, not a dot or a bar. */
 const worded = (piece: { text: string }): boolean => /[A-Za-z0-9]/.test(piece.text);
 
+// Follow the film's fitted move, including the outgoing copy of an hour that
+// has already disappeared from the new layout. A missing row isn't a fade.
+function filmedNow(
+  values: Values, frame: number, from: 'iphone' | 'ipad', to: 'iphone' | 'ipad',
+) {
+  const cue = moveAt(frame);
+  if (!cue) {
+    // The destination cue owns the first settled frame. Measure its normal
+    // layout, but never treat a missing move elsewhere as a successful sample.
+    const previous = moveAt(frame - 1);
+    const sizeOf = (address: string) => new URLSearchParams(address.split('?')[1]).get('size');
+    if (previous?.what !== 'size' || sizeOf(previous.from) !== from || sizeOf(previous.to) !== to) {
+      throw new Error(`Missing film move at ${frame}`);
+    }
+    const appFrame = shotState(frame).appFrame;
+    if (!appFrame) throw new Error(`Missing settled app frame at ${frame}`);
+    const { width, height } = appFrame;
+    return measureNow(frame, width, height, propsOf(values, width, height, to));
+  }
+  const bars = motionBars(frame);
+  const end = moveEndBars(cue);
+  if (end == null) throw new Error('Missing resize end');
+  const address = parseAddress('#/now', CONFIG);
+  const source = { address, layout: from };
+  const target = { address, layout: to };
+  const started = cue.startedAtBars;
+  const lengthBeats = (end - started) * 4;
+  const scout = moverOfMove(source, target, started, { lengthBeats });
+  const probe = moveNow(scout, started + 0.25);
+  if (!probe) throw new Error(`Missing size scout at frame ${frame}`);
+  const beats = Math.max(2, beatsFromShare(probe.state.share) ?? lengthBeats);
+  const start = pacedStart(started, lengthBeats, bars, beats);
+  const spec = moverOfMove(source, target, start, { lengthBeats, fit: true });
+  const current = moveNow(spec, bars);
+  if (!current) throw new Error(`Missing fitted size move at frame ${frame}`);
+  function fittedSize({ move, state, from: origin, to: destination }: NonNullable<ReturnType<typeof moveNow>>) {
+    const sizeLeft = CONFIG.sizes[from];
+    const sizeTo = CONFIG.sizes[to];
+    const restLeft = frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets);
+    const restTo = frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets);
+    const { appFrame } = shotState(frame);
+    if (!appFrame) throw new Error(`No app viewport at film frame ${frame}`);
+    const way = state.travels.find(one => one.name === 'parts')?.place ?? state.place;
+    const { share } = ringClock(move, state);
+    const stageAt = (address: typeof destination, size: typeof sizeLeft) => stageFrame({
+      address, format: {
+        layout: stagingFor(size.width, size.height, CONFIG),
+        width: size.width, height: size.height, pixelRatio: 1,
+        tier: 'final', capture: true, diagnostic: null,
+      }, motionBars: bars, worldMs: Date.parse(CONFIG.showcase.moment),
+      place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 },
+      values: null, config: CONFIG,
+    });
+    const originFrame = stageAt(origin, sizeLeft);
+    const destinationFrame = stageAt(destination, sizeTo);
+    const asStaged = (one: typeof originFrame) => ({
+      camera: one.camera, air: one.air, objects: [...one.objects],
+    });
+    const staged = state.done ? destinationFrame : {
+      ...destinationFrame,
+      ...stageMove(asStaged(originFrame), asStaged(destinationFrame), state, undefined, {
+        from: origin.place, to: destination.place,
+      }),
+    };
+    const seat = ringSeen(staged);
+    if (!seat) throw new Error(`No staged hour ring at ${frame}`);
+    const slideNow: SlideNow = {
+      from, way, share, seat: { x: seat.x, y: seat.y, r: seat.radiusPx },
+      restLeft, restTo, scaleLeft: restLeft.s, scaleTo: restTo.s,
+    };
+    return { width: appFrame.width, height: appFrame.height, slideNow };
+  }
+  const { width, height, slideNow } = fittedSize(current);
+  const targetProps = propsOf(values, width, height, to);
+  if (!targetProps.frame) throw new Error(`Missing target frame at ${frame}`);
+  const reflow = reflowOf(slideNow, targetProps.frame, values);
+  if (!reflow) throw new Error(`Missing resize reflow at frame ${frame}`);
+  const props = propsOf(values, width, height, to, reflow);
+  return measureNow(frame, width, height, props, slideNow);
+}
+
+function measureNow(
+  frame: number, width: number, height: number, props: ReturnType<typeof propsOf>,
+  slideNow?: Parameters<typeof slideOf>[2],
+) {
+  const partsOf = SCREENS.now.parts!;
+  const parts = partsOf(props);
+  const slide = slideNow ? slideOf(props, partsOf, slideNow) : undefined;
+  const hero = parts.find(part => part.feelsBounds);
+  if (!hero?.feelsBounds) throw new Error(`Missing Feels like line at ${frame}`);
+  const heroSlide = slide?.(hero.name);
+  const line = heroSlide ? rectIn(hero.feelsBounds, { ...heroSlide }) : hero.feelsBounds;
+  const hours: { name: string; shown: number; box: Parameters<typeof hourClearance>[0] }[] = [];
+  for (const part of parts) {
+    if (!part.name.startsWith('hour') || !part.block) continue;
+    const box = partBlockRect(part, props.frame);
+    if (!box) continue;
+    const slid = slide?.(part.name);
+    hours.push({ name: part.name, shown: slid?.shown ?? 1, box: slid ? rectIn(box, { ...slid }) : box });
+  }
+  for (const old of slide?.olds ?? []) {
+    if (!old.part.name.startsWith('hour') || !old.part.block) continue;
+    const box = partBlockRect(old.part, old.frame);
+    if (box) hours.push({ name: `was:${old.part.name}`, shown: old.slid.shown, box: rectIn(box, old.slid) });
+  }
+  return { width, height, line, hours };
+}
+
 describe('Now inside a move between two layouts', () => {
+  for (const [from, to, first, last] of [
+    ['iphone', 'ipad', 2058, 2125],
+    ['ipad', 'iphone', 5967, 6034],
+  ] as const) {
+    it(`keeps incoming and outgoing hours off the feels line throughout the filmed ${from} to ${to} move`, () => {
+      const hits: string[] = [];
+      const shown = new Set<string>();
+      const hidden = new Set<string>();
+      const sizes = new Set<string>();
+      for (let frame = first; frame <= last; frame++) {
+        const sample = filmedNow(day, frame, from, to);
+        sizes.add(`${sample.width}x${sample.height}`);
+        for (const row of sample.hours) {
+          if (row.shown > 0) {
+            shown.add(row.name);
+            if (hourClearance(row.box, sample.line) === 0) hits.push(`${frame}:${row.name}`);
+          } else hidden.add(row.name);
+        }
+      }
+      expect(hits).toEqual([]);
+      expect(shown.size).toBeGreaterThan(0);
+      expect(hidden.size).toBeGreaterThan(0);
+      expect(sizes.size).toBeGreaterThan(1);
+    });
+  }
+
   let day: Values;
   let warned: Values;
   beforeAll(async () => {
