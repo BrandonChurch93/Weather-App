@@ -1,0 +1,39 @@
+#!/bin/bash
+# For fresh, disposable CI runners only. No location grants, screenshots or device logs.
+set -euo pipefail
+app=${1:?Expected simulator app}
+bundle=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+for family in iPhone iPad; do
+  device=$(xcrun simctl list devices available -j | node -e '
+    const {devices} = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+    const versions = Object.keys(devices).filter(k => /\.iOS-/.test(k))
+      .sort((a,b) => b.localeCompare(a, "en", {numeric:true}))
+    for (const version of versions) {
+      const match = devices[version].find(d => d.name.startsWith(process.argv[1]))
+      if (match) {
+        console.error(version, match.name)
+        console.log(match.udid)
+        process.exit(0)
+      }
+    }
+    throw Error("Missing simulator for " + process.argv[1])
+  ' "$family")
+  trap 'xcrun simctl shutdown "$device" || true' EXIT
+  xcrun simctl bootstatus "$device" -b
+  xcrun simctl install "$device" "$app"
+  container=$(xcrun simctl get_app_container "$device" "$bundle" data)
+  marker="$container/tmp/weather-ready"
+  test ! -e "$marker"
+  xcrun simctl launch "$device" "$bundle" --weather-smoke
+  for ((i=0; i<90; i++)); do
+    if [[ -s "$marker" ]]; then break; fi
+    sleep 1
+  done
+  if ! grep -qx ready "$marker" 2>/dev/null; then
+    echo "::error::$family never reported the mounted Weather surface"
+    exit 1
+  fi
+  echo "$family: native bridge received ready"
+  xcrun simctl shutdown "$device"
+  trap - EXIT
+done

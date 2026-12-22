@@ -211,6 +211,13 @@ final class WeatherSession: NSObject, ObservableObject, WKNavigationDelegate, WK
         switch kind {
         case "ready":
             ready = true
+            #if DEBUG && targetEnvironment(simulator)
+            // CI waits for the main-frame bridge's mounted surface, not just process launch.
+            if ProcessInfo.processInfo.arguments.contains("--weather-smoke") {
+                let flag = FileManager.default.temporaryDirectory.appendingPathComponent("weather-ready")
+                try? Data("ready".utf8).write(to: flag, options: .atomic)
+            }
+            #endif
             startup?.cancel()
             startup = nil
             rememberAddress()

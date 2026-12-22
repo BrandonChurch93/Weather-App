@@ -1,0 +1,58 @@
+name: iOS unsigned build and launch
+on:
+  workflow_dispatch:
+    inputs:
+      visitor_sha:
+        description: Reviewed gh-pages HEAD (full commit SHA)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ios
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: visitor
+          persist-credentials: false
+      - name: Verify reviewed visitor revision
+        env:
+          REVIEWED: ${{ inputs.visitor_sha }}
+        run: |
+          echo "Native: $GITHUB_SHA"
+          echo "Visitor: $(git -C visitor rev-parse HEAD)"
+          test "$REVIEWED" = "$(git -C visitor rev-parse HEAD)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare exact visitor payload
+        run: |
+          npm ci --include=dev --ignore-scripts --no-audit --no-fund
+          node ios/Tools/prepare-web.mjs prepare "$PWD/visitor"
+          shasum -a 256 ios/Bundle/Prepared/Receipt.json
+      - name: Compile unsigned device Release
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/Weather.xcodeproj -scheme Weather -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" \
+            CODE_SIGNING_ALLOWED=NO NODE_BINARY="$(command -v node)" build
+          app="$RUNNER_TEMP/device/Build/Products/Release-iphoneos/Weather.app"
+          diff -qr ios/Bundle/Prepared/Web "$app/Web"
+          test ! -e "$app/Receipt.json"
+      - name: Compile simulator Debug
+        run: |
+          xcodebuild -project ios/Weather.xcodeproj -scheme Weather -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/sim" \
+            ARCHS="$(uname -m)" NODE_BINARY="$(command -v node)" build
+          diff -qr ios/Bundle/Prepared/Web "$RUNNER_TEMP/sim/Build/Products/Debug-iphonesimulator/Weather.app/Web"
+      - name: Launch iPhone and iPad and wait for mounted canvas and controls
+        run: bash ios/Tools/smoke-sim.sh "$RUNNER_TEMP/sim/Build/Products/Debug-iphonesimulator/Weather.app"
