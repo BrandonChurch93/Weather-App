@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { firstHour, hourColumns } from './hourRail';
 import type { ForecastPeriod, ForecastView } from '../../data/forecastView';
 import { writePercent, writeTemp } from '../../data/units';
 import type { FrameLayout } from '../layout/layout';
@@ -65,12 +66,29 @@ function Timeline({ data, mode, index, choose }: {
   const daily = mode === 'daily';
   const { days, hours, zone } = data;
   const count = daily ? days.length : hours.length;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const row = rail.current;
     if (!row) return;
     const reveal = () => {
       const item = row.children[index] as HTMLElement | undefined;
       if (!item) return;
+      if (!daily) {
+        const style = getComputedStyle(row);
+        const width = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        if (width <= 0) return;
+        const gap = parseFloat(style.columnGap) || 0;
+      const resolved = parseFloat(getComputedStyle(item).minWidth);
+      const minimum = Math.max(width * 0.08, Number.isFinite(resolved) ? resolved : 72);
+        const visible = hourColumns(width, minimum, gap, count);
+        const slot = (width + gap) / visible - gap;
+        row.style.setProperty('--hour-slot', `${slot}px`);
+        const first = Math.round(row.scrollLeft / (slot + gap));
+        const start = index < first || index >= first + visible
+          ? firstHour(index, visible, count)
+          : Math.max(0, Math.min(count - visible, first));
+        row.scrollLeft = start * (slot + gap);
+        return;
+      }
       const left = item.offsetLeft, right = left + item.offsetWidth;
       if (left < row.scrollLeft || right > row.scrollLeft + row.clientWidth) {
         row.scrollLeft = left - (row.clientWidth - item.offsetWidth) / 2;

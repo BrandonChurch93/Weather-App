@@ -432,6 +432,14 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
   const manifest = JSON.parse(readFileSync(join(RECORDED, 'manifest.json'), 'utf8')) as { files: { path: string; address: string }[]; places: { id: string; name: string; state: string; latitude: number; longitude: number }[] };
   const byAddress = new Map(manifest.files.map((f) => [f.address, f.path]));
   const denver = manifest.places.filter((p) => p.id === 'denver-co');
+  function dayWeather(a: string) {
+    const file = byAddress.get(a);
+    if (!file || !/^(forecast|hourly|grid|points|stations)\/denver-co\.json$/.test(file)) return answer(a);
+    const product = JSON.parse(readFileSync(join(RECORDED, '..', '..', 'showcase', 'day', file), 'utf8'));
+    delete product.authored;
+    return product;
+  }
+
   const answer = (address: string): unknown | null => {
     const file = byAddress.get(address);
     return file ? JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) : null;
@@ -624,7 +632,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
       const { authored: _hand, ...rest } = JSON.parse(readFileSync(join(FIELDS, file), 'utf8')) as Record<string, unknown>;
       return rest;
     };
-    const outside = async (a: string) => (a.startsWith(DATA_REPO) ? (repo.push(a.slice(DATA_REPO.length)), plain(a.slice(DATA_REPO.length))) : a.includes('/alerts/') ? warnings() : answer(a));
+    const outside = async (a: string) => (a.startsWith(DATA_REPO) ? (repo.push(a.slice(DATA_REPO.length)), plain(a.slice(DATA_REPO.length))) : a.includes('/alerts/') ? warnings() : dayWeather(a));
     const outsideBytes = async (a: string) => {
       const file = a.slice(DATA_REPO.length);
       repo.push(file);
@@ -1036,7 +1044,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     // The warnings of the showcase day, read as a plain reply: Live refuses a file marked as written by hand (10.1).
     const { authored: _mark, ...day } = JSON.parse(readFileSync(join(RECORDED, '..', '..', 'showcase', 'day', 'alerts.json'), 'utf8')) as { authored: unknown; features: unknown[] };
     let warned = true;
-    const outside = async (a: string) => (a.includes('/alerts/') ? (warned ? day : { ...day, features: [] }) : answer(a));
+    const outside = async (a: string) => (a.includes('/alerts/') ? (warned ? day : { ...day, features: [] }) : dayWeather(a));
     const source = createSource(config, address, { outside, wait, livePlaces: denver });
     await source.load(address, INSTANT);
     const id = source.values(address, INSTANT).ids('storm')[0]!;

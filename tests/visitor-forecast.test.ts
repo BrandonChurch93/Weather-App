@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { forecastView } from '../src/data/forecastView';
 import { parseForecast, parseHourly } from '../src/data/parse';
 import { Forecast } from '../src/ui/forecast';
+import { firstHour, hourColumns } from '../src/ui/forecast/hourRail';
 import { hourName, nextIndex, selected } from '../src/ui/forecast/selection';
 
 const local = 'America/Boise';
@@ -59,6 +60,28 @@ describe('visitor forecast controls', () => {
     const html = renderToStaticMarkup(createElement(Forecast, { data, onNow() {} }));
     expect(html).toContain('Forecast days');
     expect(html).not.toContain('type="range"');
+  });
+
+  it('fits whole hourly cards, including the last gap and a short forecast', () => {
+    expect(hourColumns(332, 61.6, 6, 24)).toBe(5);
+    expect(hourColumns(331, 61.6, 6, 24)).toBe(4);
+    expect(hourColumns(384, 72, 6, 24)).toBe(5);
+    expect(hourColumns(960, 76.8, 6, 3)).toBe(3);
+    expect(hourColumns(40, 72, 6, 24)).toBe(1);
+  });
+
+  it('centres a selected hour without leaving empty space at either end', () => {
+    expect(firstHour(0, 5, 24)).toBe(0);
+    expect(firstHour(11, 5, 24)).toBe(9);
+    expect(firstHour(23, 5, 24)).toBe(19);
+    expect(firstHour(2, 3, 3)).toBe(0);
+  });
+
+  it('announces loading rather than an unavailable forecast before periods arrive', () => {
+    const html = renderToStaticMarkup(createElement(Forecast, { data: null, status: 'Loading forecast', onNow() {} }));
+    expect(html).toContain('role="status"');
+    expect(html).toContain('Loading forecast');
+    expect(html).not.toMatch(/unavailable/i);
   });
 
   it('does not invent unavailable data', () => {

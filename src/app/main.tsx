@@ -933,7 +933,7 @@ function resetVisitorGraphics() {
         <Forecast key={place.id}
           data={at.place === place.id ? values.forecast : undefined}
               place={place.name ?? undefined}
-              status={values.weather?.cached ? 'Saved forecast' : values.weather?.refreshing ? 'Updating forecast' : null}
+          status={at.place === place.id ? values.forecastStatus : 'Loading forecast'}
               frame={frame}
           initialMode={at.route === 'week' ? 'daily' : 'hourly'}
           onNow={() => onTab('now')}

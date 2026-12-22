@@ -67,6 +67,7 @@ export const PLACES_LEFT_COUNTED = SAVED_PLACES_MOST;
 export interface SourceValues extends Values, SceneValues {
   /** Never populated from a showcase, a recording, or a different place. */
   forecast?: ForecastView;
+  forecastStatus?: 'Loading forecast' | 'Updating forecast' | 'Saved forecast' | null;
   weather?: {
     zone: string;
     station: string | null;
@@ -1892,6 +1893,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       const failed = found !== undefined ||
         (live && (offline || cutOff || outside === null || failedForecast));
       return {
+        forecastStatus: live && options.visitor && loading.has('live') && !failed &&
+          !unsupported && !guard.stopped(NWS_HOST) ? 'Loading forecast' : null,
         get: () => undefined,
         count: () => 0,
         ids: () => [],
@@ -2008,10 +2011,17 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // The station, hourly and daily products can arrive in any order. Keep
     // showing the available readings without treating a partial load as an outage.
     const waitingForForecast = live && options.visitor && !offline && !cutOff &&
-      loading.has('live') && !failedForecast && (!place?.periods?.hourly || !place?.periods?.daily);
+      !unsupported && !guard.stopped(NWS_HOST) && loading.has('live') && !failedForecast &&
+      (!place?.periods?.hourly || !place?.periods?.daily);
     const pending = waitingForForecast && !slot.get('now.temp');
+    const visitorProducts = live && options.visitor && place ? products(place) : undefined;
+    const hasForecast = !!(place?.periods?.hourly || place?.periods?.daily);
+    const savedForecast = visitorProducts?.weather?.hourlyCached || visitorProducts?.weather?.dailyCached;
     return {
-      ...(live && options.visitor && place ? products(place) : {}),
+      ...visitorProducts,
+      forecastStatus: !hasForecast ? (waitingForForecast ? 'Loading forecast' : null)
+        : waitingForForecast || (savedForecast && visitorProducts?.weather?.refreshing) ? 'Updating forecast'
+        : savedForecast ? 'Saved forecast' : null,
       get: (name): Value | undefined => {
         if (place === null && indexedCity) {
           const { id, name: city, state: code } = indexedCity;

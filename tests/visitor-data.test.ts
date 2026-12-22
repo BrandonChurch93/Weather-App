@@ -48,6 +48,55 @@ function memory(): ReplyStore {
 }
 
 describe('visitor weather products', () => {
+  it('keeps loading the forecast when the station temperature arrives first', async () => {
+    const delay = deferred();
+    const a = at(meridian);
+    const s = start(async url => /\/(forecast|hourly)(?:\?|$)/.test(url) ? delay.pending : fixture(url));
+    const observed = new Promise<void>(resolve => s.onChange(() => {
+      if (s.values(a, now).weather?.station === 'KBOI') resolve();
+    }));
+    const round = s.load(a, now);
+    expect(s.values(a, now).forecastStatus).toBe('Loading forecast');
+    await observed;
+    const v = s.values(a, now);
+    expect(v.get('now.temp')).toBeTruthy();
+    expect(v.forecast).toMatchObject({ hours: [], days: [] });
+    expect(v.forecastStatus).toBe('Loading forecast');
+    delay.finish(feed());
+    await round;
+    expect(s.values(a, now).forecast?.hours[0].tempF).toBe(41);
+    expect(s.values(a, now).forecastStatus).toBeNull();
+  });
+
+  it('shows available hours while the daily forecast is still updating', async () => {
+    const delay = deferred();
+    const a = at(meridian);
+    const s = start(async url => /\/forecast(?:\?|$)/.test(url) ? delay.pending : fixture(url));
+    const hourly = new Promise<void>(resolve => s.onChange(() => {
+      if (s.values(a, now).forecast?.hours.length) resolve();
+    }));
+    const round = s.load(a, now);
+    await hourly;
+    expect(s.values(a, now).forecast?.days).toEqual([]);
+    expect(s.values(a, now).forecastStatus).toBe('Updating forecast');
+    delay.finish(feed());
+    await round;
+    expect(s.values(a, now).forecastStatus).toBeNull();
+  });
+
+  it('does not label fresh forecasts as saved when only the observation fell back', async () => {
+    let stale = false;
+    const a = at(meridian);
+    const s = start(async url => stale && url.includes('/latest') ? obs('KSEA') : fixture(url));
+    await s.load(a, now);
+    stale = true;
+    s.selectPlace(meridian);
+    await s.load(a, now + 1);
+    const v = s.values(a, now + 1);
+    expect(v.weather).toMatchObject({ observationCached: true, hourlyCached: false, dailyCached: false });
+    expect(v.forecastStatus).toBeNull();
+  });
+
   it('delivers real periods before alerts or station history; preserves gaps, zero and station time', async () => {
     const delay = deferred();
     const calls: string[] = [];
@@ -62,6 +111,7 @@ describe('visitor weather products', () => {
     }));
     const round = s.load(a, now);
     await changed;
+    expect(s.values(a, now).forecastStatus).toBeNull();
     const v = s.values(a, now);
     expect(calls[0]).toBe(pointAddress(meridian.latitude, meridian.longitude));
     expect(v.weather).toMatchObject({ zone: 'America/Boise', observedMs: now, station: 'KBOI', cached: false, refreshing: true });
@@ -136,12 +186,14 @@ describe('visitor weather products', () => {
     const v = s.values(at(meridian), now);
     expect(v.weather?.station).toBeNull();
     expect(v.forecast).toMatchObject({ hours: [], days: [] });
+    expect(v.forecastStatus).toBeNull();
   });
 
   it('reports unsupported coverage instead of silently changing place', async () => {
     const s = start(fixture, { answer: async () => ({ status: 404, body: null }) });
     await s.load(at(meridian), now);
     expect(s.values(at(meridian), now).state).toBe('outside-us');
+    expect(s.values(at(meridian), now).forecastStatus).toBeNull();
   });
 
   it('drops an expired bulletin immediately, even inside the same minute', async () => {
@@ -173,6 +225,7 @@ describe('visitor weather products', () => {
       observationCached: true, hourlyCached: true, dailyCached: false, station: 'KBOI',
     });
     expect(s.values(a, now + 1).forecast?.hours[0].tempF).toBe(41);
+    expect(s.values(a, now + 1).forecastStatus).toBe('Saved forecast');
   });
 
   it('reads the Nampa NWS recording through the visitor path, without network calls', async () => {

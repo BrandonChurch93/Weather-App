@@ -154,6 +154,13 @@
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
+.rail[data-mode="hourly"] { scroll-padding-inline: 5px; scroll-snap-type: x mandatory; }
+.rail[data-mode="hourly"] button {
+  box-sizing: border-box;
+  flex: 0 0 var(--hour-slot, 4.5rem);
+  min-width: 4.5rem;
+  scroll-snap-align: start;
+}
 .rail[data-mode="daily"] button { min-width: max(44px, 2.85rem); padding-inline: 0.1rem; flex-basis: 0; }
 .rail button span { text-transform: uppercase; white-space: nowrap; letter-spacing: 0.035em; }
 .rail button b, .rail button small { white-space: nowrap; }
@@ -168,6 +175,7 @@
   .reading { flex-wrap: wrap; }
   .reading > div { flex: 1 1 11rem; }
   .rail button { min-width: 3.85rem; padding: 0.35rem; }
+  .rail[data-mode="hourly"] button { min-width: 3.85rem; }
   .rail[data-mode="daily"] button { min-width: max(44px, 2.75rem); }
   .time { font-size: 0.75rem; }
 }
