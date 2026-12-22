@@ -20,6 +20,7 @@ import { CONTROL, controlPlaces, FIELD_PLACES } from '../controls/places';
 import { PLATE_SPREAD } from '../../scenes/now/settings';
 import { swell } from '../../motion';
 import { frameLayout, scaleOf, type FrameLayout, type LayoutName } from '../layout/layout';
+import { hourClearance } from './hourClearance';
 import { listedHours } from '../screens/now/desktop';
 import { ringSeen } from '../screens/now/ringSeen';
 import type { Reflow, ScreenPart, ScreenProps, Values } from '../screens/contract';
@@ -449,10 +450,33 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const lone = column ? [...(toPad ? here : was).keys()].filter((name) => HOUR.test(name) && !(toPad ? was : here).has(name)).sort((a, b) => Number(a.slice(5)) - Number(b.slice(5))) : [];
   /** How much of a word only iPad has is seen: the ring's travel over its last fifth, each word's own half of it, clockwise from NOW. */
   const loneShown = (name: string): number => { const c = clamp((travel - RIDE.from - (RIDE.span - RIDE.each) * (lone.indexOf(name) / Math.max(1, lone.length - 1))) / RIDE.each); return c * c * (3 - 2 * c); };
+  // Only the words that actually ride across the last hero line give way.
+  // Keep the ring's own reveal, the NOW mark and both rests unchanged.
+  const clearOfHero = (name: string): number => {
+    if (!column || !seat || !HOUR.test(name) || now.share <= 0 || now.share >= 1) return 1;
+    const point = seatOf(name);
+    const hour = parts.find(part => part.name === name) ?? left0.find(part => part.name === name);
+    const line = parts.find(part => part.name === 'hero')?.feelsBounds;
+    const a = restWas?.get('hero');
+    const b = restHere?.get('hero');
+    const block = hour?.block;
+    if (!point || !block || !block.width || !block.height || !line || !a || !b) return 1;
+    const t = swell(clamp((now.share - HOURS_AWAY.gone) / (SEARCH.long - HOURS_AWAY.gone)));
+    return hourClearance({
+      x: point[0] - block.width / 2,
+      y: point[1] + (block.y ?? 0),
+      width: block.width,
+      height: block.height,
+    }, {
+      ...line,
+      x: a[0] + (b[0] - a[0]) * t + line.x,
+      y: a[1] + (b[1] - a[1]) * t + line.y,
+    });
+  };
   if (seat && !toPad) for (const part of left0) {
     const at = was.get(part.name), to = seatOf(part.name);
     if (!at || !to || here.has(part.name) || !HOUR.test(part.name)) continue;
-    const seenNow = loneShown(part.name);
+    const seenNow = loneShown(part.name) * clearOfHero(part.name);
     if (seenNow > 0) olds.push({ part: { ...part, name: `was:${part.name}` as ScreenPart['name'] }, frame: from.frame, slid: { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: seenNow, at } });
   }
   // LAB W (row 340): between iPad and iPhone a day's words stand over their plate as the world stages it in this frame
@@ -529,7 +553,10 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
     const posed: Slid = before && !stands(name) ? { x: plate === null ? (before[0] + (pair && day ? wide / 2 : 0) - at[0]) * rest : (plate - at[0]) * (pair ? onPlate : 1), y: day && underPlate !== null ? (underPlate - at[1]) * onPlate : (before[1] - at[1]) * rest - lift, k: sized.has(name) ? 1 : k, shown: 1, at, wide: span, open, from: { at: [before[0] + (pair && day ? wide / 2 : 0), before[1]], left: rest } } : { x: 0, y: 0, k: 1, shown: before ? 1 : shown, at };
     // LAB RIDING: between iPhone and iPad the ring's hour words and NOW's word ride the ring as seen; a word only iPad has is seen by the ring's travel.
     const to = column && RIDES.test(name) ? seatOf(name) : null;
-    return to ? { ...posed, x: to[0] - at[0], y: to[1] - at[1], shown: before ? posed.shown : loneShown(name) } : posed;
+    return to ? {
+      ...posed, x: to[0] - at[0], y: to[1] - at[1],
+      shown: (before ? posed.shown : loneShown(name)) * clearOfHero(name),
+    } : posed;
   };
   // Back, the list's own icons (an hour's, a reading's glyph) are of the layout left: an hour's stays beside its block
   // until the block is half way to the ring, a reading's glyph goes over the first half of the reading's way.

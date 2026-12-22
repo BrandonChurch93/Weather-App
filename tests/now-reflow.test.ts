@@ -2,6 +2,14 @@
 // draws for the two numbers the frame hands it. With no move, and at the end of one, the markup is the layout's own
 // at rest; at the start every piece both layouts have stands, in px of the frame, where the layout left had it.
 import { readFileSync } from 'node:fs';
+import { moverOfMove, moveNow } from '../src/motion/mover';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { moveAt, motionBars, moveEndBars } from '../src/film/moves';
+import { ringClock } from '../src/motion';
+import { stageFrame } from '../src/scenes';
+import { stageMove } from '../src/motion/stageMove';
+import { ringSeen } from '../src/scenes/ring';
+import { stagingFor } from '../src/capture/layout';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -622,6 +630,127 @@ describe('Now inside a move between two layouts', () => {
     expect(gap(0.5)).toBeCloseTo((HOUR_GAP.iphone * was + HOUR_GAP.ipad * s) / 2, 6);
     expect(html(named(partsOf(day, step.W, step.H, 'ipad', at(0.5)('iphone')), both[0]!))).not.toContain('transform');
   });
+
+  it.each([
+    { first: 2071, last: 2089, direction: 'phone to tablet' },
+    { first: 6002, last: 6020, direction: 'tablet to phone' },
+  ])('keeps moving hour labels clear of the feels line: $direction', async ({ first, last }) => {
+    const { shotState } = await import('../src/film/shots/sizes')
+    const { slideOf } = await import('../src/ui/frame/slide')
+    const draw = (SCREENS as unknown as Record<string, ScreenDefinition>).now!.parts
+    // Control: run exactly the same layout and clocks, omitting only the clearance hint.
+    const unguarded = (p: ScreenProps) => draw(p).map(({ feelsBounds: _, ...part }) => part)
+    const film = moveAt(first)
+    const tail = moveAt(last)
+    if (!film || !tail || film.what !== 'size' || tail.cue !== film.cue ||
+      tail.from !== film.from || tail.to !== film.to) throw new Error('Expected one continuous size move')
+    const end = moveEndBars(film)
+    if (film.lengthBeats == null || end == null) throw new Error('Expected a timed size move')
+    const sizeOf = (address: string): 'iphone' | 'ipad' => {
+      const size = /[?&]size=([^&]*)/.exec(address)?.[1]
+      if (size !== 'iphone' && size !== 'ipad') throw new Error('Expected a phone or tablet size')
+      return size
+    }
+      const from = sizeOf(film.from)
+      const to = sizeOf(film.to)
+      const sizeLeft = CONFIG.sizes[from]
+      const sizeTo = CONFIG.sizes[to]
+      const restLeft = frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets)
+      const restTo = frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets)
+    expect(from).not.toEqual(to)
+    const destination = parseAddress(film.to, CONFIG)
+    const mover = moverOfMove(
+      { address: parseAddress(film.from, CONFIG), layout: from },
+      { address: destination, layout: to }, film.startedAtBars, {
+      lengthBeats: film.lengthBeats, reducedMotion: false, fit: film.fit ?? false,
+    })
+    let hidden = 0, untouched = 0, nowMarks = 0, shared = 0, entering = 0, leaving = 0
+    for (let frame = first - 48; frame <= last + 48; frame++) {
+      const { appFrame } = shotState(frame)
+      if (!appFrame) throw new Error(`No app viewport at film frame ${frame}`)
+      const { width: W, height: H } = appFrame
+      const bars = motionBars(frame)
+      const moving = moveNow(mover, bars)
+      // The extra frames cover staggered hours and can extend into a settled layout.
+      if (!moving && (frame < first || frame > last)) continue
+      if (!moving) throw new Error(`No moving frame at ${frame}`)
+      const { move, state } = moving
+      const way = state.travels.find(one => one.name === 'parts')?.place ?? state.place
+      const { share } = ringClock(move, state)
+      const props = propsOf(day, W, H, to, at(way, state.place)(from))
+      const parts = draw(props)
+      const before = draw(propsOf(day, W, H, from))
+      const format: Parameters<typeof stageFrame>[0]['format'] = {
+        layout: stagingFor(W, H, CONFIG), width: W, height: H,
+        pixelRatio: 1, tier: 'final', capture: true, diagnostic: null,
+      };
+      const origin = parseAddress(film.from, CONFIG)
+      const stageAt = (address: typeof destination, size: typeof sizeLeft) => stageFrame({
+        address, format: {
+          ...format, layout: stagingFor(size.width, size.height, CONFIG),
+          width: size.width, height: size.height,
+        }, motionBars: bars,
+        worldMs: Date.parse(CONFIG.showcase.moment),
+        place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 },
+        values: null, config: CONFIG,
+      })
+      const originFrame = stageAt(origin, sizeLeft)
+      const destinationFrame = stageAt(destination, sizeTo)
+      const asStaged = (frame: typeof originFrame) => ({
+        camera: frame.camera, air: frame.air, objects: [...frame.objects],
+      })
+      const staged = state.done ? destinationFrame : {
+        ...destinationFrame,
+        ...stageMove(asStaged(originFrame), asStaged(destinationFrame), state, undefined, {
+          from: origin.place, to: destination.place,
+        }),
+      }
+      const seat = ringSeen(staged)
+      if (!seat) throw new Error(`No staged hour ring at ${frame}`)
+      const now = {
+        from, way, share, seat: { x: seat.x, y: seat.y, r: seat.radiusPx },
+        restLeft, restTo, scaleLeft: restLeft.s, scaleTo: restTo.s,
+      }
+      const slide = slideOf(props, draw, now)!
+      const control = slideOf(props, unguarded, now)!
+      const endpoints = bars <= film.startedAtBars || bars >= end
+      for (const part of parts) {
+        const original = control(part.name)
+        const moved = slide(part.name)
+        if (!original || !moved) {
+          expect(moved).toEqual(original)
+          continue
+        }
+        if (part.name === 'own:now-mark') nowMarks++
+        if (!part.name.startsWith('hour:') || endpoints) {
+          expect(moved, `${frame} ${part.name}`).toEqual(original)
+          continue
+        }
+        if (before.some(p => p.name === part.name)) shared++
+        else entering++
+        expect({ ...moved, shown: original.shown }).toEqual(original)
+        expect(moved.shown).toBeGreaterThanOrEqual(0)
+        expect(moved.shown).toBeLessThanOrEqual(original.shown)
+        if (original.shown > 0 && moved.shown === 0) hidden++
+        if (original.shown > 0 && moved.shown === original.shown) untouched++
+      }
+      for (const old of control.olds) {
+        const match = slide.olds.find(o => o.part.name === old.part.name)
+        if (!old.part.name.startsWith('was:hour:') || endpoints) {
+          expect(match?.slid).toEqual(old.slid)
+          continue
+        }
+        leaving++
+        if (match) expect({ ...match.slid, shown: old.slid.shown }).toEqual(old.slid)
+        expect(match?.slid.shown ?? 0).toBeLessThanOrEqual(old.slid.shown)
+      }
+    }
+    expect(nowMarks).toBeGreaterThan(0)
+    expect(shared).toBeGreaterThan(0)
+    expect(first === 2071 ? entering : leaving).toBeGreaterThan(0)
+    expect(hidden).toBeGreaterThan(0)
+    expect(untouched).toBeGreaterThan(hidden)
+  })
 
   it('every block that draws itself by the move says so to the frame (`sized`), and says nothing at rest', () => {
     for (const step of STEPS) {

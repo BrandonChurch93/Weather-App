@@ -21,7 +21,7 @@ import { titleWidth } from '../../type/width';
 import { SHORT_PILL_HALF } from '../reading/marks';
 import { textSizeNow } from '../shared/textSize';
 import { ringSeen } from './ringSeen';
-import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, sizedIn, type Flow, type Seat } from '../shared/reflow';
+import { between, comes, Crossed, flowOf, fromOld, goes, seatBetween, Seated, Sized, sizedIn, type Flow, type Seat } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
 import { HOUR_DOT as DOT, HOUR_LIST, HOUR_ROW, HourRowWords, dotLight, dotPlaces, HourTrace, TRACE, tracePath, tracePoints } from './hourWords';
 export { tracePath } from './hourWords';
@@ -721,11 +721,23 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const saidRoom = at.space === 'frame' ? (frame.W - frame.margin - at.x) / frame.s : null;
   const saidGrow = (text: string, role: 'condition' | 'body'): number =>
     saidRoom === null ? TEXT_SIZE_FACTOR.max : Math.min(TEXT_SIZE_FACTOR.max, Math.max(TEXT_SIZE_FACTOR.min, saidRoom / Math.max(1, roleWide(text, role, frame.layout))));
+  // Keep the collision box on the very same seat as the last line of type.
+  // The numeral's optical inset does not apply to the left-aligned text.
+  const feelsBounds = feelsLine !== '' && rows.feels !== undefined && said.length < 2
+    ? {
+        x: 0,
+        y: (old && flow ? seatBetween({ x: 0, y: old.feels ?? rows.feels }, { x: 0, y: rows.feels }, flow).y : rows.feels)
+          + (rows.feelsFollows ? frame.px(rows.feels - rows.condition) * (textSizeNow() - 1) - (rows.feelsUp ?? 0) : 0),
+        width: lineWide(feelsLine, sizeOf('line')) * unit,
+        height: (rows.feelsHigh ?? 24) * unit,
+      }
+    : undefined;
   return [
     {
       name: 'hero',
       sized: sizedIn(flow),
       at,
+      feelsBounds,
       block:
         heroWide > 0
           ? {

@@ -409,6 +409,8 @@ export interface ScreenPart {
    * ground), and it is never a block. It changes nothing on the page.
    */
   block?: PartBlock | false;
+  /** Bounds of the visible feels line relative to the moving hero, in layout pixels. */
+  readonly feelsBounds?: Readonly<{ x: number; y: number; width: number; height: number }>;
 }
 
 /**
