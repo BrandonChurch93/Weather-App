@@ -8,8 +8,7 @@ for family in iPhone iPad; do
   device=$(xcrun simctl list devices available -j | node -e '
     const {devices} = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
     const versions = Object.keys(devices).filter(k => /\.iOS-/.test(k))
-      .sort((a,b) => Number(b.endsWith(process.argv[2])) - Number(a.endsWith(process.argv[2])) ||
-        b.localeCompare(a, "en", {numeric:true}))
+      .sort((a,b) => b.localeCompare(a, "en", {numeric:true}))
     for (const version of versions) {
       const match = devices[version].find(d => d.name.startsWith(process.argv[1]))
       if (match) {
@@ -19,7 +18,7 @@ for family in iPhone iPad; do
       }
     }
     throw Error("Missing simulator for " + process.argv[1])
-  ' "$family" "iOS-$(xcrun --sdk iphonesimulator --show-sdk-version | tr . -)")
+  ' "$family")
   trap 'xcrun simctl shutdown "$device" || true' EXIT
   xcrun simctl bootstatus "$device" -b
   xcrun simctl install "$device" "$app"
@@ -28,7 +27,26 @@ for family in iPhone iPad; do
   forecast="$container/tmp/weather-forecast"
   test ! -e "$marker"
   test ! -e "$forecast"
-  xcrun simctl launch "$device" "$bundle" --weather-smoke
+  # SpringBoard can deny the first launch during cold simulator migration.
+  # Retry only OS launch failures, never a failed application readiness test.
+  launched=0
+  for attempt in 1 2 3; do
+    if xcrun simctl launch "$device" "$bundle" --weather-smoke; then
+      launched=1
+      break
+    fi
+    if ((attempt < 3)); then
+      xcrun simctl bootstatus "$device" -b
+      sleep 5
+    fi
+  done
+  if (( ! launched )); then
+    echo "::error::$family simulator refused to launch Weather"
+    result=1
+    xcrun simctl shutdown "$device"
+    trap - EXIT
+    continue
+  fi
   for ((i=0; i<125; i++)); do
     if [[ -s "$forecast" ]]; then break; fi
     if ((i % 10 == 0)) && [[ -s "$container/tmp/weather-state" ]]; then
