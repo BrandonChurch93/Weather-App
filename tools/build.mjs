@@ -2,6 +2,7 @@
 // the static site in dist/, then checks what was made.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { applicationChunk } from './lib/scene-tables.mjs';
 import { devProblems } from './lib/built.mjs';
 import { ROOT, gatherFacts, loadSource, readJson } from './lib/facts.mjs';
 
@@ -135,9 +136,8 @@ const leanMethods = leanThree && process.env.BUILD_THREE_METHODS !== '0' ? await
 const leanSettings = leanThree && process.env.BUILD_CLOSED_SETTINGS !== '0' ? {
   name: 'weather:closed-settings',
   async renderChunk(code, chunk) {
-    // Only the combined application entry has a closed set of consumers.
-    if (!chunk.isEntry || chunk.isDynamicEntry || chunk.exports.length ||
-        chunk.facadeModuleId !== join(ROOT, 'index.html')) return null;
+    // Only a local application chunk without public exports has closed consumers.
+    if (chunk.exports.length || applicationChunk(chunk, join(ROOT, 'index.html')) === null) return null;
     const { compactSettings } = await import('./lib/closed-settings.mjs');
     const result = compactSettings(code);
     if (process.env.BUILD_SETTINGS_STATS === '1') {
@@ -153,7 +153,7 @@ const leanRecords = leanThree && process.env.BUILD_RECORD_SHAPES !== '0' ? {
   name: 'weather:record-shapes',
   enforce: 'post',
   async renderChunk(code, chunk) {
-    if (!chunk.isEntry || chunk.isDynamicEntry || chunk.exports.length || chunk.facadeModuleId !== join(ROOT, 'index.html')) return null;
+    if (applicationChunk(chunk, join(ROOT, 'index.html')) === null) return null;
     const { factorRecords } = await import('./lib/record-shapes.mjs');
     const result = factorRecords(code);
     if (!result.records) return null;
@@ -166,7 +166,7 @@ const leanLiterals = leanThree && process.env.BUILD_LITERAL_POOL !== '0' ? {
   name: 'weather:literal-pool',
   enforce: 'post',
   async renderChunk(code, chunk) {
-    if (!chunk.isEntry || chunk.isDynamicEntry || chunk.exports.length || chunk.facadeModuleId !== join(ROOT, 'index.html')) return null;
+    if (applicationChunk(chunk, join(ROOT, 'index.html')) === null) return null;
     const { poolLiterals } = await import('./lib/literal-pool.mjs');
     const result = poolLiterals(code);
     if (!result.replacements) return null;
@@ -186,7 +186,19 @@ const leanGeometry = leanThree && process.env.BUILD_GEOMETRY_ROWS === '1' ? {
     return { code: result.code, map: null };
   },
 } : null;
-await build({ root: ROOT, logLevel: 'warn', mode: privatePreview ? 'private' : 'production', ...dataChunks, build: { ...dataChunks.build, outDir: appOutput }, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : []), ...(leanSettings ? [leanSettings] : []), ...(leanSceneTables ? [leanSceneTables] : []), ...(leanRecords ? [leanRecords] : []), ...(leanLiterals ? [leanLiterals] : []), ...(leanGeometry ? [leanGeometry] : [])] } : {}) });
+const leanMemberKeys = leanThree && process.env.BUILD_MEMBER_KEYS === '1' ? {
+  name: 'weather:member-keys',
+  enforce: 'post',
+  async renderChunk(code, chunk) {
+    if (!chunk.isEntry || chunk.isDynamicEntry || chunk.exports.length || chunk.facadeModuleId !== join(ROOT, 'index.html')) return null;
+    const { compactMemberKeys } = await import('./lib/member-keys.mjs');
+    const result = compactMemberKeys(code);
+    if (!result.saved) return null;
+    console.log(`Member keys: ${result.keys} keys, ${result.reads} accesses, ${result.saved} gzip9 bytes saved`);
+    return { code: result.code, map: null };
+  },
+} : null;
+await build({ root: ROOT, logLevel: 'warn', mode: privatePreview ? 'private' : 'production', ...dataChunks, build: { ...dataChunks.build, outDir: appOutput }, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : []), ...(leanSettings ? [leanSettings] : []), ...(leanSceneTables ? [leanSceneTables] : []), ...(leanRecords ? [leanRecords] : []), ...(leanLiterals ? [leanLiterals] : []), ...(leanGeometry ? [leanGeometry] : []), ...(leanMemberKeys ? [leanMemberKeys] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');

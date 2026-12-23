@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fromDisk, RECORDED } from './dataSet';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { createSource, type SourceOptions } from '../src/data/source';
-import { pointAddress, type DeviceReply, type LivePlace, type ReadJson, type ReplyStore } from '../src/data/load';
+import { decodePng, parseFieldsMeta, valueAt } from '../src/data/fields';
+import { DATA_REPO, pointAddress, type DeviceReply, type LivePlace, type ReadJson, type ReplyStore } from '../src/data/load';
 
 const config = loadConfig();
 const now = Date.parse('2026-12-21T18:10:00Z');
@@ -48,6 +50,62 @@ function memory(): ReplyStore {
 }
 
 describe('visitor weather products', () => {
+  it('loads state lines only on Map and reuses them after a return to Forecast', async () => {
+    const fields = join(RECORDED, '..', '..', 'showcase', 'day', 'fields');
+    const instant = Date.parse(config.showcase.moment);
+    const analysisDir = join(fields, 'now', '2026061902');
+    const modelDir = join(fields, 'forecast', '2026061818');
+    const sample = async (dir: string, file: string) => {
+      const meta = parseFieldsMeta(JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')));
+      const png = await decodePng(readFileSync(join(dir, file)));
+  const temp = valueAt(meta, 'temp', png, 39.74, -104.99);
+      if (temp == null) throw new Error(`Denver temperature missing in ${file}`);
+      return temp;
+    };
+    const offset = await sample(analysisDir, 'temp.png') - await sample(modelDir, 'temp-f08.png');
+    const expected = await Promise.all([3, 6].map(async step => {
+      const model = await sample(modelDir, `temp-f${8 + step}.png`);
+      return Math.round(model + offset * (1 - step / 6));
+    }));
+    expect(expected[0]).not.toBe(expected[1]);
+    const stateLines = vi.fn(() => fromDisk(join(__dirname, '..', 'pipeline/showcase/states.json')));
+    const loaded: string[] = [];
+    const source = start(async (url) => {
+      if (!url.startsWith(DATA_REPO)) return fixture(url);
+      const path = join(fields, url.slice(DATA_REPO.length));
+      if (!existsSync(path)) return null;
+      const data = await fromDisk(path) as Record<string, unknown>;
+      delete data.authored;
+      return data;
+    }, {
+      places: () => fromDisk(join(__dirname, '..', 'data/places/places.json')),
+      stateLines,
+      outsideBytes: async (url) => {
+        if (!url.startsWith(DATA_REPO)) return null;
+        const path = join(fields, url.slice(DATA_REPO.length));
+        if (!existsSync(path)) return null;
+        loaded.push(path);
+        return new Uint8Array(readFileSync(path));
+      },
+    });
+    const forecast = at(meridian);
+    await source.load(forecast, instant);
+    source.values(forecast, instant);
+    expect(stateLines).not.toHaveBeenCalled();
+
+    for (const [index, step] of [3, 6].entries()) {
+      const map = { ...forecast, route: 'map' as const, layer: 'temperature' as const, step };
+      source.values(map, instant);
+      await vi.waitFor(() => {
+        const seen = source.values(map, instant);
+        if (index === 0) expect(loaded.length).toBeGreaterThan(0);
+        expect(seen.get('city[denver-co].temp' as never)?.text).toBe(`${expected[index]}°`);
+      }, { timeout: 8000 });
+      expect(stateLines).toHaveBeenCalledTimes(1);
+      source.values(forecast, instant);
+    }
+  }, 20000);
+
   it('keeps loading the forecast when the station temperature arrives first', async () => {
     const delay = deferred();
     const a = at(meridian);

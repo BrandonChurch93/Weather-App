@@ -60,6 +60,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
+import { renderSharedShaders } from './sharedShaderChunk.mjs';
+import { liveGLSL } from './glsl-live.mjs';
+import { shortLocals } from './glsl-locals.mjs';
 
 const WHOLE = /\b(gl_FragColor|gl_Position|gl_PointSize|gl_FragCoord|void\s+main\s*\(|uniform\s+\w+\s+\w+|varying\s+\w+\s+\w+|texture2D\s*\(|precision\s+(highp|mediump|lowp)\s)|\b(float|vec[234]|mat[234])\s+\w+\s*\([^)]*\)\s*\{/;
 const PART = /\b(?:float|int|bool|vec[234]|mat[234])\s+\w+\s*(?:=|;)|^\s*#(?:define|if|ifdef|ifndef|else|elif|endif|include)\b|\bgl_\w+|\b(?:vec[234]|mat[234])\s*\(/m;
@@ -591,6 +594,17 @@ export function leanSource(source, lang, searched = [], options = {}) {
     literals += 1;
     const startsLine = options.notes ? template.names.map((name) => name !== null && options.notes.starts.has(name)) : [];
     const lean = leanPieces(template.pieces.map((piece) => piece.text), searched, { marks: options.marks, startsLine, zeros: options.zeros, ends: options.ends });
+    // Only prune whole shader inputs, never a library, a tagged literal or a
+    // segment that may acquire callers from the other side of a substitution.
+    if (template.pieces.length === 1 && !/\.\s*replace(?:All)?\b/.test(source)) {
+      const [piece] = template.pieces;
+      const before = source.slice(0, piece.start - 1);
+      const after = source.slice(piece.start + piece.text.length + 1);
+      if (/(?:^|[,{])\s*(?:vertexShader|fragmentShader)\s*:\s*$/.test(before)
+          && /^\s*[,}]/.test(after) && !piece.text.includes('\\')) {
+        lean[0] = shortLocals(liveGLSL(lean[0]));
+      }
+    }
     template.pieces.forEach((piece, index) => {
       if (lean[index] !== piece.text) edits.push({ start: piece.start, end: piece.end, text: lean[index] });
     });
@@ -643,6 +657,7 @@ export function leanShaders(root, files, options = { marks: true }) {
     name: 'lean-shaders',
     enforce: 'pre',
     apply: 'build',
+    renderChunk: renderSharedShaders,
     totals,
     searched,
     transform(code, id) {
@@ -716,12 +731,40 @@ export function leanParts(root) {
  */
 export const WORKER_FILE = 'sw.js';
 const programOf = (text) => JSON.stringify(parseAst(text), (key, value) => (key === 'start' || key === 'end' ? undefined : value));
+// Only tighten the gaps between tokens. Keep whole strings, regexps and template
+// literals verbatim, including comment-looking lines and raw template whitespace.
+// Keep line breaks for ASI; no identifier rewriting or expression folding here.
+function workerGaps(text) {
+  const literals = [];
+  function visit(node) {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'Literal' || node.type === 'TemplateLiteral') {
+      literals.push(node);
+      return;
+    }
+    for (const child of Object.values(node)) visit(child);
+  }
+  visit(parseAst(text));
+  const tighten = (part) => part.replace(/[ \t]*([(),;:{}[\]=!?<>*&|%])[ \t]*/g, '$1');
+  let cursor = 0, code = '';
+  for (const { start, end } of literals.sort((a, b) => a.start - b.start)) {
+    if (start < cursor) continue;
+    code += tighten(text.slice(cursor, start)) + text.slice(start, end);
+    cursor = end;
+  }
+  return code + tighten(text.slice(cursor));
+}
 export function leanWorkerText(text) {
   const noteAlone = (line) => line.startsWith('//') || (line.startsWith('/*') && line.indexOf('*/') === line.length - 2);
-  const lean = `${text.split('\n').map((line) => line.trim()).filter((line) => line !== '' && !noteAlone(line)).join('\n')}\n`;
+  let lean = `${text.split('\n').map((line) => line.trim()).filter((line) => line !== '' && !noteAlone(line)).join('\n')}\n`;
   let why = null;
   try {
-    if (programOf(text) !== programOf(lean)) why = 'its lean form reads as another program';
+    const original = programOf(text);
+    if (original !== programOf(lean)) why = 'its lean form reads as another program';
+    else {
+      const compact = workerGaps(lean);
+      if (original === programOf(compact)) lean = compact;
+    }
   } catch (error) {
     why = `it cannot be read as a program: ${String(error?.message ?? error).split('\n')[0]}`;
   }
