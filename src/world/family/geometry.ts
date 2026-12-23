@@ -25,8 +25,39 @@ export const triangleCount = (mesh: FamilyMesh): number => mesh.indices.length /
 
 /** A profile of [radius, height, fitted radius] turned about the vertical: from the lower pole outward to the upper pole. */
 export function lathe(profile: readonly (readonly [number, number, number])[], steps: number): FamilyMesh {
+  const fits: number[] = []
+  const { P, N, I } = revolve(profile, steps, fits)
+  return finishMesh(P, N, I, fits)
+}
+
+// Stage glass keeps a scalar fit when it has one. Family meshes always need
+// per-vertex radii and a separate along channel, even when it starts at zero.
+export function glassMesh<R extends number | Float32Array>(
+  P: number[], N: number[] | Float32Array, I: number[], radius: R,
+) {
+  return {
+    positions: new Float32Array(P),
+    normals: Array.isArray(N) ? new Float32Array(N) : N,
+    indices: new Uint32Array(I),
+    radius,
+  }
+}
+
+export function finishMesh(
+  P: number[], N: number[] | Float32Array, I: number[], radius: number | number[],
+): FamilyMesh {
+  const size = P.length / 3
+  const fit = typeof radius === 'number' ? new Float32Array(size).fill(radius) : new Float32Array(radius)
+  return { ...glassMesh(P, N, I, fit), along: new Float32Array(size) }
+}
+
+// One pole per zero-radius row, otherwise a complete ring. Preserve winding
+// and the signed zero of the analytic normals for both profile formats.
+export function revolve(
+  profile: readonly (readonly [number, number, number?])[], steps: number, R?: number[],
+) {
   const n = profile.length;
-  const P: number[] = [], N: number[] = [], R: number[] = [], I: number[] = [], start: number[] = [];
+  const P: number[] = [], N: number[] = [], I: number[] = [], start: number[] = [];
   for (let k = 0; k < n; k++) {
     const [r, y, fit] = profile[k];
     start.push(P.length / 3);
@@ -34,12 +65,12 @@ export function lathe(profile: readonly (readonly [number, number, number])[], s
     const dr = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dr, dy) || 1;
     const nr = dy / l, ny = -dr / l;
     if (k === 0 || k === n - 1) {
-      P.push(0, y, 0); N.push(0, k === 0 ? -1 : 1, 0); R.push(fit);
+      P.push(0, y, 0); N.push(0, k === 0 ? -1 : 1, 0); R?.push(fit!);
       continue;
     }
     for (let j = 0; j < steps; j++) {
       const t = (TURN * j) / steps, c = Math.cos(t), s = Math.sin(t);
-      P.push(r * c, y, r * s); N.push(nr * c, ny, nr * s); R.push(fit);
+      P.push(r * c, y, r * s); N.push(nr * c, ny, nr * s); R?.push(fit!);
     }
   }
   for (let k = 0; k < n - 1; k++) {
@@ -52,7 +83,7 @@ export function lathe(profile: readonly (readonly [number, number, number])[], s
       if (!lowPole) I.push(a, c, b);
     }
   }
-  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(R.length) };
+  return { P, N, I }
 }
 
 /** Several closed meshes as one mesh (one draw). */
@@ -131,7 +162,7 @@ export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: n
     const i1 = (i + 1) % steps, j1 = (j + 1) % tubeSteps;
     I.push(i * tubeSteps + j, i1 * tubeSteps + j, i * tubeSteps + j1, i1 * tubeSteps + j, i1 * tubeSteps + j1, i * tubeSteps + j1);
   }
-  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(tubeM), along: new Float32Array(P.length / 3) };
+  return finishMesh(P, N, I, tubeM);
 }
 
 /** The sun's ball: the clear glass ball the amber body stands in. `widthM` is the whole sun, ray tip to ray tip. */
@@ -349,7 +380,7 @@ export function starMesh(spanM: number, scale: Scale): FamilyMesh {
       for (let r = 0; r + 1 < rings.length; r++) I.push(ring(r, m), ring(r + 1, m + 1), ring(r, m + 1), ring(r, m), ring(r + 1, m), ring(r + 1, m + 1));
     }
   }
-  return { positions: new Float32Array(P), normals: meanNormals(P, I), indices: new Uint32Array(I), radius: new Float32Array(Rad), along: new Float32Array(Rad.length) };
+  return finishMesh(P, meanNormals(P, I), I, Rad);
 }
 
 /** The five stars of I07 as one mesh (one draw), each at its place of `STARS.at` from the group's middle. */
@@ -412,7 +443,7 @@ export function moonMesh(spanM: number, scale: Scale, fine?: { stations: number;
   }
   // The thinnest the glass is told a corner's ball: a share of the widest, so a horn's tip is not a ball of no size.
   const least = Math.min(widest / 2, deep) * 0.1;
-  return { positions: new Float32Array(P), normals: meanNormals(P, I), indices: new Uint32Array(I), radius: new Float32Array(Rad.map((r) => Math.max(r, least))), along: new Float32Array(Rad.length) };
+  return finishMesh(P, meanNormals(P, I), I, Rad.map((r) => Math.max(r, least)));
 }
 
 /** Cuts a simple counter-clockwise outline into triangles (ears). */
@@ -518,7 +549,7 @@ function cloudBuilt(detail: number) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (let v = 0; v < R.length; v++) { x0 = Math.min(x0, P[v * 3]); x1 = Math.max(x1, P[v * 3]); y0 = Math.min(y0, P[v * 3 + 1]); y1 = Math.max(y1, P[v * 3 + 1]); z0 = Math.min(z0, P[v * 3 + 2]); z1 = Math.max(z1, P[v * 3 + 2]); }
   for (let v = 0; v < R.length; v++) { P[v * 3] -= (x0 + x1) / 2; P[v * 3 + 1] -= (y0 + y1) / 2; P[v * 3 + 2] -= (z0 + z1) / 2; }
-  const made = { mesh: { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(R.length) }, width: x1 - x0, height: y1 - y0 , lobes: lobes.map((L): Lobe => [L[0] - (x0 + x1) / 2, L[1] - (y0 + y1) / 2, L[2] - (z0 + z1) / 2, L[3]]) };
+  const made = { mesh: finishMesh(P, N, I, R), width: x1 - x0, height: y1 - y0 , lobes: lobes.map((L): Lobe => [L[0] - (x0 + x1) / 2, L[1] - (y0 + y1) / 2, L[2] - (z0 + z1) / 2, L[3]]) };
   builtClouds.set(detail, made);
   return made;
 }
@@ -546,7 +577,7 @@ export function tubeMesh(path: readonly (readonly [number, number])[], radius: r
   const last = first + 1; P.push(path[n - 1][0] + t1[0] * r1, path[n - 1][1] + t1[1] * r1, 0); N.push(t1[0], t1[1], 0); R.push(r1 * Math.min(1, depth));
   for (let k = 0; k + 1 < rings.length; k++) for (let j = 0; j < around; j++) { const j1 = (j + 1) % around, a = k * around + j, b = k * around + j1, c = (k + 1) * around + j, d = (k + 1) * around + j1; I.push(a, b, c, b, d, c); }
   for (let j = 0; j < around; j++) { const j1 = (j + 1) % around, e = (rings.length - 1) * around; I.push(first, j1, j, last, e + j, e + j1); }
-  const mesh: FamilyMesh = { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(R.length) };
+  const mesh: FamilyMesh = finishMesh(P, N, I, R);
   // The faces turn counter-clockwise seen from outside, whichever way the line runs.
   if (volume(mesh) < 0) for (let t = 0; t < mesh.indices.length; t += 3) { const b = mesh.indices[t + 1]; mesh.indices[t + 1] = mesh.indices[t + 2]; mesh.indices[t + 2] = b; }
   return mesh;

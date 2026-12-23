@@ -2,7 +2,7 @@
 // middle of its box. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import type { GlassMesh } from '../glass/dress';
 import type { WorldObject } from '../../core/frame';
-import { ringMesh } from '../family/geometry';
+import { glassMesh, revolve, ringMesh } from '../family/geometry';
 import { taperTube } from '../small/geometry';
 import { ARCH, DROP, RIBBON, RING, ROD, STAR } from './settings';
 
@@ -18,31 +18,8 @@ export type ProfilePoint = readonly [radius: number, height: number];
  * through its two neighbours, so a profile that turns a corner over several points is smooth there.
  */
 export function turned(profile: readonly ProfilePoint[], sides: number, fitM: number): GlassMesh {
-  const n = profile.length;
-  const positions: number[] = [], normals: number[] = [], indices: number[] = [], first: number[] = [];
-  for (let k = 0; k < n; k += 1) {
-    const [r, y] = profile[k];
-    first.push(positions.length / 3);
-    if (k === 0 || k === n - 1) { positions.push(0, y, 0); normals.push(0, k === 0 ? -1 : 1, 0); continue; }
-    const a = profile[k - 1], b = profile[k + 1];
-    const dr = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dr, dy) || 1;
-    const out = dy / length, up = -dr / length;
-    for (let j = 0; j < sides; j += 1) {
-      const t = (TURN * j) / sides, c = Math.cos(t), s = Math.sin(t);
-      positions.push(r * c, y, r * s); normals.push(out * c, up, out * s);
-    }
-  }
-  for (let k = 0; k < n - 1; k += 1) {
-    const low = k === 0, top = k + 1 === n - 1;
-    for (let j = 0; j < sides; j += 1) {
-      const j1 = (j + 1) % sides;
-      const a = low ? first[0] : first[k] + j, b = low ? first[0] : first[k] + j1;
-      const c = top ? first[n - 1] : first[k + 1] + j, d = top ? first[n - 1] : first[k + 1] + j1;
-      if (!top) indices.push(b, c, d);
-      if (!low) indices.push(a, c, b);
-    }
-  }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: fitM };
+  const { P, N, I } = revolve(profile, sides)
+  return glassMesh(P, N, I, fitM)
 }
 
 /** How finely a rod is made: the faces round it, the points along a rounding and along a collar's bulge. */
@@ -116,7 +93,7 @@ function placed(marks: readonly Pick<WorldObject, 'at' | 'box' | 'values'>[], fo
     }
     for (const index of bar.indices) indices.push(base + index);
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: new Float32Array(radius) };
+  return glassMesh(positions, normals, indices, new Float32Array(radius));
 }
 
 /**
@@ -220,7 +197,7 @@ export function starBody(halfWideM: number): GlassMesh {
       }
     }
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: deepM };
+  return glassMesh(positions, normals, indices, deepM);
 }
 
 export const triangles = (mesh: GlassMesh): number => mesh.indices.length / 3;
@@ -252,7 +229,7 @@ export function ringBody(box: readonly [number, number, number]): GlassMesh {
     const foot = high * P.radiusShare[out > 0 ? 0 : 1];
     add(taperMesh(foot, long, 0, P.sides), Math.sin(QUARTER * q) * out, Math.cos(QUARTER * q) * out, out * R + tubeM * P.seatShare + long / 2, foot);
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: new Float32Array(radius) };
+  return glassMesh(positions, normals, indices, new Float32Array(radius));
 }
 
 /** The cubic through four values, a share `t` of the way from the second to the third; its slope at each of those two is its two neighbours'. */
@@ -311,7 +288,7 @@ export function joined(list: readonly (readonly [GlassMesh, readonly [number, nu
     }
     for (const index of mesh.indices) indices.push(base + index);
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: new Float32Array(radius) };
+  return glassMesh(positions, normals, indices, new Float32Array(radius));
 }
 
 /**
@@ -379,7 +356,7 @@ export function barMesh(path: readonly (readonly [number, number, number])[], ra
     for (let k = 0; k < last; k += 1) indices.push(k * sides + j, k * sides + j1, (k + 1) * sides + j, k * sides + j1, (k + 1) * sides + j1, (k + 1) * sides + j);
     indices.push(ends, j1, j, ends + 1, last * sides + j, last * sides + j1);
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: radiusM };
+  return glassMesh(positions, normals, indices, radiusM);
 }
 
 /**

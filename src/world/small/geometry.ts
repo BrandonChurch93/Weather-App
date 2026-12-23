@@ -1,7 +1,7 @@
 // The small things' own shapes, made in code as the family's are: every one a closed mesh, outward normals,
 // counter-clockwise faces, in metres about its own middle, handed whole to the one glass. The sun, the cloud, the bolt
 // and the drops are the family's (src/world/family/geometry.ts) and are not made again here.
-import { ears, lathe, merge, volume, type FamilyMesh } from '../family/geometry';
+import { ears, finishMesh, lathe, merge, volume, type FamilyMesh } from '../family/geometry';
 import { DROP, FOG, GAUGE, MOON, MOONRISE, PIN, SEARCH, STARS, SUNSET, WIND } from './settings';
 
 export type Point = readonly [number, number];
@@ -16,16 +16,6 @@ function outward(mesh: FamilyMesh): FamilyMesh {
 }
 
 // Keep the winding decision at each builder; only the buffer layout is shared.
-function finishMesh(P: number[], N: number[], I: number[], radius: number | number[]): FamilyMesh {
-  const count = P.length / 3
-  return {
-    positions: new Float32Array(P),
-    normals: new Float32Array(N),
-    indices: new Uint32Array(I),
-    radius: typeof radius === 'number' ? new Float32Array(count).fill(radius) : new Float32Array(radius),
-    along: new Float32Array(count),
-  }
-}
 
 function reverseWinding(I: Uint32Array): void {
   for (let t = 0; t < I.length; t += 3) { const b = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = b; }
@@ -57,30 +47,7 @@ export function extrude(outline: readonly Point[], depthM: number, bevel: number
 
 /** A round tube along a path in the plane that faces the camera, closed by a point at each end. */
 export function tube(path: readonly Point[], radiusM: number, sides: number): FamilyMesh {
-  const n = path.length, P: number[] = [], N: number[] = [], I: number[] = [];
-  const tangent = (i: number): Point => {
-    const a = path[Math.max(0, i - 1)], b = path[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-  };
-  const t0 = tangent(0), t1 = tangent(n - 1);
-  P.push(path[0][0] - t0[0] * radiusM, path[0][1] - t0[1] * radiusM, 0); N.push(-t0[0], -t0[1], 0);
-  for (let i = 0; i < n; i++) {
-    const t = tangent(i);
-    for (let j = 0; j < sides; j++) {
-      const a = (TURN * j) / sides, c = Math.cos(a), s = Math.sin(a);
-      N.push(-t[1] * c, t[0] * c, s);
-      P.push(path[i][0] - t[1] * c * radiusM, path[i][1] + t[0] * c * radiusM, s * radiusM);
-    }
-  }
-  const last = P.length / 3;
-  P.push(path[n - 1][0] + t1[0] * radiusM, path[n - 1][1] + t1[1] * radiusM, 0); N.push(t1[0], t1[1], 0);
-  const at = (i: number, j: number) => 1 + i * sides + (j % sides);
-  for (let j = 0; j < sides; j++) {
-    I.push(0, at(0, j + 1), at(0, j));
-    for (let i = 0; i < n - 1; i++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
-    I.push(last, at(n - 1, j), at(n - 1, j + 1));
-  }
-  return outward(finishMesh(P, N, I, radiusM));
+  return sweptTube(path, () => radiusM, sides, 1, false);
 }
 
 /** The rings of a plate's rolled rim, degrees of the roll from the outline (0) to the flat face (90). Dec 9, 2026, 3:39 AM MT: 0, 45, 90 became these. The glass fades a small body into what is behind it by the square of the face's turn to the eye (EDGE_PX); between two rings the turn goes evenly, so its square rose slowly over the first ring's 2.6 px of the list's cloud and the fade ran 4.5 px where 2.25 is asked. MEASURED across the cloud's upper left outline (Desktop 15 Search, frame 240, numpy over the PNG, luminance from outside inward, no line on the body): with three rings 12, 23, 45, 54, 71; with 0, 15, 30, 45, 90 it was 12, 35, 95 and the body's 93 from the third pixel. Five rings at 80 steps are 800 triangles and put the joined codes over a small thing's 1,200 (I20 1,484), so the ring at 30 went and the steps went 80 to 60 (LIST_CLOUD.outline.steps): 480 as before. MEASURED with the list's dress on, the same cut: five at 80 gave 11, 58, 126, 95; these at 60 give 11, 54, 121, 95. */
@@ -125,6 +92,12 @@ export function ball(radiusM: number, steps: number, rings: number): FamilyMesh 
 
 /** A tube whose radius changes along its path (`radiusAt` of the share of the way) and whose section is pressed toward the camera by `flat` (1: round). Closed by a point at each end. */
 export function taperTube(path: readonly Point[], radiusAt: (u: number) => number, sides: number, flat: number): FamilyMesh {
+  return sweptTube(path, radiusAt, sides, flat, true);
+}
+
+// One cap and strip order for both sweeps. A round tube uses the original
+// sine and cosine directly; only elliptical sections need unit normals.
+function sweptTube(path: readonly Point[], radiusAt: (u: number) => number, sides: number, flat: number, tapered: boolean): FamilyMesh {
   const n = path.length, P: number[] = [], N: number[] = [], R: number[] = [], I: number[] = [];
   const tangent = (i: number): Point => {
     const a = path[Math.max(0, i - 1)], b = path[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -135,7 +108,7 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
   for (let i = 0; i < n; i++) {
     const t = tangent(i), r = radiusAt(i / (n - 1));
     for (let j = 0; j < sides; j++) {
-      const a = (TURN * j) / sides, c = Math.cos(a), s = Math.sin(a), l = Math.hypot(c * flat, s) || 1;
+      const a = (TURN * j) / sides, c = Math.cos(a), s = Math.sin(a), l = tapered ? Math.hypot(c * flat, s) || 1 : 1;
       N.push((-t[1] * c * flat) / l, (t[0] * c * flat) / l, s / l);
       P.push(path[i][0] - t[1] * c * r, path[i][1] + t[0] * c * r, s * r * flat);
       R.push(r * flat);
