@@ -149,6 +149,9 @@ const leanSettings = leanThree && process.env.BUILD_CLOSED_SETTINGS !== '0' ? {
 const leanSceneTables = leanThree && process.env.BUILD_DATA_CHUNKS !== '0' && process.env.BUILD_SCENE_TABLES !== '0'
   ? (await import('./lib/scene-tables.mjs')).sceneTables(join(ROOT, 'index.html'))
   : null
+const leanStateBoundaries = leanThree && process.env.BUILD_DATA_CHUNKS !== '0' && process.env.BUILD_STATE_BOUNDARIES !== '0'
+  ? (await import('./lib/state-boundaries.mjs')).stateBoundaries(ROOT)
+  : null
 const leanRecords = leanThree && process.env.BUILD_RECORD_SHAPES !== '0' ? {
   name: 'weather:record-shapes',
   enforce: 'post',
@@ -198,7 +201,7 @@ const leanMemberKeys = leanThree && process.env.BUILD_MEMBER_KEYS === '1' ? {
     return { code: result.code, map: null };
   },
 } : null;
-await build({ root: ROOT, logLevel: 'warn', mode: privatePreview ? 'private' : 'production', ...dataChunks, build: { ...dataChunks.build, outDir: appOutput }, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : []), ...(leanSettings ? [leanSettings] : []), ...(leanSceneTables ? [leanSceneTables] : []), ...(leanRecords ? [leanRecords] : []), ...(leanLiterals ? [leanLiterals] : []), ...(leanGeometry ? [leanGeometry] : []), ...(leanMemberKeys ? [leanMemberKeys] : [])] } : {}) });
+await build({ root: ROOT, logLevel: 'warn', mode: privatePreview ? 'private' : 'production', ...dataChunks, build: { ...dataChunks.build, outDir: appOutput }, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : []), ...(leanSettings ? [leanSettings] : []), ...(leanSceneTables ? [leanSceneTables] : []), ...(leanStateBoundaries ? [leanStateBoundaries] : []), ...(leanRecords ? [leanRecords] : []), ...(leanLiterals ? [leanLiterals] : []), ...(leanGeometry ? [leanGeometry] : []), ...(leanMemberKeys ? [leanMemberKeys] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
