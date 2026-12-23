@@ -11,8 +11,24 @@ const TURN = 2 * Math.PI, RAD = Math.PI / 180;
 function outward(mesh: FamilyMesh): FamilyMesh {
   if (volume(mesh) >= 0) return mesh;
   const I = mesh.indices;
-  for (let t = 0; t < I.length; t += 3) { const b = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = b; }
+  reverseWinding(I);
   return mesh;
+}
+
+// Keep the winding decision at each builder; only the buffer layout is shared.
+function finishMesh(P: number[], N: number[], I: number[], radius: number | number[]): FamilyMesh {
+  const count = P.length / 3
+  return {
+    positions: new Float32Array(P),
+    normals: new Float32Array(N),
+    indices: new Uint32Array(I),
+    radius: typeof radius === 'number' ? new Float32Array(count).fill(radius) : new Float32Array(radius),
+    along: new Float32Array(count),
+  }
+}
+
+function reverseWinding(I: Uint32Array): void {
+  for (let t = 0; t < I.length; t += 3) { const b = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = b; }
 }
 
 /** A counter-clockwise outline given depth, its caps' edges leaning outward by `bevel`. `fitM`: the radius the glass bends it by. */
@@ -64,7 +80,7 @@ export function tube(path: readonly Point[], radiusM: number, sides: number): Fa
     for (let i = 0; i < n - 1; i++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
     I.push(last, at(n - 1, j), at(n - 1, j + 1));
   }
-  return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(radiusM), along: new Float32Array(P.length / 3) });
+  return outward(finishMesh(P, N, I, radiusM));
 }
 
 /** The rings of a plate's rolled rim, degrees of the roll from the outline (0) to the flat face (90). Dec 9, 2026, 3:39 AM MT: 0, 45, 90 became these. The glass fades a small body into what is behind it by the square of the face's turn to the eye (EDGE_PX); between two rings the turn goes evenly, so its square rose slowly over the first ring's 2.6 px of the list's cloud and the fade ran 4.5 px where 2.25 is asked. MEASURED across the cloud's upper left outline (Desktop 15 Search, frame 240, numpy over the PNG, luminance from outside inward, no line on the body): with three rings 12, 23, 45, 54, 71; with 0, 15, 30, 45, 90 it was 12, 35, 95 and the body's 93 from the third pixel. Five rings at 80 steps are 800 triangles and put the joined codes over a small thing's 1,200 (I20 1,484), so the ring at 30 went and the steps went 80 to 60 (LIST_CLOUD.outline.steps): 480 as before. MEASURED with the list's dress on, the same cut: five at 80 gave 11, 58, 126, 95; these at 60 give 11, 54, 121, 95. */
@@ -98,7 +114,7 @@ export function plateMesh(of: readonly (readonly number[])[], centre: Point, ste
     for (let r = 0; r < last; r++) I.push(at(r, j), at(r, j + 1), at(r + 1, j), at(r, j + 1), at(r + 1, j + 1), at(r + 1, j));
     I.push(back, at(0, j + 1), at(0, j));
   }
-  return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(fitM), along: new Float32Array(P.length / 3) });
+  return outward(finishMesh(P, N, I, fitM));
 }
 /** A ball about the origin. */
 export function ball(radiusM: number, steps: number, rings: number): FamilyMesh {
@@ -133,7 +149,7 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
     for (let i = 0; i < n - 1; i++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
     I.push(last, at(n - 1, j), at(n - 1, j + 1));
   }
-  return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) });
+  return outward(finishMesh(P, N, I, R));
 }
 
 /** The angles a line of the hour ring has its rows at: the ring's own whole steps and, sorted in among them, `extra` ones (an arc's exact ends, ./index.ts arcAt: everywhere else the rows are the closed ring's own, so the lines do not change as the ring closes). */
@@ -172,7 +188,7 @@ export function bandRingMesh(radiusM: number, halfM: number, offM: number, away:
   }
   const at = (i: number, j: number) => (i % m) * (n + 1) + j;
   for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
-  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
+  return finishMesh(P, N, I, R);
 }
 
 /** A line on the edge of the hour ring's tube (settings: `RING.edge`, `RING.edgeFar`): how it is cut across, and where round the ring it stands whole, has left the wall's own line and is gone. */
@@ -247,13 +263,13 @@ export function edgeRingMesh(radiusM: number, tubeM: number, line: EdgeLine, sun
       for (let k = 1; k <= end.rings; k++) { const turn = (end.top ?? Math.PI / 2) * (k / end.rings); rows(end.at, end.part, Math.cos(turn), Math.sin(turn)); quad(m + k, m + k - 1); }
     }
   }
-  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
+  return finishMesh(P, N, I, R);
 }
 /** The same mesh seen in a mirror that stands upright through its middle: left and right change places, the faces stay counter-clockwise from outside. */
 export function mirrorMesh(mesh: FamilyMesh): FamilyMesh {
   const positions = new Float32Array(mesh.positions), normals = new Float32Array(mesh.normals), indices = new Uint32Array(mesh.indices);
   for (let v = 0; v < positions.length; v += 3) { positions[v] = -positions[v]; normals[v] = -normals[v]; }
-  for (let t = 0; t < indices.length; t += 3) { const b = indices[t + 1]; indices[t + 1] = indices[t + 2]; indices[t + 2] = b; }
+  reverseWinding(indices);
   return { ...mesh, positions, normals, indices };
 }
 
@@ -470,7 +486,7 @@ export function roofTick(a: Point, b: Point, halfM: number, leanDeg: number): Fa
     // Each face is wound so that it looks the way its normal does (an open roof has no volume to be turned by).
     if (side === 1) I.push(first, first + 1, first + 2, first + 1, first + 3, first + 2); else I.push(first, first + 2, first + 1, first + 1, first + 2, first + 3);
   }
-  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(halfM), along: new Float32Array(P.length / 3) };
+  return finishMesh(P, N, I, halfM);
 }
 /**
  * A LENGTH OF THE HOUR RING'S TUBE (the ring drawn round its circle, Brandon's words of Dec 9, 2026, 12:41 PM MT; the lead's order of 12:46 PM MT): the
@@ -514,7 +530,7 @@ export function arcTubeMesh(radiusM: number, tubeM: number, steps: number, sides
   ring(hi, 1, 0);
   if (high) for (let k = 1; k <= capRings; k++) cap(hi, 1, k);
   for (let i = 0; i + 1 < P.length / 3 / sides; i++) for (let j = 0; j < sides; j++) { const j1 = (j + 1) % sides; I.push(i * sides + j, (i + 1) * sides + j, i * sides + j1, (i + 1) * sides + j, (i + 1) * sides + j1, i * sides + j1); }
-  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
+  return finishMesh(P, N, I, R);
 }
 /** The glints at the ticks' inner ends (the picture's ticks each end in a small bright point where the tube takes the sun): one small ball at each tick's end, drawn with the tube's wall (settings: RING.glint). `sizeM`: a ball's radius. */
 export function ringGlintsMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly from: number; readonly to: number; readonly hourTo: number }, sizeM: number, steps: number, rings: number, face?: { readonly x: number; readonly y: number; readonly toEye: number }, grown?: (t: number) => number): FamilyMesh {
