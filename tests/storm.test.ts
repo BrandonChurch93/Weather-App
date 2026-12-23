@@ -1,6 +1,8 @@
 // Storm and Warning values (kit/spec/DATA.md 3.9, 8.2, 8.3, 10.7) and the Places summary (3.11).
 import { describe, expect, it } from 'vitest';
 import { setValues, screenValues, type RawSet } from '../src/data/load';
+import { withRain } from '../src/data/mapWords';
+import { REGION_CELLS_LEAST, ROCKIES } from '../src/data/regions';
 import { parseAlerts } from '../src/data/parse';
 import { MAX_STORMS, namesInWords, parseMotion, placesSummary, sentenceCase, sortStorms, stormValues } from '../src/data/storm';
 import * as u from '../src/data/units';
@@ -35,6 +37,215 @@ const feature = (over: Record<string, unknown> = {}, parameters: Record<string, 
   },
 });
 const alerts = (features: unknown[]) => parseAlerts({ type: 'FeatureCollection', features, updated: '2026-06-19T01:40:00+00:00' });
+
+describe('warning clock on a held forecast', () => {
+  const end = Date.parse('2026-06-19T03:00:00Z')
+  const laterEnd = Date.parse('2026-06-19T03:30:00Z')
+  const later = () =>
+    feature(
+      {
+        id: 'kffc-sv-0143',
+        ends: '2026-06-18T23:30:00-04:00',
+        expires: '2026-06-18T23:30:00-04:00',
+      },
+      {
+        VTEC: ['/O.NEW.KFFC.SV.W.0143.260619T0138Z-260619T0330Z/'],
+        maxWindGust: ['60 MPH'],
+      },
+    )
+
+  it('includes the final millisecond but not the end instant itself', () => {
+    const issued = alerts([feature()])
+    expect(sortStorms(issued, end - 1)).toHaveLength(1)
+    expect(sortStorms(issued, end)).toHaveLength(0)
+    expect(sortStorms(issued, INSTANT)).toHaveLength(1)
+  })
+
+  it('promotes only the surviving warning without changing the original answer', () => {
+    const issued = alerts([feature(), later()])
+    const before = sortStorms(issued, end - 1)
+    expect(before).toHaveLength(2)
+    const surviving = sortStorms(issued, end)
+    expect(surviving).toHaveLength(1)
+    expect(surviving).toEqual(sortStorms(alerts([later()]), end))
+    expect(sortStorms(issued, laterEnd)).toHaveLength(0)
+    expect(sortStorms(issued, end - 1)).toEqual(before)
+  })
+})
+
+describe('held Atlanta snapshot', () => {
+  const place = 'atlanta-ga'
+  const first = 'kffc-sv-0142'
+  const second = 'kffc-sv-0143'
+  const expiry = Date.parse('2026-12-05T07:15:00Z')
+  const finalExpiry = Date.parse('2026-12-05T07:30:00Z')
+  const sent = '2026-12-05T01:30:00-05:00'
+  const until = '2026-12-05T02:15:00-05:00'
+  const laterUntil = '2026-12-05T02:30:00-05:00'
+
+  async function held(mapRead?: ReturnType<typeof withRain>) {
+    const raw = await diskSet(RECORDED)
+    const features = [
+      feature({ sent, ends: until, expires: until }),
+      feature({ sent, ends: laterUntil, expires: laterUntil }, {
+        maxWindGust: ['60 MPH'],
+        VTEC: ['/O.NEW.KFFC.SV.W.0143.261205T0630Z-261205T0730Z/'],
+      }),
+    ]
+    const set: RawSet = {
+      ...raw,
+      files: { ...raw.files, 'alerts.json': { type: 'FeatureCollection', features } },
+    }
+    return setValues(set, 'showcase', mapRead ? { mapRead } : {})
+  }
+
+  it('promotes the surviving storm by id and leaves the recorded forecast intact', async () => {
+    const set = await held()
+    const before = screenValues(set, place, first)
+    const after = screenValues(set, place, second, 'rain', null, 0, expiry)
+    const clear = screenValues(set, place, undefined, 'rain', null, 0, finalExpiry)
+    expect(before.ids('storm')).toEqual([first, second])
+    expect(after.ids('storm')).toEqual([second])
+    expect(after.count('storm')).toBe(1)
+    expect(after.get('storm.until')?.text).toBe('Until 2:30 AM EST')
+    expect(clear.ids('storm')).toEqual([])
+    expect(clear.count('storm')).toBe(0)
+    expect(set.instantMs).toBe(Date.parse('2026-12-05T06:39:00Z'))
+    expect(before.get('storm.until')?.text).toBe('Until 2:15 AM EST')
+    expect(screenValues(set, place, first).ids('storm')).toEqual([first, second])
+  })
+
+  it('keeps the warning clock on nested place views and on a detached snapshot', async () => {
+    const set = await held()
+    const detached = { ...set }
+    const nested = screenValues(set, 'new-york-ny', undefined, 'rain', null, 0, expiry).of(place)
+    expect(nested.ids('storm')).toEqual([second])
+    expect(screenValues(detached, place, second, 'rain', null, 0, expiry).ids('storm')).toEqual([second])
+    expect(screenValues(detached, place, undefined, 'rain', null, 0, finalExpiry).ids('storm')).toEqual([])
+    expect(screenValues(detached, place).ids('storm')).toEqual([first, second])
+  })
+  it('does not substitute the next warning in an expired or unknown storm detail', async () => {
+    const set = await held()
+    const at = Date.parse('2026-12-05T07:15:00Z')
+    const detail = (id?: string) => screenValues(set, 'atlanta-ga', id, undefined, null, 0, at)
+    expect(detail().get('storm.gust')?.text).toBe('60 mph')
+    expect(detail('kffc-sv-0143').get('storm.gust')?.text).toBe('60 mph')
+    for (const id of ['kffc-sv-0142', 'unlisted']) {
+      const page = detail(id)
+      expect(page.get('storm.gust')).toBeUndefined()
+      expect(page.get('place.warning_storm')?.raw).toBe('kffc-sv-0143')
+    }
+  })
+
+  it('restores the recorded Atlanta gust after expiry on the original and a spread snapshot', async () => {
+    const set = await held()
+    const baseline = screenValues(setValues(await diskSet(RECORDED), 'showcase'), 'atlanta-ga')
+    const gust = 'city[atlanta-ga].gust' as never
+    const firstEnd = Date.parse('2026-12-05T07:15:00Z')
+    const lastEnd = Date.parse('2026-12-05T07:30:00Z')
+    for (const input of [set, { ...set }]) {
+      const at = (ms: number, step = 0) =>
+        screenValues(input, 'atlanta-ga', undefined, undefined, null, step, ms)
+      expect(at(firstEnd - 1).get(gust)?.short).toBe('70')
+      expect(at(firstEnd).get(gust)?.short).toBe('60')
+      expect(at(lastEnd).get(gust)).toEqual(baseline.get(gust))
+      expect(at(firstEnd, 4).get(gust)).toEqual(at(lastEnd, 4).get(gust))
+      expect(at(firstEnd - 1).get(gust)?.short).toBe('70')
+    }
+  })
+
+  it('restores Atlanta’s observed fog on the final expiry, even through a spread copy', async () => {
+    const day = await held()
+    const end = Date.parse('2026-12-05T07:30:00Z')
+    for (const set of [day, { ...day }]) {
+      const condition = (ms: number) => screenValues(set, 'atlanta-ga', undefined, 'rain', null, 0, ms)
+        .get('now.condition')?.text
+      expect(condition(end - 1)).toBe('Thunderstorms')
+      expect(condition(end)).toBe('Fog')
+      expect(condition(day.instantMs)).toBe('Thunderstorms')
+      expect(condition(end + 1)).toBe('Fog')
+    }
+  })
+
+  it('distinguishes a missing ALERTS answer from a confirmed empty list in Places', async () => {
+    const raw = await diskSet(RECORDED)
+    const clear = setValues(raw, 'showcase')
+    const files = { ...raw.files }
+    delete files['alerts.json']
+    const outage = setValues({ ...raw, files }, 'showcase')
+    const line = (day: typeof clear) => screenValues(day, 'atlanta-ga').get('places.line')?.text
+    expect(line(clear)).toBe('Rain ends in New York by 4 AM. Quiet elsewhere.')
+    expect(line(outage)).toBe('Rain ends in New York by 4 AM.')
+    expect(line(clear)).toBe('Rain ends in New York by 4 AM. Quiet elsewhere.')
+  })
+
+  it('does not carry an expired warning back through a cached copy of the same map view', async () => {
+    const day = await held()
+    const copy = { ...day }
+    const wide = { layout: 'desktop', west: -125, south: 25, east: -66, north: 50 } as const
+    const end = Date.parse('2026-12-05T07:30:00Z')
+    const headline = (set: typeof day, ms: number) =>
+      screenValues(set, 'atlanta-ga', undefined, 'rain', wide, 0, ms).get('map.headline')?.text
+    const clear = setValues(await diskSet(RECORDED), 'showcase')
+    const baseline = headline(clear, end)
+    expect(baseline).not.toBe('Storms over Atlanta.')
+    for (const set of [day, copy]) {
+      expect(headline(set, day.instantMs)).toBe('Storms over Atlanta.')
+      expect(headline(set, end - 1)).toBe('Storms over Atlanta.')
+      expect(headline(set, end)).toBe(baseline)
+      expect(headline(set, day.instantMs)).toBe('Storms over Atlanta.')
+      expect(headline(set, end + 1)).toBe(baseline)
+    }
+  })
+  it('isolates viewport, hour, explicit selection and warning time across interleaved reads', async () => {
+    const snapshot = await held(withRain(null, {
+      cells: {
+        latitude: Array(REGION_CELLS_LEAST).fill(39.7392),
+        longitude: Array(REGION_CELLS_LEAST).fill(-104.9903),
+        region: Array(REGION_CELLS_LEAST).fill(ROCKIES),
+        frontRange: Array(REGION_CELLS_LEAST).fill(true),
+      },
+      older: null,
+      betweenMs: 600000,
+    }))
+    const copy = { ...snapshot }
+    const wide = { layout: 'desktop', west: -125, south: 25, east: -66, north: 50 } as const
+    const west = { layout: 'phone', west: -112, south: 32, east: -98, north: 45 } as const
+    const original = () => JSON.stringify(snapshot, (_, value) =>
+      value instanceof Map || value instanceof Set ? [...value] : value,
+    )
+    const inputs = original()
+    const read = (screen: ReturnType<typeof screenValues>) => ({
+      headline: screen.get('map.headline')?.text,
+      selected: screen.get('storm.gust')?.text,
+      gust: screen.get('city[atlanta-ga].gust' as never)?.text,
+      condition: screen.get('city[atlanta-ga].condition' as never)?.text,
+    })
+    const active = screenValues(snapshot, place, first, 'rain', wide, 0, expiry - 1)
+    const forecast = screenValues(snapshot, place, second, 'rain', wide, 4, expiry - 1)
+    const before = read(active)
+    const later = read(forecast)
+    expect(before.headline).toBe('Storms over Atlanta.')
+    expect(before.selected).toBe('70 mph')
+    expect(later.gust).not.toBe(before.gust)
+    for (const set of [copy, snapshot]) {
+      const phone = screenValues(set, place, second, 'rain', west, 0, expiry)
+      const expired = screenValues(set, place, first, 'rain', wide, 0, expiry)
+      const promoted = screenValues(set, place, second, 'rain', wide, 0, expiry)
+      const clear = screenValues(set, place, second, 'rain', wide, 0, finalExpiry)
+      expect(read(phone).headline).toBe('Rain over the Front Range.')
+      expect(read(promoted).selected).toBe('60 mph')
+      expect(read(expired).selected).toBeUndefined()
+      expect(read(clear).selected).toBeUndefined()
+      expect(read(clear).headline).not.toBe(before.headline)
+      expect(read(screenValues(set, place, first, 'rain', wide, 0, expiry - 1))).toEqual(before)
+      expect(read(screenValues(set, place, second, 'rain', wide, 4, expiry - 1))).toEqual(later)
+    }
+    expect(read(active)).toEqual(before)
+    expect(read(forecast)).toEqual(later)
+    expect(original()).toBe(inputs)
+  })
+})
 
 describe('what a warning writes (3.9, 10.7)', () => {
   const [warning] = sortStorms(alerts([feature()]), INSTANT);

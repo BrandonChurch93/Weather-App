@@ -23,6 +23,7 @@ import * as u from './units';
 import type { Warning } from './parse';
 import { STORM_PLACE_MILES, milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
 import { placesSummary, sortStorms, stormPlaceAt, stormPosition, stormValuesWith } from './storm';
+import { isActive } from './values';
 import { FRESH_MS, FUTURE_MS, GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_HEIGHT_FT, LADDER_STATIONS, PAST3_NEAREST_MS, askedStations, ladderOrder, PAST3_WINDOW_MS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
@@ -147,7 +148,12 @@ export interface SetOptions {
   /** Live: the set is the device's kept replies, shown before the first round has answered (`deviceSeed`). The warnings are then not yet asked, which is not `source-down`. */
   seeded?: boolean;
 }
+// Object spread must retain the recipe, but not the cached result of a
+// previous projection. Symbols stay out of the serialized forecast.
+const warningProjector = Symbol('warningProjector');
+
 export interface SetValues {
+  [warningProjector]?: WarningProjector;
   way: Way;
   instantMs: number;
   /** Every place of the set, in the set's order: the saved places, then any held for Search alone. */
@@ -413,8 +419,9 @@ export function stormCentres(set: RawSet, way: Way, options: SetOptions = {}): {
 export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetValues {
   if (way !== 'showcase') refuseAuthored(set);
   const manifest = parseManifest(set.manifest, set.files);
-  const instantMs = way === 'live' ? options.instantMs ?? null : manifest.instantMs;
-  if (instantMs === null) throw new ShapeError('manifest', 'no instant');
+  const parsedInstantMs = way === 'live' ? options.instantMs ?? null : manifest.instantMs;
+  if (parsedInstantMs === null) throw new ShapeError('manifest', 'no instant');
+  const instantMs = parsedInstantMs;
   const currentPlace = way === 'live' ? options.currentPlace ?? null : manifest.currentPlace;
   const clockMs = way === 'showcase' ? options.clockMs ?? null : null;
   const alerts = read(set.files, path.alerts, reply => parseAlerts(reply, options.visitor === true));
@@ -422,7 +429,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const alertsAt = typeof alertsStamp === 'string' ? Date.parse(alertsStamp) : Number.NaN;
   const alertsMs = Number.isFinite(alertsAt) ? alertsAt : null;
   const aurora = read(set.files, path.aurora, parseAurora);
-  const places = manifest.places.map((place) => {
+  const derivePlace = manifest.places.map((place) => (alerts: BuiltAlerts) => {
     // The height of the ground (5.2, D16): in Showcase mode the fixture's own where its manifest gives one; else the
     // place's own reply gives it, and a recorded day keeps what its reply gives.
     const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace, ...(way === 'showcase' && place.elevationM !== undefined ? { elevationM: place.elevationM } : {}) };
@@ -433,233 +440,261 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   // 3.11 with 7.6: the cities a sentence may name, the headline cities. With no place list the saved places stand
   // for them. The storms' own places (8.1) are read for their chips and are not among these unless they are one.
   const headline = options.gazetteer ? headlineCities(savedPlaces, options.gazetteer) : savedPlaces;
-  const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => {
-    const id = stormIdOf(w, index);
-    return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null), ...stormPlaceValues(w, options.gazetteer ?? null, savedPlaces) }, blockMs: read(set.files, path.storms, parseStormsIndex)?.find((entry) => entry.id === w.stormId)?.blockMs ?? null, endsIso: w.endsIso };
-  });
-  // R12: the warning a place lies inside, the first in the storms' order: its event, its "Until" line and the storm's
-  // id. A place inside no active warning has none of the three, so a screen can tell the two apart.
-  for (const place of places) {
-    const over = storms.find((storm) => place.warnings.includes(storm.id));
-    if (!over) continue;
-    const [event, until] = [over.values['storm.event'], over.values['storm.until']];
-    // The event in the source's own case ("Severe Thunderstorm Warning"): the screen sets its capitals.
-    if (event) place.values['place.warning'] = { text: String(event.raw), spoken: event.spoken, raw: event.raw };
-    if (until) place.values['place.warning_until'] = until;
-    place.values['place.warning_storm'] = { text: over.id, spoken: over.id, raw: over.id };
-  }
-  const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
-  const mapWords: SetValues['mapWords'] = {};
-  const town = first === null ? null : stormTownOf(first, options.gazetteer ?? null, savedPlaces);
-  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, headline, places, town);
-  if (rain !== null) mapWords.rain = rain;
-  const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
-  const named: Record<string, string[]> = stormCityId === null ? {} : { rain: [stormCityId] };
-  let mapParts: SetValues['mapParts'];
-  if (options.mapRead) {
-    // The sentences are written over the headline cities alone (7.6); the chips keep every city read.
-    // A storm place that is no headline city was read for its chip: it is left out of the cities a sentence may name.
-    // So is a place held for the view, not saved, that is no headline city.
-    const chipOnly = new Set([...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])), ...(town ? [town.id] : []), ...manifest.places.filter((place) => place.saved === false).map((place) => place.id)].filter((id) => !headline.some((one) => one.id === id)));
-    const wordsRead: MapRead = chipOnly.size === 0 ? options.mapRead : { ...options.mapRead, cities: options.mapRead.cities.filter((city) => !chipOnly.has(city.id)) };
-    const here = places.find((p) => p.id === currentPlace) ?? null;
-    const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
-    const temp = here?.values['now.temp']?.raw;
-    const high = here?.values['day[0].high']?.raw;
-    const warnings = sortStorms(alerts, instantMs, savedPlaces);
-    const rainEnds = here?.values['tonight.rain_ends'] ?? null;
-    const hereAt = manifest.places.find((p) => p.id === currentPlace) ?? null;
-    // Where the first storm's words stand: the headline city named, else the storm's own position (its own place
-    // and a region have no row among the headline cities; D1876), so a view still tells whether the storm is in it.
-    const stormOwn = first === null ? null : stormPosition(first);
-    const stormAt = (stormCityId === null ? null : headline.find((city) => city.id === stormCityId)) ?? stormOwn;
-    const context: MapContext = {
-      current: here !== null && hereName !== null ? { name: hereName, id: here.id, ...(hereAt ? { latitude: hereAt.latitude, longitude: hereAt.longitude } : {}), coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F, rainEnds: rainEnds ? { text: rainEnds.text, spoken: rainEnds.spoken } : null } : null,
-      storm:
-        first === null
-          ? null
-          : { city: stormCityId !== null && typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), ...(stormOwn ? { own: stormOwn } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
-      underWarning: new Set([...options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id), ...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : []))]),
-    };
-    // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
-    Object.assign(mapWords, mapFieldWords(wordsRead, context), rain !== null ? { rain } : {});
-    Object.assign(named, mapFieldNamed(wordsRead, context), stormCityId !== null ? { rain: [stormCityId] } : {});
-    mapParts = { read: wordsRead, context };
-  }
-  // A SET WITH NO MAP FIELD OF ITS OWN (a kind, 10.1: one authored place and no picture of the country; the type seat's
-  // find of Dec 11, 2026, 9:10 PM MT: the Map opened under a kind showed its stamp and nothing under it). A first form:
-  // each layer that has no words of a field or of a storm says what the set's own place reads now, in the forms the
-  // lines of 3.11 already use ("{n}° in {city}."). The made day and Live have fields and keep the words of 3.11 alone.
-  // A kind's set is told by what it is: a made set of one place whose map read holds no city.
-  let placeWords: SetValues['placeWords'];
-  if (way === 'showcase' && manifest.places.length === 1 && (options.mapRead?.cities.length ?? 0) === 0) {
-    const here = places.find((p) => p.id === currentPlace) ?? null;
-    const name = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
-    if (here !== null && name !== null) {
-      const said = (layer: string, value: Written | undefined, text?: string): [string, Record<string, Written>][] => {
-        const words = text ?? value?.text;
-        if (value === undefined || !words) return [];
-        const headline = `${words} in ${name}.`;
-        return [[layer, { 'map.headline': { text: headline, spoken: text !== undefined || layer === 'rain' ? headline : `${value.spoken} in ${name}.`, raw: value.raw } }]];
-      };
-      const cover = here.values['air.cover'];
-      const sky = typeof cover?.raw === 'number' ? u.skyWord(cover.raw) : null;
-      const words = Object.fromEntries([...said('rain', here.values['now.condition']), ...said('temperature', here.values['now.temp']), ...said('wind', here.values['wind.speed']), ...(sky !== null ? said('cloud', cover, sky) : [])]);
-      placeWords = { id: here.id, words };
-      for (const [layer, own] of Object.entries(words)) {
-        // A layer that only says it has nothing to tell (its headline holds no region) gives way to the place's words.
-        if (mapWords[layer] !== undefined && mapWords[layer]['map.headline']?.raw !== null) continue;
-        mapWords[layer] = own;
-        named[layer] = [here.id];
-      }
-    }
-  }
-  // The cities of the Map (3.8, D8): point values for the current place and the saved places, the field for the rest.
-  const cities: SetValues['cities'] = {};
-  const active = sortStorms(alerts, instantMs, savedPlaces);
-  // A city under a warning (7.6): the storm place of 8.1, one per storm, in the storms' order of 8.2.
-  const stormPlaces = storms.map((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? (storm.values['storm.city']!.raw as string) : null));
-  /** The highest gust of the first warning that holds the point or has the city as its storm place, in mph; null with none. */
-  const warningGust = (point: { latitude: number; longitude: number }, id: string): number | null => {
-    const at = active.findIndex((w, index) => holdsPlace(w, point) || stormPlaces[index] === id);
-    const gust = at < 0 ? undefined : storms[at]!.values['storm.gust']?.raw;
-    return typeof gust === 'number' && gust > 0 ? gust : null;
-  };
-  const speedOf = (mph: number): Written => ({ text: u.writeSpeed(mph), spoken: u.speakSpeed(mph), raw: mph, short: u.isCalm(mph) ? u.CALM : u.writeSpeedNumber(mph) });
-  const finish = (id: string, point: { latitude: number; longitude: number; name: string | null }, city: Record<string, Written>): void => {
-    // A city with no value still has its name: outside the grid a chip shows the name alone (7.6).
-    if (point.name !== null) city.name = { text: point.name, spoken: point.name, raw: point.name };
-    // A city under a warning: the gust is the warning's highest gust (3.8).
-    const gust = warningGust(point, id);
-    if (gust !== null) city.gust = speedOf(gust);
-    // The gust is shown only when it is 3 mph or more above the speed, both rounded.
-    const speed = city.wind?.raw;
-    if (city.gust && !(typeof speed === 'number' && u.roundMph(city.gust.raw as number) >= u.roundMph(speed) + GUST_OVER_SPEED_MPH)) delete city.gust;
-    const cover = city.cloud?.raw;
-    const sky = typeof cover === 'number' ? u.skyWord(cover) : null;
-    if (sky !== null) city.sky = { text: sky, spoken: sky, raw: cover as number };
-    if (Object.keys(city).length === 0) return;
-    // Where the city stands, for the stage's point of its chip: raw numbers, shown by no screen. An anchor keeps the
-    // stage's own point: the place list's point for a city is the middle of its land and water (San Francisco's lies
-    // in the sea west of the city), and the anchors' dots are fitted to the approved maps.
-    if (!(ANCHOR_CITIES as readonly string[]).includes(id)) {
-      city.lat = { text: String(point.latitude), spoken: String(point.latitude), raw: point.latitude };
-      city.lon = { text: String(point.longitude), spoken: String(point.longitude), raw: point.longitude };
-    }
-    cities[id] = city;
-  };
-  const written = (read: { tempF?: number | null; wind?: WindAt | null; cloud?: number | null } | undefined): Record<string, Written> => {
-    const out: Record<string, Written> = {};
-    if (!read) return out;
-    if (read.tempF != null) out.temp = { text: u.writeTemp(read.tempF), spoken: u.speakTemp(read.tempF), raw: read.tempF };
-    if (read.wind != null) out.wind = speedOf(read.wind.mph);
-    if (read.wind != null && read.wind.gustMph !== null) out.gust = speedOf(read.wind.gustMph);
-    const cover = read.cloud == null ? null : u.writePercent(read.cloud);
-    if (read.cloud != null && cover !== null) out.cloud = { text: cover, spoken: u.speakPercent(read.cloud) ?? cover, raw: read.cloud };
-    return out;
-  };
-  const fieldOf = (id: string): Record<string, Written> => written(options.mapRead?.cities.find((city) => city.id === id));
-  for (const meta of manifest.places) {
-    const own = places.find((p) => p.id === meta.id);
-    const city = fieldOf(meta.id);
-    // D8: a place shows its point values at NOW, "the same place must not show two temperatures". A place held for
-    // the view, not saved, is a place of the set as well: its Now screen shows its point's values, so its chip does.
-    // SEEN Dec 13, 2026, 7:18 PM MT, Live /map?place=boise-id: the chip read "Boise" with no number, beside "Denver 25°".
-    if (own) {
-      for (const [field, from] of Object.entries(CITY_POINT)) {
-        const value = own.values[from];
-        if (value) city[field] = value;
-        // A point speed with no point gust shows no gust: the field's gust belongs to the field's speed.
-        else if (field === 'gust' && own.values[CITY_POINT.wind!]) delete city.gust;
-      }
-    }
-    finish(meta.id, meta, city);
-  }
-  for (const read of options.mapRead?.cities ?? []) if (!manifest.places.some((p) => p.id === read.id)) finish(read.id, read, fieldOf(read.id));
-  // A storm's own city (8.1) is a city of the Map whether or not the fields were read under it: with no value it
-  // has its name, as a city outside the grid has.
-  const stormCityList = active.map((w) => stormCityOf(w, options.gazetteer ?? null, savedPlaces));
-  for (const city of [...stormCityList, town]) if (city !== null && cities[city.id] === undefined) finish(city.id, city, fieldOf(city.id));
-  // The steps after NOW (7.6): the field's value under every city, the saved places too. The gust and the sky word
-  // follow the rules of now; a warning's gust is of now and is not carried to a later hour.
-  let citySteps: SetValues['citySteps'];
-  // The seam between NOW and the hours after: NOW is a reading (a station's for a saved place, the newest hour's
-  // field for another city) and the steps are a forecast made hours before, so the two disagree at the same hour and
-  // a chip jumped when the bar stepped (the film's Map, Dec 5, 2026, 5:01 PM MT: New York 64 at NOW, 54 an hour on).
-  // The forecast's error at NOW (what the chip shows less the forecast's own word on that hour) is carried into the
-  // steps after and let go evenly over `STEP_SEAM_HOURS`.
-  // UNDER A KIND (`ownSteps`; a first form, Dec 12, 2026): a kind's set holds no field, so its place's chip had a name and
-  // no number at every step after NOW. Its steps are its own hours: the temperature, the wind and the share of cloud its
-  // forecast gives for the step's hour. Fields that were read (`mapSteps`) stand before them.
-  const ownSteps = ((): MapSteps | null => {
-    if (options.ownSteps !== true || way !== 'showcase') return null;
-    const out: MapSteps = {};
-    for (const place of places) {
-      (place.steps ?? []).forEach((row, step) => {
-        const at: CityAtStep = {};
-        if (row.tempF !== null) at.tempF = step === 0 ? row.tempF : Math.round(row.tempF);
-        if (row.windMph !== null) at.wind = { mph: Math.round(row.windMph), fromDeg: row.windFromDeg === null ? null : Math.round(row.windFromDeg) % 360, gustMph: null };
-        if (row.cloud !== null) at.cloud = Math.round(row.cloud);
-        if (Object.keys(at).length > 0) (out[step] ??= {})[place.id] = at;
+  // A live warning may end between forecast reads. Keep the original instant
+  // and inputs for every weather field, but derive the overlays again from
+  // the surviving warnings. Never write through a held screen's values.
+  type BuiltAlerts = typeof alerts;
+  const places = derivePlace.map(derive => derive(alerts));
+  type BuiltPlaces = typeof places;
+  const result = buildOverlays(alerts, places);
+  if (alerts?.warnings.length) {
+    // Warnings can change the observed condition itself, not just the overlay.
+    // Keep the original weather clock and associate derivations by place, not row order.
+    const warned = new Map(places.flatMap((place, i) =>
+      place.warnings.length ? [[place.id, derivePlace[i]!] as const] : []));
+    result[warningProjector] = (active, rows) => {
+      const remaining = { ...alerts, warnings: [...active] };
+      const fresh = rows.map(row => {
+        const derive = warned.get(row.id);
+        return derive ? { ...row, ...derive(remaining) }
+          : { ...row, values: { ...row.values }, warnings: [...row.warnings] };
       });
+      const view = buildOverlays(remaining, fresh);
+      return { ...view, places: view.places.map((row, i) =>
+        warned.has(row.id) ? row : rows[i]!) };
+    };
+  }
+  return result;
+
+  function buildOverlays(alerts: BuiltAlerts, places: BuiltPlaces): SetValues {
+    const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => {
+      const id = stormIdOf(w, index);
+      return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null), ...stormPlaceValues(w, options.gazetteer ?? null, savedPlaces) }, blockMs: read(set.files, path.storms, parseStormsIndex)?.find((entry) => entry.id === w.stormId)?.blockMs ?? null, endsIso: w.endsIso };
+    });
+    // R12: the warning a place lies inside, the first in the storms' order: its event, its "Until" line and the storm's
+    // id. A place inside no active warning has none of the three, so a screen can tell the two apart.
+    for (const place of places) {
+      const over = storms.find((storm) => place.warnings.includes(storm.id));
+      if (!over) continue;
+      const [event, until] = [over.values['storm.event'], over.values['storm.until']];
+      // The event in the source's own case ("Severe Thunderstorm Warning"): the screen sets its capitals.
+      if (event) place.values['place.warning'] = { text: String(event.raw), spoken: event.spoken, raw: event.raw };
+      if (until) place.values['place.warning_until'] = until;
+      place.values['place.warning_storm'] = { text: over.id, spoken: over.id, raw: over.id };
     }
-    return Object.keys(out).length > 0 ? out : null;
-  })();
-  const stepsRead: MapSteps | null = ownSteps === null ? (options.mapSteps ?? null) : mergedSteps(ownSteps, options.mapSteps ?? null);
-  const base = stepsRead?.[0];
-  // Only on a fresh reading: a place's own point reading that is not stale, a field of the `now` family valid within
-  // STEP_SEAM_FRESH_MS of the instant. A chip that shows the forecast's own hour at NOW has no error to carry.
-  const fieldFresh = freshField(options.mapRead?.fields?.temp, instantMs);
-  const freshAtNow = (id: string): boolean => {
-    const shown = cities[id]?.temp;
-    if (shown === undefined) return false;
-    return shown.station !== undefined ? shown.stale !== true : fieldFresh;
-  };
-  // ONE PLACE, ONE TEMPERATURE FOR AN HOUR (the lead's D1634 and D1728 of Dec 14, 2026). SEEN that night on Live, at
-  // MON 5 AM: Denver's chip read 29° from the field while Denver's own Hourly row read 25° for the same hour. On a Live
-  // page a place whose own hours are held (the place in view, the saved places) reads at a step the temperature its
-  // Hourly row shows for the step's hour (`hour[step + 1]`, ./values.ts: `hour[1]` is the bar's first hour), as written
-  // there, with no easing: the row has none. Past the row's last hour, and for every city with no row, the field
-  // stands as before. The colour of the layer is the field's at every step. The made day and a recorded day are not
-  // touched: their chips stay the fields'. NO EASING names the number alone (`easedTemp` closes a field on the station's
-  // reading over the first hours); the chip's cross at a step is the screen's own (src/ui/screens/map.tsx) and reads the
-  // two steps' written values, whoever wrote them.
-  const ownHourF = (id: string, step: number): number | null => {
-    if (way !== 'live') return null;
-    const raw = places.find((p) => p.id === id)?.values[`hour[${step + 1}].temp`]?.raw;
-    return typeof raw === 'number' ? raw : null;
-  };
-  for (const [step, at] of Object.entries(stepsRead ?? {})) {
-    if (Number(step) === 0) continue;
-    const cityAt: Record<string, Record<string, Written>> = {};
-    for (const [id, read] of Object.entries(at)) {
-      const own = ownHourF(id, Number(step));
-      const city = written(own !== null ? { ...read, tempF: own } : typeof read.tempF === 'number' ? { ...read, tempF: easedTemp(read.tempF, cities[id]?.temp?.raw, base?.[id]?.tempF, Number(step), freshAtNow(id)) } : read);
+    const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
+    const mapWords: SetValues['mapWords'] = {};
+    const town = first === null ? null : stormTownOf(first, options.gazetteer ?? null, savedPlaces);
+    const rain = first === null ? null : mapRainWords(first, storms[0]!.values, headline, places, town);
+    if (rain !== null) mapWords.rain = rain;
+    const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
+    const named: Record<string, string[]> = stormCityId === null ? {} : { rain: [stormCityId] };
+    let mapParts: SetValues['mapParts'];
+    if (options.mapRead) {
+      // The sentences are written over the headline cities alone (7.6); the chips keep every city read.
+      // A storm place that is no headline city was read for its chip: it is left out of the cities a sentence may name.
+      // So is a place held for the view, not saved, that is no headline city.
+      const chipOnly = new Set([...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])), ...(town ? [town.id] : []), ...manifest.places.filter((place) => place.saved === false).map((place) => place.id)].filter((id) => !headline.some((one) => one.id === id)));
+      const wordsRead: MapRead = chipOnly.size === 0 ? options.mapRead : { ...options.mapRead, cities: options.mapRead.cities.filter((city) => !chipOnly.has(city.id)) };
+      const here = places.find((p) => p.id === currentPlace) ?? null;
+      const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
+      const temp = here?.values['now.temp']?.raw;
+      const high = here?.values['day[0].high']?.raw;
+      const warnings = sortStorms(alerts, instantMs, savedPlaces);
+      const rainEnds = here?.values['tonight.rain_ends'] ?? null;
+      const hereAt = manifest.places.find((p) => p.id === currentPlace) ?? null;
+      // Where the first storm's words stand: the headline city named, else the storm's own position (its own place
+      // and a region have no row among the headline cities; D1876), so a view still tells whether the storm is in it.
+      const stormOwn = first === null ? null : stormPosition(first);
+      const stormAt = (stormCityId === null ? null : headline.find((city) => city.id === stormCityId)) ?? stormOwn;
+      const context: MapContext = {
+        current: here !== null && hereName !== null ? { name: hereName, id: here.id, ...(hereAt ? { latitude: hereAt.latitude, longitude: hereAt.longitude } : {}), coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F, rainEnds: rainEnds ? { text: rainEnds.text, spoken: rainEnds.spoken } : null } : null,
+        storm:
+          first === null
+            ? null
+            : { city: stormCityId !== null && typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), ...(stormOwn ? { own: stormOwn } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
+        underWarning: new Set([...options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id), ...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : []))]),
+      };
+      // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
+      Object.assign(mapWords, mapFieldWords(wordsRead, context), rain !== null ? { rain } : {});
+      Object.assign(named, mapFieldNamed(wordsRead, context), stormCityId !== null ? { rain: [stormCityId] } : {});
+      mapParts = { read: wordsRead, context };
+    }
+    // A SET WITH NO MAP FIELD OF ITS OWN (a kind, 10.1: one authored place and no picture of the country; the type seat's
+    // find of Dec 11, 2026, 9:10 PM MT: the Map opened under a kind showed its stamp and nothing under it). A first form:
+    // each layer that has no words of a field or of a storm says what the set's own place reads now, in the forms the
+    // lines of 3.11 already use ("{n}° in {city}."). The made day and Live have fields and keep the words of 3.11 alone.
+    // A kind's set is told by what it is: a made set of one place whose map read holds no city.
+    let placeWords: SetValues['placeWords'];
+    if (way === 'showcase' && manifest.places.length === 1 && (options.mapRead?.cities.length ?? 0) === 0) {
+      const here = places.find((p) => p.id === currentPlace) ?? null;
+      const name = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
+      if (here !== null && name !== null) {
+        const said = (layer: string, value: Written | undefined, text?: string): [string, Record<string, Written>][] => {
+          const words = text ?? value?.text;
+          if (value === undefined || !words) return [];
+          const headline = `${words} in ${name}.`;
+          return [[layer, { 'map.headline': { text: headline, spoken: text !== undefined || layer === 'rain' ? headline : `${value.spoken} in ${name}.`, raw: value.raw } }]];
+        };
+        const cover = here.values['air.cover'];
+        const sky = typeof cover?.raw === 'number' ? u.skyWord(cover.raw) : null;
+        const words = Object.fromEntries([...said('rain', here.values['now.condition']), ...said('temperature', here.values['now.temp']), ...said('wind', here.values['wind.speed']), ...(sky !== null ? said('cloud', cover, sky) : [])]);
+        placeWords = { id: here.id, words };
+        for (const [layer, own] of Object.entries(words)) {
+          // A layer that only says it has nothing to tell (its headline holds no region) gives way to the place's words.
+          if (mapWords[layer] !== undefined && mapWords[layer]['map.headline']?.raw !== null) continue;
+          mapWords[layer] = own;
+          named[layer] = [here.id];
+        }
+      }
+    }
+    // The cities of the Map (3.8, D8): point values for the current place and the saved places, the field for the rest.
+    const cities: SetValues['cities'] = {};
+    const active = sortStorms(alerts, instantMs, savedPlaces);
+    // A city under a warning (7.6): the storm place of 8.1, one per storm, in the storms' order of 8.2.
+    const stormPlaces = storms.map((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? (storm.values['storm.city']!.raw as string) : null));
+    /** The highest gust of the first warning that holds the point or has the city as its storm place, in mph; null with none. */
+    const warningGust = (point: { latitude: number; longitude: number }, id: string): number | null => {
+      const at = active.findIndex((w, index) => holdsPlace(w, point) || stormPlaces[index] === id);
+      const gust = at < 0 ? undefined : storms[at]!.values['storm.gust']?.raw;
+      return typeof gust === 'number' && gust > 0 ? gust : null;
+    };
+    const speedOf = (mph: number): Written => ({ text: u.writeSpeed(mph), spoken: u.speakSpeed(mph), raw: mph, short: u.isCalm(mph) ? u.CALM : u.writeSpeedNumber(mph) });
+    const finish = (id: string, point: { latitude: number; longitude: number; name: string | null }, city: Record<string, Written>): void => {
+      // A city with no value still has its name: outside the grid a chip shows the name alone (7.6).
+      if (point.name !== null) city.name = { text: point.name, spoken: point.name, raw: point.name };
+      // A city under a warning: the gust is the warning's highest gust (3.8).
+      const gust = warningGust(point, id);
+      if (gust !== null) city.gust = speedOf(gust);
+      // The gust is shown only when it is 3 mph or more above the speed, both rounded.
       const speed = city.wind?.raw;
       if (city.gust && !(typeof speed === 'number' && u.roundMph(city.gust.raw as number) >= u.roundMph(speed) + GUST_OVER_SPEED_MPH)) delete city.gust;
-      const sky = typeof city.cloud?.raw === 'number' ? u.skyWord(city.cloud.raw) : null;
-      if (sky !== null) city.sky = { text: sky, spoken: sky, raw: city.cloud!.raw };
-      if (cities[id] !== undefined && Object.keys(city).length > 0) cityAt[id] = city;
+      const cover = city.cloud?.raw;
+      const sky = typeof cover === 'number' ? u.skyWord(cover) : null;
+      if (sky !== null) city.sky = { text: sky, spoken: sky, raw: cover as number };
+      if (Object.keys(city).length === 0) return;
+      // Where the city stands, for the stage's point of its chip: raw numbers, shown by no screen. An anchor keeps the
+      // stage's own point: the place list's point for a city is the middle of its land and water (San Francisco's lies
+      // in the sea west of the city), and the anchors' dots are fitted to the approved maps.
+      if (!(ANCHOR_CITIES as readonly string[]).includes(id)) {
+        city.lat = { text: String(point.latitude), spoken: String(point.latitude), raw: point.latitude };
+        city.lon = { text: String(point.longitude), spoken: String(point.longitude), raw: point.longitude };
+      }
+      cities[id] = city;
+    };
+    const written = (read: { tempF?: number | null; wind?: WindAt | null; cloud?: number | null } | undefined): Record<string, Written> => {
+      const out: Record<string, Written> = {};
+      if (!read) return out;
+      if (read.tempF != null) out.temp = { text: u.writeTemp(read.tempF), spoken: u.speakTemp(read.tempF), raw: read.tempF };
+      if (read.wind != null) out.wind = speedOf(read.wind.mph);
+      if (read.wind != null && read.wind.gustMph !== null) out.gust = speedOf(read.wind.gustMph);
+      const cover = read.cloud == null ? null : u.writePercent(read.cloud);
+      if (read.cloud != null && cover !== null) out.cloud = { text: cover, spoken: u.speakPercent(read.cloud) ?? cover, raw: read.cloud };
+      return out;
+    };
+    const fieldOf = (id: string): Record<string, Written> => written(options.mapRead?.cities.find((city) => city.id === id));
+    for (const meta of manifest.places) {
+      const own = places.find((p) => p.id === meta.id);
+      const city = fieldOf(meta.id);
+      // D8: a place shows its point values at NOW, "the same place must not show two temperatures". A place held for
+      // the view, not saved, is a place of the set as well: its Now screen shows its point's values, so its chip does.
+      // SEEN Dec 13, 2026, 7:18 PM MT, Live /map?place=boise-id: the chip read "Boise" with no number, beside "Denver 25°".
+      if (own) {
+        for (const [field, from] of Object.entries(CITY_POINT)) {
+          const value = own.values[from];
+          if (value) city[field] = value;
+          // A point speed with no point gust shows no gust: the field's gust belongs to the field's speed.
+          else if (field === 'gust' && own.values[CITY_POINT.wind!]) delete city.gust;
+        }
+      }
+      finish(meta.id, meta, city);
     }
-    (citySteps ??= {})[Number(step)] = cityAt;
+    for (const read of options.mapRead?.cities ?? []) if (!manifest.places.some((p) => p.id === read.id)) finish(read.id, read, fieldOf(read.id));
+    // A storm's own city (8.1) is a city of the Map whether or not the fields were read under it: with no value it
+    // has its name, as a city outside the grid has.
+    const stormCityList = active.map((w) => stormCityOf(w, options.gazetteer ?? null, savedPlaces));
+    for (const city of [...stormCityList, town]) if (city !== null && cities[city.id] === undefined) finish(city.id, city, fieldOf(city.id));
+    // The steps after NOW (7.6): the field's value under every city, the saved places too. The gust and the sky word
+    // follow the rules of now; a warning's gust is of now and is not carried to a later hour.
+    let citySteps: SetValues['citySteps'];
+    // The seam between NOW and the hours after: NOW is a reading (a station's for a saved place, the newest hour's
+    // field for another city) and the steps are a forecast made hours before, so the two disagree at the same hour and
+    // a chip jumped when the bar stepped (the film's Map, Dec 5, 2026, 5:01 PM MT: New York 64 at NOW, 54 an hour on).
+    // The forecast's error at NOW (what the chip shows less the forecast's own word on that hour) is carried into the
+    // steps after and let go evenly over `STEP_SEAM_HOURS`.
+    // UNDER A KIND (`ownSteps`; a first form, Dec 12, 2026): a kind's set holds no field, so its place's chip had a name and
+    // no number at every step after NOW. Its steps are its own hours: the temperature, the wind and the share of cloud its
+    // forecast gives for the step's hour. Fields that were read (`mapSteps`) stand before them.
+    const ownSteps = ((): MapSteps | null => {
+      if (options.ownSteps !== true || way !== 'showcase') return null;
+      const out: MapSteps = {};
+      for (const place of places) {
+        (place.steps ?? []).forEach((row, step) => {
+          const at: CityAtStep = {};
+          if (row.tempF !== null) at.tempF = step === 0 ? row.tempF : Math.round(row.tempF);
+          if (row.windMph !== null) at.wind = { mph: Math.round(row.windMph), fromDeg: row.windFromDeg === null ? null : Math.round(row.windFromDeg) % 360, gustMph: null };
+          if (row.cloud !== null) at.cloud = Math.round(row.cloud);
+          if (Object.keys(at).length > 0) (out[step] ??= {})[place.id] = at;
+        });
+      }
+      return Object.keys(out).length > 0 ? out : null;
+    })();
+    const stepsRead: MapSteps | null = ownSteps === null ? (options.mapSteps ?? null) : mergedSteps(ownSteps, options.mapSteps ?? null);
+    const base = stepsRead?.[0];
+    // Only on a fresh reading: a place's own point reading that is not stale, a field of the `now` family valid within
+    // STEP_SEAM_FRESH_MS of the instant. A chip that shows the forecast's own hour at NOW has no error to carry.
+    const fieldFresh = freshField(options.mapRead?.fields?.temp, instantMs);
+    const freshAtNow = (id: string): boolean => {
+      const shown = cities[id]?.temp;
+      if (shown === undefined) return false;
+      return shown.station !== undefined ? shown.stale !== true : fieldFresh;
+    };
+    // ONE PLACE, ONE TEMPERATURE FOR AN HOUR (the lead's D1634 and D1728 of Dec 14, 2026). SEEN that night on Live, at
+    // MON 5 AM: Denver's chip read 29° from the field while Denver's own Hourly row read 25° for the same hour. On a Live
+    // page a place whose own hours are held (the place in view, the saved places) reads at a step the temperature its
+    // Hourly row shows for the step's hour (`hour[step + 1]`, ./values.ts: `hour[1]` is the bar's first hour), as written
+    // there, with no easing: the row has none. Past the row's last hour, and for every city with no row, the field
+    // stands as before. The colour of the layer is the field's at every step. The made day and a recorded day are not
+    // touched: their chips stay the fields'. NO EASING names the number alone (`easedTemp` closes a field on the station's
+    // reading over the first hours); the chip's cross at a step is the screen's own (src/ui/screens/map.tsx) and reads the
+    // two steps' written values, whoever wrote them.
+    const ownHourF = (id: string, step: number): number | null => {
+      if (way !== 'live') return null;
+      const raw = places.find((p) => p.id === id)?.values[`hour[${step + 1}].temp`]?.raw;
+      return typeof raw === 'number' ? raw : null;
+    };
+    for (const [step, at] of Object.entries(stepsRead ?? {})) {
+      if (Number(step) === 0) continue;
+      const cityAt: Record<string, Record<string, Written>> = {};
+      for (const [id, read] of Object.entries(at)) {
+        const own = ownHourF(id, Number(step));
+        const city = written(own !== null ? { ...read, tempF: own } : typeof read.tempF === 'number' ? { ...read, tempF: easedTemp(read.tempF, cities[id]?.temp?.raw, base?.[id]?.tempF, Number(step), freshAtNow(id)) } : read);
+        const speed = city.wind?.raw;
+        if (city.gust && !(typeof speed === 'number' && u.roundMph(city.gust.raw as number) >= u.roundMph(speed) + GUST_OVER_SPEED_MPH)) delete city.gust;
+        const sky = typeof city.cloud?.raw === 'number' ? u.skyWord(city.cloud.raw) : null;
+        if (sky !== null) city.sky = { text: sky, spoken: sky, raw: city.cloud!.raw };
+        if (cities[id] !== undefined && Object.keys(city).length > 0) cityAt[id] = city;
+      }
+      (citySteps ??= {})[Number(step)] = cityAt;
+    }
+    const known = [...manifest.places.map((p) => ({ ...p, population: options.mapRead?.cities.find((c) => c.id === p.id)?.population ?? 0 })), ...(options.mapRead?.cities ?? []).filter((c) => !manifest.places.some((p) => p.id === c.id))];
+    for (const city of stormCityList) if (city !== null && !known.some((one) => one.id === city.id)) known.push(city);
+    const underWarning: string[] = [];
+    for (const id of stormPlaces) if (id !== null && cities[id] !== undefined && !underWarning.includes(id)) underWarning.push(id);
+    // 3.8, the per city note of a city under a warning on the rain layer: its own storm's kind word and end, the
+    // first storm of the order that has the city as its place. The short form is the kind word alone.
+    const stormNotes: SetValues['stormNotes'] = {};
+    active.forEach((w, index) => {
+      const id = stormPlaces[index];
+      if (id == null || !underWarning.includes(id) || stormNotes[id] !== undefined) return;
+      const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
+      const until = storms[index]!.values['storm.untilTime'];
+      stormNotes[id] = until?.short ? { text: `${kind} ${copy.until.short(until.short)}`, spoken: `${kind} ${copy.until.short(until.spoken)}`, raw: until.raw, short: kind } : { text: kind, spoken: kind, raw: kind };
+    });
+    const cityPoints: NonNullable<SetValues['cityPoints']> = {};
+    for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
+    return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), ...(placeWords ? { placeWords } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId, at: first === null ? null : stormPosition(first) } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
   }
-  const known = [...manifest.places.map((p) => ({ ...p, population: options.mapRead?.cities.find((c) => c.id === p.id)?.population ?? 0 })), ...(options.mapRead?.cities ?? []).filter((c) => !manifest.places.some((p) => p.id === c.id))];
-  for (const city of stormCityList) if (city !== null && !known.some((one) => one.id === city.id)) known.push(city);
-  const underWarning: string[] = [];
-  for (const id of stormPlaces) if (id !== null && cities[id] !== undefined && !underWarning.includes(id)) underWarning.push(id);
-  // 3.8, the per city note of a city under a warning on the rain layer: its own storm's kind word and end, the
-  // first storm of the order that has the city as its place. The short form is the kind word alone.
-  const stormNotes: SetValues['stormNotes'] = {};
-  active.forEach((w, index) => {
-    const id = stormPlaces[index];
-    if (id == null || !underWarning.includes(id) || stormNotes[id] !== undefined) return;
-    const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
-    const until = storms[index]!.values['storm.untilTime'];
-    stormNotes[id] = until?.short ? { text: `${kind} ${copy.until.short(until.short)}`, spoken: `${kind} ${copy.until.short(until.spoken)}`, raw: until.raw, short: kind } : { text: kind, spoken: kind, raw: kind };
-  });
-  const cityPoints: NonNullable<SetValues['cityPoints']> = {};
-  for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
-  return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), ...(placeWords ? { placeWords } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId, at: first === null ? null : stormPosition(first) } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -2060,11 +2095,64 @@ const MAP_LAYER = { temperature: 'temperature', wind: 'wind', cloud: 'cloud' } a
 /** The parts of a city that are no reading of an hour: they hold at every step. */
 const CITY_STANDING = ['name', 'lat', 'lon'];
 
-export function screenValues(set: SetValues, placeId: string, stormId?: string, layer?: string, view: MapSeen | null = null, step = 0): ScreenValues {
+// Retain at most one derived warning view per observation. The next expiry
+// must start with the original answer, never with a previously shortened list.
+type WarningProjector = (alerts: readonly Warning[], places: SetValues['places']) => SetValues;
+const warningViews = new WeakMap<SetValues, SetValues>();
+
+function projectWarningOverlays(
+  set: SetValues, alerts: readonly Warning[], places: SetValues['places'],
+): SetValues {
+  const project = set[warningProjector];
+  if (project) return project(alerts, places);
+
+  // A detached snapshot has no raw forecast inputs. It must still lose its
+  // expired overlays without treating an unanswered alert request as empty.
+  const ids = new Set(alerts.map(w => w.id));
+  const storms = set.storms.filter(storm => ids.has(storm.id));
+  return {
+    ...set, alerts: set.alerts === null ? null : { ...set.alerts, warnings: [...alerts] }, places, storms,
+    summary: placesSummary(places.filter(p => set.saved.includes(p.id)), true),
+  };
+}
+
+function projectAlerts(set: SetValues, alerts: readonly Warning[]): SetValues {
+  if (set.alerts === null) return set;
+  const prior = warningViews.get(set);
+  const priorWarnings = prior?.alerts?.warnings;
+  if (prior && priorWarnings?.length === alerts.length &&
+      alerts.every((w, index) => priorWarnings[index] === w)) return prior;
+
+  // A saved place can be covered by several warnings, including an alert
+  // without a polygon. Do not clear all of them when just the first one ends.
+  const remaining = new Set(alerts.map(w => w.id));
+  const places = set.places.map(place => {
+    const warnings = place.warnings.filter(id => remaining.has(id));
+    if (warnings.length === place.warnings.length) return place;
+    const values = { ...place.values };
+    delete values['place.warning'];
+    delete values['place.warning_until'];
+    delete values['place.warning_storm'];
+    return { ...place, warnings, values };
+  });
+  const projected = projectWarningOverlays(set, alerts, places);
+  warningViews.set(set, projected);
+  return projected;
+}
+
+export function screenValues(set: SetValues, placeId: string, stormId?: string, layer?: string, view: MapSeen | null = null, step = 0, warningMs = set.instantMs): ScreenValues {
+  // Only alerts follow the live clock. Forecast samples and map steps stay on
+  // the dataset's time, including when a cached reading is shown offline.
+  const active = (w: Warning) => isActive(w, warningMs);
+  const alerts = set.alerts?.warnings.filter(active) ?? null;
+  // Expiry changes the warning overlays, not the forecast's observation or hour grid.
+  if (alerts && alerts.length !== set.alerts?.warnings.length) set = projectAlerts(set, alerts);
   const place = set.places.find((p) => p.id === placeId) ?? null;
   const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined);
   // The storm read: the one named, else the first that holds the place, else the first of the order.
-  const storm = set.storms.find((s) => s.id === stormId) ?? set.storms.find((s) => place?.warnings.includes(s.id)) ?? set.storms[0] ?? null;
+  const storm = stormId == null
+    ? set.storms.find((s) => place?.warnings.includes(s.id)) ?? set.storms[0] ?? null
+    : set.storms.find((s) => s.id === stormId) ?? null;
   /**
    * The cities that may get a chip, in the order of R24 (7.6): the place in view; the cities under a warning; the
    * cities the layer's headline or line names; the eleven anchors; then the other cities by population, as wide as
@@ -2176,6 +2264,6 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
     },
     mode: set.way === 'live' ? 'live' : 'showcase',
     state: place?.state ?? null,
-    of: (id) => (set.places.some((p) => p.id === id) ? screenValues(set, id, stormId, layer) : undefined),
+    of: (id) => (set.places.some((p) => p.id === id) ? screenValues(set, id, stormId, layer, view, step, warningMs) : undefined),
   };
 }

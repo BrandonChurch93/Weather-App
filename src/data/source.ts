@@ -1797,7 +1797,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         const field = asked[2] === 'icon' ? 'now.condition' : 'now.temp';
         const own = of(found.id);
         const read = own === undefined && live ? rowRead.get(found.id) : undefined;
-        return own !== undefined ? own.get(field) : read ? screenValues(read.values, found.id).get(field) : undefined;
+        return own !== undefined ? own.get(field) : read ? screenValues(read.values, found.id, undefined, undefined, null, 0, lastMs).get(field) : undefined;
       },
       count: (what) => (what === 'result' ? theRows().length : base.count(what)),
       ids: (what) => (what === 'result' ? theRows().map((r) => r.id) : base.ids(what)),
@@ -1822,7 +1822,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const young = lastMs - now.worldMs < STATION_HOLD_MS;
     const set = young ? withheld(now.values, now.values.places.filter((p) => stationsInFlight(now.raw, p.id)).map((p) => p.id)) : now.values;
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? inPlaceOf(set, true, address.place) ?? null;
-    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, null, address.route === 'map' ? address.step : 0);
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, null, address.route === 'map' ? address.step : 0, lastMs);
     return {
       get: (name) => slot.get(name as ValueName),
       count: slot.count,
@@ -1957,7 +1957,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const place = set.places.find((p) => p.id === address.place)
       ?? (options.visitor ? null : (useCurrent ? set.places.find((p) => p.id === set.currentPlace) : undefined)
       ?? inPlaceOf(set, live, address.place) ?? null);
-    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, seen, address.route === 'map' ? address.step : 0);
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, seen, address.route === 'map' ? address.step : 0, live ? lastMs : set.instantMs);
     const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
     // A host left alone (the ceiling, D55) is a source that cannot be asked: `source-down`, with what is held still shown.
     const quiet = live && guard.stopped(NWS_HOST);
@@ -1966,8 +1966,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const stormAsked = address.route === 'storm' || address.route === 'warning';
     // `storm-ended` (12.1): the storm of the address was shown, ALERTS answered, and it is no longer among the
     // warnings (its end has passed, or its newest message cancels it: 8.1). Its last facts stay.
-    const ended = live && stormAsked && address.storm !== null && set.alerts !== null && !set.storms.some((s) => s.id === address.storm) ? (lastFacts.get(address.storm) ?? null) : null;
-    const noStorm = ended === null && set.alerts !== null && set.storms.length === 0 && stormAsked;
+    // An unanswered feed is not an all-clear. Retain only the requested
+    // storm's last facts, without returning it to the active storm index.
+    const remembered = live && stormAsked && address.storm !== null && !slot.ids('storm').includes(address.storm)
+      ? (lastFacts.get(address.storm) ?? null) : null;
+    const ended = set.alerts !== null ? remembered : null;
+    const noStorm = ended === null && set.alerts !== null && slot.count('storm') === 0 && stormAsked;
     // The rain layer at step 0 (DATA 6.5, SCREENS 5 `stale`), named so that a screen reads no clock: `fresh` (the
     // newest rain file is under 20 minutes old, stamp NOW), `old` (20 to 60 minutes: stamp UPDATED with the file's
     // clock time, and the state is `stale`), `forecast` (over 60 minutes or missing, and the forecast rain for the
@@ -2017,7 +2021,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       return { text: `${writeWeekdayShort(valid, zone)} ${writeHour(valid, zone)}`, spoken: `${writeWeekday(valid, zone)} ${writeHour(valid, zone)}`, raw: RAIN_FORMS.forecast };
     })();
     const last = (name: string) => {
-      const w = ended?.[name];
+      const w = remembered?.[name];
       return w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined;
     };
     const noPlaces = live && address.route === 'places' && slot.ids('place').every((id) => id === HERE);
@@ -2051,7 +2055,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
             return { text: state, spoken: state, raw: code };
           }
         }
-        return ended !== null && (name.startsWith('storm.') || name.startsWith('warning.')) ? last(name) : slot.get(name as ValueName);
+        return remembered !== null && (name.startsWith('storm.') || name.startsWith('warning.')) ? last(name) : slot.get(name as ValueName);
       },
       count: slot.count,
       ids: slot.ids,

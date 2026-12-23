@@ -307,7 +307,7 @@ export function blockTimeWritten(blockMs: number, endsIso: string): Written | nu
  * nothing of the storm after it, so no cell is drawn there. A warning with no end told is kept.
  */
 export function stormPlaceAt(at: { latitude: number; longitude: number }, goingDeg: number | null, mph: number | null, endsMs: number | null, nowMs: number, shownMs: number): { latitude: number; longitude: number } | null {
-  if (endsMs !== null && shownMs > endsMs) return null;
+  if (endsMs !== null && shownMs >= endsMs) return null;
   const hours = (shownMs - nowMs) / 3600000;
   if (goingDeg === null || mph === null || !(mph > 0) || !Number.isFinite(hours) || hours === 0) return at;
   const RAD = Math.PI / 180, turned = (mph * hours) / EARTH_RADIUS_MILES / RAD;

@@ -1060,11 +1060,55 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(after.state).toBe('storm-ended');
     expect(after.get('storm.until')?.text).toBe(until);
     expect(`Ended ${after.get('storm.untilTime' as never)?.text}`).toBe(until!.replace('Until', 'Ended'));
-    expect(after.get('warning.event')?.text).toBe(source.values(storm, INSTANT + 61 * 1000).get('warning.event')?.text);
+    expect(after.get('storm.event')?.text).toBe(source.values(storm, INSTANT + 61 * 1000).get('storm.event')?.text);
     // A storm never shown is not "ended": with none left the Map draws.
     expect(source.values({ ...storm, storm: 'never-seen' }, INSTANT + 61 * 1000).state).toBe('no-storm');
     expect(source.values(address, INSTANT + 61 * 1000).state).not.toBe('storm-ended');
   });
+  it('keeps only the selected storm’s last facts through an outage until an answered all-clear', async () => {
+    const day = dayWarnings();
+    let reply: unknown = day;
+    const outside = async (a: string) => a.includes('/alerts/') ? reply : dayWeather(a);
+    const source = createSource(config, address, { outside, wait, livePlaces: denver });
+    await source.load(address, INSTANT);
+    const id = source.values(address, INSTANT).ids('storm')[0]!;
+    expect(id).toBeTruthy();
+    const storm = { ...address, route: 'storm' as const, storm: id };
+    const active = source.values(storm, INSTANT);
+    const until = active.get('storm.until')?.text;
+    const event = active.get('storm.event')?.text;
+    const time = active.get('storm.untilTime' as never)?.text;
+    expect(until).toBeTruthy();
+    expect(event).toBeTruthy();
+    expect(time).toBeTruthy();
+
+    reply = null;
+    const failedAt = INSTANT + 61 * 1000;
+    source.values(storm, failedAt);
+    await settle();
+    const outage = source.values(storm, failedAt);
+    expect(outage.state).not.toBe('storm-ended');
+    expect(outage.state).not.toBe('no-storm');
+    expect(outage.get('storm.until')?.text).toBe(until);
+    expect(outage.get('storm.untilTime' as never)?.text).toBe(time);
+    expect(outage.get('storm.event')?.text).toBe(event);
+
+    reply = { ...day, features: [] };
+    const answeredAt = failedAt + 61 * 1000;
+    source.values(storm, answeredAt);
+    await settle();
+    const ended = source.values(storm, answeredAt);
+    expect(ended.count('storm')).toBe(0);
+    expect(ended.state).toBe('storm-ended');
+    expect(ended.get('storm.until')?.text).toBe(until);
+    expect(ended.get('storm.untilTime' as never)?.text).toBe(time);
+    expect(ended.get('storm.event')?.text).toBe(event);
+    const unknown = source.values({ ...storm, storm: 'never-seen' }, answeredAt);
+    expect(unknown.state).toBe('no-storm');
+    expect(unknown.get('storm.until')).toBeUndefined();
+    expect(unknown.get('storm.event')).toBeUndefined();
+  });
+
   it('asks the warnings alone again after 60 seconds, and the time ticks with no other call', async () => {
     const called: string[] = [];
     const outside = async (a: string) => {

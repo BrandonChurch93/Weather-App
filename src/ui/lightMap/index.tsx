@@ -4,9 +4,12 @@ import type { ScreenProps } from '../screens/contract';
 import { LEGEND_BAR, STEPS } from '../screens/group3/mapPlaces';
 import { copy } from '../copy';
 import { geography, locate, paint, weather, type Base } from './raster';
+import { createPlayback, requestPainting } from './controls';
 import styles from './map.module.css';
 
-type Props = Pick<ScreenProps, 'address' | 'nav' | 'values'> & Partial<Pick<ScreenProps, 'frame' | 'state'>>;
+import { rainFile, stampWords } from '../screens/group3/map';
+
+type Props = Pick<ScreenProps, 'address' | 'nav' | 'values' | 'state'> & Partial<Pick<ScreenProps, 'frame'>>;
 const layers = ['rain', 'temperature', 'wind', 'cloud'] as const;
 const bound = (v: number, n: number) => Math.max(-n, Math.min(n, v));
 
@@ -31,12 +34,36 @@ export function LightMap({ address, values, nav, frame, state }: Props) {
   const [base, setBase] = useState<Base>();
   const [status, setStatus] = useState('Loading map…');
   const [playing, play] = useState(false);
+  const playback = useRef<ReturnType<typeof createPlayback> | null>(null);
   const [size, resize] = useState({ w: 0, h: 0 });
   const [view, move] = useState({ zoom: 1, x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number } | null>(null);
   const max = Math.min(STEPS, values.count('hour') || STEPS);
-  const off = state?.bare || state?.name === 'offline';
-  const stamp = step ? values.get(`bar[${step}].label`)?.text ?? '+' + step + ' hr' : values.get('place.time')?.text ?? copy.nowLabel;
+  const bare = !!state?.bare;
+  const offline = state?.name === 'offline';
+  const off = bare || offline;
+  // The canvas itself holds the last successful image. Never carry a field
+  // across a selection change, even when no replacement can be fetched.
+  const painted = useRef<string | null>(null);
+  const selection = JSON.stringify([place, data, kind, layer, step, ms]);
+  useLayoutEffect(() => {
+    const controller = createPlayback(after, play);
+    playback.current = controller;
+    return () => {
+      playback.current = null;
+      controller.dispose();
+    };
+  }, []);
+  useLayoutEffect(() => {
+    playback.current?.update({
+      step, max, bare, offline, loading: status.startsWith('Loading'),
+      go: next => nav.set({ step: next }, 'replace'),
+    });
+  }, [step, max, bare, offline, status, nav]);
+  const clock = values.get('place.time')?.text;
+  const date = values.get('place.date')?.text;
+  const file = !bare && layer === 'rain' ? rainFile(values.updated?.('rain')) : undefined;
+  const stamp = bare ? undefined : stampWords(step, clock, date, file);
 
   useLayoutEffect(() => {
     const node = pane.current!;
@@ -58,34 +85,37 @@ export function LightMap({ address, values, nav, frame, state }: Props) {
     const ctx = canvas.current?.getContext('2d');
     if (!base) return;
     if (!ctx) { setStatus('Map unavailable'); return; }
-    let active = true;
-    const image = ctx.createImageData(base.lines.width, base.lines.height);
-    // Clear the previous hour immediately. A late download can never paint
-    // over a new selection, even during rapid keyboard or touch scrubbing.
-    paint(base, layer, null, image.data);
-    ctx.putImageData(image, 0, 0);
     const missing = copy.layer[layer] + ' map unavailable';
-    if (typeof ms !== 'number' || state?.bare) { setStatus(missing); return; }
-    setStatus('Loading ' + copy.layer[layer].toLowerCase() + '…');
-    const cancel = after(.08, () => {
-      weather(layer, ms, step, data === 'showcase', kind).then(read => {
-        if (!active) return;
+    let image: ImageData;
+    const clear = () => {
+      image = ctx.createImageData(base.lines.width, base.lines.height);
+      paint(base, layer, null, image.data);
+      ctx.putImageData(image, 0, 0);
+    };
+    if (typeof ms !== 'number' || !Number.isFinite(ms)) {
+      painted.current = null;
+      clear();
+      setStatus(bare ? '' : missing);
+      return;
+    }
+    let forecast = false;
+    return requestPainting(after, {
+      selection, painted, bare, offline, clear,
+      load: () => weather(layer, ms, step, data === 'showcase', kind),
+      draw: read => {
         const ok = paint(base, layer, read, image.data);
         ctx.putImageData(image, 0, 0);
-        const forecast = read && (('from' in read && read.from === 'forecast') || ('family' in read && read.family === 'forecast'));
-        setStatus(ok ? (!step && forecast ? 'Forecast' : '') : missing);
-      }).catch(() => { if (active) setStatus(missing); });
+        forecast = !!read && (('from' in read && read.from === 'forecast') || ('family' in read && read.family === 'forecast'));
+        return ok;
+      },
+      report: result => {
+        if (result === 'loading') setStatus('Loading ' + copy.layer[layer].toLowerCase() + '…');
+        else if (result === 'forecast') setStatus(!step && forecast ? 'Forecast' : '');
+        else if (result === 'bare') setStatus('');
+        else setStatus(missing);
+      },
     });
-    return () => { active = false; cancel(); };
-  }, [base, layer, step, ms, data, kind, state?.bare]);
-
-  const go = (next: number) => nav.set({ step: next }, 'replace');
-  const latest = useRef(go);
-  latest.current = go;
-  useEffect(() => {
-    if (!playing || off || status.startsWith('Loading')) return;
-    return after(1.2, () => latest.current(step >= max ? 0 : step + 1));
-  }, [playing, step, max, off, status]);
+  }, [base, layer, step, ms, data, kind, bare, offline, selection]);
 
   const ratio = base ? base.lines.width / base.lines.height : 1;
   const w = Math.min(size.w, size.h * ratio) * view.zoom, h = w / ratio;
@@ -97,11 +127,12 @@ export function LightMap({ address, values, nav, frame, state }: Props) {
   const left = (size.w - w) / 2 + x, top = (size.h - h) / 2 + y;
   const scale = (factor: number) => move(limit(x * factor, y * factor, Math.min(4, Math.max(1, view.zoom * factor))));
   const seats: { x: number; y: number; width: number }[] = [];
-  const chips = !base || state?.bare ? null : values.ids('city').map(id => {
+  const chips = !base || bare ? null : values.ids('city').map(id => {
     const lat = values.get(`city[${id}].lat`)?.raw, lon = values.get(`city[${id}].lon`)?.raw;
     const name = values.get(`city[${id}].name`)?.text;
-    if (typeof lat !== 'number' || typeof lon !== 'number' || !name) return null;
+    if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon) || !name) return null;
     const { u, v } = locate(base, lat, lon);
+    if (!Number.isFinite(u) || !Number.isFinite(v) || u < 0 || u > 1 || v < 0 || v > 1) return null;
     const cx = left + u * w, cy = top + v * h;
     if (cx < 0 || cx > size.w || cy < 0 || cy > size.h) return null;
     const field = layer === 'wind' || layer === 'cloud' ? layer : 'temp';
@@ -131,7 +162,7 @@ export function LightMap({ address, values, nav, frame, state }: Props) {
     <header>
       <div className={styles.title}>{copy.mapTitle.wide}<small>{values.get('place.date')?.text}</small></div>
       <div className={styles.tabs} data-layer-row="">
-        {layers.map(l => <button key={l} aria-pressed={l === layer} onClick={() => { play(false); nav.set({ layer: l }); }}>{copy.layer[l]}</button>)}
+        {layers.map(l => <button key={l} aria-pressed={l === layer} onClick={() => { if (playing) playback.current?.toggle(); nav.set({ layer: l }); }}>{copy.layer[l]}</button>)}
       </div>
       <div className={styles.legend}><i style={{ background: LEGEND_BAR[layer] }}/>
         <span>{legend.low}</span><span>{legend.high}{'unit' in legend ? ' ' + legend.unit : ''}</span>
@@ -156,15 +187,18 @@ export function LightMap({ address, values, nav, frame, state }: Props) {
       <div className={styles.zoom}><button aria-label="Zoom in" disabled={view.zoom >= 4} onClick={() => scale(2)}>+</button>
         <button aria-label="Zoom out" disabled={view.zoom <= 1} onClick={() => scale(.5)}>−</button></div>
     </div>
-    <div className={styles.caption} role="status">{status || (!step && view.zoom === 1 && values.get('map.headline')?.text)}</div>
+    <div className={styles.caption} role="status">
+      {state?.words || (bare ? copy.state.noWeather : status || (!step && view.zoom === 1 && values.get('map.headline')?.text))}
+      {state?.note && <small>{state.note}</small>}
+    </div>
     <footer>
-      <button aria-label={playing ? copy.readAloud.pause : copy.readAloud.play} disabled={off} onClick={() => play(!playing)}>
+      <button aria-label={playing ? copy.readAloud.pause : copy.readAloud.play} disabled={off} onClick={() => playback.current?.toggle()}>
         <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d={playing ? 'M4 2h3v14H4zM11 2h3v14h-3z' : 'M4 2l12 7-12 7z'}/></svg>
       </button>
-      <button onClick={() => { play(false); go(0); }}>{copy.nowLabel}</button>
+      <button onClick={() => playback.current?.now()}>{copy.nowLabel}</button>
       <input type="range" aria-label="Forecast hour" min={0} max={max} step={1} value={step} aria-valuetext={stamp}
-        disabled={state?.bare} onChange={e => { play(false); go(Number(e.target.value)); }}/>
-      <output>{stamp}</output>
+        disabled={bare} onChange={e => playback.current?.scrub(Number(e.target.value))}/>
+      {!bare && <output>{stamp}</output>}
     </footer>
   </section>;
 }

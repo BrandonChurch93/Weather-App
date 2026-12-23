@@ -55,7 +55,7 @@ import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLacking } from '../ui/frame/land';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
-import { addressDrawn } from '../ui/frame/states';
+import { addressDrawn, stateView } from '../ui/frame/states';
 import { crossOther } from '../ui/frame/cross';
 import { fadeOther, REDUCED_FADE } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
@@ -951,7 +951,7 @@ function resetVisitorGraphics() {
           }} />
       ) : undefined,
       lightMap: selected === 'map' && !choosing && !canvasGlass
-        ? <LightMap address={at} values={values} nav={store.nav} frame={frame} />
+          ? <LightMap address={at} values={values} nav={store.nav} frame={frame} state={stateView(at, values)} />
         : undefined,
     };
   };

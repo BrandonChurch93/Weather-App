@@ -125,14 +125,15 @@
 }
 .root footer button:first-child { display: grid; place-items: center; background: #dcefff29; box-shadow: var(--rim); }
 .root input { min-width: 0; flex: 1; height: 40px; accent-color: #e0f4ff; cursor: pointer; }
-.root output { min-width: 75px; padding-right: 10px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.root output { min-width: 0; max-width: 42%; padding-right: 10px; text-align: center; font-variant-numeric: tabular-nums; white-space: normal; text-wrap: balance; line-height: 1.2; overflow-wrap: anywhere; }
+.caption small { display: block; margin-top: 4px; line-height: 1.2; }
 @container (max-width: 830px) {
   .root header { grid-template-columns: 1fr auto; margin: 4px 3%; }
   .tabs { grid-row: 2; grid-column: 1/-1; justify-self: center; max-width: 100%; font-size: clamp(12px, 3.5vw, 15px); }
   .tabs button { padding: 0 clamp(6px, 2.55vw, 17px); }
   .legend { width: min(36vw, 160px); }
   .root footer { font-size: 12px; gap: 2px; }
-  .root output { min-width: 69px; }
+  .root output { max-width: 36%; padding-right: 4px; font-size: clamp(13px, 3.5cqw, 16px); }
   .pin button { font-size: 12px; padding-inline: 8px; }
 }
 @container (max-height: 380px) {
