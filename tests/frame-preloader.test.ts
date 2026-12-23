@@ -1,14 +1,9 @@
-// The preloader, the page's half (fault 154; src/app/preloader.ts, src/app/ground.ts, the cover and its one inline
-// line in index.html; the lead's rulings of Dec 6, 2026, 10:48 PM MT). The bar never moves back, a list that is
-// empty and a time that is spent do not hold the page, the cover goes once; the hour's sky is a formula of the sun's
-// height; and index.html's line, which runs before any script of the program, picks the ground the app's own rules
-// pick (`openingFor`, `parseAddress`), by the app's own keys and numbers. The page with the card: tests/preloader-page.mjs.
+// Visitors get the forecast without a loading layer. Showcase alone mounts
+// the cover, which follows the program clock through warm-up and fading.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { parseAddress } from '../src/app/address';
-import { GROUND_OPENING, KEPT_GROUND, groundOfWorld, isSkyGround, skyGround, skyStops } from '../src/app/ground';
-import { OPENING_AWAY_MS, openingFor } from '../src/app/pointer';
-import { PRELOADER_FADE_BEATS, PRELOADER_ID, PRELOADER_LEFT_ALONE_SECONDS, PRELOADER_MOST_SECONDS, barFill, coverWithPage, createPreloader, type PreloaderCover } from '../src/app/preloader';
+import { describe, expect, it, vi } from 'vitest';
+import { GROUND_OPENING, groundOfWorld, isSkyGround, skyGround, skyStops } from '../src/app/ground';
+import { PRELOADER_FADE_BEATS, PRELOADER_ID, PRELOADER_MOST_SECONDS, barFill, coverWithPage, createPreloader, mountCover, type PreloaderCover } from '../src/app/preloader';
 import { loadConfig } from '../src/core/config';
 import { OPENING_BLUE } from '../src/motion/settings';
 
@@ -182,71 +177,83 @@ describe('the hour\'s sky', () => {
   });
 });
 
-/** index.html's one inline line, run with a device and an address of the test's own. Gives what it left on the cover. */
-function firstPaint(href: string, store: Record<string, string> | null, nowMs: number) {
-  const line = /<script>([\s\S]+?)<\/script>/.exec(page)![1]!;
-  const state = { removed: false, background: null as string | null, timers: [] as number[], barRemoved: false };
-  const element = { remove: () => { state.removed = true; }, style: { set background(value: string) { state.background = value; } }, firstChild: { remove: () => { state.barRemoved = true; } } };
-  const run = new Function('document', 'location', 'localStorage', 'Date', 'setTimeout', line);
-  const kept = store === null ? { getItem: () => { throw new Error('refused'); } } : { getItem: (key: string) => (key in store ? store[key] : null) };
-  const timers: (() => void)[] = [];
-  run({ getElementById: (id: string) => (id === PRELOADER_ID ? element : null) }, { href }, kept, { now: () => nowMs }, (step: () => void, ms: number) => { state.timers.push(ms); timers.push(step); });
-  return { ...state, fire: () => { timers.forEach((step) => step()); return state.barRemoved; } };
-}
+describe('forecast-first startup and the Showcase cover', () => {
+  function open(opening: 'first' | 'later' | null, ground: string | null) {
+    class Element {
+      id = '';
+      style = { cssText: '', background: '', opacity: '', transform: '', pointerEvents: '' };
+      children: Element[] = [];
+      remove = vi.fn();
+      constructor(readonly tagName: string) {}
+      appendChild(child: Element) {
+        this.children.push(child);
+        return child;
+      }
+      querySelector(tag: string) {
+        return this.children.find(child => child.tagName === tag) ?? null;
+      }
+    }
+    const body = new Element('body');
+    vi.stubGlobal('HTMLElement', Element);
+    try {
+      const document = { body, createElement: (tag: string) => new Element(tag) } as unknown as Document;
+      const cover = mountCover(document, opening, ground);
+      expect(body.children).toHaveLength(1);
+      const [layer] = body.children;
+      expect(layer.id).toBe(PRELOADER_ID);
+      expect(layer.children).toHaveLength(1);
+      expect(cover).not.toBeNull();
+      return { cover: cover!, layer, line: layer.children[0] };
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
 
-describe('index.html\'s first paint', () => {
-  const NOW = 1_800_000_000_000;
-  const sky = skyGround(20, 1609, 0.6);
-  it('the cover is painted the opening\'s blue, with the app\'s own digits', () => {
-    expect(GROUND_OPENING).toBe(`#${OPENING_BLUE.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`);
-    expect(page).toContain(`<div id="${PRELOADER_ID}" style="position:fixed;inset:0;z-index:99999;background:${GROUND_OPENING}">`);
-    expect(page.indexOf(`id="${PRELOADER_ID}"`)).toBeLessThan(page.indexOf('<script>'));
-    expect(page.indexOf('<script>')).toBeLessThan(page.indexOf('<script type="module"'));
+  it('ships a root and a module, not a cover or a blocking inline timer for visitors', () => {
+    expect(page).toMatch(/<div id="root"><\/div>/);
+    expect(page.match(/<script\b/g)).toHaveLength(1);
+    expect(page).toMatch(/<script\b[^>]*type="module"[^>]*src="[^"]*main\.tsx"/);
+    expect(page).not.toContain(PRELOADER_ID);
+    expect(page).not.toMatch(/localStorage|setTimeout|requestAnimationFrame/);
+    expect(main).toMatch(/visitor\s*=\s*address\.mode === 'live' && address\.data === 'live' && frameGateOn/);
+    expect(main).toMatch(/preloaderRuns\s*=\s*address\.mode === 'live' && frameGateOn && !visitor/);
+    expect(main).toMatch(/preloaderRuns\s*\?\s*mountCover\(document,/);
   });
-  it('the bar\'s fill is set outright: no transition, which has no painted frame to run in while a slice holds the page', () => {
-    const cover = new RegExp(`<div id="${PRELOADER_ID}"[\\s\\S]+?</div>`).exec(page)![0];
-    expect(cover).toContain('<b style="');
-    expect(cover).not.toContain('transition');
-    expect(cover).not.toContain('animation');
+
+  it.each(['first', 'later'] as const)('opens %s Showcase visits on blue, not the saved return sky', opening => {
+    const { layer } = open(opening, 'linear-gradient(rgb(0, 0, 0), rgb(255, 255, 255) 100%)');
+    expect(layer.style.background).toBe(GROUND_OPENING);
   });
-  it('reads the app\'s own keys and numbers', () => {
-    const line = /<script>([\s\S]+?)<\/script>/.exec(page)![1]!;
-    expect(main).toContain("const KEPT_VISITED = 'visited';");
-    expect(line).toContain('getItem("visited")');
-    expect(line).toContain(`getItem("${KEPT_GROUND}")`);
-    expect(OPENING_AWAY_MS).toBe(18e5);
-    expect(line).toContain('n-v<=18e5');
-    expect(PRELOADER_LEFT_ALONE_SECONDS * 1000).toBe(3e4);
-    expect(line).toContain('},3e4)');
-  });
-  it('the ground is the hour\'s sky exactly where the app plays no opening', () => {
-    const cases: [string | null, number][] = [[null, NOW], ['', NOW], ['abc', NOW], [String(NOW), NOW], [String(NOW - 1), NOW], [String(NOW - OPENING_AWAY_MS), NOW], [String(NOW - OPENING_AWAY_MS - 1), NOW], [String(NOW + 1), NOW], ['0', NOW], [' 1799999999000 ', NOW], ['Infinity', NOW]];
-    for (const [visited, now] of cases) {
-      const store: Record<string, string> = { [KEPT_GROUND]: sky };
-      if (visited !== null) store.visited = visited;
-      const painted = firstPaint('https://app.invalid/', store, now);
-      const plays = openingFor(visited === null ? null : Number(visited), now) !== null;
-      expect(painted.background, `visited ${JSON.stringify(visited)}`).toBe(plays ? null : sky);
-      expect(painted.removed).toBe(false);
+
+  it('reuses only a validated return sky, including boundary channel and horizon values', () => {
+    const sky = 'linear-gradient(rgb(0, 1, 255), rgb(255, 254, 0) 100%)';
+    expect(isSkyGround(sky)).toBe(true);
+    expect(open(null, sky).layer.style.background).toBe(sky);
+    for (const input of [null, '', 'red', 'url(https://example.invalid)', sky + ';color:red',
+      sky.replace('100%', '101%'), ...[0, 1, 2, 3, 4, 5].map(index => {
+        let i = 0;
+        return sky.replace(/\d+/g, n => i++ === index ? '256' : n);
+      })]) {
+      expect(open(null, input).layer.style.background).toBe('#0b1626');
     }
   });
-  it('a return with no sky kept, or with something else kept, is painted the page\'s own dark; a device that keeps nothing is a first launch', () => {
-    expect(firstPaint('https://app.invalid/', { visited: String(NOW) }, NOW).background).toBe('#0b1626');
-    expect(firstPaint('https://app.invalid/', { visited: String(NOW), [KEPT_GROUND]: 'url(https://example.invalid/x)' }, NOW).background).toBe('#0b1626');
-    const refused = firstPaint('https://app.invalid/', null, NOW);
-    expect(refused.background).toBeNull();
-    expect(refused.timers).toEqual([3e4]);
-  });
-  it('the cover is taken out exactly where the app is not a visitor\'s page', () => {
-    for (const href of ['https://app.invalid/', 'https://app.invalid/map', 'https://app.invalid/?mode=live', 'https://app.invalid/?mode=capture', 'https://app.invalid/?kind=rain&mode=capture&time=12:00', 'https://app.invalid/?mode=probe', 'https://app.invalid/?mode=autopilot', 'https://app.invalid/?mode=captured', 'https://app.invalid/?xmode=capture', 'https://app.invalid/?mode=capture#/now?mode=live', 'https://app.invalid/#/storm?kind=rain&mode=capture', 'https://app.invalid/?gate=off&level=high']) {
-      const painted = firstPaint(href, {}, NOW);
-      expect(painted.removed, href).toBe(parseAddress(href, config).mode !== 'live');
+
+  it('places a single line and hands painting, fading and removal to the program clock', () => {
+    const { cover, layer, line } = open(null, null);
+    expect(layer.style.cssText).toContain('position:fixed;inset:0;z-index:99999');
+    expect(line.tagName).toBe('b');
+    for (const rule of ['position:absolute', 'left:50%', 'width:120px', 'height:1px',
+      'margin-left:-60px', 'bottom:10%', 'background:white', 'transform-origin:left', 'transform:scaleX(0)']) {
+      expect(line.style.cssText).toContain(rule);
     }
-  });
-  it('the hairline is taken away by the page itself after PRELOADER_LEFT_ALONE_SECONDS', () => {
-    const painted = firstPaint('https://app.invalid/', {}, NOW);
-    expect(painted.barRemoved).toBe(false);
-    expect(painted.fire()).toBe(true);
-    expect(painted.removed).toBe(false);
+    expect(layer.style.cssText + line.style.cssText).not.toMatch(/transition|animation/);
+    cover.fill(1 / 3);
+    expect(line.style.transform).toBe('scaleX(0.3333)');
+    cover.shade(2 / 3);
+    expect(layer.style.opacity).toBe('0.6667');
+    expect(layer.style.pointerEvents).toBe('none');
+    expect(layer.remove).not.toHaveBeenCalled();
+    cover.away();
+    expect(layer.remove).toHaveBeenCalledOnce();
   });
 });

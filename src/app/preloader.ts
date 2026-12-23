@@ -1,37 +1,19 @@
-// The preloader, the page's half (fault 154; kit/03-METHOD.md lines 303, 308 and 381; the lead's rulings of Dec 6,
-// 2026, 10:48 PM MT). What a visitor sees before the first frame: the ground (src/app/ground.ts), ONE bar, and the
-// page's own type over the ground once the page has it (kit/03-METHOD.md line 381: "the page, its type and the
-// preloader"; SCREENS R47: the place and the temperature stand in type from the first frame when data is on hand;
-// src/app/main.tsx, `unseen`; the lead's order of Dec 11, 2026, 4:17 PM MT). No picture: the world arrives with the
-// first frame.
-//
-// The cover itself is index.html's (`#pre`): it is painted before any script of the program has loaded, by one
-// inline line that reads what the device keeps. This file is what the program does with it:
-// - THE BAR. Its fill is parts met over parts listed and never moves back. The list is written ahead: the level's
-//   probe where one runs, then the warm-up's first list (src/app/warm.ts): what the first frame draws, whole, and
-//   every other part empty. The fill is set outright, and the page paints it before the next slice begins.
-// - ITS END IS THE LIST MET, not a clock (the lead's ruling of Dec 7, 2026, 3:38 AM MT), so the bar stands full when
-//   the cover goes. A list that is empty, a door that throws and a door that never ends do not hold the page
-//   (src/app/warm.ts). `PRELOADER_MOST_SECONDS` is what the hold is judged by on a card: `late` says it was passed,
-//   and nothing is cut by it. `window.drawn.preloader()` and `window.drawn.warm()` name what was met.
-// - THE END. The cover goes in the same turn of the display as the first frame shown. Where an opening plays the
-//   cover and the opening's first frame are one colour and it goes at once; where none plays it fades over
-//   `PRELOADER_FADE_BEATS`, so the first frame comes over the hour's sky. The fade is carried by the page's own
-//   frames on the injected clock (no timer of the browser's: tests/no-wall-clock.test.ts).
-// - index.html takes the bar away by itself after `PRELOADER_LEFT_ALONE_SECONDS` where no program has taken the cover
-//   (one that failed to load never would): the ground stays, the bar does not stand for ever. A program that runs
-//   keeps its bar until the frame the cover leaves onto (`coverOf`; the lead's order of Dec 11, 2026, 4:54 PM MT).
-
-/** The cover's id in index.html. */
+// Only a live Showcase visit mounts this cover. The visitor forecast and
+// capture path never wait behind it. Use the opening blue for either opening;
+// otherwise restore a validated sky gradient or fall back to the navy ground.
+// Report real warm-up progress in slices of at most 50 ms. Eight seconds is a
+// performance target, not a deadline for revealing an unfinished frame. Fade
+// over half a beat on the app clock, without a CSS transition.
+import { GROUND_OPENING, isSkyGround } from './ground';
 export const PRELOADER_ID = 'pre';
 /** The hold a card is judged by, seconds of the wall: the probe and the warm-up's first list between them (kit/03-METHOD.md, part 16, steps 1 and 2). Read, never a cut. */
 export const PRELOADER_MOST_SECONDS = 8;
 /** The fade of the cover where no opening plays, in beats: no longer than 1 (the lead's ruling). */
 export const PRELOADER_FADE_BEATS = 0.5;
-/** After this many seconds index.html takes the hairline away itself. The same number stands there, in milliseconds. */
+// The live Showcase cover is mounted by the app, not by the document.
 export const PRELOADER_LEFT_ALONE_SECONDS = 30;
 
-/** The cover as the preloader needs it. `coverOf` makes one of index.html's element. */
+// Leave 30 seconds alone before judging a slow start.
 export interface PreloaderCover {
   /** The bar's fill, 0 to 1. */
   fill(share: number): void;
@@ -80,8 +62,7 @@ export function barFill(met: number, listed: number, before: number): number {
 }
 
 /**
- * `cover`: index.html's cover, or null where the page has none (capture, the probe page, the film in the page): the
- * preloader then keeps its count and shows nothing. `seconds`: the injected clock's, of the wall.
+ // Only the current cover may receive progress and fade updates.
  */
 export function createPreloader(cover: PreloaderCover | null, seconds: () => number, mostSeconds: number = PRELOADER_MOST_SECONDS): Preloader {
   const from = seconds();
@@ -161,18 +142,31 @@ export function coverWithPage(cover: PreloaderCover, page: () => ((left: number 
 }
 
 /**
- * index.html's cover as a `PreloaderCover`: its bar is the one `b` inside it (gone where index.html took the
- * hairline away itself). Null where the page has no cover. No timer: the fade is carried by the page's own frames.
+  * Make the cover only after the app has selected a Showcase opening.
  */
+export function mountCover(
+  document: Document,
+  opening: 'first' | 'later' | null,
+  storedGround: string | null,
+): PreloaderCover | null {
+  const element = document.createElement('div');
+  element.id = PRELOADER_ID;
+  element.style.cssText = 'position:fixed;inset:0;z-index:99999';
+  element.style.background = opening ? GROUND_OPENING : isSkyGround(storedGround) ? storedGround : '#0b1626';
+  const bar = document.createElement('b');
+  bar.style.cssText = 'position:absolute;left:50%;width:120px;height:1px;margin-left:-60px;bottom:10%;background:white;transform-origin:left;transform:scaleX(0)';
+  element.appendChild(bar);
+  document.body.appendChild(element);
+  return coverOf(element);
+}
+
 export function coverOf(element: HTMLElement | null): PreloaderCover | null {
   if (element === null) return null;
-  // The program runs: index.html's own limit leaves the bar to it (index.html reads `l` when its timer fires). An
-  // error nobody caught ends the cover (src/app/main.tsx), so the bar still never stands over a page that died.
-  (element as HTMLElement & { l?: boolean }).l = true;
+  // Adapt the mounted elements to the clock-driven progress and fade.
   return {
     fill(share) {
-      const bar = element.querySelector('b');
-      if (bar instanceof HTMLElement) bar.style.transform = `scaleX(${share.toFixed(4)})`;
+      const bar = element.querySelector<HTMLElement>('b');
+      if (bar) bar.style.transform = `scaleX(${share.toFixed(4)})`;
     },
     shade(left) {
       element.style.pointerEvents = 'none';

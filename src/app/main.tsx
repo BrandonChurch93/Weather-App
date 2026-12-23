@@ -8,13 +8,13 @@ import { placeSelection } from './location/selection';
 import { Forecast } from '../ui/forecast';
 import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
-import { createVisitorGraphics } from './graphics';
+import type { createVisitorGraphics } from './graphics';
 import './visitor.css';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
-import { NoWebGL2Error } from '../core/renderer';
-import { createRuntime, faceLayoutOf, type Drawn, type DrawnInfo, type Face, type FaceInstant, type FaceSize, type Runtime } from '../capture/drawn';
+import type { Drawn, DrawnInfo, Face, FaceInstant, FaceSize, Runtime } from '../capture/drawn';
+type GraphicsRuntime = typeof import('./graphics/runtime');
 import { minutesOfLocalDay, parseInstant } from '../core/time';
 import { browserOptions } from '../data/browser';
 import { HERE, type LivePlace } from '../data/load';
@@ -46,7 +46,7 @@ import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { holdFieldZoom } from './fieldZoom';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
-import { coverOf, coverWithPage, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
+import { mountCover, coverWithPage, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import { beatsOfBars, mapStepAlone, ringClock, type MoveNow } from '../motion';
 import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
@@ -186,6 +186,10 @@ function start(): void {
 const address: Address = store.address();
   const frameGateOn = (frameGateOf(window.location.href) ?? FRAME_GATE) !== 'off';
   const visitor = address.mode === 'live' && address.data === 'live' && frameGateOn;
+  const preloaderRuns = address.mode === 'live' && frameGateOn && !visitor;
+  const lastVisit = !visitor && address.mode === 'live' ? kept.get(KEPT_VISITED) : null;
+  const opening = !visitor && address.mode === 'live'
+    ? openingFor(lastVisit === null ? null : Number(lastVisit), realInstantMs()) : null;
   const size = () => store.address().size;
   const isSized = () => size().width !== null && size().height !== null;
   const sized = isSized();
@@ -341,14 +345,13 @@ const address: Address = store.address();
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
   const liveClock = address.mode === 'capture' ? null : createLiveClock();
-  // The preloader (src/app/preloader.ts): index.html's cover, which stands on a visitor's page until its first frame
-  // is shown. Capture, the probe page and the film in the page have none (index.html takes it out before they load).
-  /** Whether the frame gate is on: off at a builder's stepped page (`gate=off`), whose time is a script's. */
+  // The visitor forecast stays uncovered. Showcase alone may mount a cover
+  // while its first scene warms; the page handles input once the cover leaves.
   /** The visit's own write (the instant and the hour's sky), where the page is a visitor's. */
   let keepVisit: (() => void) | null = null;
   /** Set once the page is held under the cover: how much of a fading cover is left, null when it is gone (below, `unseen`). */
   let coverFade: ((left: number | null) => void) | null = null;
-  const coverPlain = coverOf(document.getElementById(PRELOADER_ID));
+  const coverPlain = preloaderRuns ? mountCover(document, opening, kept.get(KEPT_GROUND)) : null;
   const cover = coverPlain === null ? null : coverWithPage(coverPlain, () => coverFade);
   const preloader = createPreloader(cover, () => liveClock?.seconds() ?? 0);
   // An error nobody caught before the first frame: the cover goes, so what the page has to say is seen.
@@ -439,6 +442,9 @@ const source = createSource(config, address, {
   }, { signal: appEvents.signal });
   let cleanupRuntime: (() => void) | undefined;
   let graphics: ReturnType<typeof createVisitorGraphics> | undefined;
+  // The canvas can be detached and reattached (even the same node) while
+  // the renderer is downloading. Only its current mount may accept a result.
+  let canvasMount: { canvas: HTMLCanvasElement } | undefined;
   let visitorFrameReady = false;
   // Keep the lightweight view in front until a real frame has completed.
   const needsLightScene = () => !visitorFrameReady || graphics?.mode() === 'light';
@@ -460,9 +466,8 @@ const source = createSource(config, address, {
       render();
     }
   }
-  function startVisitorCanvas(canvas: HTMLCanvasElement) {
+  function startVisitorCanvas(canvas: HTMLCanvasElement, createVisitorGraphics: GraphicsRuntime['createVisitorGraphics']) {
     if (disposed) return false;
-    releaseVisitorGraphics();
     graphics = createVisitorGraphics(canvas, visitorFallback);
     resetVisitorGraphics();
     return graphics.mode() !== 'light';
@@ -473,6 +478,7 @@ function resetVisitorGraphics() {
     graphics?.reset();
   }
   function releaseVisitorGraphics() {
+    canvasMount = undefined;
     const owner = graphics;
     graphics = undefined;
     const previous = runtime;
@@ -838,7 +844,7 @@ function resetVisitorGraphics() {
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
     // LAB (capture's road): inside a move between two layouts the face is the arriving layout's, slid from the one left.
     // A short or a very small frame: the face is laid in the frame's own layout, as the page's type is (the stage has none for it).
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, arrives(instant.move) ?? faceLayoutOf(size));
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, arrives(instant.move) ?? size.own ?? size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
     // them, so its icons are the screen's without them (the runtime's `instant.late`).
@@ -1089,10 +1095,8 @@ function resetVisitorGraphics() {
 
   // Which launch this is (MOTION 9.3): the instant the app was last open is kept on the device and written again
   // each time the page is left, so a return within 30 minutes has no opening. Only the app as a visitor has it.
-    const opening = !visitor && address.mode === 'live' ? openingFor(kept.get(KEPT_VISITED) === null ? null : Number(kept.get(KEPT_VISITED)), realInstantMs()) : null;
   if (address.mode === 'live') {
-    // Beside it the hour's sky of the frame drawn last (src/app/ground.ts): the ground a return within 30 minutes
-    // is painted with before any script has loaded. Before a frame was drawn nothing is known: what is kept stands.
+    // Keep the page and its controls in sync with the mounted cover.
     const visited = () => {
       kept.set(KEPT_VISITED, String(realInstantMs()));
       const ground = runtime ? groundOfWorld((runtime.drawn.info() as { world?: unknown }).world, FIRST_PLACE_AT.heightM) : null;
@@ -1108,12 +1112,32 @@ function resetVisitorGraphics() {
 
   const onCanvas = (canvas: HTMLCanvasElement | null) => {
     if (disposed) return;
-    if (visitor && !canvas) {
-      releaseVisitorGraphics();
-      visitorFrameReady = false;
-    }
-    if (visitor && canvas && !startVisitorCanvas(canvas)) return;
+    // A ref can detach and reattach the very same element during a download.
+    // Only this particular attachment may start a renderer or report a failure.
+    if (visitor) releaseVisitorGraphics();
+    else canvasMount = undefined;
     if (!canvas || runtime) return;
+    const mount = canvasMount = { canvas };
+    void import('./graphics/runtime').then(module => {
+      if (disposed || canvasMount !== mount) return;
+      initializeCanvas(mount.canvas, module);
+    }).catch(error => {
+      if (disposed || canvasMount !== mount) return;
+    if (visitor) visitorFallback();
+    else {
+      preloader.end(0);
+      coverLeft?.();
+      rejectReady(error);
+      console.error('Could not load the weather graphics runtime', error);
+      }
+    });
+  };
+
+  const initializeCanvas = (
+    canvas: HTMLCanvasElement,
+    { createRuntime, createVisitorGraphics, NoWebGL2Error }: GraphicsRuntime,
+  ) => {
+    if (visitor && !startVisitorCanvas(canvas, createVisitorGraphics)) return;
     try {
       const capture = address.mode === 'capture';
       // Motion time goes on by the time between two drawn frames, and by no more than the cap (MOTION 2.1). A page
@@ -1397,7 +1421,7 @@ function resetVisitorGraphics() {
     /** How long the first frame's draw held the page, seconds of the wall; null before it. Behind the cover every program it needs was made a slice at a time (fault 169). */
     let firstDrawSeconds: number | null = null;
     /**
-     * The lists are written. A visitor's page (`preloaderRuns`): what its first frame draws whole, every other part
+     // Release the Showcase controls with the cover.
      * empty, and those filled behind the live page. A capture, a builder's stepped page and the film in the page:
      * what the frame in hand draws, the rest at first use. `warm=whole` in the address, and the probe page: every
      * part whole before the first frame.
@@ -1499,7 +1523,6 @@ function resetVisitorGraphics() {
     // says whether every part of the first list was met AND the world says so (`info().world.warmReady`). Named
     // apart: `met` (the preloader's: a door said "done"), `threw` (a door threw: never warm, not in `met`, `coverMet`
     // false) and `gaveUp` (a door that never said "done"); the two last stand in `unmet` when the cover has gone.
-  const preloaderRuns = address.mode === 'live' && frameGateOn && !visitor;
     const preloaderOwn = preloaderRuns && levelWord === null ? [PRELOADER_PROBE] : [];
     const preloaderLast = preloaderRuns ? [PRELOADER_FRAME] : [];
     preloader.list([...preloaderOwn, ...registered, ...preloaderLast]);

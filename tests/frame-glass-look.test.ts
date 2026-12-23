@@ -52,7 +52,7 @@ describe('no picture can be drawn (no WebGL2)', () => {
     expect(freeRow([[20, 760]], 20, 400, 30, 770)).toBe(770);
     const part = readText('src/ui/frame/noPicture.tsx');
     expect(part).toMatch(/line\.style\.visibility = y === null \? 'hidden' : '';/);
-    expect(readText('src/ui/frame/Frame.tsx')).toMatch(/\{noPicture !== null \? \(\s*<NoPicture words=\{noPicture\} /);
+    expect(readText('src/ui/frame/Frame.tsx')).toMatch(/\{!visitorBody && noPicture !== null \? \(\s*<NoPicture words=\{noPicture\} /);
   });
   it('the line stands at the middle of the frame, on nothing, and the page hands it to the frame', () => {
     const css = readText('src/ui/frame/Frame.module.css');
@@ -61,7 +61,8 @@ describe('no picture can be drawn (no WebGL2)', () => {
     expect(rule).toMatch(/text-align: center;/);
     expect(rule).not.toMatch(/background/);
     const main = readText('src/app/main.tsx');
-    expect(main).toMatch(/if \(error instanceof NoWebGL2Error\) noPicture = '[^']+';\s*else note = String\(\(error as Error\)\.message\);/);
+    expect(main).toMatch(/if \(visitor && error instanceof NoWebGL2Error\) \{\s*visitorFallback\(\);\s*return;\s*\} else if \(error instanceof NoWebGL2Error\) \{\s*noPicture = '[^']+';/);
+    expect(main).toMatch(/noPicture = '[^']+';[^]*?source\.load\(store\.address\(\)\)[^]*?\}\s*else note = String\(\(error as Error\)\.message\);/);
     expect(main).toMatch(/noPicture=\{noPicture\}/);
   });
 });

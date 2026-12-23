@@ -40,7 +40,7 @@ describe('the face of a frame with no staging of its own', () => {
   });
   it('the page asks for the face by that layout (src/app/main.tsx, faceFor) and the runtime hands the frame\'s own (src/capture/drawn.ts)', () => {
     const page = readFileSync(new URL('../src/app/main.tsx', import.meta.url), 'utf8');
-    expect(page).toMatch(/arrives\(instant\.move\) \?\? faceLayoutOf\(size\)/);
+    expect(page).toMatch(/arrives\(instant\.move\) \?\? size\.own \?\? size\.layout/);
     const runtime = readFileSync(new URL('../src/capture/drawn.ts', import.meta.url), 'utf8');
     expect(runtime).toMatch(/const own = unstagedLayoutOf\(css\.width, css\.height, before\);/);
   });

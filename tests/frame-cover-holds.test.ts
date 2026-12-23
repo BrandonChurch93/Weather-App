@@ -1,10 +1,9 @@
 // The cover stays, with the page's type and a bar that can be read, until the world's first frame is drawn (the
 // lead's order of Dec 11, 2026, 4:54 PM MT; kit/01-SUBJECT.md line 119; src/app/hold.ts, `coverLeaves`): no frame is
 // shown with the cover gone and the world not yet drawn on a card that cannot play the opening.
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { coverLeaves, createSlowOpening } from '../src/app/hold';
-import { coverOf, PRELOADER_ID } from '../src/app/preloader';
+import { createPreloader } from '../src/app/preloader';
 import { LIVE_FRAME_CAP_SECONDS } from '../src/motion/settings';
 
 /** A launch with an opening, frame by frame, as src/app/main.tsx's tick runs it. Gives each frame: what it drew and whether the cover stood over it. */
@@ -48,21 +47,52 @@ describe('the cover and the world\'s first frame', () => {
 });
 
 describe('the bar while the program runs', () => {
-  const line = /<script>([\s\S]+?)<\/script>/.exec(readFileSync(new URL('../index.html', import.meta.url), 'utf8'))![1]!;
-  /** index.html's line run on a cover of the test's own; gives whether its timer took the bar away. */
-  const barTaken = (taken: boolean): boolean => {
-    let removed = false;
-    const element = { remove: () => undefined, style: {}, firstChild: { remove: () => { removed = true; } }, querySelector: () => null } as unknown as HTMLElement;
-    const timers: (() => void)[] = [];
-    new Function('document', 'location', 'localStorage', 'Date', 'setTimeout', line)({ getElementById: (id: string) => (id === PRELOADER_ID ? element : null) }, { href: 'https://app.invalid/' }, { getItem: () => null }, { now: () => 0 }, (step: () => void) => { timers.push(step); });
-    if (taken) coverOf(element);
-    timers.forEach((step) => step());
-    return removed;
-  };
-  it('index.html takes the bar away where no program took the cover', () => {
-    expect(barTaken(false)).toBe(true);
+  function held() {
+    let now = 0;
+    const cover = { fill: vi.fn(), shade: vi.fn(), away: vi.fn() };
+    const preloader = createPreloader(cover, () => now);
+    return {
+      cover, preloader,
+      at(seconds: number) { now = seconds; preloader.frame(); },
+    };
+  }
+
+  it('marks a slow opening late without exposing an unfinished frame', () => {
+    const { cover, preloader, at } = held();
+    at(7.99);
+    expect(preloader.read().late).toBe(false);
+    at(8.01);
+    expect(preloader.read()).toMatchObject({ late: true, ended: false });
+    at(31);
+    expect(preloader.read().ended).toBe(false);
+    expect(cover.shade).not.toHaveBeenCalled();
+    expect(cover.away).not.toHaveBeenCalled();
   });
-  it('and leaves it to a program that runs', () => {
-    expect(barTaken(true)).toBe(false);
+
+  it('takes the cover away immediately and only once for a zero fade', () => {
+    const { cover, preloader, at } = held();
+    preloader.end(0);
+    expect(preloader.read()).toMatchObject({ ended: true, fadeSeconds: 0 });
+    expect(cover.away).toHaveBeenCalledTimes(1);
+    preloader.end(0);
+    at(1);
+    expect(cover.away).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a requested fade now, then follows the frame clock to one removal', () => {
+    const { cover, preloader, at } = held();
+    at(2);
+    preloader.end(0.5);
+    expect(preloader.read()).toMatchObject({ ended: true, fadeSeconds: 0.5 });
+    expect(cover.shade).toHaveBeenLastCalledWith(1 - 1e-6);
+    expect(cover.away).not.toHaveBeenCalled();
+    at(2.25);
+    expect(cover.shade).toHaveBeenLastCalledWith(0.5);
+    expect(cover.away).not.toHaveBeenCalled();
+    at(2.5);
+    expect(cover.away).toHaveBeenCalledTimes(1);
+    at(3);
+    expect(cover.away).toHaveBeenCalledTimes(1);
+    expect(preloader.read().fadeSeconds).toBe(0.5);
   });
 });
