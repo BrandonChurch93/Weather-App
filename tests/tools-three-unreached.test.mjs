@@ -213,6 +213,6 @@ test('the step fails where the library and its list part', () => {
 test('the product\'s build hands three to the step beside the other lean steps', () => {
   const build = readFileSync(join(ROOT, 'tools/build.mjs'), 'utf8');
   assert.ok(build.includes("const leanThree = leanSky ? (await import('./lib/three-unreached.mjs')).threeUnreached() : null;"));
-  // Beside the other lean steps: after the sky's, before the one that leaves out three's methods nothing names (the last).
-  assert.ok(build.includes('...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : [])] } : {}) });'));
+  // The methods pass follows three's unreachable-code pass and precedes settings.
+  assert.ok(build.includes('...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : []), ...(leanSettings ? [leanSettings] : [])'));
 });

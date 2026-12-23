@@ -132,7 +132,61 @@ const leanMethods = leanThree && process.env.BUILD_THREE_METHODS !== '0' ? await
   const { THREE_FILES, threeMethods } = await import('./lib/three-methods.mjs');
   return threeMethods(ROOT, THREE_FILES.map((end) => join(ROOT, 'node_modules', end)));
 })() : null;
-await build({ root: ROOT, logLevel: 'warn', mode: privatePreview ? 'private' : 'production', ...dataChunks, build: { ...dataChunks.build, outDir: appOutput }, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : [])] } : {}) });
+const leanSettings = leanThree && process.env.BUILD_CLOSED_SETTINGS !== '0' ? {
+  name: 'weather:closed-settings',
+  async renderChunk(code, chunk) {
+    // Only the combined application entry has a closed set of consumers.
+    if (!chunk.isEntry || chunk.isDynamicEntry || chunk.exports.length ||
+        chunk.facadeModuleId !== join(ROOT, 'index.html')) return null;
+    const { compactSettings } = await import('./lib/closed-settings.mjs');
+    const result = compactSettings(code);
+    if (process.env.BUILD_SETTINGS_STATS === '1') {
+      console.log(`Closed settings: ${result.renamed} renamed, ${result.removed} removed`);
+    }
+    return result.code === code ? null : { code: result.code, map: null };
+  },
+} : null;
+const leanSceneTables = leanThree && process.env.BUILD_DATA_CHUNKS !== '0' && process.env.BUILD_SCENE_TABLES !== '0'
+  ? (await import('./lib/scene-tables.mjs')).sceneTables(join(ROOT, 'index.html'))
+  : null
+const leanRecords = leanThree && process.env.BUILD_RECORD_SHAPES !== '0' ? {
+  name: 'weather:record-shapes',
+  enforce: 'post',
+  async renderChunk(code, chunk) {
+    if (!chunk.isEntry || chunk.isDynamicEntry || chunk.exports.length || chunk.facadeModuleId !== join(ROOT, 'index.html')) return null;
+    const { factorRecords } = await import('./lib/record-shapes.mjs');
+    const result = factorRecords(code);
+    if (!result.records) return null;
+    console.log(`Record shapes: ${result.records} records in ${result.shapes} layouts`);
+    return { code: result.code, map: null };
+  },
+} : null;
+
+const leanLiterals = leanThree && process.env.BUILD_LITERAL_POOL !== '0' ? {
+  name: 'weather:literal-pool',
+  enforce: 'post',
+  async renderChunk(code, chunk) {
+    if (!chunk.isEntry || chunk.isDynamicEntry || chunk.exports.length || chunk.facadeModuleId !== join(ROOT, 'index.html')) return null;
+    const { poolLiterals } = await import('./lib/literal-pool.mjs');
+    const result = poolLiterals(code);
+    if (!result.replacements) return null;
+    console.log(`Literal pool: ${result.replacements} sites, ${result.bindings} bindings, ${result.factories} factories`);
+    return { code: result.code, map: null };
+  },
+} : null;
+const leanGeometry = leanThree && process.env.BUILD_GEOMETRY_ROWS === '1' ? {
+  name: 'weather:geometry-rows',
+  enforce: 'post',
+  async renderChunk(code, chunk) {
+    if (!chunk.isEntry || chunk.isDynamicEntry || chunk.exports.length || chunk.facadeModuleId !== join(ROOT, 'index.html')) return null;
+    const { compactGeometryRows } = await import('./lib/geometry-rows.mjs');
+    const result = compactGeometryRows(code);
+    if (!result.tables) return null;
+    console.log(`Geometry rows: ${result.tables} tables, ${result.coordinates} coordinates, ${result.saved} gzip bytes saved`);
+    return { code: result.code, map: null };
+  },
+} : null;
+await build({ root: ROOT, logLevel: 'warn', mode: privatePreview ? 'private' : 'production', ...dataChunks, build: { ...dataChunks.build, outDir: appOutput }, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : []), ...(leanSettings ? [leanSettings] : []), ...(leanSceneTables ? [leanSceneTables] : []), ...(leanRecords ? [leanRecords] : []), ...(leanLiterals ? [leanLiterals] : []), ...(leanGeometry ? [leanGeometry] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
