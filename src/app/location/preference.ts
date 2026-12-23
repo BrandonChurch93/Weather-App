@@ -4,11 +4,19 @@ import type { LivePlace } from '../../data/load';
 // 'inview' record could just be the old default, not a deliberate selection.
 const KEY = 'weather.location.v1';
 const PLACE = /^(?:[a-z0-9-]+-[a-z]{2}|zip-\d{5})$/;
-let volatile: string | undefined;
+// A failed write takes precedence over stale storage. After a successful
+// write, still retain the preference in case access is revoked mid-visit.
+let lastKnown: string | null = null;
+let unsaved = false;
 
 function preference(): string | null {
-  try { return volatile ?? (import.meta.env.MODE === 'private' ? previewStorage : window.localStorage).getItem(KEY); }
-  catch { return volatile ?? null; }
+  if (!unsaved) {
+    try {
+      // A readable null is an intentional deletion, not an access failure.
+      lastKnown = (import.meta.env.MODE === 'private' ? previewStorage : window.localStorage).getItem(KEY);
+    } catch { /* Keep this visit's last choice. */ }
+  }
+  return lastKnown;
 }
 
 export function readLocation(): LivePlace | null {
@@ -35,13 +43,14 @@ export function rememberLocation(place: LivePlace): void {
   const { id, name, state, latitude, longitude } = place;
   // No device coordinates (or last known label) in browser preferences.
   const value = id === 'here' || place.isCurrent ? '"here"' : JSON.stringify({ id, name, state, latitude, longitude });
+  lastKnown = value;
   try {
     (import.meta.env.MODE === 'private' ? previewStorage : window.localStorage).setItem(KEY, value);
-    volatile = undefined;
+    unsaved = false;
   } catch {
-    volatile = value;
+    unsaved = true;
     // Do not resurrect an old manual choice on reload if quota was exhausted.
-  try { (import.meta.env.MODE === 'private' ? previewStorage : window.localStorage).removeItem(KEY); } catch { /* Storage denied. */ }
+    try { (import.meta.env.MODE === 'private' ? previewStorage : window.localStorage).removeItem(KEY); } catch { /* Storage denied. */ }
   }
 }
 import { previewStorage } from '../previewStorage';

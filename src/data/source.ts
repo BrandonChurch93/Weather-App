@@ -395,6 +395,28 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   // from its own cache or fails it), so it is made and is not counted against the ceiling. Counted, the rounds of a visit
   // with no connection could meet the ceiling, and the host was left alone for 60 seconds just as the connection came back.
   const noLine = (): boolean => options.online?.() === false;
+
+  // An explicit load can be the first call after the network comes back.
+  // Observe that edge before deciding whether the previous request is fresh.
+  function observeConnectivity(worldMs: number): boolean {
+    const cut = noLine();
+    if (cutOff && !cut) {
+      if (backAnswered === null || worldMs - backAnswered >= CEILING_WINDOW_MS) {
+        backAnswered = worldMs;
+        offline = true;
+        if (loading.has('live')) changedWhileAsking = true;
+        else asked = null;
+        backGo();
+        backSeen = new Promise<void>((go) => { backGo = go; });
+      } else {
+        // Flapping connections must not bypass the per-window request limit.
+        const due = backAnswered + CEILING_WINDOW_MS - LIVE_REFRESH_MS;
+        if (asked !== null && asked > due) asked = due;
+      }
+    }
+    cutOff = cut;
+    return cut;
+  }
   const givenOutside = options.outside ?? null;
   const outside: typeof givenOutside = givenOutside === null ? null : async (address) => (noLine() || allowed(address) ? givenOutside(address) : null);
   const givenBytes = options.outsideBytes ?? null;
@@ -1277,7 +1299,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (address.recorded !== null && (address.kind !== null || address.time !== null)) log('recorded is given: kind and time are ignored (1.3).');
     // Live has no instant of its own: without one (the first frame has not asked yet) nothing is called.
     if (key === 'live' && worldMs === undefined) return loading.get(key) ?? Promise.resolve();
-    if (key === 'live') view(address);
+    if (key === 'live') {
+      view(address);
+      if (worldMs !== undefined) observeConnectivity(worldMs);
+    }
     const fresh = key === 'live' ? asked !== null && (worldMs === undefined || worldMs - asked < LIVE_REFRESH_MS) : isHeld(found);
     if (fresh) return Promise.resolve();
     const running = loading.get(key);
@@ -1292,19 +1317,28 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       }),
     );
     const token = generation;
+    // A selection can start another load synchronously, even before this
+    // request has handed its placeholder promise over to the real work.
+    let owner = loading.get(key);
+    const ownsRequest = (): boolean =>
+      (key !== 'live' || generation === token) && loading.get(key) === owner;
     const work = (async () => {
       try {
         if (key.startsWith('recorded:')) await readRecorded(key, address.recorded!);
-        else if (key === 'live') await readLive(key, worldMs ?? 0);
+        else if (key === 'live') {
+          await readLive(key, worldMs ?? 0);
+          if (!ownsRequest()) return;
+        }
         else await readShowcase(key, address.kind !== null ? kindFolder(address.kind) : SHOWCASE_DAY);
       } catch (error) {
-        if (key === 'live' && generation !== token) return;
+        if (!ownsRequest()) return;
         held.set(key, held.get(key) ?? { failed: String((error as Error).message) });
         log(`${key}: ${String((error as Error).message)}`);
         // A Live round that is refused is not asked again on the next read, only when the set is next due.
         if (key === 'live' && worldMs !== undefined) asked = worldMs;
       } finally {
-        if (key !== 'live' || generation === token) loading.delete(key);
+        if (!ownsRequest()) return;
+        loading.delete(key);
         // The saved places changed while the round ran: the new list is asked on the next read.
         if (key === 'live' && changedWhileAsking) {
           changedWhileAsking = false;
@@ -1320,7 +1354,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       }
       tell();
     })();
-    if (loading.has(key)) loading.set(key, work);
+    if (ownsRequest()) {
+      owner = work;
+      loading.set(key, work);
+    }
     void work.then(settle, settle);
     return work;
   }
@@ -1594,26 +1631,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const repoQuiet = live && guard.stopped(DATA_REPO_HOST);
     // The browser's own word (12.1). No connection: `offline` at once, not at the next round. Back: the set is asked for
     // again on this read, not when it is next due.
-    const cut = live && options.online?.() === false;
-    if (live && cutOff && !cut) {
-      // Until that round answers, the last word stands: SEEN live, the second before it did, "Warnings unavailable" took
-      // the note's place (the warnings' call had failed while the connection was gone).
-      if (backAnswered === null || worldMs - backAnswered >= CEILING_WINDOW_MS) {
-        backAnswered = worldMs;
-        offline = true;
-        if (loading.has('live')) changedWhileAsking = true;
-        else asked = null;
-        // The calls that wait for their next try make it now.
-        backGo();
-        backSeen = new Promise<void>((go) => { backGo = go; });
-      } else {
-        // A connection that goes and comes: its second return inside 60 seconds starts no round and ends no wait. The
-        // set falls due when those 60 seconds are over, so a line that flaps cannot ask its way to the ceiling (D55).
-        const due = backAnswered + CEILING_WINDOW_MS - LIVE_REFRESH_MS;
-        if (asked !== null && asked > due) asked = due;
-      }
-    }
-    if (live) cutOff = cut;
+    if (live) observeConnectivity(worldMs);
     // Live asks again when what it holds is old. The call is not waited on: the frame goes on with what is held.
     if (live && !quiet && outside !== null && !loading.has(key) && (asked === null || worldMs - asked >= LIVE_REFRESH_MS)) void load(address, worldMs);
     const found = held.get(key);
@@ -2057,6 +2075,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // a source of its own: on the Map the radar on the Rain layer and the warnings on the others (the notes the Map
       // shows), the forecast on every other page. A source that IS down keeps its own name. A first form.
       down: ((own: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null) => (waitingForForecast && own === 'forecast' ? null : own) ?? (address.state === 'source-down' ? (address.route === 'map' ? (address.layer === 'rain' ? 'radar' : 'warnings') : 'forecast') : null))(
+        // Missing or expired hours can coexist with a failed warnings request.
+        // On Now, don't let the forecast fallback mask the alerts outage.
+        address.route === 'now' && place?.down.includes('warnings') ? 'warnings' :
         address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet || (address.route === 'now' && place === null && indexedCity !== undefined) ? 'forecast' : slot.state === null ? mapDown : null)),
       ),
       locationOn: live ? hereNow() !== null : set.currentPlace !== null,

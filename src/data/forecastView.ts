@@ -1,6 +1,8 @@
 import type { Period, Periods } from './parse';
 import { instantOfLocal, roundPercent, roundTemp, toFahrenheit, toPercent, writeClock, writeHour, zoneParts, zoneReads, type Quantity } from './units';
 
+export const FORECAST_HORIZON_MS = 48 * 3600000;
+
 export interface ForecastPeriod {
   id: string;
   startMs: number;
@@ -80,7 +82,7 @@ export function forecastView(hourly: Periods | null, forecast: Periods | null, z
 
   // Elapsed hours, not wall-clock increments. Keep provider gaps and both sides of a repeated hour.
   const labels = new Map<string, ForecastPeriod>();
-  for (const p of ordered(hourly, instantMs, instantMs + 48 * 3600000)) {
+  for (const p of ordered(hourly, instantMs, instantMs + FORECAST_HORIZON_MS)) {
     if (p.start < instantMs) continue;
     const hour = period(p, p.start, zone, true);
     const key = hour.date + hour.label;

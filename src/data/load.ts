@@ -7,6 +7,7 @@ import { auroraAt } from './codes';
 import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
+import { FORECAST_HORIZON_MS } from './forecastView';
 import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, stepHourMs, type WindAt } from './fields';
 import { FAR_ROUND_CALLS } from './farPressure';
 import { easedTemp, freshField } from './stepSeam';
@@ -1115,7 +1116,10 @@ function usableProduct(file: string, reply: unknown, nowMs?: number, address?: s
     if (file.startsWith('hourly/') || file.startsWith('forecast/') || file.startsWith('grid/')) {
       const data = file.startsWith('grid/') ? parseGrid(reply) : parseForecast(reply);
       if (nowMs !== undefined && data.updateTime !== null && (nowMs - data.updateTime > DEVICE_FORECAST_OLD_MS || data.updateTime > nowMs + FUTURE_MS)) return false;
-      return !('periods' in data) || data.periods.some(p => nowMs === undefined || p.end > nowMs);
+      // A gap beyond the entire hourly view must not displace locally held hours.
+      // An in-progress period is still useful for Now, even if no later hours arrived.
+      return !('periods' in data) || data.periods.some(p => nowMs === undefined ||
+        (p.end > nowMs && (!file.startsWith('hourly/') || p.start < nowMs + FORECAST_HORIZON_MS)));
     }
     const station = STATION_FILE.exec(file);
     if (station) {
