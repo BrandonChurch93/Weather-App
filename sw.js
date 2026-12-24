@@ -1,103 +1,172 @@
-const KEPT = 'shell-';
-const PAGE = 'index.html';
-const scope = () => self.registration.scope;
-const pageKey = () => scope() + PAGE;
-let named = null; // the name of the store in use, once read
-async function digest(text) {
-const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-return Array.from(bytes.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+const SCOPE=self.registration.scope;
+const KEPT='shell-v2:' + encodeURIComponent(SCOPE)+ ':';
+const PAGE=SCOPE + 'index.html';
+let named=null;// the name of the store in use,once read
+let saving=Promise.resolve();
+function startup(html){
+const files=new Map();
+let hasScript=false;
+for(const[tag,kind]of html.matchAll(/<(script|link)\b[^>]*>/gi)){
+const attrs=new Map();
+for(const[,key,quoted,single,bare]of tag.matchAll(/\s([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)){
+attrs.set(key.toLowerCase(),quoted??single??bare);
 }
-async function storeName() {
-if (named) return named;
-const names = (await caches.keys()).filter((name) => name.startsWith(KEPT));
-named = names[names.length - 1] ?? KEPT + 'first';
-return named;
+const script=kind.toLowerCase()==='script';
+const rel=(attrs.get('rel')||'').toLowerCase().split(/\s+/);
+const style=!script&&rel.includes('stylesheet');
+if(!script&&!style&&!rel.includes('modulepreload'))continue;
+const path=attrs.get(script?'src':'href');
+if(!path)continue;
+const url=new URL(path.replace(/&amp;/g,'&'),SCOPE);
+if(!url.href.startsWith(SCOPE))return null;
+url.hash='';
+files.set(url.href,style);
+if(script)hasScript=true;
 }
-function keepable(request, response, asPage) {
-if (!response || response.status !== 200 || response.type !== 'basic') return false;
-const type = response.headers.get('content-type') ?? '';
-return asPage || !type.startsWith('text/html') || new URL(request.url).pathname.endsWith('.html');
+return hasScript?files:null;
 }
-async function keep(key, response) {
-try {
-const store = await caches.open(await storeName());
-await store.put(key, response);
-} catch {
+function usable(request,response,style){
+return keepable(request,response,false,style?'css':'js');
+}
+async function digest(text){
+const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)));
+return Array.from(bytes.slice(0,8),(b)=>b.toString(16).padStart(2,'0')).join('');
+}
+async function cachedPage(store){
+const page=await store.match(PAGE)
+if(!page||!keepable(new Request(PAGE),page,true))return
+const assets=startup(await page.clone().text())
+if(!assets)return
+for(const[url,style]of assets){
+const request=new Request(url)
+if(!usable(request,await store.match(request),style))return
+}
+return page
+}
+async function storeName(){
+if(named)return named;
+for(const name of(await caches.keys()).reverse()){
+if(!name.startsWith(KEPT))continue;
+try{
+const store=await caches.open(name);
+if(await cachedPage(store))return(named??=name);
+}catch{
 }
 }
-async function keepPage(response) {
-try {
-const name = KEPT + (await digest(await response.clone().text()));
-if (name !== (await storeName())) {
-named = name;
-for (const old of await caches.keys()) if (old.startsWith(KEPT) && old !== name) await caches.delete(old);
+return named??KEPT + 'first';
 }
-await keep(pageKey(), response);
-} catch {
+function keepable(request,response,asPage,startupType){
+if(!asPage&&!startupType){
+const path=new URL(request.url).pathname
+if(/\.m?js$/i.test(path))startupType='js'
+else if(/\.css$/i.test(path))startupType='css'
 }
+if(!response||response.status!==200||response.type!=='basic')return false;
+const type=(response.headers.get('content-type')||'').split(';',1)[0].trim().toLowerCase();
+if(asPage)return type==='text/html';
+if(type==='text/html'||new URL(request.url).pathname.endsWith('.html'))return false;
+return!startupType||(startupType==='css'?type==='text/css':/^(text|application)\/(java|ecma)script$/.test(type));
 }
-async function kept(key) {
-for (const name of (await caches.keys()).filter((n) => n.startsWith(KEPT)).reverse()) {
-const found = await (await caches.open(name)).match(key);
-if (found) return found;
+function queue(write){
+saving=saving.then(write).catch(()=>{});
+return saving;
 }
+function keep(key,response){
+return queue(async()=>{
+const store=await caches.open(await storeName());
+await store.put(key,response);
+});
+}
+function keepPage(response){
+return queue(async()=>{
+const html=await response.clone().text();
+const files=startup(html);
+if(!files)return;
+const name=KEPT +(await digest(html));
+const previous=await storeName();
+const store=await caches.open(name);
+try{
+for(const[url,style]of files){
+const request=new Request(url,{credentials:'omit',redirect:'error'});
+if(usable(request,await store.match(request),style))continue;
+const asset=await fetch(request);
+if(!usable(request,asset,style))throw new Error('Missing startup file');
+await store.put(request,asset);
+}
+await store.put(PAGE,response);
+}catch{
+if(name!==previous)await caches.delete(name);
+return;
+}
+named=name;
+for(const old of await caches.keys()){
+if(old.startsWith(KEPT)&&old!==name)await caches.delete(old);
+}
+});
+}
+async function kept(key){
+try{
+const store=await caches.open(await storeName());
+if(key===PAGE)return await cachedPage(store);
+const response=await store.match(key);
+if(response&&keepable(new Request(key),response,false))return response;
+}catch{
 return undefined;
 }
-async function page(event) {
+}
+async function page(event){
 let response;
-try {
-response = await fetch(event.request);
-} catch (error) {
-const found = await kept(pageKey());
-if (found) return found;
+try{
+response=await fetch(event.request);
+}catch(error){
+const found=await kept(PAGE);
+if(found)return found;
 throw error;
 }
-if (keepable(event.request, response, true)) await keepPage(response.clone());
+if(keepable(event.request,response,true))event.waitUntil(keepPage(response.clone()));
 return response;
 }
-async function hashed(event) {
-const found = await kept(event.request.url);
-if (found) return found;
-const response = await fetch(event.request);
-if (keepable(event.request, response, false)) event.waitUntil(keep(event.request.url, response.clone()));
-return response;
+async function file(event){
+const{request}=event;
+const hashed=request.url.startsWith(SCOPE + 'assets/');
+if(hashed){
+const found=await kept(request.url);
+if(found)return found;
 }
-async function file(event) {
-try {
-const response = await fetch(event.request);
-if (keepable(event.request, response, false)) event.waitUntil(keep(event.request.url, response.clone()));
+try{
+const response=await fetch(request);
+if(keepable(request,response,false))event.waitUntil(keep(request.url,response.clone()));
 return response;
-} catch (error) {
-const found = await kept(event.request.url);
-if (found) return found;
+}catch(error){
+const found=!hashed&&await kept(request.url);
+if(found)return found;
 throw error;
 }
 }
-self.addEventListener('install', () => { void self.skipWaiting(); });
-self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
-self.addEventListener('fetch', (event) => {
-const request = event.request;
-if (request.method !== 'GET' || !request.url.startsWith(scope()) || request.headers.has('range')) return;
-if (request.mode === 'navigate') event.respondWith(page(event));
-else if (request.url.startsWith(scope() + 'assets/')) event.respondWith(hashed(event));
+self.addEventListener('install',()=>{void self.skipWaiting();});
+self.addEventListener('activate',(event)=>{event.waitUntil(self.clients.claim());});
+self.addEventListener('fetch',(event)=>{
+const request=event.request;
+if(request.method!=='GET'||!request.url.startsWith(SCOPE)||request.headers.has('range'))return;
+if(request.mode==='navigate')event.respondWith(page(event));
 else event.respondWith(file(event));
 });
-self.addEventListener('message', (event) => {
-const data = event.data;
-if (!data || data.type !== 'keep' || !Array.isArray(data.files)) return;
-event.waitUntil((async () => {
-const own = data.files.filter((url) => typeof url === 'string' && url.startsWith(scope()));
-const urls = [...new Set([...((await kept(pageKey())) ? [] : [scope()]), ...own])];
-for (const url of urls) {
-const isPage = url === scope() || url === pageKey();
-const key = isPage ? pageKey() : url;
-if (!isPage && (await kept(key))) continue;
-try {
-const request = new Request(url);
-const response = await fetch(request);
-if (!keepable(request, response, isPage)) continue;
-if (isPage) await keepPage(response); else await keep(key, response);
-} catch {
+self.addEventListener('message',(event)=>{
+const data=event.data;
+if(!data||data.type!=='keep'||!Array.isArray(data.files))return;
+event.waitUntil((async()=>{
+const own=data.files.filter((url)=>typeof url==='string'&&url.startsWith(SCOPE));
+const urls=[...new Set([...((await kept(PAGE))?[]:[SCOPE]),...own])];
+for(const url of urls){
+const isPage=url===SCOPE||url===PAGE;
+const key=isPage?PAGE:url;
+if(!isPage&&(await kept(key)))continue;
+try{
+const request=new Request(url);
+const response=await fetch(request);
+if(!keepable(request,response,isPage))continue;
+if(isPage)await keepPage(response);else await keep(key,response);
+}catch{
 }
 }
 })());

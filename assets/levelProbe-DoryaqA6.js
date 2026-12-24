@@ -1,0 +1,9 @@
+import{$ as e,$t as t,Qt as n,hn as r,nt as i,q as a,yn as o}from"./three.core-DgRFwH-Q.js";import{Mt as s,kt as c}from"./index-DHynua2S.js";var l=64,u=24,d=8,f=`
+varying vec2 mI;void main(){mI=uv;gl_Position=vec4(position.xy,0.,1.);}
+`,p=`
+uniform float uFrame;varying vec2 mI;float i6(vec2 at){return fract(sin(dot(at,vec2(127.1,311.7)))*43758.5453);}void main(){vec2 at=mI*8.;float sum=0.;
+for(int step=0;step< 24;step++){
+at=at*1.07+vec2(.31,.17)+uFrame*.01;sum+=i6(floor(at*16.));}
+gl_FragColor=vec4(vec3(sum/ 24.0),1.);
+}
+`;function m(l,u,d,m,h,g=()=>!1,_){if(_?.aborted)return Promise.resolve(null);let v=l.three,y=l.gl,b=v.getDrawingBufferSize(new r),x=new o(Math.max(1,b.x),Math.max(1,b.y),{depthBuffer:!1}),S=new t({vertexShader:f,fragmentShader:p,uniforms:{uFrame:{value:0}},depthTest:!1,depthWrite:!1}),C=new i(2,2,64,64),w=new n;w.add(new a(C,S));let T=new e(-1,1,1,-1,0,1),E=m(),D=c(u,d,E),O=s(u,d),k=null,A=0,j=()=>{let e=v.getRenderTarget();try{v.setRenderTarget(x);for(let e=0;e<8;e+=1)S.uniforms.uFrame.value=A+e/8,v.render(w,T)}finally{v.setRenderTarget(e)}A+=1,k=y.fenceSync(y.SYNC_GPU_COMMANDS_COMPLETE,0),y.flush()};return new Promise(e=>{let t=!1,n=()=>r(null),r=r=>{t||(t=!0,_?.removeEventListener(`abort`,n),k!==null&&y.deleteSync(k),C.dispose(),S.dispose(),x.dispose(),e(r))};if(_?.addEventListener(`abort`,n,{once:!0}),_?.aborted)return n();let i=()=>{if(t||_?.aborted)return n();let e=m(),a=y.isContextLost();if(g()&&(k!==null&&y.deleteSync(k),k=null,A=0,E=e,D=c(u,d,E)),k!==null&&!a&&y.getSyncParameter(k,y.SYNC_STATUS)!==y.SIGNALED){if(e-E>=O){r({frames:A-1,seconds:e-E,rate:(A-1)/(e-E),cut:!0});return}h(i)}else{if(k!==null){y.deleteSync(k),k=null;let t=D.drew(e);if(t!==null||a){r(t??{frames:A,seconds:e-E,rate:e>E?A/(e-E):0,cut:!0});return}}j(),h(i)}};h(i)})}export{d as PROBE_PASSES,l as PROBE_SQUARES,u as PROBE_STEPS,m as runLevelProbe};
