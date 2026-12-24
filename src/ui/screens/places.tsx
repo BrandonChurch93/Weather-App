@@ -241,10 +241,10 @@ const cellOf = (element: Element | null): { id: string; part: HTMLElement } | nu
  * first `held` cells (the current place) are neither removed nor moved, and nothing goes before them. Null:
  * the key is not one of these; 'none': it is, and there is nothing to do.
  */
-export function editKey(key: string, alt: boolean, id: string, ids: readonly string[], held: number): { act: 'remove' } | { act: 'move'; index: number } | 'none' | null {
+export function editKey(key: string, alt: boolean, id: string, ids: readonly string[], held: number, repeat = false): { act: 'remove' } | { act: 'move'; index: number } | 'none' | null {
   const at = ids.indexOf(id);
   if (at < 0 || at < held) return null;
-  if (key === 'Delete') return { act: 'remove' };
+  if (key === 'Delete') return repeat ? 'none' : { act: 'remove' };
   if (alt && (key === 'ArrowLeft' || key === 'ArrowRight')) {
     const to = at + (key === 'ArrowRight' ? 1 : -1);
     return to >= held && to < ids.length ? { act: 'move', index: to } : 'none';
@@ -269,7 +269,7 @@ function EditWord({ view, grow, f }: { view: EditView; grow: number; f: number }
       const cell = cellOf(page.activeElement);
       if (!cell) return;
       const { props, ids, held } = latest.current;
-      const asked = editKey(event.key, event.altKey, cell.id, ids, held);
+    const asked = editKey(event.key, event.altKey, cell.id, ids, held, event.repeat);
       if (asked === null) return;
       if (asked !== 'none' && asked.act === 'remove') props.nav.removePlace(cell.id);
       else if (asked !== 'none') props.nav.movePlace(cell.id, asked.index);

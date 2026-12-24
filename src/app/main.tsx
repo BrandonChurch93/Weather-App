@@ -9,6 +9,7 @@ import { Forecast } from '../ui/forecast';
 import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
 import type { createVisitorGraphics } from './graphics';
+import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
@@ -40,7 +41,6 @@ import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, warmOf
 import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
-import { runLevelProbe } from './levelProbe';
 import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, paceCap, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
@@ -444,6 +444,7 @@ const source = createSource(config, address, {
     if (!event.persisted) disposeApp();
   }, { signal: appEvents.signal });
   let cleanupRuntime: (() => void) | undefined;
+  let stopGraphicsLoad: (() => void) | undefined;
   let graphics: ReturnType<typeof createVisitorGraphics> | undefined;
   // The canvas can be detached and reattached (even the same node) while
   // the renderer is downloading. Only its current mount may accept a result.
@@ -482,6 +483,8 @@ function resetVisitorGraphics() {
   }
   function releaseVisitorGraphics() {
     canvasMount = undefined;
+    stopGraphicsLoad?.();
+    stopGraphicsLoad = undefined;
     const owner = graphics;
     graphics = undefined;
     const previous = runtime;
@@ -1122,20 +1125,35 @@ function resetVisitorGraphics() {
     else canvasMount = undefined;
     if (!canvas || runtime) return;
     const mount = canvasMount = { canvas };
-    void import('./graphics/runtime').then(module => {
-      if (disposed || canvasMount !== mount) return;
-      initializeCanvas(mount.canvas, module);
+    // The first animation callback still runs before paint. Give the visible
+    // Showcase opening a frame of its own before requesting the WebGL graph.
+    // Live forecasts and deterministic capture must not depend on a display tick.
+    if (preloaderRuns && !document.hidden) {
+      requestAnimationFrame(() => requestAnimationFrame(() => requestGraphics(mount)));
+    } else {
+      requestGraphics(mount);
+    }
+  }
+
+  function requestGraphics(mount: { canvas: HTMLCanvasElement }) {
+    const current = () => !disposed && canvasMount === mount;
+    if (!current()) return;
+    const load = () => import('./graphics/runtime');
+    const ready = (module: Awaited<ReturnType<typeof load>>) => initializeCanvas(mount.canvas, module);
+    if (visitor) {
+      stopGraphicsLoad = startGraphicsLoad(load, current, ready, visitorFallback);
+      return;
+    }
+    void load().then(module => {
+      if (current()) ready(module);
     }).catch(error => {
-      if (disposed || canvasMount !== mount) return;
-    if (visitor) visitorFallback();
-    else {
+      if (!current()) return;
       preloader.end(0);
       coverLeft?.();
       rejectReady(error);
       console.error('Could not load the weather graphics runtime', error);
-      }
     });
-  };
+  }
 
   const initializeCanvas = (
     canvas: HTMLCanvasElement,
@@ -1671,9 +1689,14 @@ function resetVisitorGraphics() {
 
     /** The probe of the level (src/app/levelProbe.ts): the test scene, off the page, before the first frame; the runtime takes the level picked. */
     const probeLevel = async (): Promise<void> => {
+      if (!ownsRuntime()) return;
+      // Keep Three out of the forecast path. If the optional chunk is unavailable,
+      // retain the current level and let diagnostic mode continue warming up.
+      const probe = await import('./levelProbe').catch(() => null);
+      if (!ownsRuntime() || probe === null) return;
+      const { runLevelProbe } = probe;
       let hidden = document.visibilityState !== 'visible';
       const seen = () => { if (document.visibilityState !== 'visible') hidden = true; };
-      if (!ownsRuntime()) return;
       document.addEventListener('visibilitychange', seen, { signal: runtimeEvents.signal });
       const found = await runLevelProbe(live.renderer, config.tiers.probeFrames, floors, () => liveClock!.seconds(), (step) => runtimeFrame(step), () => {
         const was = hidden;
