@@ -203,10 +203,61 @@ test('the cover\'s id the tool looks for is the program\'s own', () => {
   assert.equal(tools, own);
   assert.ok(weigh.includes("document.getElementById('${COVER_ID}')"), 'the paint probe looks up the shared cover id');
   // Only live Showcase mounts a cover. An unconditional one would also cover the visitor forecast.
-  assert.doesNotMatch(readFileSync(join(ROOT, 'index.html'), 'utf8'), new RegExp(`\\bid\\s*=\\s*["']?${own}(?=["'\\s>])`, 'i'));
+  assert.doesNotMatch(readFileSync(join(ROOT, 'index.html'), 'utf8'), new RegExp(`<[a-z][^>]*\\sid\\s*=\\s*["']?${own}(?=["'\\s>])`, 'i'));
   assert.match(main, /const preloaderRuns = address\.mode === 'live' && frameGateOn && !visitor;/);
   assert.match(main, /preloaderRuns \? mountCover\(document,[^;]+\) : null;/);
-  assert.match(preloader, /export function mountCover\([\s\S]*?const element = document\.createElement\('div'\);\s*element\.id = PRELOADER_ID;[\s\S]*?document\.body\.appendChild\(element\);/);
+  assert.match(preloader, /document\.getElementById\?\.\(PRELOADER_ID\)/);
+  assert.match(preloader, /early\?\.querySelector\('b'\)/);
+  assert.match(preloader, /early \?\? document\.createElement\('div'\)/);
+  assert.match(preloader, /if \(!early\)\s*\{?\s*document\.body\.appendChild\(element\);/);
+});
+
+test('graphics level probe loads on demand and rechecks runtime ownership', () => {
+  const main = readFileSync(join(ROOT, 'src/app/main.tsx'), 'utf8');
+  assert.doesNotMatch(main, /\b(?:from|import)\s*['"]\.\/levelProbe(?:\.ts)?['"]/);
+  const start = main.indexOf('const probeLevel = async');
+  const end = main.indexOf("if (address.mode === 'probe')", start);
+  assert.ok(start >= 0 && end > start, 'expected a dedicated level probe before diagnostic mode');
+  const body = main.slice(start, end);
+  const load = body.indexOf("await import('./levelProbe')");
+  const listener = body.indexOf("document.addEventListener('visibilitychange'");
+  const render = body.indexOf('runLevelProbe(live.renderer');
+  assert.ok(load > 0 && listener > load && render > listener, 'load the probe before observing or drawing');
+  assert.match(body.slice(0, load), /if \(!ownsRuntime\(\)\) return;/);
+  assert.match(body.slice(load, listener), /\.catch\(\(\) => null\);[\s\S]*if \(!ownsRuntime\(\) \|\| probe === null\) return;/);
+});
+
+test('early Showcase opening covers only gated presentations, before the app module', () => {
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(script && script.index < html.indexOf('<script type="module"'));
+  const run = new Function('document', 'location', script[1]);
+  function element(tagName) {
+    return {
+      tagName, style: {}, children: [],
+      appendChild(child) { this.children.push(child); return child; },
+    };
+  }
+  for (const [address, covered] of [
+    ['', false], ['?data=live', false], ['#/now', false],
+    ['?kind=not-weather', false], ['?time=24:00', false], ['?time=7:30', false],
+    ['?time=00:00', true], ['?time=23:59', true], ['?kind=rain', true],
+    ['?recorded=20261206T0001Z', true], ['?data=showcase', true],
+    ['?data=showcase&gate=off', false], ['?data=showcase&gate=wait', true],
+    ['?data=showcase&mode=capture', false], ['?data=showcase&mode=probe', false],
+    ['?data=showcase&mode=autopilot', false],
+    ['?data=showcase#/now?data=live', false], ['?data=live#/now?data=showcase', true],
+    ['?kind=rain#/now?gate=off', false], ['?time=12:00#/now?time=25:00', false],
+  ]) {
+    const body = element('body');
+    run({ body, createElement: element }, new URL(address, 'https://example.org/'));
+    assert.equal(body.children.length, Number(covered), address);
+    if (!covered) continue;
+    const [layer] = body.children;
+    assert.equal(layer.id, 'pre', address);
+    assert.equal(layer.children.length, 1, address);
+    assert.equal(layer.children[0].tagName, 'b', address);
+  }
 });
 
 test('the judgement of a page with a cover: the first paint is the cover\'s, judged against the first paint\'s limit; what is asked behind it to the world\'s first frame is judged against the loaded limit and printed as its own line', () => {

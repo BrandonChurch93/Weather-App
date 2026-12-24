@@ -175,7 +175,7 @@ describe('the hour\'s sky', () => {
 });
 
 describe('forecast-first startup and the Showcase cover', () => {
-  function open(opening: 'first' | 'later' | null, ground: string | null) {
+  function open(opening: 'first' | 'later' | null, ground: string | null, early = false) {
     class Element {
       id = '';
       style = { cssText: '', background: '', opacity: '', transform: '', pointerEvents: '' };
@@ -191,26 +191,40 @@ describe('forecast-first startup and the Showcase cover', () => {
       }
     }
     const body = new Element('body');
+    const earlyLayer = early ? body.appendChild(new Element('div')) : null;
+    if (earlyLayer) earlyLayer.id = PRELOADER_ID;
+    const earlyLine = earlyLayer?.appendChild(new Element('b'));
     vi.stubGlobal('HTMLElement', Element);
     try {
-      const document = { body, createElement: (tag: string) => new Element(tag) } as unknown as Document;
+      const document = {
+        body, createElement: (tag: string) => new Element(tag),
+        getElementById: (id: string) => body.children.find(child => child.id === id) ?? null,
+      } as unknown as Document;
       const cover = mountCover(document, opening, ground);
       expect(body.children).toHaveLength(1);
       const [layer] = body.children;
       expect(layer.id).toBe(PRELOADER_ID);
       expect(layer.children).toHaveLength(1);
       expect(cover).not.toBeNull();
-      return { cover: cover!, layer, line: layer.children[0] };
+      return { cover: cover!, layer, line: layer.children[0], earlyLayer, earlyLine };
     } finally {
       vi.unstubAllGlobals();
     }
   }
 
+  it('adopts the early Showcase layer and its progress line in place', () => {
+    const { layer, line, earlyLayer, earlyLine } = open('first', null, true);
+    expect(layer).toBe(earlyLayer);
+    expect(line).toBe(earlyLine);
+  });
+
   it('ships a root and a module, not a cover or a blocking inline timer for visitors', () => {
     expect(page).toMatch(/<div id="root"><\/div>/);
-    expect(page.match(/<script\b/g)).toHaveLength(1);
+    expect(page.match(/<script\b/g)).toHaveLength(2);
+    expect(page).toMatch(/<script>[\s\S]+?<\/script>\s*<script type="module" src="\.\/src\/app\/main\.tsx"/);
     expect(page).toMatch(/<script\b[^>]*type="module"[^>]*src="[^"]*main\.tsx"/);
-    expect(page).not.toContain(PRELOADER_ID);
+    expect(page).toContain("layer.id = '" + PRELOADER_ID + "'");
+    expect(page).not.toMatch(/<div\b[^>]*\bid=["']pre["']/);
     expect(page).not.toMatch(/localStorage|setTimeout|requestAnimationFrame/);
     expect(main).toMatch(/visitor\s*=\s*address\.mode === 'live' && address\.data === 'live' && frameGateOn/);
     expect(main).toMatch(/preloaderRuns\s*=\s*address\.mode === 'live' && frameGateOn && !visitor/);

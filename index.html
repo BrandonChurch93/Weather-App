@@ -27,6 +27,28 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Paint Showcase before the app module arrives. Live starts with the forecast, not a cover.
+      (() => {
+        const query = new URLSearchParams(location.search);
+        const hash = location.hash;
+        if (hash.startsWith('#/') && hash.includes('?')) {
+          new URLSearchParams(hash.slice(hash.indexOf('?') + 1)).forEach((value, key) => query.set(key, value));
+        }
+        if (['autopilot', 'capture', 'probe'].includes(query.get('mode')) || query.get('gate') === 'off') return;
+        const kinds = 'sunny partly_cloudy cloudy rain showers rainbow heavy_rain thunderstorm snow blizzard ice fog haze smoke dust windy hot cold tornado hurricane clear_night stars partly_cloudy_night full_moon northern_lights';
+        if (query.get('data') !== 'showcase' && !query.has('recorded') &&
+            !/^([01]\d|2[0-3]):([0-5]\d)$/.test(query.get('time')) &&
+            !kinds.split(' ').includes(query.get('kind'))) return;
+        const layer = document.createElement('div');
+        layer.id = 'pre';
+        layer.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b1f4a';
+        const bar = document.createElement('b');
+        bar.style.cssText = 'position:absolute;left:50%;width:120px;height:1px;margin-left:-60px;bottom:10%;background:white;transform-origin:left;transform:scaleX(0)';
+        layer.appendChild(bar);
+        document.body.appendChild(layer);
+      })();
+    </script>
     <script type="module" src="./src/app/main.tsx"></script>
   </body>
 </html>

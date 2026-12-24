@@ -149,14 +149,16 @@ export function mountCover(
   opening: 'first' | 'later' | null,
   storedGround: string | null,
 ): PreloaderCover | null {
-  const element = document.createElement('div');
+  const early = document.getElementById?.(PRELOADER_ID);
+  const element = early ?? document.createElement('div');
   element.id = PRELOADER_ID;
   element.style.cssText = 'position:fixed;inset:0;z-index:99999';
   element.style.background = opening ? GROUND_OPENING : isSkyGround(storedGround) ? storedGround : '#0b1626';
-  const bar = document.createElement('b');
+  const existingBar = early?.querySelector('b');
+  const bar = existingBar ?? document.createElement('b');
   bar.style.cssText = 'position:absolute;left:50%;width:120px;height:1px;margin-left:-60px;bottom:10%;background:white;transform-origin:left;transform:scaleX(0)';
-  element.appendChild(bar);
-  document.body.appendChild(element);
+  if (!existingBar) element.appendChild(bar);
+  if (!early) document.body.appendChild(element);
   return coverOf(element);
 }
 
