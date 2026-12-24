@@ -54,13 +54,14 @@ export interface TabPillProps<T extends string> {
    * a reader is told is current) turns with the screen. Left out: `lit`.
    */
   litWord?: T;
+  focusable?: boolean;
 }
 
 /** The white under the word stood on, and of the outline round the three, while the canvas's glass has not arrived (D756): the flat fill's own two numbers (standIn.ts, `FLAT.glassLit` and `FLAT.edge`). START. */
 const FLAT_LIT = 0.3;
 const FLAT_EDGE = 0.3;
 
-export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken, fills = null, litWord = lit, flatLit = 0 }: TabPillProps<T>) {
+export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken, fills = null, litWord = lit, flatLit = 0, focusable = true }: TabPillProps<T>) {
   const inner = CONTROL.innerPillHeight * s;
   const pill = CONTROL.pillHeight * s;
   return (
@@ -81,7 +82,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
           part={`tab:${tab.id}`}
           onPress={() => onTab(tab.id)}
           current={tab.id === lit}
-          stop={tab.id === lit}
+          stop={focusable && tab.id === lit}
           className={styles.word}
           style={{
             height: inner,

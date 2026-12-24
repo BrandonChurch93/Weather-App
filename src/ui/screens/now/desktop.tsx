@@ -652,7 +652,9 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   // While the hours are turned (R50) the numeral and the condition are the hour's; the feels line and the note are
   // not shown and their room stays empty.
   const shown = turnedHour(props);
-  const temp = shown ? shown.temp : get('now.temp');
+  const observed = get('now.temp');
+  const forecast = !shown && !observed && state.slot !== 'hero' ? get('now.forecastTemp') : undefined;
+  const temp = shown ? shown.temp : observed ?? forecast;
   if (!temp && said.length === 0 && !title) return [];
   const condition = said.length > 0 ? undefined : shown ? (shown.words !== undefined ? { text: shown.words } : undefined) : get('now.condition');
   const whole = shown !== null || (state.slot === 'hero' && said.length > 0);
@@ -662,7 +664,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   // R12: inside a warning the note's slot holds the warning (`warningPart`), not the note.
   const noteOn = (on: HeroRows) => (on.note === undefined || whole || get('place.warning') ? undefined : get('now.note'));
   const note = noteOn(rows);
-  const feelsLine = present(feels ? copy.feelsLike(feels.text) : null, high && low ? copy.highLow[feelsForm](high.text, low.text) : null);
+  const feelsLine = present(forecast ? 'Forecast' : feels ? copy.feelsLike(feels.text) : null, high && low ? copy.highLow[feelsForm](high.text, low.text) : null);
   const lines = note ? sentences(note.text).slice(0, 2) : [];
   const second = rows.feels ?? rows.condition + 28;
   // Inside a move between two layouts (shared/reflow.tsx): every line rides from the row the layout left had it on

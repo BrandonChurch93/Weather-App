@@ -229,7 +229,8 @@ describe('no call to a source is waited on longer than 10 seconds', () => {
       await w.run(64);
       // The round has ended: 65 seconds at the latest for each call that was begun.
       expect(round.ended).toBe(true);
-      expect(source.values(address, NOW + 70 * 1000).get('now.temp')).toBeUndefined();
+    expect(source.values(address, NOW + 70 * 1000).get('now.temp')).toBeUndefined();
+    expect(source.values(address, NOW + 70 * 1000).get('now.forecastTemp')).toBeUndefined();
       const first = asked.length;
       expect(first).toBeGreaterThanOrEqual(2);
       // The service is well. The calls left out answer late, with nonsense: read by no one.

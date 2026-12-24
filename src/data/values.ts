@@ -214,7 +214,7 @@ export interface PlaceValues {
   instantMs: number;
   zone: string;
   /** Original, age-checked periods. The ring's compact chart is not a forecast feed. */
-  periods?: { hourly: Periods | null; daily: Periods | null };
+  periods?: { hourly: Periods | null; daily: Periods | null; todayGridHighF?: number | null };
   /** By the names of 3.12: `now.temp`, `hour[3].temp`, `day[0].high`. An absent value has no entry. */
   values: Record<string, Written>;
   /** How many `hour[k]` there are: hour[0], which is NOW, then hour[1], which is h0, and the whole hours after it. */
@@ -568,6 +568,12 @@ export function placeValues(input: ValueInputs): PlaceValues {
     put('now.kind', nowLook.kind, nowLook.kind);
   }
   if (temp) put('now.temp', u.writeTemp(temp.value), temp.value, u.speakTemp(temp.value), from(temp));
+  else {
+    // Only the hourly period containing this instant can fill the display.
+    // Never let a forecast satisfy the station or freshness checks for now.temp.
+    const forecastF = fahrenheit(currentPeriod?.temperature ?? null);
+    if (forecastF !== null) put('now.forecastTemp', u.writeTemp(forecastF), forecastF, 'Forecast, ' + u.speakTemp(forecastF));
+  }
   if (feelsF !== null) put('now.feels', u.writeTemp(feelsF), feelsF, u.speakTemp(feelsF));
   if (kind === 'rainbow' && sunNow) {
     const centre = (sunNow.azimuthDeg + 180) % 360;
@@ -596,7 +602,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
     const hit = layer.values.find((v) => v.end > after && v.start < before);
     return hit ? { value: hit.value, unit: layer.unit } : null;
   };
-  const forecastHigh = fahrenheit(entryIn('maxTemperature', noon, localInstant(1, 0))) ?? fahrenheit(upcoming.find((p) => p.isDaytime === true && dateOf(p.start) === todayKey)?.temperature ?? null);
+  const todayGridHighF = fahrenheit(entryIn('maxTemperature', noon, localInstant(1, 0)));
+  const forecastHigh = todayGridHighF ?? fahrenheit(upcoming.find((p) => p.isDaytime === true && dateOf(p.start) === todayKey)?.temperature ?? null);
   const forecastLow = fahrenheit(entryIn('minTemperature', fiveAm, fiveAm + 7 * HOUR_MS)) ?? fahrenheit(upcoming.find((p) => p.isDaytime === false)?.temperature ?? null);
 
   const tonightEnd = fiveAm + HOUR_MS;
@@ -938,7 +945,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     id: place.id,
     instantMs,
     zone,
-    ...(input.visitor ? { periods: { hourly, daily: forecast } } : {}),
+    ...(input.visitor ? { periods: { hourly, daily: forecast, todayGridHighF } } : {}),
     values,
     hourCount: hours.length === 0 ? 0 : hours.length + 1,
     ...(steps && steps.length > 0 ? { steps } : {}),

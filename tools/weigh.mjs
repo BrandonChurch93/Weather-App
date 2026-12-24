@@ -17,7 +17,7 @@
 //
 // The marks, read in the page's own clock every 50 ms (so a request begun within 50 ms after a mark may be
 // counted before it: the sum can only be too large by that, never too small):
-//   the first paint, where a cover stands over the page (index.html's `#pre`, src/app/preloader.ts; the lead's
+//   the first paint, where a cover stands over the page (Showcase's mounted `#pre`, src/app/preloader.ts; the lead's
 //     ruling of Dec 8, 2026, 8:12 AM MT: kit/03-METHOD.md line 365 names two marks with two limits, so with a
 //     cover the visitor's first paint is the cover's): the browser's own `first-paint` entry, not a 50 ms read,
 //     with the cover found standing in the document when the entry is handed (the same turn of the display).
@@ -68,7 +68,7 @@ export const PAGES = [
   { name: 'storm', title: 'Storm', route: 'storm' },
   { name: 'places', title: 'Places', route: 'places' },
 ];
-/** The cover's id in index.html: `PRELOADER_ID` of src/app/preloader.ts (tests/tools-weigh.test.mjs holds the two together). */
+/** The mounted cover's id: `PRELOADER_ID` of src/app/preloader.ts (tests/tools-weigh.test.mjs holds the two together). */
 export const COVER_ID = 'pre';
 /** How often the page reads its marks, milliseconds. */
 const MARK_EVERY_MS = 50;

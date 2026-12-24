@@ -56,6 +56,39 @@ describe('Forecast by selected place and provider period', () => {
     expect(forecastView(null, daily, zone, morning).days[0].periods).toHaveLength(2);
   });
 
+  it('fills only the local current day’s missing high from the grid after the daytime period rolls off', () => {
+    const zone = 'America/Denver';
+    const now = Date.parse('2026-12-05T06:39:00Z');
+    const tonight = Date.parse('2026-12-05T05:00:00Z');
+    const saturday = tonight + 8 * hour;
+    const periods = [
+      { ...row(tonight, 8), name: 'Tonight', isDaytime: false, temperature: 29, temperatureUnit: 'F' },
+      { ...row(saturday, 12), name: 'Saturday', isDaytime: true, temperature: 41, temperatureUnit: 'F' },
+      { ...row(saturday + 12 * hour, 12), name: 'Saturday Night', isDaytime: false, temperature: 25, temperatureUnit: 'F' },
+    ];
+    const daily = parseForecast(feed(periods, iso(tonight)));
+    const days = forecastView(null, daily, zone, now, 50).days;
+    expect(days.map(d => [d.date, d.highF, d.lowF, d.periods.length])).toEqual([
+      ['2026-12-04', 50, 29, 1],
+      ['2026-12-05', 41, 25, 2],
+    ]);
+    expect(forecastView(null, daily, zone, now, null).days[0].highF).toBeNull();
+    expect(forecastView(null, daily, zone, now, 0).days[0].highF).toBe(0);
+    const tomorrowOnly = parseForecast(feed(periods.slice(1), iso(tonight)));
+    expect(forecastView(null, tomorrowOnly, zone, now, 50).days).toEqual(days.slice(1));
+    expect(forecastView(null, null, zone, now, 50).days).toEqual([]);
+  });
+
+  it('keeps a published daytime high in preference to the grid high', () => {
+    const friday = Date.parse('2026-12-04T13:00:00Z');
+    const daily = parseForecast(feed([
+      { ...row(friday, 12), name: 'Friday', isDaytime: true, temperature: 48, temperatureUnit: 'F' },
+    ], iso(friday)));
+    const days = forecastView(null, daily, 'America/Denver', friday + hour, 50).days;
+    expect(days[0].highF).toBe(48);
+    expect(days[0].periods).toHaveLength(1);
+  });
+
   it('skips the nonexistent spring hour and distinguishes both fall hours by instant and local time zone', () => {
     const spring = Date.parse('2026-03-08T08:00:00Z');
     const fall = Date.parse('2026-11-01T07:00:00Z');

@@ -119,6 +119,7 @@ describe('held Atlanta snapshot', () => {
     const set = await held()
     const detached = { ...set }
     const nested = screenValues(set, 'new-york-ny', undefined, 'rain', null, 0, expiry).of(place)
+    if (nested == null) throw new Error('Expected storm readings for the selected place')
     expect(nested.ids('storm')).toEqual([second])
     expect(screenValues(detached, place, second, 'rain', null, 0, expiry).ids('storm')).toEqual([second])
     expect(screenValues(detached, place, undefined, 'rain', null, 0, finalExpiry).ids('storm')).toEqual([])

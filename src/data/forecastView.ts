@@ -73,7 +73,7 @@ function period(p: Period, at: number, zone: string, hourly: boolean): ForecastP
 }
 
 /** Inputs are the selected place's age-checked NWS products, never station readings or Now slots. */
-export function forecastView(hourly: Periods | null, forecast: Periods | null, zone: string, instantMs: number): ForecastView {
+export function forecastView(hourly: Periods | null, forecast: Periods | null, zone: string, instantMs: number, todayGridHighF?: number | null): ForecastView {
   const view: ForecastView = {
     zone, hourlyUpdatedMs: hourly?.updateTime ?? null, dailyUpdatedMs: forecast?.updateTime ?? null,
     hours: [], days: [],
@@ -111,6 +111,11 @@ export function forecastView(hourly: Periods | null, forecast: Periods | null, z
     group.periods.push(row);
     if (p.isDaytime === true) group.highF ??= row.tempF;
     if (p.isDaytime === false && p.start >= today && zoneParts(p.start, zone).hour >= 12) group.lowF ??= row.tempF;
+  }
+  if (todayGridHighF != null) {
+    const todayKey = [year, month, day].map(n => String(n).padStart(2, '0')).join('-');
+    const current = view.days.find(d => d.date === todayKey);
+    if (current) current.highF ??= todayGridHighF;
   }
   return view;
 }

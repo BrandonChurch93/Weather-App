@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ROOT } from '../tools/lib/facts.mjs';
 import { DROPPED_CHUNKS, LEFT_OUT, THREE_FILE, THREE_PINNED, chunkRows, chunkText, dropChunksText, threeChunks } from '../tools/lib/three-chunks.mjs';
 
@@ -34,7 +35,10 @@ const INNER = ['background', 'backgroundCube', 'cube', 'equirect', 'depth', 'dis
 /** The two texts three reads by hand, by name, for every program's first lines. */
 const BY_HAND = ['colorspace_pars_fragment', 'tonemapping_pars_fragment'];
 
-const three = readFileSync(join(ROOT, 'node_modules', THREE_FILE), 'utf8');
+// Inspect the actual ESM import, including in worktrees with linked or hoisted dependencies.
+const threeURL = import.meta.resolve('three');
+const threePath = fileURLToPath(threeURL);
+const three = readFileSync(threePath, 'utf8');
 const filesUnder = (folder) => readdirSync(folder).sort().flatMap((name) => {
   const path = join(folder, name);
   return statSync(path).isDirectory() ? filesUnder(path) : [path];
@@ -79,7 +83,8 @@ const pairs = (() => {
 
 test('three is the version the list was read against, pinned', () => {
   assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).dependencies.three, THREE_PINNED);
-  assert.equal(JSON.parse(readFileSync(join(ROOT, 'node_modules', 'three', 'package.json'), 'utf8')).version, THREE_PINNED);
+  assert.ok(threePath.replace(/\\/g, '/').endsWith(THREE_FILE), threePath);
+  assert.equal(JSON.parse(readFileSync(new URL('../package.json', threeURL), 'utf8')).version, THREE_PINNED);
   assert.equal(names.length, 141);
 });
 
@@ -115,7 +120,11 @@ test('three\'s inner materials are left out whole, both shaders of each, and no 
     assert.deepEqual(pairs.get(inner).filter((name) => !dropped.has(name)), [], inner);
   }
   // What makes three draw with one: a scene's background or environment, a shadow, a depth or a distance material, a cube map or its camera.
-  const asks = /\.background\b|\.environment\b|\benvMap\b|\bshadowMap\b|\bcastShadow\b|\breceiveShadow\b|\bcustomDepthMaterial\b|\bcustomDistanceMaterial\b|\bMeshDepthMaterial\b|\bMeshDistanceMaterial\b|\bShadowMaterial\b|CubeRenderTarget\b|\bCubeCamera\b|\bPMREMGenerator\b/;
+  // A DOM element's inline CSS background does not invoke the scene background pass.
+  const asks = /(?<!\.style)\.background\b|\.environment\b|\benvMap\b|\bshadowMap\b|\bcastShadow\b|\breceiveShadow\b|\bcustomDepthMaterial\b|\bcustomDistanceMaterial\b|\bMeshDepthMaterial\b|\bMeshDistanceMaterial\b|\bShadowMaterial\b|CubeRenderTarget\b|\bCubeCamera\b|\bPMREMGenerator\b/;
+  assert.equal(asks.test('element.style.background = color;'), false);
+  assert.equal(asks.test('element.style.background = color; scene.background = sky;'), true);
+  assert.equal(asks.test('style.background = sky;'), true);
   for (const file of page) assert.equal(asks.test(file.text), false, `${file.path} asks three for an inner material`);
 });
 
@@ -201,7 +210,7 @@ test('in a build the step changes three\'s one file, leaves every other, and fai
   assert.equal(step.apply, 'build');
   assert.equal(step.transform.call(fail, 'const a = 1;', join(ROOT, 'src', 'app', 'main.tsx')), null);
   assert.throws(() => step.buildEnd.call(fail), /did not pass through/);
-  const lean = step.transform.call(fail, three, `${join(ROOT, 'node_modules', THREE_FILE)}?v=1`);
+  const lean = step.transform.call(fail, three, `${threePath}?v=1`);
   assert.deepEqual(chunkRows(lean.code).rows.filter((row) => row.holder !== null).map((row) => row.name), KEPT);
   assert.equal(step.totals.dropped, DROPPED_CHUNKS.length);
   step.buildEnd.call(fail);

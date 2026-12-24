@@ -36,7 +36,7 @@ export type ReadingPage = 'wind' | 'humidity' | 'pressure' | 'sun' | 'moon';
 
 /** `warning`, `warning_until` and `warning_storm` are there only when the place is inside a warning (R12): the event in its own case ("Severe Thunderstorm Warning"), the Warning's line ("Until 11:00 PM EDT") and the storm's id. */
 type PlaceField = 'id' | 'name' | 'state' | 'date' | 'time' | 'is_current' | 'warning' | 'warning_until' | 'warning_storm';
-type NowField = 'temp' | 'condition' | 'condition_short' | 'feels' | 'note';
+type NowField = 'temp' | 'forecastTemp' | 'condition' | 'condition_short' | 'feels' | 'note';
 type HourField = 'label' | 'icon' | 'temp' | 'pop' | 'wind' | 'hum' | 'pres';
 type DayField = 'name' | 'icon' | 'high' | 'low' | 'pop';
 type WindField = 'speed' | 'dir' | 'deg' | 'gust' | 'scale' | 'outlook';

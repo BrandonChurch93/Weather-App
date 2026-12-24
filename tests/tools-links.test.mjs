@@ -7,7 +7,7 @@
 // The late form (a live page's and the recorder's) is tried the same way: it must ask the driver nothing until
 // `readLinks`, find the same faults then, and count a program the page deleted as gone and not failed.
 // One small browser, about 3 s; under the heavy lock like every run of `npm run test`.
-import { test, after } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { launch, openCapture } from '../tools/lib/browser.mjs';
@@ -50,12 +50,24 @@ const server = createServer((request, response) => {
   response.writeHead(PAGES[name] ? 200 : 404, { 'Content-Type': 'text/html' });
   response.end(PAGES[name] ? pageOf(PAGES[name]) : 'no such fixture');
 });
-await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const origin = `http://127.0.0.1:${server.address().port}`;
-const { browser } = await launch();
+let origin, browser;
 after(async () => {
-  await browser.close();
-  await new Promise((done) => server.close(done));
+  try {
+    await browser?.close();
+  } finally {
+    if (server.listening) await new Promise((done) => server.close(done));
+  }
+});
+before(async () => {
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      server.off('error', reject);
+      resolve();
+    });
+  });
+  origin = `http://127.0.0.1:${server.address().port}`;
+  ({ browser } = await launch());
 });
 
 const format = { viewport: { width: 64, height: 64 }, scale: 1, query: '' };

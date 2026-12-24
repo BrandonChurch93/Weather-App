@@ -543,6 +543,8 @@ export interface ShellHost {
   read(): string[];
   /** Runs `then` once the page itself has loaded: the worker never competes with the first picture. */
   loaded(then: () => void): void;
+  /** Listen for a connection returning until registration succeeds. */
+  onOnline?(then: () => void): () => void;
   /** Hands on the address of each file the page reads from now on, as its read ends. */
   watch(then: (files: string[]) => void): void;
 }
@@ -550,7 +552,7 @@ export interface ShellHost {
 /** The page's own host, or null where the browser has no workers (an old browser, a page not served over https, a test). */
 export function pageShellHost(): ShellHost | null {
   if (import.meta.env.MODE === 'private') return null;
-  const page = globalThis as { navigator?: Navigator; performance?: Performance; document?: Document; addEventListener?: Window['addEventListener']; PerformanceObserver?: typeof PerformanceObserver };
+  const page = globalThis as { navigator?: Navigator; performance?: Performance; document?: Document; addEventListener?: Window['addEventListener']; removeEventListener?: Window['removeEventListener']; PerformanceObserver?: typeof PerformanceObserver };
   // A page inside a sandboxed frame has no origin of its own, and the browser refuses the very read of its workers
   // (it throws). Such a page keeps no shell and opens as it did before there was a worker.
   let workers: ServiceWorkerContainer | undefined;
@@ -571,6 +573,10 @@ export function pageShellHost(): ShellHost | null {
     loaded: (then) => {
       if (page.document!.readyState === 'complete') then();
       else page.addEventListener?.('load', () => then(), { once: true });
+    },
+    onOnline: (then) => {
+      page.addEventListener?.('online', then);
+      return () => page.removeEventListener?.('online', then);
     },
     watch: (then) => {
       try {
@@ -610,7 +616,28 @@ export function keepShell(root: string, host: ShellHost | null = pageShellHost()
     }, { once: true });
   }
   host.loaded(() => {
-    void workers.register(new URL(SHELL_WORKER, site).href, { scope: site }).catch(() => undefined);
+    // The page may finish loading just as the connection drops. Listen before trying:
+    // a reconnect can precede the failed reply. Never run two registrations together.
+    const address = new URL(SHELL_WORKER, site).href;
+    let pending = false;
+    let reconnected = false;
+    const register = async (): Promise<void> => {
+      pending = true;
+      reconnected = false;
+      try {
+        await workers.register(address, { scope: site });
+      } catch {
+        pending = false;
+        if (reconnected) void register();
+        return;
+      }
+      stop?.();
+    };
+    const stop = host.onOnline?.(() => {
+      if (pending) reconnected = true;
+      else void register();
+    });
+    void register();
   });
 }
 

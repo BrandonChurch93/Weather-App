@@ -361,6 +361,21 @@ describe('the source: Live on a fake reader', () => {
     expect(v.updated?.('reading')?.text).toMatch(/^\d{1,2}:\d{2} [AP]M$/);
     expect(v.get('now.temp')?.text).toBe('36°');
   });
+  it('hands Denver from the last usable station to the current forecast at exactly 12 hours', async () => {
+    // KBJC reported 36° at 05:35 UTC. KAPA is older; the covering hour forecasts 37°.
+    const cutoff = Date.parse('2026-12-05T17:35:00Z');
+    const source = createSource(config, address, { outside: reader(() => false), wait, livePlaces: denver });
+    await source.load(address, cutoff - 1);
+    const before = source.values(address, cutoff - 1);
+    expect(before.get('now.temp')?.text).toBe('36°');
+    expect(before.get('now.forecastTemp')).toBeUndefined();
+    for (const instant of [cutoff, cutoff + 1]) {
+      const now = source.values(address, instant);
+      expect(now.get('now.temp')).toBeUndefined();
+      expect(now.get('now.forecastTemp')).toEqual({ text: '37°', spoken: 'Forecast, 37 degrees', raw: 37 });
+    }
+  });
+
   it('`source-down`: the forecast fails after its retries while the stations answer', async () => {
     const waits: number[] = [];
     const source = createSource(config, address, { outside: reader((a) => a.includes('/gridpoints/') && !a.endsWith('/stations')), wait: async (ms) => void waits.push(ms), livePlaces: denver });
@@ -411,6 +426,7 @@ describe('the source: Live on a fake reader', () => {
     await none.load(address, RECORDED_AT);
     expect(none.values(address, RECORDED_AT).state).toBe('offline');
     expect(none.values(address, RECORDED_AT).get('now.temp')).toBeUndefined();
+    expect(none.values(address, RECORDED_AT).get('now.forecastTemp')).toBeUndefined();
   });
   it('asks again, without being waited on, once what it holds is five minutes old', async () => {
     const called: string[] = [];
@@ -462,6 +478,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await settle();
     const early = source.values(address, RECORDED_AT);
     expect(early.get('now.temp')?.text).toBe('36°');
+    expect(early.get('now.forecastTemp')).toBeUndefined();
     expect(early.state).toBeNull();
     expect(early.down).toBeNull();
     expect(early.get('hour[2].temp')).toBeUndefined();
@@ -469,6 +486,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await whole;
     const late = source.values(address, RECORDED_AT);
     expect(late.get('now.temp')?.text).toBe('36°');
+    expect(late.get('now.forecastTemp')).toBeUndefined();
     expect(late.get('hour[2].temp')?.text).toMatch(/°$/);
   });
   it('holds a reading for its station up to 2.0 s, so no number shows and then changes; after that the next step of the ladder shows', async () => {
@@ -502,6 +520,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     // Late by 250 ms: the page waits, then shows the station's own number. The ladder's next number, 30°, is never shown.
     const quick = await run(250);
     expect(quick.look().get('now.temp')).toBeUndefined();
+    expect(quick.look().get('now.forecastTemp')).toBeDefined();
     expect(quick.look().state).toBe('loading');
     expect(quick.look().get('hour[2].temp')?.text).toMatch(/°$/);
     expect(quick.look().get('place.name')?.text).toBe('Denver');
@@ -509,18 +528,22 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await quick.to(250);
     await quick.whole;
     expect(quick.look().get('now.temp')?.text).toBe('36°');
+    expect(quick.look().get('now.forecastTemp')).toBeUndefined();
     expect([...quick.seen].sort()).toEqual(['36°', 'none']);
     // Late by 3 s: at 1.9 s still waiting; at 2.0 s the next station's reading shows; at 3 s the nearest takes its place.
     const slow = await run(3000);
     await slow.to(1900);
     expect(slow.look().get('now.temp')).toBeUndefined();
+    expect(slow.look().get('now.forecastTemp')).toBeDefined();
     await slow.to(STATION_HOLD_MS);
     expect(slow.look().get('now.temp')?.text).toBe('30°');
+    expect(slow.look().get('now.forecastTemp')).toBeUndefined();
     expect(slow.look().state).toBeNull();
     expect([...slow.seen].sort()).toEqual(['30°', 'none']);
     await slow.to(3000);
     await slow.whole;
     expect(slow.look().get('now.temp')?.text).toBe('36°');
+    expect(slow.look().get('now.forecastTemp')).toBeUndefined();
     // Row 573 (src/data/fadeLive.ts): that one replacement is not a cut. The answer that stood (30°) is kept for one
     // beat of the page, to lie under the new one while they cross; after the beat nothing is kept.
     const beat = config.motion.liveBeatSeconds * 1000;

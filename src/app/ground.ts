@@ -6,11 +6,8 @@
 // none plays (a return within 30 minutes) it is the hour's sky in two stops, by the sky's own formula `skyAir`, and
 // the first frame comes over it by a fade.
 //
-// WHO PAINTS IT. The first paint is before any script of the program has loaded, so it cannot work a formula out:
-// one inline line of index.html reads what the device keeps (`visited`, `ground`) and sets it. This file makes
-// what is kept: at each instant the page writes `visited` it writes the hour's sky of the frame drawn last beside
-// it. A return within 30 minutes finds a sky at most 30 minutes old (the sun has moved 7.5 degrees at the most);
-// a later launch plays an opening and never reads it.
+// A return visit can reuse this sky behind the Showcase page while the
+// renderer warms. Store a gradient, never arbitrary CSS or a location.
 //
 // THE TWO STOPS. The clear sky's colour at the frame's upper edge and at the horizon, looking at right angles to
 // the sun's bearing, so the colour is a formula of the sun's height alone. Each is brought to the screen as the
@@ -22,9 +19,8 @@ import { GRADE } from '../world/light/settings';
 import { exposureOf, skyAir } from '../world/sky/air';
 import { NIGHT } from '../world/sky/constants';
 
-/** The key the hour's sky is kept under on the device, beside `visited`. index.html reads both by these names. */
+// Check all six colour bytes and the stop before accepting stored CSS.
 export const KEPT_GROUND = 'ground';
-/** The ground where an opening will play, as CSS: the opening's blue. index.html holds the same six digits. */
 export const GROUND_OPENING = `#${OPENING_BLUE.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 /** How far over the horizon the upper stop looks, degrees: the frame's upper edge stands 18 (iPad), 25 (Desktop) and 29 (iPhone) degrees over it. */
 export const GROUND_TOP_DEG = 25;

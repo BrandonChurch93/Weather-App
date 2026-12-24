@@ -33,7 +33,7 @@ function startup(visitor = true, savedPlace: object | null = null) {
     lookup: vi.fn(() => legacy.promise),
     error: vi.fn(),
     render: vi.fn(() => events.push('render')),
-    restoreLocation: vi.fn((place: object) => events.push('restore')),
+    restoreLocation: vi.fn((_place: object) => events.push('restore')),
     writeWarm: vi.fn(() => events.push('write')),
     warmUp: vi.fn(() => { events.push('warm'); return warm.promise }),
     typeFontReady: vi.fn(() => fonts.promise),

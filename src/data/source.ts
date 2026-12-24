@@ -402,11 +402,18 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const cut = noLine();
     if (cutOff && !cut) {
       if (backAnswered === null || worldMs - backAnswered >= CEILING_WINDOW_MS) {
-        backAnswered = worldMs;
-        offline = true;
-        if (loading.has('live')) changedWhileAsking = true;
-        else asked = null;
-        backGo();
+      backAnswered = worldMs;
+      offline = true;
+      if (options.visitor) {
+        // A request from the old connection can hang or finish after its replacement.
+        // Invalidate its replies and release only the live slot, not the held weather.
+        visitorRound++;
+        loading.delete('live');
+        asked = null;
+        changedWhileAsking = false;
+      } else if (loading.has('live')) changedWhileAsking = true;
+      else asked = null;
+      backGo();
         backSeen = new Promise<void>((go) => { backGo = go; });
       } else {
         // Flapping connections must not bypass the per-window request limit.
@@ -1881,7 +1888,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (!data) return {};
     let forecast = forecasts.get(data);
     if (!forecast) {
-      forecast = forecastView(data.hourly, data.daily, place.zone, place.instantMs);
+      forecast = forecastView(data.hourly, data.daily, place.zone, place.instantMs, data.todayGridHighF);
       forecasts.set(data, forecast);
     }
     const temp = place.values['now.temp'];

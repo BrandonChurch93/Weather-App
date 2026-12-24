@@ -363,6 +363,9 @@ const address: Address = store.address();
    * it draw the interface again in its own turn of the display.
    */
   let heldTyped = false;
+  // The controls can appear above the cover before the first scene is shown.
+  // Only a presented scene may treat input as a request to skip its opening.
+  let scenePresented = !preloaderRuns;
   let heldMoved = false;
   /** How much of the cover the held page's type stands over: 1 while it stands whole, less as it fades (`coverFade`). */
   let heldShare = 1;
@@ -1029,6 +1032,7 @@ function resetVisitorGraphics() {
             shown={shown === null ? null : laidAddress()}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
             coverStands={heldTyped ? heldShare : 0}
+            scenePresented={scenePresented}
             slide={slideNow(runtime ? runtime.moveNow() : null)}
             ringRun={ringRun(runtime ? runtime.moveNow() : null)}
             hours={runtime ? runtime.hours : null}
@@ -1597,8 +1601,9 @@ function resetVisitorGraphics() {
         },
         // The scene: not a part of the interface (a control, a panel, the dim behind Search, the review menu).
         onScene,
+        scenePresented: () => scenePresented,
         frame: () => frameElement.getBoundingClientRect(),
-        opening: () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null,
+        opening: () => scenePresented && ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null,
         endOpening: () => calls.endOpening?.(),
         // Hover and pressed (MOTION 9.6): a panel by its `data-part`, else the staged object in front. A control inside
         // a part that has glass of its own on the canvas names it with `data-glass-of` (the "Add" pill after the place's name).
@@ -1649,7 +1654,7 @@ function resetVisitorGraphics() {
       // The + and - keys zoom on the Map wherever the focus is, outside a field that takes text; the arrow keys pan
       // when the map itself has the focus (the element marked `data-map-focus`, the screen's to give).
       window.addEventListener('keydown', (event) => {
-        if (!mapOn() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!scenePresented || !mapOn() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
         const target = event.target instanceof Element ? event.target : null;
         if (target !== null && target.closest('input, textarea, select, [contenteditable]') !== null) return;
         const arrow = event.key.startsWith('Arrow');
@@ -1762,16 +1767,18 @@ function resetVisitorGraphics() {
     const unseen = (asked: boolean) => {
       hiddenAsked = asked;
       const hidden = asked || coverStays || coverFades;
+      const presentationChanged = scenePresented !== !hidden;
+      scenePresented = !hidden;
       rootElement.style.visibility = hidden ? 'hidden' : '';
       const typed = hidden && preloaderRuns;
-      if (typed !== heldTyped) { heldTyped = typed; heldMoved = true; render(); }
+      if (typed !== heldTyped || presentationChanged) { heldTyped = typed; heldMoved = true; render(); }
       rootElement.toggleAttribute('data-held', typed);
       rootElement.style.position = typed ? 'relative' : '';
       rootElement.style.zIndex = typed ? '100000' : '';
     };
     const letGo = () => { pictureClock!.release(); unseen(false); levelRule.starts(liveClock!.seconds()); };
     // A tap or a key ends the opening at once (MOTION 9.3): it ends the hold too.
-    const acted = () => { if (hold.held()) { hold.end(); letGo(); } };
+    const acted = () => { if (scenePresented && hold.held()) { hold.end(); letGo(); } };
     window.addEventListener('pointerdown', acted, { capture: true, signal: runtimeEvents.signal });
     window.addEventListener('keydown', acted, { capture: true, signal: runtimeEvents.signal });
     Object.assign(window.drawn as object, { frameGate: () => gate.read(), openingHold: () => ({ ...hold.read(), behindSeconds: pictureClock!.behindSeconds() }) });

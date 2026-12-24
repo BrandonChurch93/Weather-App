@@ -69,7 +69,7 @@ describe('the dim behind Search', () => {
     // WebGL2 the frame says the line (noPicture), the plain block is for any other fault; the switch is still set off there.
     // Limit the check to runtime creation. The visitor fallback can install
     // subscriptions and redraw inside nested blocks before the legacy path.
-    const fallback = main.match(/const onCanvas\b[\s\S]*?runtime\s*=\s*createRuntime\([\s\S]*?\bcatch\s*\([^)]*\)\s*\{([\s\S]*?)\n    \}/)?.[1] ?? '';
+    const fallback = main.match(/const initializeCanvas\b[\s\S]*?runtime\s*=\s*createRuntime\([\s\S]*?\bcatch\s*\([^)]*\)\s*\{([\s\S]*?)\n    \}/)?.[1] ?? '';
     expect(fallback).toMatch(/instanceof\s+NoWebGL2Error\b[\s\S]*?\bnoPicture\s*=/);
     expect(fallback).toMatch(/\bnote\s*=/);
     expect(fallback).toMatch(/\bcanvasGlass\s*=\s*false\s*;/);

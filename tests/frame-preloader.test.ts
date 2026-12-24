@@ -4,10 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { GROUND_OPENING, groundOfWorld, isSkyGround, skyGround, skyStops } from '../src/app/ground';
 import { PRELOADER_FADE_BEATS, PRELOADER_ID, PRELOADER_MOST_SECONDS, barFill, coverWithPage, createPreloader, mountCover, type PreloaderCover } from '../src/app/preloader';
-import { loadConfig } from '../src/core/config';
-import { OPENING_BLUE } from '../src/motion/settings';
 
-const config = loadConfig();
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../src/app/main.tsx', import.meta.url), 'utf8');
 

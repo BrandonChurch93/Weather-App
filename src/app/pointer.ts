@@ -65,6 +65,7 @@ export interface PointerHandOptions {
   view(): ViewCalls | null;
   /** True where the event's target is the scene: not a control, not a panel of the interface. */
   onScene(target: unknown): boolean;
+  scenePresented?(): boolean;
   /** The frame's top left in the window, CSS px. */
   frame(): { left: number; top: number };
   /** True while the opening runs (`info().opening` is not null). */
@@ -146,6 +147,7 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
   };
   return {
     down(event) {
+      if (options.scenePresented?.() === false) return;
       endOpening();
       // A new press, none held: the last one's click, if it never came, is forgotten.
       if (onChip.size === 0 && options.map?.fingers.held() !== true) taken = false;
@@ -184,6 +186,7 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
       press = { id: event.pointerId, x: event.clientX, y: event.clientY, kind: pointerKind(event.pointerType) };
     },
     move(event) {
+      if (options.scenePresented?.() === false) return;
       if (pointerKind(event.pointerType) === 'mouse') {
         const frame = options.frame();
         pointed = { x: event.clientX - frame.left, y: event.clientY - frame.top, target: event.target };
@@ -247,6 +250,7 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
       touch.hover(thing);
     },
     key() {
+      if (options.scenePresented?.() === false) return;
       endOpening();
     },
     pressed: () => press !== null || onChip.size > 0 || options.map?.fingers.held() === true,

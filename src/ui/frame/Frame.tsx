@@ -94,6 +94,7 @@ export interface FrameProps {
   opening?: OpeningView | null;
   /** How much of the preloader's cover the page's type stands over, 1 to 0: 1 while the page is held under it whole, less as it fades (src/app/main.tsx, `unseen`); left out, 0. Live only. */
   coverStands?: number;
+  scenePresented?: boolean;
   /** The runtime's hours' hand and time bar, handed on to the screens untouched; null until the picture exists. */
   hours?: HoursHand | null;
   timeBar?: TimeBar | null;
@@ -228,7 +229,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, visitorNavigation, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: worldGlass = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, coverStands = 0, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [], rowLit: rowLitGiven }: FrameProps) {
+export function Frame({ W, H, visitorNavigation, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: worldGlass = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, coverStands = 0, scenePresented = true, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [], rowLit: rowLitGiven }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -290,6 +291,7 @@ export function Frame({ W, H, visitorNavigation, insets, store, values: valuesGi
   // at Enter, Down, or the first letter typed. A pointer and "/" open it at once, as before.
   const walked = useRef(false);
   useEffect(() => {
+    if (!scenePresented) return undefined;
     const onKey = (event: KeyboardEvent) => {
       walked.current = event.key === 'Tab';
     };
@@ -302,9 +304,10 @@ export function Frame({ W, H, visitorNavigation, insets, store, values: valuesGi
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('pointerdown', onPointer, true);
     };
-  }, []);
+  }, [scenePresented]);
 
   useEffect(() => {
+    if (!scenePresented) return undefined;
     const onKey = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
       if (event.target === field.current && store.address().route !== 'search' && (event.key === 'Enter' || event.key === 'ArrowDown')) {
@@ -347,7 +350,7 @@ export function Frame({ W, H, visitorNavigation, insets, store, values: valuesGi
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [store, rowLit]);
+  }, [store, rowLit, scenePresented]);
   // Search left: the next one opens with its layout's own row lit.
   useEffect(() => {
     if (route !== 'search') rowLit.set(null, '');
@@ -357,7 +360,7 @@ export function Frame({ W, H, visitorNavigation, insets, store, values: valuesGi
   const [menuShown, setMenuShown] = useState(true);
   const reviewing = held.review && held.mode !== 'capture' && held.mode !== 'autopilot';
   useEffect(() => {
-    if (!reviewing) return undefined;
+    if (!reviewing || !scenePresented) return undefined;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== '`' || event.target instanceof HTMLInputElement) return;
       event.preventDefault();
@@ -365,7 +368,7 @@ export function Frame({ W, H, visitorNavigation, insets, store, values: valuesGi
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [reviewing]);
+  }, [reviewing, scenePresented]);
 
   // The control the focus was on before it went to the search field: the field opens Search by taking focus.
   const cameFrom = useRef<string | null>(null);
@@ -705,12 +708,12 @@ export function Frame({ W, H, visitorNavigation, insets, store, values: valuesGi
             aria-hidden={name === 'tab-pill' ? undefined : 'true'}
             ref={name === 'tab-pill' ? undefined : (element) => element?.setAttribute('inert', '')}
           >
-            <TabPill s={pill.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={name === 'tab-pill' ? store.openTab : () => undefined} />
+            <TabPill s={pill.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} focusable={scenePresented && name === 'tab-pill'} onTab={name === 'tab-pill' ? store.openTab : () => undefined} />
           </div>
         ) : null))
       ) : places.tabPill ? (
         <div key="tab-pill" className={`${styles.part}${near}`} style={fadingPill(posed('tab-pill', boxStyle(places.tabPill)), leaves.tabPill * pillFade.own)} data-part="tab-pill">
-          <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} flatLit={earlyLit} />
+          <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} focusable={scenePresented} onTab={store.openTab} fills={tabFills} flatLit={earlyLit} />
         </div>
       ) : null}
       {places.searchField ? (
@@ -772,7 +775,7 @@ export function Frame({ W, H, visitorNavigation, insets, store, values: valuesGi
           <ScreenHost definition={otherDefinition} props={otherProps} share={fade ? fade.otherShare : 1} land={land} />
           {!visitorNavigation && otherPlaces && otherRoute && otherPlaces.tabPill && pillFade.other !== null ? (
             <div className={`${styles.part}${near}`} style={fading(boxStyle(otherPlaces.tabPill), pillFade.other)} data-other-part="tab-pill">
-              <TabPill s={frame.s} tabs={TABS} lit={otherRoute === 'search' ? store.tab() : tabOfRoute(otherRoute)} dimmed={false} onTab={() => undefined} />
+              <TabPill s={frame.s} tabs={TABS} lit={otherRoute === 'search' ? store.tab() : tabOfRoute(otherRoute)} dimmed={false} focusable={false} onTab={() => undefined} />
             </div>
           ) : null}
           {otherPlaces && otherThrough && otherPlaces.bottomRow && otherThrough.bottomRow < 1 ? (

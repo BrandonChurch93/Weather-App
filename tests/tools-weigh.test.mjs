@@ -166,8 +166,8 @@ test('the tool on a built page that stops drawing with its opening on: the wait 
 });
 
 // A page with a cover (the lead's ruling of Dec 8, 2026, 8:12 AM MT: kit/03-METHOD.md line 365 names two marks with
-// two limits, so where a cover stands the visitor's first paint is the cover's). The fixture's page is index.html's
-// own shape: the cover `#pre` in the markup, painted before any script has asked a thing; then, behind it, a list of
+// two limits, so where a cover stands the visitor's first paint is the cover's). The fixture puts the cover
+// in the markup to guarantee it stands at first paint; then, behind it, a list of
 // 3 MB that a host sends as written; then the world's first frame, with which the cover goes; then after.json.
 // `head`: what the document asks before it can paint at all.
 const coverPage = (head) => `<!doctype html><meta charset="utf-8">${head}<body><div id="pre" style="position:fixed;inset:0;z-index:9;background:#0b1f4a"></div><script>
@@ -194,11 +194,19 @@ const buildCover = (name, head = '', more = {}) => {
 };
 
 test('the cover\'s id the tool looks for is the program\'s own', () => {
-  const own = /export const PRELOADER_ID = '([^']+)'/.exec(readFileSync(join(ROOT, 'src', 'app', 'preloader.ts'), 'utf8'))?.[1];
-  const tools = /export const COVER_ID = '([^']+)'/.exec(readFileSync(join(ROOT, 'tools', 'weigh.mjs'), 'utf8'))?.[1];
+  const preloader = readFileSync(join(ROOT, 'src', 'app', 'preloader.ts'), 'utf8');
+  const main = readFileSync(join(ROOT, 'src', 'app', 'main.tsx'), 'utf8');
+  const weigh = readFileSync(join(ROOT, 'tools', 'weigh.mjs'), 'utf8');
+  const own = /export const PRELOADER_ID = '([^']+)'/.exec(preloader)?.[1];
+  const tools = /export const COVER_ID = '([^']+)'/.exec(weigh)?.[1];
   assert.ok(own && tools, 'both ids are written as they were');
   assert.equal(tools, own);
-  assert.ok(readFileSync(join(ROOT, 'index.html'), 'utf8').includes(`<div id="${own}"`), 'index.html holds the cover by that id');
+  assert.ok(weigh.includes("document.getElementById('${COVER_ID}')"), 'the paint probe looks up the shared cover id');
+  // Only live Showcase mounts a cover. An unconditional one would also cover the visitor forecast.
+  assert.doesNotMatch(readFileSync(join(ROOT, 'index.html'), 'utf8'), new RegExp(`\\bid\\s*=\\s*["']?${own}(?=["'\\s>])`, 'i'));
+  assert.match(main, /const preloaderRuns = address\.mode === 'live' && frameGateOn && !visitor;/);
+  assert.match(main, /preloaderRuns \? mountCover\(document,[^;]+\) : null;/);
+  assert.match(preloader, /export function mountCover\([\s\S]*?const element = document\.createElement\('div'\);\s*element\.id = PRELOADER_ID;[\s\S]*?document\.body\.appendChild\(element\);/);
 });
 
 test('the judgement of a page with a cover: the first paint is the cover\'s, judged against the first paint\'s limit; what is asked behind it to the world\'s first frame is judged against the loaded limit and printed as its own line', () => {

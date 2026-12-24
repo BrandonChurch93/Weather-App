@@ -111,28 +111,38 @@ test('a script not owed is no pass: the gate\'s count line counts it apart, and 
   assert.equal(gateCountLine(2, [...state('PASS', 20), ...state('BY HAND', 2), ...state('NOT OWED', 1)]), 'Phase 2 gate: 20 pass, 0 fail, 2 by hand, 1 not owed');
 });
 
-test('the gate asks it: `npm run gate -- --phase 2 --owed` prints what this head owes and runs nothing', async () => {
+test('the gate asks it: `npm run gate -- --phase 2 --owed` prints what the fixture head owes and runs nothing', async () => {
   const text = readFileSync(join(ROOT, 'tools', 'gate.mjs'), 'utf8');
   // Read in the gate's own lines first: a gate that does not know the word would run whole.
   assert.match(text, /from '\.\/lib\/owed\.mjs'/, 'tools/gate.mjs does not read tools/lib/owed.mjs');
   assert.match(text, /flag\('owed'\)/, "tools/gate.mjs does not know `--owed`");
   assert.match(text, /gateCountLine\(phase, lines\)/, "the gate's count line is not the one that counts a script not owed apart");
   const { owedNow, owedLine } = await lib();
-  // The tree is read on both sides of the gate's own reading: in a whole gate other tests write files into the tree while
-  // this one runs, and a file that lands between two readings changes the count of paths (seen once, Dec 8, 2026: the gate
-  // said 43 paths, the reading after it 45). The gate's words must be those of the tree as it stood before or after.
-  // LEFT OVER, known: two files landing one each side of the gate's own reading (one after `before` and before the gate
-  // reads, another after the gate reads and before `after`) give the gate a count that is neither, and the line turns red
-  // for no fault of the head. It is not mended by reading again: a red line stays red and is run alone to say which it was.
-  const words = () => `${owedNow(ROOT).map(owedLine).join('\n')}\n`;
-  const before = words();
-  const done = spawnSync(process.execPath, [join(ROOT, 'tools', 'gate.mjs'), '--phase', '2', '--owed'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
-  const after = words();
-  assert.equal(done.status, 0, done.stderr + done.stdout);
-  assert.ok(done.stdout === before || done.stdout === after, `the gate's words are neither the tree's before nor after:\n${done.stdout}\nbefore:\n${before}\nafter:\n${after}`);
-  assert.match(done.stdout, /^(OWED|NOT OWED) +a tap or a key in the opening, and under the cover \(node tests\/opening-tap\.mjs\): /);
+  // Parallel tests can change the working tree between the helper's and the CLI's
+  // reads. The gate resolves ROOT from facts.mjs, so changing cwd alone cannot
+  // isolate it. Give the real CLI and its imports their own stable checkout.
+  const made = tree('print-only');
+  made.write('tools/gate.mjs', text);
+  for (const name of ['facts', 'record', 'address-parts', 'held-layouts', 'move-parts', 'rounds', 'owed']) {
+    const file = `tools/lib/${name}.mjs`;
+    made.write(file, readFileSync(join(ROOT, file), 'utf8'));
+  }
+  made.commit([], 'install the gate');
+  made.git('update-ref', `refs/remotes/${REF}`, 'HEAD');
+  const print = (...args) => spawnSync(process.execPath, [join(made.top, 'tools', 'gate.mjs'), '--phase', '2', '--owed', ...args],
+    { cwd: made.top, encoding: 'utf8', timeout: 5000 });
+  made.commit(['src/world/a.ts'], 'world only');
+  for (const owed of [false, true]) {
+    if (owed) made.write('src/app/new.ts', '// untracked app change\n');
+    const expected = only(owedNow(made.top));
+    assert.equal(expected.owed, owed);
+    const done = print();
+    assert.equal(done.status, 0, done.stderr + done.stdout);
+    assert.equal(done.stdout, `${owedLine(expected)}\n`);
+    assert.match(done.stdout, /^(OWED|NOT OWED) +a tap or a key in the opening, and under the cover \(node tests\/opening-tap\.mjs\): /);
+  }
   // Another base by word.
-  const other = spawnSync(process.execPath, [join(ROOT, 'tools', 'gate.mjs'), '--phase', '2', '--owed', '--base', 'origin/lead/none'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+  const other = print('--base', 'origin/lead/none');
   assert.equal(other.status, 0, other.stderr + other.stdout);
   assert.match(other.stdout, /^OWED +.*: owed: the base could not be read \(origin\/lead\/none is no commit of this tree\), so it is run\n$/);
 });

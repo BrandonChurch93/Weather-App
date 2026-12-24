@@ -1,6 +1,8 @@
 // The lesser tools (npm run seq, keep, probe): what they refuse and what they
 // write. No browser is opened here and nothing is called.
 import { test } from 'node:test';
+import { namesOnSheet, testsOnSheet, fileOf } from '../tools/measure.mjs';
+import { isData } from '../tools/lib/chunks.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -80,8 +82,7 @@ test('hostcheck: an approved picture holds a maker\'s record, a picture encoded 
   }
 });
 
-test('measure: the names on a sheet\'s Test rows, and where each one\'s test is', async () => {
-  const { namesOnSheet, testsOnSheet, fileOf } = await import('../tools/measure.mjs');
+test('measure: the names on a sheet\'s Test rows, and where each one\'s test is', () => {
   const sheet = ['### 4.1 The glass', '| Row | Value | Source |', '| --- | --- | --- |', '| Tests | `glass-bend`, `glass-not-white` (over one `turn`, 2 px); `caustic` | `kit/03-METHOD.md`, 1. Glass |',
     '| Test | `rigid-glass`: the same within 0.5% in `capture` | `kit/spec/MOTION.md` |', '### 4.3 The rain', '| Test | On iPhone 1 in `capture` no mark is under 1 CSS px | `kit/spec/MOTION.md`, 12.5 |', '| Method | `not-a-test` | x |'].join('\n');
   assert.deepEqual(namesOnSheet(sheet), ['glass-bend', 'glass-not-white', 'caustic', 'rigid-glass']);
@@ -96,8 +97,7 @@ test('measure: the names on a sheet\'s Test rows, and where each one\'s test is'
   assert.equal(fileOf('capture', files), null);
 });
 
-test('hostcheck: a chunk that imports nothing and runs nothing is data, anything else is program', async () => {
-  const { isData } = await import('../tools/lib/chunks.mjs');
+test('hostcheck: a chunk that imports nothing and runs nothing is data, anything else is program', () => {
   assert.equal(isData('var e={schema:1,list:JSON.parse(`[1,2,3]`),names:`a,b`.split(`,`),on:!0,low:-1};export{e as default};'), true);
   assert.equal(isData('var e=new URL(`cloud-BhVhrZCD.png`,import.meta.url).href;export{e as default};'), true);
   assert.equal(isData('import{a}from"./index.js";var e={a};export{e as default};'), false);

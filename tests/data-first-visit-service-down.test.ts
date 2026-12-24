@@ -89,7 +89,8 @@ describe('a first visit while the weather service is down', () => {
       expect(await v.stateAt(30)).toBe('loading');
       expect(await v.stateAt(40)).not.toBe('loading');
       expect(v.calls()).toBe(18);
-      expect(v.source.values(v.address, NOW + 40 * 1000).get('now.temp')).toBeUndefined();
+    expect(v.source.values(v.address, NOW + 40 * 1000).get('now.temp')).toBeUndefined();
+    expect(v.source.values(v.address, NOW + 40 * 1000).get('now.forecastTemp')).toBeUndefined();
     });
 
     it(`${asks}: no call ever answers: loading at 80 seconds, and no longer at 90`, async () => {
