@@ -9,6 +9,7 @@ import { Forecast } from '../ui/forecast';
 import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
 import type { createVisitorGraphics } from './graphics';
+import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
@@ -443,6 +444,7 @@ const source = createSource(config, address, {
     if (!event.persisted) disposeApp();
   }, { signal: appEvents.signal });
   let cleanupRuntime: (() => void) | undefined;
+  let stopGraphicsLoad: (() => void) | undefined;
   let graphics: ReturnType<typeof createVisitorGraphics> | undefined;
   // The canvas can be detached and reattached (even the same node) while
   // the renderer is downloading. Only its current mount may accept a result.
@@ -481,6 +483,8 @@ function resetVisitorGraphics() {
   }
   function releaseVisitorGraphics() {
     canvasMount = undefined;
+    stopGraphicsLoad?.();
+    stopGraphicsLoad = undefined;
     const owner = graphics;
     graphics = undefined;
     const previous = runtime;
@@ -1132,21 +1136,24 @@ function resetVisitorGraphics() {
   }
 
   function requestGraphics(mount: { canvas: HTMLCanvasElement }) {
-    if (disposed || canvasMount !== mount) return;
-    void import('./graphics/runtime').then(module => {
-      if (disposed || canvasMount !== mount) return;
-      initializeCanvas(mount.canvas, module);
+    const current = () => !disposed && canvasMount === mount;
+    if (!current()) return;
+    const load = () => import('./graphics/runtime');
+    const ready = (module: Awaited<ReturnType<typeof load>>) => initializeCanvas(mount.canvas, module);
+    if (visitor) {
+      stopGraphicsLoad = startGraphicsLoad(load, current, ready, visitorFallback);
+      return;
+    }
+    void load().then(module => {
+      if (current()) ready(module);
     }).catch(error => {
-      if (disposed || canvasMount !== mount) return;
-    if (visitor) visitorFallback();
-    else {
+      if (!current()) return;
       preloader.end(0);
       coverLeft?.();
       rejectReady(error);
       console.error('Could not load the weather graphics runtime', error);
-      }
     });
-  };
+  }
 
   const initializeCanvas = (
     canvas: HTMLCanvasElement,
