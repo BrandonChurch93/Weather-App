@@ -60,9 +60,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
-import { renderSharedShaders } from './sharedShaderChunk.mjs';
-import { liveGLSL } from './glsl-live.mjs';
-import { shortLocals } from './glsl-locals.mjs';
 
 const WHOLE = /\b(gl_FragColor|gl_Position|gl_PointSize|gl_FragCoord|void\s+main\s*\(|uniform\s+\w+\s+\w+|varying\s+\w+\s+\w+|texture2D\s*\(|precision\s+(highp|mediump|lowp)\s)|\b(float|vec[234]|mat[234])\s+\w+\s*\([^)]*\)\s*\{/;
 const PART = /\b(?:float|int|bool|vec[234]|mat[234])\s+\w+\s*(?:=|;)|^\s*#(?:define|if|ifdef|ifndef|else|elif|endif|include)\b|\bgl_\w+|\b(?:vec[234]|mat[234])\s*\(/m;
@@ -594,17 +591,6 @@ export function leanSource(source, lang, searched = [], options = {}) {
     literals += 1;
     const startsLine = options.notes ? template.names.map((name) => name !== null && options.notes.starts.has(name)) : [];
     const lean = leanPieces(template.pieces.map((piece) => piece.text), searched, { marks: options.marks, startsLine, zeros: options.zeros, ends: options.ends });
-    // Only prune whole shader inputs, never a library, a tagged literal or a
-    // segment that may acquire callers from the other side of a substitution.
-    if (template.pieces.length === 1 && !/\.\s*replace(?:All)?\b/.test(source)) {
-      const [piece] = template.pieces;
-      const before = source.slice(0, piece.start - 1);
-      const after = source.slice(piece.start + piece.text.length + 1);
-      if (/(?:^|[,{])\s*(?:vertexShader|fragmentShader)\s*:\s*$/.test(before)
-          && /^\s*[,}]/.test(after) && !piece.text.includes('\\')) {
-        lean[0] = shortLocals(liveGLSL(lean[0]));
-      }
-    }
     template.pieces.forEach((piece, index) => {
       if (lean[index] !== piece.text) edits.push({ start: piece.start, end: piece.end, text: lean[index] });
     });
@@ -657,7 +643,6 @@ export function leanShaders(root, files, options = { marks: true }) {
     name: 'lean-shaders',
     enforce: 'pre',
     apply: 'build',
-    renderChunk: renderSharedShaders,
     totals,
     searched,
     transform(code, id) {
