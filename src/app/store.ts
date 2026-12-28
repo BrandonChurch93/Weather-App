@@ -306,6 +306,23 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     },
   };
 }
+/**
+ * A host that keeps one word of the query in every address the app writes: a check's own word, which the Addresses
+ * table does not hold (`graphics=light`, src/app/graphics/index.ts), stays in the address bar through every change
+ * of view, so a reload or a copied link opens as it was asked.
+ */
+export function keepingWord(host: StoreHost, name: string, value: string): StoreHost {
+  const kept = (url: string): string => {
+    const mark = url.indexOf('#');
+    const head = mark < 0 ? url : url.slice(0, mark), tail = mark < 0 ? '' : url.slice(mark);
+    const ask = head.indexOf('?');
+    const words = new URLSearchParams(ask < 0 ? '' : head.slice(ask + 1));
+    words.set(name, value);
+    return `${ask < 0 ? head : head.slice(0, ask)}?${words.toString()}${tail}`;
+  };
+  return { ...host, push: (url) => host.push(kept(url)), replace: (url) => host.replace(kept(url)) };
+}
+
 /** The store's host in a browser window. */
 export function windowHost(): StoreHost {
   return {

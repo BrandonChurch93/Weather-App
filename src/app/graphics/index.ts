@@ -2,7 +2,7 @@
 import type { Level } from '../../core/config';
 import { heavier, lighter } from '../level';
 
-export type GraphicsFallback = 'no-webgl2' | 'software' | 'context-lost' | 'slow' | 'stalled';
+export type GraphicsFallback = 'no-webgl2' | 'software' | 'context-lost' | 'slow' | 'stalled' | 'asked';
 export type GraphicsMode = Level | 'light';
 
 // Cap the whole pass, not just DPR: even DPR 1 is eight megapixels on a 4K
@@ -48,20 +48,34 @@ function software(gl: WebGL2RenderingContext): boolean {
   } catch { return false; } // Masked GPU names: rely on completed frames.
 }
 
+/** Whether the address asks for the simple pictures (`?graphics=light`, before or after the `#`). */
+export function simplePicturesAsked(href: string): boolean {
+  return /[?&]graphics=light(?:&|#|$)/.test(href);
+}
+
+/** Whether the address asks for the 3D picture whatever the machine (`?graphics=force`, a check's own word). */
+export function forcedPictureAsked(href: string): boolean {
+  return /[?&]graphics=force(?:&|#|$)/.test(href);
+}
+
 /** Call before importing the runtime. Initial failure is returned by mode();
  * the callback is for later failures only. Stop scheduling work and dispose
  * the runtime before calling dispose(). A retry must use a new canvas. */
-export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (reason: GraphicsFallback) => void) {
+export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (reason: GraphicsFallback) => void, simpleAsked = false) {
   const doc = canvas.ownerDocument;
   // A check's own word (`graphics=force` in the address): draw the 3D picture on a machine that draws in software,
   // and never leave it for being slow. For measuring the warm-up and the page moves where no GPU exists.
-  const forced = /[?&]graphics=force(?:&|#|$)/.test(doc.defaultView?.location?.href ?? '');
-  const gl = acquire(canvas, forced);
+  const href = doc.defaultView?.location?.href ?? '';
+  const forced = forcedPictureAsked(href);
+  // The other word (`graphics=light`): the simple pictures on any machine. The canvas is not asked at all, so the 3D
+  // picture and its program have no part in the page: a visit that lags with it and not without it lags in the 3D.
+  const simple = simpleAsked || simplePicturesAsked(href);
+  const gl = simple ? null : acquire(canvas, forced);
   const device = doc.defaultView?.navigator as (Navigator & { deviceMemory?: number }) | undefined;
   const memory = device?.deviceMemory ?? Infinity;
   const cores = device?.hardwareConcurrency || Infinity;
   let level: Level = memory <= 2 || cores <= 2 ? 'low' : memory <= 4 || cores <= 4 ? 'medium' : 'high';
-  let reason: GraphicsFallback | null = !gl ? 'no-webgl2' : gl.isContextLost() ? 'context-lost' : !forced && software(gl) ? 'software' : null;
+  let reason: GraphicsFallback | null = simple ? 'asked' : !gl ? 'no-webgl2' : gl.isContextLost() ? 'context-lost' : !forced && software(gl) ? 'software' : null;
   // A canvas that will not be drawn on gives its context back at once: a software drawer holds a whole drawing
   // surface for it otherwise, beneath the simple pictures, for as long as the page is open.
   if (reason === 'software') { try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* It is not ours to keep either way. */ } }

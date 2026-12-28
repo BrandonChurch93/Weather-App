@@ -10,7 +10,7 @@ import { Forecast } from '../ui/forecast';
 import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
 import { geography as lightMapGeography } from '../ui/lightMap/raster';
-import { createVisitorGraphics } from './graphics';
+import { createVisitorGraphics, forcedPictureAsked, simplePicturesAsked } from './graphics';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { awayItem, awayOf, visitorWarmPlans } from './warm';
@@ -57,7 +57,7 @@ import { beatsOfBars, mapStepAlone, ringClock, type MoveNow } from '../motion';
 import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
-import { createStore, windowHost, type SavedPlacesAct } from './store';
+import { createStore, keepingWord, windowHost, type SavedPlacesAct } from './store';
 import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLacking, sceneInHand } from '../ui/frame/land';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
 import { addressDrawn, stateView } from '../ui/frame/states';
@@ -187,7 +187,14 @@ function start(): void {
 
   // R07: which form the app writes is chosen once, here, from the path the page was loaded at.
   const loadedAt = window.location.pathname;
-  const store = createStore(config, windowHost(), chooseWriteForm(loadedAt), loadedAt);
+  // The simple pictures asked for in the address (`?graphics=light`, ./graphics/index.ts): read once, where the page
+  // was opened, and kept in every address the app writes (the place chosen rewrites the address before the canvas
+  // is asked, and dropped the word: MEASURED, the canvas was asked all the same).
+  // The check's word for the 3D picture (`?graphics=force`) is kept the same way: it was dropped too, and a check
+  // that opened with it and a place given by the device measured the simple pictures.
+  const simpleAsked = simplePicturesAsked(window.location.href);
+  const graphicsWord = simpleAsked ? 'light' : forcedPictureAsked(window.location.href) ? 'force' : null;
+  const store = createStore(config, graphicsWord ? keepingWord(windowHost(), 'graphics', graphicsWord) : windowHost(), chooseWriteForm(loadedAt), loadedAt);
   /** The address the page was loaded at: the mode and the data mode never change after this. */
 const address: Address = store.address();
   const frameGateOn = (frameGateOf(window.location.href) ?? FRAME_GATE) !== 'off';
@@ -650,7 +657,7 @@ const source = createSource(config, address, {
     after(2000, () => { void asked.then((waits) => { if (!waits && mine()) firstCover.lift(); }); });
     // The picture's program is asked for while the visitor reads the picker: it is on hand when a place is chosen.
     const idle = (window as unknown as { requestIdleCallback?: (step: () => void, options?: { timeout: number }) => void }).requestIdleCallback;
-    const ask = () => { if (!disposed && graphicsState !== 'light') void import('./graphics/runtime').catch(() => undefined); };
+    const ask = () => { if (!disposed && graphicsState !== 'light' && !simpleAsked) void import('./graphics/runtime').catch(() => undefined); };
     if (idle) idle(ask, { timeout: 2500 }); else after(600, ask);
   }
   /** The readings go and wait for the artwork of the page arrived at. */
@@ -702,7 +709,7 @@ const source = createSource(config, address, {
   function startVisitorCanvas(canvas: HTMLCanvasElement) {
     if (disposed) return false;
     uxNote('canvas asked');
-    graphics = createVisitorGraphics(canvas, visitorFallback);
+    graphics = createVisitorGraphics(canvas, visitorFallback, simpleAsked);
     resetVisitorGraphics();
     graphicsState = graphics.mode() !== 'light' ? 'webgl' : 'light';
     uxNote(`graphics ${graphics.mode()}`);

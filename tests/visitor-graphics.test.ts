@@ -1,15 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createVisitorGraphics, visitorRatio } from '../src/app/graphics';
+import { createVisitorGraphics, simplePicturesAsked, visitorRatio } from '../src/app/graphics';
+import { keepingWord } from '../src/app/store';
 
-function rig(name = 'GPU', cores = 8) {
-  const doc = Object.assign(new EventTarget(), { hidden: false, defaultView: { navigator: { hardwareConcurrency: cores } } });
+function rig(name = 'GPU', cores = 8, href = 'https://example.test/Weather-App/') {
+  const doc = Object.assign(new EventTarget(), { hidden: false, defaultView: { navigator: { hardwareConcurrency: cores }, location: { href } } });
   const loseContext = vi.fn();
   const gl = {
     isContextLost: () => false,
     getParameter: () => name,
     getExtension: (id: string) => id === 'WEBGL_lose_context' ? { loseContext } : { UNMASKED_RENDERER_WEBGL: 1 },
   };
-  const canvas = Object.assign(new EventTarget(), { ownerDocument: doc, getContext: () => name ? gl : null });
+  const getContext = vi.fn(() => name ? gl : null);
+  const canvas = Object.assign(new EventTarget(), { ownerDocument: doc, getContext });
   const fallback = vi.fn();
   const g = createVisitorGraphics(canvas as unknown as HTMLCanvasElement, fallback);
   let time = 0;
@@ -18,7 +20,7 @@ function rig(name = 'GPU', cores = 8) {
     for (let i = 0; i < count; i++) if (g.completed(time += 1 / fps)) changes++;
     return changes;
   }
-  return { g, gl, doc, canvas, fallback, loseContext, run };
+  return { g, gl, doc, canvas, fallback, loseContext, getContext, run };
 }
 
 describe('visitor graphics', () => {
@@ -41,6 +43,42 @@ describe('visitor graphics', () => {
     expect(rig('ANGLE SwiftShader').loseContext).toHaveBeenCalledTimes(1);
     expect(rig('Mesa llvmpipe').loseContext).toHaveBeenCalledTimes(1);
     expect(rig('GPU').loseContext).not.toHaveBeenCalled();
+  });
+  it('`?graphics=light` shows the simple pictures on a machine that could draw the 3D, and never asks the canvas', () => {
+    for (const href of ['https://example.test/Weather-App/?graphics=light', 'https://example.test/Weather-App/?place=boise-id&graphics=light#/now', 'https://example.test/Weather-App/#/map?graphics=light']) {
+      const { g, getContext, fallback } = rig('GPU', 8, href);
+      expect(g.mode()).toBe('light');
+      expect(g.read().reason).toBe('asked');
+      expect(getContext).not.toHaveBeenCalled();
+      expect(fallback).not.toHaveBeenCalled();
+    }
+    // Any other address is the page as it was: the canvas is asked and the 3D picture drawn.
+    for (const href of ['https://example.test/Weather-App/', 'https://example.test/Weather-App/?graphics=lighter', 'https://example.test/Weather-App/?graphics=force', 'https://example.test/Weather-App/?xgraphics=light']) {
+      expect(simplePicturesAsked(href)).toBe(false);
+      expect(rig('GPU', 8, href).g.mode()).toBe('high');
+    }
+  });
+  it('the word read where the page was opened holds after the app has rewritten its address', () => {
+    const doc = Object.assign(new EventTarget(), { hidden: false, defaultView: { navigator: { hardwareConcurrency: 8 }, location: { href: 'https://example.test/Weather-App/?place=here#/' } } });
+    const getContext = vi.fn(() => null);
+    const g = createVisitorGraphics(Object.assign(new EventTarget(), { ownerDocument: doc, getContext }) as unknown as HTMLCanvasElement, vi.fn(), true);
+    expect(g.read().reason).toBe('asked');
+    expect(getContext).not.toHaveBeenCalled();
+  });
+  it('and the word stays in every address the app writes, once, whatever else the address says', () => {
+    const written: string[] = [];
+    const host = keepingWord({ href: () => '', push: (url) => { written.push(url); }, replace: (url) => { written.push(url); }, listen: () => () => undefined }, 'graphics', 'light');
+    host.push('/Weather-App/#/map');
+    host.replace('/Weather-App/?place=here#/');
+    host.push('/Weather-App/?place=boise-id&layer=temp&graphics=light#/map');
+    host.push('/map?place=boise-id');
+    expect(written).toEqual([
+      '/Weather-App/?graphics=light#/map',
+      '/Weather-App/?place=here&graphics=light#/',
+      '/Weather-App/?place=boise-id&layer=temp&graphics=light#/map',
+      '/map?place=boise-id&graphics=light',
+    ]);
+    expect(written.every(simplePicturesAsked)).toBe(true);
   });
   it('ignores startup, one shader spike, duplicate fences and hidden time', () => {
     const { g, doc, run } = rig();
