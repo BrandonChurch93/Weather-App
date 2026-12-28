@@ -25,3 +25,16 @@ export async function startLocation(initialId?: string | null): Promise<StartLoc
   if (answer?.state === 'denied') return { error: DENIED };
   return 'choose';
 }
+
+/**
+ * Whether the start above will ask the device where it is without a prompt: nothing is kept but the choice of the
+ * device's own place, no link names another, and leave to ask was given on an earlier visit. The cover stays for
+ * that answer (src/app/main.tsx, `revealPicker`) rather than leave for the picker and come back a moment later.
+ */
+export async function locatesAtStart(initialId?: string | null): Promise<boolean> {
+  const stored = readLocation();
+  if (stored && (!initialId || stored.id === initialId)) return false;
+  const id = initialId || legacyPreference();
+  if (id && id !== 'here') return false;
+  return (await permission())?.state === 'granted';
+}

@@ -9,17 +9,19 @@ export interface ShellProps {
   width: number | null;
   height: number | null;
   onCanvas: (canvas: HTMLCanvasElement | null) => void;
+  /** The canvas is not the picture (the simple pictures stand in its place): it is laid out but not drawn. */
+  canvasRests?: boolean;
   /** Plain text laid over the frame: the probe's report, or why nothing can be drawn. */
   note: string | null;
   /** The interface, laid over the canvas. */
   children?: ReactNode;
 }
 
-export function Shell({ width, height, onCanvas, note, children }: ShellProps) {
+export function Shell({ width, height, onCanvas, canvasRests, note, children }: ShellProps) {
   const sized: CSSProperties | undefined = width !== null && height !== null ? { width, height } : undefined;
   return (
     <div className={sized ? styles.frameSized : styles.frameWhole} style={sized} data-frame="app">
-      <canvas ref={onCanvas} className={styles.world} />
+      <canvas ref={onCanvas} className={styles.world} data-rests={canvasRests ? '' : undefined} />
       {children}
       {note !== null ? <pre className={styles.note}>{note}</pre> : null}
     </div>

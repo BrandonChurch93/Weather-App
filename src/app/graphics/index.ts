@@ -62,6 +62,9 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
   const cores = device?.hardwareConcurrency || Infinity;
   let level: Level = memory <= 2 || cores <= 2 ? 'low' : memory <= 4 || cores <= 4 ? 'medium' : 'high';
   let reason: GraphicsFallback | null = !gl ? 'no-webgl2' : gl.isContextLost() ? 'context-lost' : !forced && software(gl) ? 'software' : null;
+  // A canvas that will not be drawn on gives its context back at once: a software drawer holds a whole drawing
+  // surface for it otherwise, beneath the simple pictures, for as long as the page is open.
+  if (reason === 'software') { try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* It is not ours to keep either way. */ } }
   let disposed = false;
   let last: number | null = null;
   let waitingSince: number | null = null;

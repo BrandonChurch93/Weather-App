@@ -24,6 +24,13 @@
   display: block;
 }
 
+/* Where the simple pictures stand in the canvas's place it is covered whole: left out of what the display draws
+   (MEASURED Dec 28, 2026, a software-drawn tablet at 1640x2360: a tab's tap to its paint 248 and 192 ms with the
+   covered canvas drawn, 152 and 128 ms without it). Its box stays, so nothing laid out by it moves. */
+.world[data-rests] {
+  visibility: hidden;
+}
+
 .note {
   position: absolute;
   left: 16px;

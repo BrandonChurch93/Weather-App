@@ -31,6 +31,41 @@ export const READINGS_IN_MS = 280;
 export const ARTWORK_ALONE_MS = 140;
 /** After the cover begins to leave the artwork stands alone this long, ms: the cover's own fade is 550. */
 export const ARTWORK_AFTER_COVER_MS = 380;
+/**
+ * THE COVER LEAVES ONCE THE DISPLAY KEEPS PACE. Where the page shows its simple pictures, the page made beneath the
+ * cover is new to the display, and a slow drawer takes its time over the first sight of it. A display draws nothing
+ * that stands wholly behind an opaque thing, so that first sight came only as the cover began to fade. MEASURED Dec
+ * 28, 2026 (a software-drawn browser, a phone's window at 2x): with the cover told to leave one tick after the page
+ * was made, the display gave 1 to 3 pictures in the 1.2 s that followed, so the cover's 0.55 s fade was never seen:
+ * the cover stood still, then the page cut in.
+ *
+ * So the cover is first made a thousandth less than opaque (`thin`, a difference no eye or screen shows), which has
+ * the display draw the page beneath it; the cover then waits until the ticks of the display come evenly again (this
+ * many in a row no further apart than the gap below, the first ticks after the change not counted: the display is
+ * still at its old pace for a tick or two), and no longer than the most. Its fade then plays over a page already
+ * drawn. A display that keeps pace throughout waits five ticks.
+ */
+export const COVER_EVEN_TICKS = 3;
+/** The first ticks after the page is made are not counted: the display has not met the page yet. */
+export const COVER_FIRST_TICKS = 2;
+/** Two ticks this near each other are a display keeping pace, ms (20 a second). */
+export const COVER_EVEN_GAP_MS = 50;
+/** The cover leaves by now whatever the display's pace, ms from the page being made beneath it. */
+export const COVER_EVEN_MOST_MS = 2_500;
+
+/** The longest the cover stays for a device asked where it is without a prompt, before the picker is shown instead, ms. */
+export const COVER_LOCATING_MOST_MS = 3_000;
+
+/** The pace of the display, told tick by tick: whether it has kept pace long enough for the cover to leave. */
+export function evenPace(fromMs: number): (nowMs: number) => boolean {
+  let last = fromMs, ticks = 0, even = 0;
+  return (nowMs) => {
+    ticks += 1;
+    even = ticks > COVER_FIRST_TICKS && nowMs - last <= COVER_EVEN_GAP_MS ? even + 1 : 0;
+    last = nowMs;
+    return even >= COVER_EVEN_TICKS || nowMs - fromMs >= COVER_EVEN_MOST_MS;
+  };
+}
 /** The readings come back by now whatever the picture lacks, ms from the press. */
 export const READINGS_MOST_MS = 6_000;
 /** The longest a walk of the doors holds the picture at a change of view once the cover has gone, seconds. */
@@ -44,12 +79,15 @@ interface Hands {
   trouble(text?: string): void;
   calm(): void;
   lift(): void;
+  /** A thousandth less than opaque, so the display draws the page beneath it (`COVER_EVEN_TICKS`); a document without the hand keeps its cover whole. */
+  thin?(): void;
   raise(text?: string): void;
   up(): boolean;
   started(): void;
 }
 
 export interface BootCover extends Hands {
+  thin(): void;
   /** Whether the document has a cover at all. */
   readonly there: boolean;
 }
@@ -57,7 +95,7 @@ export interface BootCover extends Hands {
 const none: BootCover = {
   there: false,
   status: () => undefined, progress: () => undefined, trouble: () => undefined, calm: () => undefined,
-  lift: () => undefined, raise: () => undefined, up: () => false, started: () => undefined,
+  lift: () => undefined, thin: () => undefined, raise: () => undefined, up: () => false, started: () => undefined,
 };
 
 /** The document's cover; hands that do nothing where the page has none or `wanted` is false (and then one found is lifted). */
@@ -79,6 +117,7 @@ export function bootCover(wanted: boolean): BootCover {
     trouble: safe((text) => hands.trouble(text)),
     calm: safe(() => hands.calm()),
     lift: safe(() => hands.lift()),
+    thin: safe(() => hands.thin?.()),
     raise: safe((text) => hands.raise(text)),
     up: () => { try { return hands.up(); } catch { return false; } },
     started: safe(() => hands.started()),

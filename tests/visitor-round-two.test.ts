@@ -6,7 +6,16 @@
 //   3. The Map's cells are read a row at a time on a visitor's page, and are the same cells as read in one go
 //      (566 ms in one task on the first Map visit).
 //   4. The page's breath: none due inside 8 ms; then one turn; then none again.
+//   5. Where the simple pictures stand in its place the canvas is laid out but not drawn (a tab's tap to its paint
+//      on a software-drawn tablet, 1640x2360: 248 and 192 ms with the covered canvas drawn, 152 and 128 ms without).
+//   6. The cover leaves at the display's pace: made a thousandth less than opaque so the page beneath is drawn, it
+//      waits for ticks that come evenly, then fades over a page already drawn (the fade was never seen: the display
+//      stood still for 1.7 s from its start, then the page cut in).
+//   7. A device that answers where it is without a prompt is waited for behind the cover (the cover left for the
+//      picker at 0.22 s and came back at 0.33 s).
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { evenPace, COVER_EVEN_GAP_MS, COVER_EVEN_MOST_MS, COVER_EVEN_TICKS, COVER_FIRST_TICKS, COVER_LOCATING_MOST_MS } from '../src/app/boot';
 import { createBreath, BREATH_AFTER_SECONDS } from '../src/app/breath';
 import { createManualClock } from '../src/core/liveClock';
 import { gridLatLon, parseFieldsMeta, type Picture } from '../src/data/fields';
@@ -111,5 +120,62 @@ describe("the page's breath", () => {
     expect(breath()).toBeNull();
     clock.set(100.5 + BREATH_AFTER_SECONDS * 2);
     expect(breath()).not.toBeNull();
+  });
+});
+
+describe('the canvas beneath the simple pictures', () => {
+  const read = (file: string): string => readFileSync(new URL(file, import.meta.url), 'utf8');
+  it('is marked by the shell, kept in the layout and left out of the drawing', () => {
+    expect(read('../src/ui/Shell.tsx')).toContain("data-rests={canvasRests ? '' : undefined}");
+    const rule = /\.world\[data-rests\]\s*\{([^}]*)\}/.exec(read('../src/ui/Shell.module.css'));
+    expect(rule?.[1]).toMatch(/visibility:\s*hidden/);
+    expect(rule?.[1]).not.toMatch(/display/);
+  });
+  it('rests only where the page shows its simple pictures', () => {
+    expect(read('../src/app/main.tsx')).toContain("canvasRests={visitor && graphicsState === 'light'}");
+  });
+});
+
+describe("the cover leaves at the display's pace", () => {
+  const read = (file: string): string => readFileSync(new URL(file, import.meta.url), 'utf8');
+  it('a display that keeps pace waits the first ticks and then the even ones, no more', () => {
+    const paced = evenPace(1000);
+    const answers = Array.from({ length: COVER_FIRST_TICKS + COVER_EVEN_TICKS }, (_, n) => paced(1000 + (n + 1) * 16));
+    expect(answers).toEqual([...Array(COVER_FIRST_TICKS + COVER_EVEN_TICKS - 1).fill(false), true]);
+  });
+  it('a display that stalls is waited for: the count starts anew after every long gap', () => {
+    const paced = evenPace(0);
+    let now = 0;
+    const tick = (gap: number) => paced((now += gap));
+    expect([tick(16), tick(16), tick(700), tick(16), tick(16), tick(1060)]).toEqual([false, false, false, false, false, false]);
+    expect([tick(16), tick(COVER_EVEN_GAP_MS), tick(16)]).toEqual([false, false, true]);
+  });
+  it('and not for ever', () => {
+    const paced = evenPace(0);
+    expect(paced(COVER_EVEN_MOST_MS - 1)).toBe(false);
+    expect(paced(COVER_EVEN_MOST_MS)).toBe(true);
+    expect(COVER_EVEN_MOST_MS).toBeLessThanOrEqual(3000);
+  });
+  it("the cover's own hand thins it by a thousandth, and its leaving and its return clear that", () => {
+    const page = read('../index.html');
+    expect(page).toMatch(/function thin\(\) \{ if \(up\) cover\.style\.opacity = '\.999'; \}/);
+    expect(/function lift\(\) \{[\s\S]*?\n {8}\}/.exec(page)?.[0]).toContain("cover.style.opacity = '';");
+    expect(/function raise\(text\) \{[\s\S]*?\n {8}\}/.exec(page)?.[0]).toContain("cover.style.opacity = '';");
+    expect(page).toMatch(/thin: thin/);
+  });
+  it('the 3D picture keeps its own word on its frames; the simple pictures wait for the pace', () => {
+    const main = read('../src/app/main.tsx');
+    expect(main).toContain("if (visitorFrameReady && graphicsState === 'webgl') {");
+    expect(main).toContain('const paced = evenPace(wallMs());');
+    expect(main).toContain('firstCover.thin();');
+  });
+});
+
+describe('a device asked where it is without a prompt', () => {
+  it('is waited for behind the cover, for no longer than a visitor will look at a cover', () => {
+    const main = readFileSync(new URL('../src/app/main.tsx', import.meta.url), 'utf8');
+    expect(main).toContain('if (waits) after(COVER_LOCATING_MOST_MS, lift); else lift();');
+    expect(COVER_LOCATING_MOST_MS).toBeGreaterThanOrEqual(2000);
+    expect(COVER_LOCATING_MOST_MS).toBeLessThanOrEqual(4000);
   });
 });

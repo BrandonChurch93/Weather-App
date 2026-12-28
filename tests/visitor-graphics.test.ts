@@ -36,6 +36,12 @@ describe('visitor graphics', () => {
     expect(g.read().reason).toBe(name ? 'software' : 'no-webgl2');
     expect(fallback).not.toHaveBeenCalled();
   });
+  it('gives a software drawer its context back at once, and keeps a card\'s', () => {
+    // Beneath the simple pictures the canvas is never drawn on: a software drawer would hold a surface for it all the same.
+    expect(rig('ANGLE SwiftShader').loseContext).toHaveBeenCalledTimes(1);
+    expect(rig('Mesa llvmpipe').loseContext).toHaveBeenCalledTimes(1);
+    expect(rig('GPU').loseContext).not.toHaveBeenCalled();
+  });
   it('ignores startup, one shader spike, duplicate fences and hidden time', () => {
     const { g, doc, run } = rig();
     g.completed(0);

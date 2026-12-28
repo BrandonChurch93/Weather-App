@@ -3,17 +3,18 @@
 
 import { flushSync } from 'react-dom';
 import { LocationPicker, rememberLocation, readLocation, lookupPlace, watchRevocation } from './location/index';
+import { locatesAtStart } from './location/start';
 import { legacyPreference } from './location/preference';
 import { placeSelection } from './location/selection';
 import { Forecast } from '../ui/forecast';
 import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
 import { geography as lightMapGeography } from '../ui/lightMap/raster';
-import type { createVisitorGraphics } from './graphics';
+import { createVisitorGraphics } from './graphics';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { awayItem, awayOf, visitorWarmPlans } from './warm';
-import { bootCover, readingsCurtain, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_MOST_MS, COVER_WALK_MOST_SECONDS, FORECAST_DEADLINE_MS, GRAPHICS_AFTER_FORECAST_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, GRAPHICS_DEADLINE_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
+import { bootCover, evenPace, readingsCurtain, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_MOST_MS, COVER_WALK_MOST_SECONDS, FORECAST_DEADLINE_MS, GRAPHICS_AFTER_FORECAST_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, GRAPHICS_DEADLINE_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
@@ -483,6 +484,8 @@ const source = createSource(config, address, {
   const steadyAnew = (): void => { owed.stale = owed.out; steady.drawn = steady.completed = 0; };
   /** The readings wait for their artwork: since when, since when it has stood, and the least it stands alone. */
   let readingsWait: { from: number; stoodAt: number | null; alone: number } | null = null;
+  /** The cover still stands over the page made beneath it, waiting for the display's pace (`revealScene`). */
+  let coverWaitsPace = false;
   /** The tab pressed whose page the address has not taken yet: the pill answers the finger at once. */
   let pendingTab: VisitorTab | null = null;
   /** The light scene leaves by a fade where the canvas takes its place in sight. */
@@ -522,6 +525,8 @@ const source = createSource(config, address, {
   /** A check's readout (tools/ux-measure.mjs): what a visitor's page did and when, ms of the live clock; each door's calls and seconds. */
   const uxNotes: [number, string][] = [];
   const uxNote = (word: string): void => { if (uxWall !== null && uxNotes.length < 600) uxNotes.push([Math.round(wallMs()), word]); };
+  // A check reads the notes on a page that shows its simple pictures too (`window.drawn.visitor` exists only with the 3D picture).
+  if (visitor) (window as unknown as { uxLog?: () => readonly [number, string][] }).uxLog = () => uxNotes;
   const uxDoors = new Map<string, { calls: number; waits: number; seconds: number; longest: number }>();
   function after(ms: number, step: () => void): void {
     const due = wallMs() + ms;
@@ -553,6 +558,8 @@ const source = createSource(config, address, {
       return;
     }
     if (readingsWait) {
+      // The cover still stands over the page (it waits for the display's pace, `revealScene`): the readings' wait has not begun.
+      if (coverWaitsPace) return;
       const elapsed = now - readingsWait.from;
       const stands = pendingTab === null && (!currentPlace || forecastIn(currentPlace.id) || elapsed >= READINGS_MOST_MS / 2) && artworkStands(false);
       if (stands) readingsWait.stoodAt ??= now; else readingsWait.stoodAt = null;
@@ -595,9 +602,30 @@ const source = createSource(config, address, {
     curtain.hold();
     readingsWait = { from: wallMs(), stoodAt: null, alone: ARTWORK_AFTER_COVER_MS };
     render();
-    // One tick of the display with the page under the cover as it will be seen, then the fade.
-    appFrame(() => { firstCover.lift(); });
-    after(400, () => firstCover.lift());
+    // The 3D picture stands by the card's own word on its frames (`artworkStands`): one tick of the display with the
+    // page under the cover as it will be seen, then the fade.
+    if (visitorFrameReady && graphicsState === 'webgl') {
+      appFrame(() => { firstCover.lift(); });
+      after(400, () => firstCover.lift());
+      watch();
+      return;
+    }
+    // The simple pictures have no such word: the cover leaves once the display keeps pace with the page beneath it
+    // (./boot.ts, `evenPace`), and the readings' wait is counted from then.
+    const paced = evenPace(wallMs());
+    const leave = (): void => {
+      // A cover raised anew meanwhile (another place chosen) is not this wait's to lift.
+      if (covering) { coverWaitsPace = false; return; }
+      if (!paced(wallMs())) { appFrame(leave); return; }
+      uxNote('cover fades');
+      coverWaitsPace = false;
+      // Whatever wait the readings are in (a place's name may have come meanwhile), it is counted from the fade.
+      if (readingsWait) { readingsWait.from = wallMs(); readingsWait.stoodAt = null; readingsWait.alone = Math.max(readingsWait.alone, ARTWORK_AFTER_COVER_MS); }
+      firstCover.lift();
+    };
+    coverWaitsPace = true;
+    firstCover.thin();
+    appFrame(leave);
     watch();
   }
   /** The cover leaves onto the place picker (a first visit, or a place that could not be restored). */
@@ -608,12 +636,21 @@ const source = createSource(config, address, {
     covering = null;
     if (pickerShown) { firstCover.lift(); return; }
     pickerShown = true;
-    const lift = () => { if (!disposed && !covering) appFrame(() => appFrame(() => { if (!covering) firstCover.lift(); })); };
-    void Promise.race([typeFontReady().catch(() => undefined), new Promise<void>((resolve) => after(1200, resolve))]).then(lift);
-    after(2000, () => { if (!disposed && !covering) firstCover.lift(); });
+    // The picker's own lifts are for the picker: once a place's page has been made beneath the cover (`revealScene`),
+    // the cover is that page's to lift, at the display's pace.
+    const mine = (): boolean => !disposed && !covering && !sceneShown;
+    const lift = () => { if (mine()) appFrame(() => appFrame(() => { if (mine()) firstCover.lift(); })); };
+    // A device that answers where it is without a prompt (leave given on an earlier visit) is waited for behind the
+    // cover: lifted for the picker at once, the cover came back a moment later for the place (MEASURED: lifted at
+    // 0.22 s, raised again at 0.33 s). The picker is shown after all if the answer is slow or does not come.
+    const lettered = Promise.race([typeFontReady().catch(() => undefined), new Promise<void>((resolve) => after(1200, resolve))]);
+    const asked = locatesAtStart(new URL(window.location.href).searchParams.get('place')).catch(() => false);
+    void asked.then((waits) => { if (waits && mine()) { firstCover.status('Finding your location…'); firstCover.progress(0.06); } });
+    void Promise.all([lettered, asked]).then(([, waits]) => { if (waits) after(COVER_LOCATING_MOST_MS, lift); else lift(); });
+    after(2000, () => { void asked.then((waits) => { if (!waits && mine()) firstCover.lift(); }); });
     // The picture's program is asked for while the visitor reads the picker: it is on hand when a place is chosen.
     const idle = (window as unknown as { requestIdleCallback?: (step: () => void, options?: { timeout: number }) => void }).requestIdleCallback;
-    const ask = () => { if (!disposed) void import('./graphics/runtime').catch(() => undefined); };
+    const ask = () => { if (!disposed && graphicsState !== 'light') void import('./graphics/runtime').catch(() => undefined); };
     if (idle) idle(ask, { timeout: 2500 }); else after(600, ask);
   }
   /** The readings go and wait for the artwork of the page arrived at. */
@@ -662,9 +699,9 @@ const source = createSource(config, address, {
       render();
     }
   }
-  function startVisitorCanvas(canvas: HTMLCanvasElement, createVisitorGraphics: GraphicsRuntime['createVisitorGraphics']) {
+  function startVisitorCanvas(canvas: HTMLCanvasElement) {
     if (disposed) return false;
-    uxNote('program in hand');
+    uxNote('canvas asked');
     graphics = createVisitorGraphics(canvas, visitorFallback);
     resetVisitorGraphics();
     graphicsState = graphics.mode() !== 'light' ? 'webgl' : 'light';
@@ -1217,7 +1254,7 @@ function resetVisitorGraphics() {
     root.render(
     <>
       <div style={{ display: 'contents' }} inert={locationOverlay}>
-      <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note ?? (address.mode === 'probe' || !store.address().ui ? noPicture : null)}>
+      <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} canvasRests={visitor && graphicsState === 'light'} note={note ?? (address.mode === 'probe' || !store.address().ui ? noPicture : null)}>
         {visitor && (needsLightScene() || lightLeaving) && (
           <LightScene {...facePropsOf(
             frameLayout(frameWidth(), frameHeight(),
@@ -1358,13 +1395,21 @@ function resetVisitorGraphics() {
   function requestGraphics(mount: { canvas: HTMLCanvasElement }) {
     const current = () => !disposed && canvasMount === mount;
     if (!current()) return;
-    uxNote('program asked');
     const load = () => import('./graphics/runtime');
     const ready = (module: Awaited<ReturnType<typeof load>>) => initializeCanvas(mount.canvas, module);
     if (visitor) {
+      // THE CANVAS IS ASKED BEFORE THE PROGRAM IS. Whether this machine can draw the 3D picture is the canvas's own
+      // answer (./graphics/index.ts, a few lines), and it does not need the program that draws it (1.1 MB, 388 kB
+      // packed). A machine that cannot (a software drawer, no WebGL2) is told so at once, never fetches or reads
+      // that program, and shows its simple pictures as soon as the forecast is in; one that can starts the fetch
+      // with its level already known. MEASURED Dec 28, 2026 (a software-drawn browser, Denver, a local copy): the
+      // cover began to leave at 1.5 to 1.9 s with the program fetched first, its page was made beneath the cover at 0.6 to 1.0 s with the canvas asked first.
+      if (!startVisitorCanvas(mount.canvas)) { render(); return; }
+      uxNote('program asked');
       stopGraphicsLoad = startGraphicsLoad(load, current, ready, visitorFallback);
       return;
     }
+    uxNote('program asked');
     void load().then(module => {
       if (current()) ready(module);
     }).catch(error => {
@@ -1378,9 +1423,11 @@ function resetVisitorGraphics() {
 
   const initializeCanvas = (
     canvas: HTMLCanvasElement,
-    { createRuntime, createVisitorGraphics, NoWebGL2Error }: GraphicsRuntime,
+    { createRuntime, NoWebGL2Error }: GraphicsRuntime,
   ) => {
-    if (visitor && !startVisitorCanvas(canvas, createVisitorGraphics)) return;
+    // A visitor's canvas has answered already (`requestGraphics`): the program is put to work only on one that draws.
+    if (visitor && (!graphics || graphics.mode() === 'light')) return;
+    uxNote('program in hand');
     try {
       const capture = address.mode === 'capture';
       // Motion time goes on by the time between two drawn frames, and by no more than the cap (MOTION 2.1). A page
