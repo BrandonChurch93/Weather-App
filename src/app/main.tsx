@@ -8,9 +8,12 @@ import { placeSelection } from './location/selection';
 import { Forecast } from '../ui/forecast';
 import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
+import { geography as lightMapGeography } from '../ui/lightMap/raster';
 import type { createVisitorGraphics } from './graphics';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
+import { visitorWarmPlans } from './warm';
+import { bootCover, readingsCurtain, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_MOST_MS, COVER_WALK_MOST_SECONDS, FORECAST_DEADLINE_MS, GRAPHICS_AFTER_FORECAST_MS, GRAPHICS_DEADLINE_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
@@ -53,7 +56,7 @@ import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
-import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLacking } from '../ui/frame/land';
+import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLacking, sceneInHand } from '../ui/frame/land';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
 import { addressDrawn, stateView } from '../ui/frame/states';
 import { crossOther } from '../ui/frame/cross';
@@ -452,6 +455,165 @@ const source = createSource(config, address, {
   let visitorFrameReady = false;
   // Keep the lightweight view in front until a real frame has completed.
   const needsLightScene = () => !visitorFrameReady || graphics?.mode() === 'light';
+
+  // THE COVER AND THE CURTAIN (src/app/boot.ts; index.html, `#boot`). The cover stands from the first paint until
+  // the place's forecast, the picture's programs and textures and its first frames are all in hand, then leaves by
+  // its fade onto the artwork alone; the readings come after it. At a change of view the readings go first, the
+  // picture is held until what the arriving view draws is made, the artwork arrives, and only then its readings.
+  const firstCover = bootCover(visitor);
+  firstCover.started();
+  const curtain = readingsCurtain(visitor, (ms, step) => after(ms, step));
+  /** The place whose first scene the cover waits for, since when, and when its forecast was first seen; null: it waits for none. */
+  let covering: { id: string; from: number; forecastAt: number | null } | null = null;
+  /** Whether a scene of a place has been shown: from then on the cover is not raised again and the curtain keeps the order. */
+  let sceneShown = false;
+  /** What draws the artwork: not known yet, the light scene for good, or the canvas. */
+  let graphicsState: 'pending' | 'light' | 'webgl' = 'pending';
+  /** The canvas since its doors were last walked: whether a walk is on, the frames drawn and those the card finished. */
+  const steady = { walking: false, drawn: 0, completed: 0 };
+  /** The readings wait for their artwork: since when, since when it has stood, and the least it stands alone. */
+  let readingsWait: { from: number; stoodAt: number | null; alone: number } | null = null;
+  /** The tab pressed whose page the address has not taken yet: the pill answers the finger at once. */
+  let pendingTab: VisitorTab | null = null;
+  /** The light scene leaves by a fade where the canvas takes its place in sight. */
+  let lightLeaving = false;
+  /** The canvas owes a change of size for a new level: taken in the tick that draws the next frame. */
+  let resizeDue = false;
+  /** Told by the page: what the canvas is about to draw may have changed, so its doors are walked before the next frame. */
+  let visitorMeet: (() => void) | undefined;
+  /** The share of the first list met, 0 to 1, for the cover's bar. */
+  let visitorWarmShare: (() => number) | undefined;
+  let watching = false;
+  const pageKeyOf = (at: Readonly<Address>): string => `${at.route === 'search' ? store.underAddress().route : at.route}|${at.place ?? ''}`;
+  let pageKey: string | null = null;
+  const forecastIn = (id: string): boolean => {
+    const at = store.address();
+    if (at.place !== id) return false;
+    try { return source.values({ ...at, route: 'now' }, realInstantMs()).state !== 'loading'; } catch { return true; }
+  };
+  /** Whether the artwork of the view stands: the light scene at once; the canvas once its doors are walked, its move is (nearly) over and the card has finished frames of it. */
+  const artworkStands = (whole: boolean): boolean => {
+    if (graphicsState === 'light') return true;
+    const live = runtime;
+    if (graphicsState === 'pending') return false;
+    if (!graphics || graphics.mode() === 'light') return true;
+    if (!live || !visitorFrameReady) return false;
+    if (steady.walking || steady.drawn < 2 || steady.completed < (whole ? 3 : 2)) return false;
+    const moving = live.moveNow();
+    if (moving !== null && (whole || moving.state.share < 0.8)) return false;
+    return sceneInHand(live.drawn.info());
+  };
+  // The waits of a visitor's page are counted in ticks of the display against the one live clock: src/ holds no browser
+  // timer and no other clock (tests/no-wall-clock). A capture page is given neither; a page not shown waits till it is seen.
+  const uxWall = visitor ? createLiveClock() : null;
+  const wallMs = (): number => (uxWall === null ? 0 : uxWall.seconds() * 1000);
+  function after(ms: number, step: () => void): void {
+    const due = wallMs() + ms;
+    const wait = (): void => { if (uxWall === null || wallMs() >= due) step(); else appFrame(wait); };
+    appFrame(wait);
+  }
+  function watch(): void {
+    if (watching || disposed || (!covering && !readingsWait)) return;
+    watching = true;
+    appFrame(() => {
+      watching = false;
+      settleCover();
+      watch();
+    });
+  }
+  function settleCover(): void {
+    if (disposed) return;
+    const now = wallMs();
+    if (covering) {
+      const elapsed = now - covering.from;
+      const forecast = forecastIn(covering.id);
+      if (forecast) covering.forecastAt ??= now;
+      const stands = artworkStands(true);
+      const late = elapsed >= GRAPHICS_DEADLINE_MS &&
+        (covering.forecastAt === null || now - covering.forecastAt >= GRAPHICS_AFTER_FORECAST_MS || elapsed >= COVER_MOST_MS);
+      firstCover.progress(Math.min(0.96, 0.12 + (forecast ? 0.22 : 0) + (graphicsState === 'light' ? 0.6 : graphicsState === 'webgl' ? 0.1 + 0.46 * (visitorWarmShare?.() ?? 0) : 0) + (stands ? 0.1 : 0)));
+      if (forecast && graphicsState !== 'pending') firstCover.status('Bringing the sky into view…');
+      if ((forecast || elapsed >= FORECAST_DEADLINE_MS) && (stands || late)) revealScene();
+      return;
+    }
+    if (readingsWait) {
+      const elapsed = now - readingsWait.from;
+      const stands = pendingTab === null && (!currentPlace || forecastIn(currentPlace.id) || elapsed >= READINGS_MOST_MS / 2) && artworkStands(false);
+      if (stands) readingsWait.stoodAt ??= now; else readingsWait.stoodAt = null;
+      if ((readingsWait.stoodAt !== null && now - readingsWait.stoodAt >= readingsWait.alone && elapsed >= READINGS_OUT_MS) || elapsed >= READINGS_MOST_MS) {
+        readingsWait = null;
+        curtain.in();
+        lightMapSoon();
+      }
+    }
+  }
+  /** Where the simple pictures are shown, the map's land is read while the visitor rests: its page then opens without waiting on it. */
+  let lightMapAsked = false;
+  function lightMapSoon(): void {
+    if (lightMapAsked || graphicsState !== 'light') return;
+    lightMapAsked = true;
+    const idle = (window as unknown as { requestIdleCallback?: (step: () => void, options?: { timeout: number }) => void }).requestIdleCallback;
+    const ask = () => { if (!disposed) void lightMapGeography().catch(() => undefined); };
+    if (idle) idle(ask, { timeout: 3000 }); else after(900, ask);
+  }
+  /** The cover is asked to stand for the place chosen: its forecast and its picture are waited for behind it. */
+  function coverPlace(place: LivePlace): void {
+    if (!visitor || sceneShown) return;
+    covering = { id: place.id, from: wallMs(), forecastAt: null };
+    curtain.hold();
+    firstCover.raise(place.name ? `Reading the sky over ${place.name}…` : 'Reading the sky…');
+    firstCover.progress(0.12);
+    watch();
+  }
+  /** The cover leaves onto the artwork alone; its readings follow. */
+  function revealScene(): void {
+    covering = null;
+    sceneShown = true;
+    pageKey = pageKeyOf(store.address());
+    firstCover.progress(1);
+    curtain.hold();
+    readingsWait = { from: wallMs(), stoodAt: null, alone: ARTWORK_AFTER_COVER_MS };
+    render();
+    // One tick of the display with the page under the cover as it will be seen, then the fade.
+    appFrame(() => { firstCover.lift(); });
+    after(400, () => firstCover.lift());
+    watch();
+  }
+  /** The cover leaves onto the place picker (a first visit, or a place that could not be restored). */
+  let pickerShown = false;
+  function revealPicker(): void {
+    if (!visitor || sceneShown) return;
+    // A place that could not be kept (its lookup failed, the device's answer was withdrawn): the cover waits for it no longer.
+    covering = null;
+    if (pickerShown) { firstCover.lift(); return; }
+    pickerShown = true;
+    const lift = () => { if (!disposed && !covering) appFrame(() => appFrame(() => { if (!covering) firstCover.lift(); })); };
+    void Promise.race([typeFontReady().catch(() => undefined), new Promise<void>((resolve) => after(1200, resolve))]).then(lift);
+    after(2000, () => { if (!disposed && !covering) firstCover.lift(); });
+    // The picture's program is asked for while the visitor reads the picker: it is on hand when a place is chosen.
+    const idle = (window as unknown as { requestIdleCallback?: (step: () => void, options?: { timeout: number }) => void }).requestIdleCallback;
+    const ask = () => { if (!disposed) void import('./graphics/runtime').catch(() => undefined); };
+    if (idle) idle(ask, { timeout: 2500 }); else after(600, ask);
+  }
+  /** The readings go and wait for the artwork of the page arrived at. */
+  function readingsLeave(): void {
+    if (!visitor || !sceneShown) return;
+    curtain.out();
+    const now = wallMs();
+    if (readingsWait) readingsWait.stoodAt = null;
+    else readingsWait = { from: now, stoodAt: null, alone: ARTWORK_ALONE_MS };
+    watch();
+  }
+  function lightLeaves(): void {
+    if (lightLeaving || disposed) return;
+    lightLeaving = true;
+    document.documentElement.setAttribute('data-light-leaving', '');
+    after(460, () => {
+      lightLeaving = false;
+      document.documentElement.removeAttribute('data-light-leaving');
+      if (!disposed) render();
+    });
+  }
   function completeVisitorFrame(seconds: number) {
     if (disposed || !graphics || graphics.mode() === 'light') return;
     const owner = graphics;
@@ -460,13 +622,17 @@ const source = createSource(config, address, {
     if (disposed || graphics !== owner) return;
     const mode = owner.mode();
     if (changed && runtime && mode !== 'light') {
-      const width = frameWidth();
-      const height = frameHeight();
+      // The level's programs are made first, with the picture drawn last still in sight; the canvas takes its new
+      // size in the tick that draws the next frame (`resizeDue`), so a change of level is never a black frame.
       runtime.setLevel(mode);
-      runtime.resize(width, height, visitorRatio(width, height, window.devicePixelRatio), false);
+      resizeDue = true;
+      visitorMeet?.();
     }
-    if (!visitorFrameReady && mode !== 'light') {
+    steady.completed += 1;
+    if (!visitorFrameReady && mode !== 'light' && !steady.walking && steady.drawn > 0) {
       visitorFrameReady = true;
+      // In sight (the cover has gone, or never stood for this): the light scene leaves by a fade, not a cut.
+      if (sceneShown && !covering) lightLeaves();
       render();
     }
   }
@@ -474,6 +640,7 @@ const source = createSource(config, address, {
     if (disposed) return false;
     graphics = createVisitorGraphics(canvas, visitorFallback);
     resetVisitorGraphics();
+    graphicsState = graphics.mode() !== 'light' ? 'webgl' : 'light';
     return graphics.mode() !== 'light';
   }
 function resetVisitorGraphics() {
@@ -512,6 +679,8 @@ function resetVisitorGraphics() {
   }
   function visitorFallback() {
     if (disposed) return;
+    graphicsState = 'light';
+    steady.walking = false;
     canvasGlass = false;
     noPicture = null;
     releaseVisitorGraphics();
@@ -532,6 +701,7 @@ function resetVisitorGraphics() {
     source.values({ ...store.address(), place: place.id }, realInstantMs());
     forecastPreview = null;
     choosing = false;
+    coverPlace(place);
   }
 
   function restoreLocation(place: LivePlace) {
@@ -911,10 +1081,19 @@ function resetVisitorGraphics() {
         return;
       }
       if (now.route !== 'tonight' && now.route !== 'week') forecastPreview = null;
+      // A change of page or place: the readings wait for the artwork of the one arrived at (src/app/boot.ts).
+      const key = pageKeyOf(now);
+      if (sceneShown && key !== pageKey) {
+        pageKey = key;
+        steady.drawn = steady.completed = 0;
+        readingsLeave();
+      }
       render();
-      resetVisitorGraphics();
+      // The picture drawn last stays in sight while the arriving view is made: the light scene does not cut in.
+      graphics?.reset();
     }
     followGraphicsRoute?.();
+    if (visitor) visitorMeet?.();
     void source.load(now);
     if (!visitor) render();
   }
@@ -924,12 +1103,22 @@ function resetVisitorGraphics() {
     const at = store.address();
     const values = valuesNow();
     const forecast = at.route === 'tonight' || at.route === 'week';
-    const selected: VisitorTab = forecast ? 'forecast' : at.route === 'map' ? 'map'
-      : at.route === 'places' ? 'places' : 'now';
+    const selected: VisitorTab = pendingTab ?? (forecast ? 'forecast' : at.route === 'map' ? 'map'
+      : at.route === 'places' ? 'places' : 'now');
     const onTab = (tab: VisitorTab) => {
       if (disposed || !currentPlace) return;
       const page = tab === 'forecast' ? (store.address().route === 'week' ? 'week' : 'tonight') : tab;
-    if (store.address().route !== page) store.nav.go(page);
+      if (store.address().route === page) { if (pendingTab !== null) { pendingTab = null; render(); } return; }
+      if (!sceneShown) { store.nav.go(page); return; }
+      // The pill answers at once; the readings go; then the page moves (the artwork first, its readings after it).
+      pendingTab = tab;
+      readingsLeave();
+      render();
+      after(READINGS_OUT_MS, () => {
+        if (disposed || pendingTab !== tab) return;
+        pendingTab = null;
+        if (store.address().route !== page) store.nav.go(page); else render();
+      });
     };
   const place = currentPlace;
   const width = frameWidth(), height = frameHeight();
@@ -992,6 +1181,7 @@ function resetVisitorGraphics() {
   ) : null;
   if (locationOverlay && !currentPlace) {
     root.render(picker);
+    if (!restoringLocation) revealPicker();
     return;
   }
     const visitorFrame = visitor ? visitorNavigationForFrame() : undefined;
@@ -1000,7 +1190,7 @@ function resetVisitorGraphics() {
     <>
       <div style={{ display: 'contents' }} inert={locationOverlay}>
       <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note ?? (address.mode === 'probe' || !store.address().ui ? noPicture : null)}>
-        {visitor && needsLightScene() && (
+        {visitor && (needsLightScene() || lightLeaving) && (
           <LightScene {...facePropsOf(
             frameLayout(frameWidth(), frameHeight(),
               insetsAt(store.address(), frameWidth(), frameHeight()),
@@ -1061,6 +1251,8 @@ function resetVisitorGraphics() {
   };
   // A set that arrives or changes draws the interface again.
   source.onChange(render);
+  // What arrived may name another sculpture: its doors are walked before the frame that draws it.
+  if (visitor) source.onChange(() => { visitorMeet?.(); if (covering || readingsWait) settleCover(); });
   // Keep the device permission listener scoped to the current choice. A
   // permission change must never displace a manual location selected later.
   let stopWatchingDevice: (() => void) | undefined;
@@ -1429,6 +1621,14 @@ function resetVisitorGraphics() {
     // `window.drawn.warm()` is the readout: the first list's slices, each with its part and time, the longest, any
     // door heard; `after`, the second list's; `frames`, the frames drawn since and those of them that left room.
     const registered = warmList(live.drawn.info().world);
+    /** A visitor's page: the parts the four tabs draw for the weather in hand, in the tabs' order. */
+    const soonParts = (): string[] => {
+      const out: string[] = [];
+      for (const route of ['now', 'tonight', 'week', 'map', 'places'] as const) {
+        try { for (const part of live.partsAt(route)) if (!out.includes(part)) out.push(part); } catch { /* A screen that cannot be staged yet is met at its first use. */ }
+      }
+      return out;
+    };
     const listOf = (items: readonly WarmItem[]): Warm => createWarmPlan(items, (part, step) => live.warmPart(part, step), () => liveClock?.seconds() ?? 0);
     /** Empty until `writeWarm`: what the first frame draws is asked for when the page is about to meet it. */
     let warm = { cover: listOf([]), after: listOf([]) };
@@ -1458,7 +1658,9 @@ function resetVisitorGraphics() {
       warmPlan = warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns ? 'live' : 'first');
       warmFor = live.partsOf();
       warmWrites += 1;
-      const plans = warmPlans(registered, warmFor, warmPlan);
+      // A visitor's page: what the arriving view draws, whole, before its frame; then the views one tap away (the
+      // four tabs, for the weather in hand), behind the cover while its budget lasts and behind the page after it.
+      const plans = visitor && warmPlan === 'first' ? visitorWarmPlans(registered, warmFor, soonParts()) : warmPlans(registered, warmFor, warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
       preloader.list([...preloaderOwn, ...warm.cover.read().listed, ...preloaderLast]);
     };
@@ -1499,9 +1701,12 @@ function resetVisitorGraphics() {
     warmWaiters.add(settle);
     walking = true;
       const now = () => liveClock?.seconds() ?? 0;
+      // A visitor's walk never holds the picture for ever: a door that waits on a file is left to its first use.
+      const began = now(), most = covering ? COVER_WALK_MOST_SECONDS : VIEW_WALK_MOST_SECONDS;
       const one = () => {
       for (const until = now() + (stepWalk ? WARM_STEP_TURN_SECONDS : 0); ;) {
         if (!ownsRuntime()) return settle();
+        if (visitor && now() - began >= most) return settle();
         const slice = warm.cover.slice();
         if (slice === null || !ownsRuntime()) return settle();
           if (slice.said === 'done' && slice.heard === null) preloader.meet(slice.part);
@@ -1822,6 +2027,43 @@ function resetVisitorGraphics() {
     let tickBefore: number | null = null, heldTicks = 0, afterOver = false, starved = 0;
     let tickQueued = false;
     let tickPaused = false;
+    /** A visitor's page: the doors are due a walk before the next frame; what the last walk was written for. */
+    let meetDue = false, metKey: string | null = null;
+    /**
+     * The doors of what the page is about to draw are walked with no frame drawn, so the picture drawn last stays in
+     * sight and no program is linked, no texture filled, inside a frame the visitor sees. Then, while the cover still
+     * stands and its budget lasts, the views one tap away. A list already walked is not walked again.
+     */
+    const meetArriving = (): void => {
+      const key = `${live.partsOf().join(' ')}|${graphics?.mode() ?? ''}|${frameWidth()}x${frameHeight()}`;
+      if (key === metKey) return;
+      metKey = key;
+      writeWarm();
+      afterOver = false;
+      steady.walking = true;
+      const ended = (): void => {
+        if (!ownsRuntime()) return;
+        steady.walking = false;
+        steady.drawn = steady.completed = 0;
+        graphics?.reset();
+        // What changed while the doors were walked is met before the next frame.
+        if (meetDue) queueTick();
+      };
+      void warmUp().then(() => {
+        if (!ownsRuntime() || !covering) return ended();
+        // Behind the cover: the views one tap away, a slice a turn, until the budget is spent.
+        walking = true;
+        const from = covering.from;
+        const one = (): void => {
+          if (!ownsRuntime()) return;
+          if (afterOver || meetDue || !covering || wallMs() - from >= SOON_BUDGET_MS) { walking = false; return ended(); }
+          const slice = warm.after.slice();
+          if (slice === null) { afterOver = true; walking = false; return ended(); }
+          (slice.said === 'wait' ? painted : turn)(one);
+        };
+        turn(one);
+      });
+    };
     const queueTick = () => {
       if (!ownsRuntime() || tickQueued) return;
       if (visitor && document.hidden) { tickPaused = true; return; }
@@ -1842,7 +2084,10 @@ function resetVisitorGraphics() {
     if (disposed || runtime !== live) return;
     if (visitor) {
       const owner = graphics;
+      // A walk of the doors draws no frame: the watch for a card that stopped answering is not run against it.
+      if (owner && walking) owner.reset();
       if (!owner || !owner.active(began) || graphics !== owner || runtime !== live) return;
+      if (meetDue && !walking) { meetDue = false; meetArriving(); }
     }
       // The level's rule counts the frames the card has finished (the gate's fences seen ended at this tick), not
       // the ticks that drew: on a card that lags, ticks go on drawing for a while and say nothing of its rate.
@@ -1866,11 +2111,17 @@ function resetVisitorGraphics() {
         }
         letGo();
       }
+      if (visitor && resizeDue) {
+        resizeDue = false;
+        const width = frameWidth(), height = frameHeight();
+        live.resize(width, height, visitorRatio(width, height, window.devicePixelRatio), false);
+      }
       pointerFrame();
       pictureClock!.frame();
       const at = pictureClock!.seconds();
       drawOne();
       if (runtimeEvents.signal.aborted || disposed) return;
+      steady.drawn += 1;
       firstDrawSeconds ??= liveClock!.seconds() - began;
       // While the opening runs the page looks at each frame it drew (src/app/hold.ts, `holdsAtFrame`). One that holds a
       // part which cannot draw yet is not shown: the picture before it is drawn again in its place, the clock stands
@@ -1939,7 +2190,7 @@ function resetVisitorGraphics() {
     // is not seen, the frame's element takes the sky as its ground, and the interface is drawn again with the page's fill.
     layoutStep = (sky) => {
       if (!ownsRuntime()) return;
-      if (visitor) { resetVisitorGraphics(); return; }
+      if (visitor) { resetVisitorGraphics(); steady.drawn = steady.completed = 0; meetDue = true; return; }
       if (sky !== null && !skyStands) { skyOver(sky); render(); }
       writeWarm();
       afterOver = false;
@@ -1967,6 +2218,12 @@ function resetVisitorGraphics() {
     // (autopilot), which draws at the level it always did, and never under `gate=off`: that page's clock is a
     // builder's, stepped by a script, and a probe would spend its steps.
     if (visitor) {
+      // Nothing is drawn that was not made first: the doors of what the first frame draws are walked before it.
+      visitorMeet = () => { if (ownsRuntime()) meetDue = true; };
+      visitorWarmShare = () => { const read = warm.cover.read(); return read.listed.length === 0 ? 0 : read.done / read.listed.length; };
+      // The readout of a visitor's page for a check (tools/ux-measure.mjs): the walk, the frames, the card's rate and level.
+      Object.assign(window.drawn as object, { visitor: () => ({ ...steady, walkingNow: walking, meetDue, metKey, graphics: graphics?.read() ?? null, level: graphics?.mode() ?? null, covering: covering !== null, sceneShown, curtain: curtain.read(), frameReady: visitorFrameReady, lacking: partsLacking(live.drawn.info()) }) });
+      meetDue = true;
       queueTick();
     } else if (address.mode === 'live' && levelWord === null && gate.read().mode !== 'off') {
       // While the probe runs the picture's clock stands and the page is not shown (as where the opening holds on

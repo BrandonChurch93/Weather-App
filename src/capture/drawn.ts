@@ -371,6 +371,8 @@ export interface Runtime {
    * the view has no world.
    */
   partsOf(): string[];
+  /** The parts another screen of the address in hand draws at rest (the page's own layout, kind and place); empty where the view has no world. */
+  partsAt(route: Address['route']): string[];
   warmPart(part: string, step?: 'empty' | 'fill'): 'done' | 'more' | 'wait';
   renderer: CoreRenderer;
 }
@@ -1780,6 +1782,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     warmBuffers: () => world?.warmBuffers(layout()) ?? 0,
     partsOf: () => (world ? [...new Set(warmFrames().flatMap((one) => one.parts))] : []),
+    // A visitor's page (src/app/main.tsx, `soonParts`): the parts another screen of the address in hand draws at rest, so
+    // the views one tap away can be made before they are asked for. Staged without a face; nothing is made or drawn.
+    partsAt: (route) => {
+      if (!world) return [];
+      const shown = address.mode === 'capture' ? moverTarget(mover) : shownOf(address);
+      return world.partsOf({ ...stageFrame(inputOf({ ...shown, address: { ...shown.address, route } })), reducedMotion: mover.reducedMotion });
+    },
     warmPart: (part, step) => {
       if (!world) return 'done';
       // The page's own door, met by the first call of the first list (a slice of its own, under the name the list

@@ -21,11 +21,11 @@ export function visitorRatio(level: Level, width: number, height: number, dpr: n
 
 // Request the actual canvas once. The runtime reuses this context, so the
 // options match core/renderer. Live layout transitions also read the old frame.
-function acquire(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
+function acquire(canvas: HTMLCanvasElement, forced: boolean): WebGL2RenderingContext | null {
   try {
     return canvas.getContext('webgl2', {
       alpha: false, antialias: false, depth: true, stencil: false, premultipliedAlpha: true,
-      preserveDrawingBuffer: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true,
+      preserveDrawingBuffer: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !forced,
     });
   } catch { return null; }
 }
@@ -42,13 +42,16 @@ function software(gl: WebGL2RenderingContext): boolean {
  * the callback is for later failures only. Stop scheduling work and dispose
  * the runtime before calling dispose(). A retry must use a new canvas. */
 export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (reason: GraphicsFallback) => void) {
-  const gl = acquire(canvas);
   const doc = canvas.ownerDocument;
+  // A check's own word (`graphics=force` in the address): draw the 3D picture on a machine that draws in software,
+  // and never leave it for being slow. For measuring the warm-up and the page moves where no GPU exists.
+  const forced = /[?&]graphics=force(?:&|#|$)/.test(doc.defaultView?.location?.href ?? '');
+  const gl = acquire(canvas, forced);
   const device = doc.defaultView?.navigator as (Navigator & { deviceMemory?: number }) | undefined;
   const memory = device?.deviceMemory ?? Infinity;
   const cores = device?.hardwareConcurrency || Infinity;
   let level: Level = memory <= 2 || cores <= 2 ? 'low' : memory <= 4 || cores <= 4 ? 'medium' : 'high';
-  let reason: GraphicsFallback | null = !gl ? 'no-webgl2' : gl.isContextLost() ? 'context-lost' : software(gl) ? 'software' : null;
+  let reason: GraphicsFallback | null = !gl ? 'no-webgl2' : gl.isContextLost() ? 'context-lost' : !forced && software(gl) ? 'software' : null;
   let disposed = false;
   let last: number | null = null;
   let waitingSince: number | null = null;
@@ -83,7 +86,7 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
     if (gl?.isContextLost()) fallback('context-lost');
     else if (!doc.hidden) {
       waitingSince ??= nowSeconds;
-      if (nowSeconds - waitingSince >= (last === null ? 12 : 4)) fallback('stalled');
+      if (!forced && nowSeconds - waitingSince >= (last === null ? 12 : 4)) fallback('stalled');
     }
     return mode() !== 'light';
   }
@@ -116,6 +119,7 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
       left.add(level);
     } else if (over >= 10 && up && !left.has(up)) next = up;
     if (next === null) {
+      if (forced) return false;
       fallback('slow');
       return false;
     }

@@ -187,6 +187,23 @@ export function warmPlans(registered: readonly string[], first: readonly string[
 }
 
 /**
+ * A VISITOR'S LISTS. First, whole: what the arriving view draws (`first`), so its frame links no program and fills
+ * no texture in sight. After: the parts one tap away (`soon`: the tabs' views for the weather in hand), whole, a slice
+ * a call; the slabs last, as in `warmPlans`. A part no list names is met at the change of view that first draws it,
+ * before that view's frame (src/app/main.tsx, `meetArriving`): a phone is not asked to hold every kind's sculpture.
+ */
+export function visitorWarmPlans(registered: readonly string[], first: readonly string[], soon: readonly string[]): WarmPlans {
+  if (first.length === 0) return { cover: [], after: [] };
+  const known = (part: string): boolean => part === WARM_PIPELINE || registered.includes(part);
+  const rest = soon.filter((part, at) => known(part) && !first.includes(part) && soon.indexOf(part) === at);
+  const slab = (part: string): boolean => part.endsWith('-slab');
+  return {
+    cover: first.map((part): WarmItem => ({ part })),
+    after: [...rest.filter((part) => !slab(part)), ...rest.filter(slab)].map((part): WarmItem => ({ part })),
+  };
+}
+
+/**
  * WHAT IS READ OVER THE COVER ANSWERS (src/app/main.tsx, `unseen`), so the address may change while the cover
  * stands, and the first list was written for the screen the page opened on, every other part EMPTY. MEASURED by the
  * land's builder and the frame's, Dec 12, 2026 (row 511; the lead's D823): a visitor who went to the Map under the

@@ -218,14 +218,30 @@ describe('forecast-first startup and the Showcase cover', () => {
     expect(line).toBe(earlyLine);
   });
 
-  it('ships a root and a module, not a cover or a blocking inline timer for visitors', () => {
+  it('ships a root, a module and the visitor\'s own cover drawn by the document alone', () => {
     expect(page).toMatch(/<div id="root"><\/div>/);
-    expect(page.match(/<script\b/g)).toHaveLength(2);
+    // Three inline scripts (which pages take the cover; the cover's hands; the Showcase layer) and the one module.
+    expect(page.match(/<script\b/g)).toHaveLength(4);
+    expect(page.match(/<script\b[^>]*\bsrc=/g)).toHaveLength(1);
     expect(page).toMatch(/<script>[\s\S]+?<\/script>\s*<script type="module" src="\.\/src\/app\/main\.tsx"/);
     expect(page).toMatch(/<script\b[^>]*type="module"[^>]*src="[^"]*main\.tsx"/);
     expect(page).toContain("layer.id = '" + PRELOADER_ID + "'");
     expect(page).not.toMatch(/<div\b[^>]*\bid=["']pre["']/);
-    expect(page).not.toMatch(/localStorage|setTimeout|requestAnimationFrame/);
+    expect(page).not.toMatch(/localStorage|requestAnimationFrame/);
+    // The visitor's cover is in the document before any file of the program: seen with the first paint, it asks for nothing.
+    const cover = page.slice(page.indexOf('<div id="boot"'), page.indexOf('<script', page.indexOf('<div id="boot"')));
+    expect(page.indexOf('<div id="boot"')).toBeGreaterThan(-1);
+    expect(page.indexOf('<div id="boot"')).toBeLessThan(page.indexOf('<script type="module"'));
+    expect(cover).toMatch(/<h1[^>]*>Weather<\/h1>/);
+    expect(cover).toMatch(/role="status"[^>]*aria-live="polite"|aria-live="polite"[^>]*role="status"/);
+    expect(cover).toContain('Trouble loading?');
+    expect(cover).toContain('Reload Weather');
+    expect(cover).not.toMatch(/\b(?:src|href)=|url\((?!#)/);
+    expect(page).toMatch(/prefers-reduced-motion/);
+    expect(page).toMatch(/env\(safe-area-inset-top\)/);
+    // A page that is filmed, probed or run by the autopilot never shows it.
+    expect(page).toContain("setAttribute('data-boot', 'off')");
+    expect(page).toMatch(/\[data-boot=["']?off["']?\]\s*#boot\s*\{\s*display:\s*none/);
     expect(main).toMatch(/visitor\s*=\s*address\.mode === 'live' && address\.data === 'live' && frameGateOn/);
     expect(main).toMatch(/preloaderRuns\s*=\s*address\.mode === 'live' && frameGateOn && !visitor/);
     expect(main).toMatch(/preloaderRuns\s*\?\s*mountCover\(document,/);

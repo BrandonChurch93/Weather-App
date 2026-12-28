@@ -33,3 +33,31 @@
 @media (max-width: 700px) {
   .visitor-notice { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
+
+/*
+ * The curtain over the readings (src/app/boot.ts): no reading is seen before the artwork it stands on. `out`: the
+ * page's type is not seen and takes no finger; `in`: it comes by a short fade. The tabs and the search field are
+ * not readings and stay. The figures are READINGS_OUT_MS and READINGS_IN_MS.
+ */
+html[data-readings] [data-interface] > [data-part]:not([data-visitor-nav], [data-part='search-field']),
+html[data-readings] [data-part='visitor-forecast'],
+html[data-readings] [data-part='visitor-map'] {
+  transition: opacity 280ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+html[data-readings='out'] [data-interface] > [data-part]:not([data-visitor-nav], [data-part='search-field']),
+html[data-readings='out'] [data-part='visitor-forecast'],
+html[data-readings='out'] [data-part='visitor-map'] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition-duration: 170ms;
+}
+html[data-readings-sudden] [data-interface] > [data-part]:not([data-visitor-nav], [data-part='search-field']),
+html[data-readings-sudden] [data-part='visitor-forecast'],
+html[data-readings-sudden] [data-part='visitor-map'] {
+  transition: none;
+}
+/* The light scene leaves by a fade where the canvas takes its place in sight. */
+html[data-light-leaving] [data-light-scene] {
+  opacity: 0;
+  transition: opacity 420ms ease;
+}

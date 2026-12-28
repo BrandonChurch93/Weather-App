@@ -16,8 +16,9 @@ export function locate(base: Pick<Base, 'grid' | 'box'>, lat: number, lon: numbe
 // Keep a single reduced copy; the canvas never scales with device pixel ratio.
 async function loadBase(): Promise<Base> {
   const image = new Image();
-  image.src = '/land/lines.png';
-  const [sheet] = await Promise.all([fetch('/land/land.json').then(r => r.json()), image.decode()]);
+  // Read beside the page, not at the host's root: the app is served from a folder.
+  image.src = new URL('land/lines.png', document.baseURI).href;
+  const [sheet] = await Promise.all([fetch(new URL('land/land.json', document.baseURI).href).then(r => r.json()), image.decode()]);
   const { grid, layers } = parseFieldsMeta(await shippedReader(sheet.cutBy.meta));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(image.width / 2);
