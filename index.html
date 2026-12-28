@@ -37,7 +37,7 @@
         }
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-D52glBtd.js"></script>
+    <script type="module" crossorigin src="./assets/index-SkgK-EDX.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DRW34idl.js">
     <link rel="modulepreload" crossorigin href="./assets/zoneIndex-Q3npLEsH.js">
     <link rel="modulepreload" crossorigin href="./assets/showcase-B7fJJEgs.js">
@@ -91,7 +91,7 @@
         function lift() {
           if (!up) return; up = false;
           timers.forEach(clearTimeout); timers = [];
-          cover.style.transitionDuration = ''; cover.setAttribute('data-lift', ''); cover.setAttribute('aria-busy', 'false'); cover.setAttribute('aria-hidden', 'true');
+          cover.setAttribute('data-lift', ''); cover.setAttribute('aria-busy', 'false'); cover.setAttribute('aria-hidden', 'true');
           hide = setTimeout(function () { cover.setAttribute('data-gone', ''); }, 620);
         }
         function raise(text) {
@@ -99,8 +99,8 @@
           up = true; share = 0; clearTimeout(hide);
           bar.removeAttribute('data-set'); calm(); if (text) status(text);
           cover.removeAttribute('data-gone'); cover.removeAttribute('aria-hidden');
-          // Up quickly, so the page changing beneath is not glimpsed; away slowly.
-          cover.style.transitionDuration = '.18s'; void cover.offsetWidth; cover.removeAttribute('data-lift');
+          // Up at once, so the page changing beneath is never glimpsed; away by its fade.
+          cover.style.transition = 'none'; cover.removeAttribute('data-lift'); void cover.offsetWidth; cover.style.transition = '';
         }
         cover.querySelector('[data-boot-reload]').addEventListener('click', function () { location.reload(); });
         // A file of the program that fails to arrive says so at once.
