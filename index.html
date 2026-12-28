@@ -37,11 +37,11 @@
         }
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-DuWn5tpj.js"></script>
+    <script type="module" crossorigin src="./assets/index-BL0t3hLF.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DRW34idl.js">
     <link rel="modulepreload" crossorigin href="./assets/zoneIndex-Q3npLEsH.js">
     <link rel="modulepreload" crossorigin href="./assets/showcase-B7fJJEgs.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-CtnBv8E9.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-CbTYe8-q.css">
     <link rel="modulepreload" crossorigin="" href="./assets/scene-tables-330db3fdd85d21a0.js">
   </head>
   <body>
@@ -88,9 +88,12 @@
         function calm() { retry.hidden = true; cover.removeAttribute('data-trouble'); cover.setAttribute('aria-busy', 'true'); }
         function progress(value) { share = Math.max(share, Math.min(1, value)); bar.setAttribute('data-set', ''); bar.style.setProperty('--b', share.toFixed(3)); }
         function later(step, ms) { timers.push(setTimeout(step, ms)); }
+        // A thousandth less than opaque: no eye or screen shows it, and the display now draws the page beneath, so the fade plays over a page already drawn (src/app/boot.ts).
+        function thin() { if (up) cover.style.opacity = '.999'; }
         function lift() {
           if (!up) return; up = false;
           timers.forEach(clearTimeout); timers = [];
+          cover.style.opacity = '';
           cover.setAttribute('data-lift', ''); cover.setAttribute('aria-busy', 'false'); cover.setAttribute('aria-hidden', 'true');
           hide = setTimeout(function () { cover.setAttribute('data-gone', ''); }, 620);
         }
@@ -100,7 +103,7 @@
           bar.removeAttribute('data-set'); calm(); if (text) status(text);
           cover.removeAttribute('data-gone'); cover.removeAttribute('aria-hidden');
           // Up at once, so the page changing beneath is never glimpsed; away by its fade.
-          cover.style.transition = 'none'; cover.removeAttribute('data-lift'); void cover.offsetWidth; cover.style.transition = '';
+          cover.style.transition = 'none'; cover.style.opacity = ''; cover.removeAttribute('data-lift'); void cover.offsetWidth; cover.style.transition = '';
         }
         cover.querySelector('[data-boot-reload]').addEventListener('click', function () { location.reload(); });
         // A file of the program that fails to arrive says so at once.
@@ -113,7 +116,7 @@
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', queued); else queued();
         later(function () { if (!started) trouble('This is taking longer than usual.'); }, ARRIVE_MS);
         window.__boot = {
-          from: from, status: status, progress: progress, trouble: trouble, calm: calm, lift: lift, raise: raise, later: later,
+          from: from, status: status, progress: progress, trouble: trouble, calm: calm, lift: lift, thin: thin, raise: raise, later: later,
           up: function () { return up; },
           started: function () { started = true; calm(); },
         };
