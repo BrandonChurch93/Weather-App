@@ -371,9 +371,13 @@ export interface Runtime {
    * the view has no world.
    */
   partsOf(): string[];
+  /** The parts the objects of the address AT REST stand on (the same frame `partsOf()` reads): what a frame of the page arrived at holds once it is whole. Nothing is made or drawn. */
+  restParts(): string[];
+  /** The source's values changed (a forecast landed) with no frame drawn since: what `partsOf()` and the doors are handed is staged anew at their next call. */
+  dataMoved(): void;
   /** The parts another screen of the address in hand draws at rest (the page's own layout, kind and place); empty where the view has no world. */
   partsAt(route: Address['route']): string[];
-  warmPart(part: string, step?: 'empty' | 'fill'): 'done' | 'more' | 'wait';
+  warmPart(part: string, step?: 'empty' | 'fill' | 'frame'): 'done' | 'more' | 'wait';
   renderer: CoreRenderer;
 }
 
@@ -1782,6 +1786,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     warmBuffers: () => world?.warmBuffers(layout()) ?? 0,
     partsOf: () => (world ? [...new Set(warmFrames().flatMap((one) => one.parts))] : []),
+    dataMoved: () => { warmHeld = null; },
+    restParts: () => (world ? [...new Set((warmFrames()[0]?.frame.objects ?? []).map((object) => object.part))] : []),
     // A visitor's page (src/app/main.tsx, `soonParts`): the parts another screen of the address in hand draws at rest, so
     // the views one tap away can be made before they are asked for. Staged without a face; nothing is made or drawn.
     partsAt: (route) => {

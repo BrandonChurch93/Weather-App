@@ -1,4 +1,4 @@
-// node tools/ux-measure.mjs [--base http://localhost:8080/Weather-App/] [--size phone|tablet|desktop] [--force] [--slow] [--out dir] [--video]
+// node tools/ux-measure.mjs [--base http://localhost:8080/Weather-App/] [--size phone|tablet|desktop] [--force] [--slow] [--out dir] [--video] [--doors walk|after|card]
 // A visitor's first visit and four page moves, timed in a real browser: when the first paint came, when the
 // preloader left, the long tasks, and the frames of each page move. `--force` adds `graphics=force` so the 3D
 // picture is drawn where the machine draws in software; `--slow` throttles the CPU 4x and the network to "Fast 3G".
@@ -73,7 +73,8 @@ const seen = () => page.evaluate(() => {
   };
 });
 
-const query = flag('force') ? '?graphics=force' : '';
+const words = [flag('force') ? 'graphics=force' : '', value('doors', '') ? `doors=${value('doors', '')}` : ''].filter(Boolean);
+const query = words.length ? `?${words.join('&')}` : '';
 const started = Date.now();
 await page.goto(base + query, { waitUntil: 'commit' });
 const timeline = [];
@@ -155,6 +156,8 @@ for (const tab of ['Forecast', 'Map', 'Places', 'Now']) {
 }
 await shot('05-end');
 const ux = await page.evaluate(() => window.__ux);
+// The page's own readout of its first page (src/app/main.tsx `uxNote`): which way the programs were made, how many, and when each step fell.
+const own = await page.evaluate(() => { const v = window.drawn?.visitor?.(); if (!v) return null; const at = (word) => v.log?.find(([, line]) => line.includes(word))?.[0] ?? null; const from = at('place chosen'); const after = (word) => (at(word) === null || from === null ? null : at(word) - from); return { way: v.way ?? null, programsMade: v.programsMade ?? null, coverLeavesAfterChoiceMs: after('cover leaves'), coverWord: v.log?.find(([, line]) => line.includes('cover leaves'))?.[1] ?? null, canvasInSightAfterChoiceMs: after('canvas in sight'), readingsInAfterChoiceMs: after('readings in') }; }).catch(() => null);
 const load = ux.long.filter(([at]) => at <= settledAt);
 const report = {
   base: base + query, size: sizeName, slow: flag('slow'), force: flag('force'),
@@ -162,7 +165,7 @@ const report = {
   pickerUsableMs: pickerAt, placeChosenMs: chosenAt,
   readingAfterChoiceMs: readingAt === null ? null : readingAt - chosenAt, pictureAfterChoiceMs: pictureAt === null ? null : pictureAt - chosenAt,
   loadLongTasks: load.length, loadLongTaskMs: load.reduce((sum, [, length]) => sum + length, 0), loadWorstLongMs: Math.max(0, ...load.map(([, length]) => length)),
-  moves, errors: [...new Set(errors)].slice(0, 20),
+  own, moves, errors: [...new Set(errors)].slice(0, 20),
 };
 writeFileSync(join(out, 'report.json'), JSON.stringify({ report, timeline }, null, 1));
 console.log(JSON.stringify(report, null, 1));

@@ -43,7 +43,7 @@ describe('row 511: the address changed under the cover', () => {
   it('a walk of the list written again asks the slab\'s door with no step until it says done: the land\'s whole work, as on a page opened at the Map', () => {
     const asked: string[] = [];
     let slabLeft = 3;
-    const door = (part: string, step?: 'empty' | 'fill'): WarmAnswer => {
+    const door = (part: string, step?: 'empty' | 'fill' | 'frame'): WarmAnswer => {
       asked.push(`${part}:${step ?? 'whole'}`);
       if (part === 'map-slab' && step === undefined) { slabLeft -= 1; return slabLeft > 0 ? 'more' : 'done'; }
       return 'done';

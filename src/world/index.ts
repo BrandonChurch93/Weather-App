@@ -196,8 +196,12 @@ export interface World {
   dispose(): void;
 }
 
-/** The two steps of the door by name: make behind the cover, fill after it (`World.warmPart`, `PartDrawer.warmBuffers`). */
-export type WarmStep = 'empty' | 'fill';
+/**
+ * The steps of the door by name: make behind the cover, fill after it (`World.warmPart`, `PartDrawer.warmBuffers`).
+ * `frame`: the part whole as with no step, but of what a part can EVER wear only what the frame handed wears (a door
+ * that lists more than its frame's, the small things': src/world/small/index.ts); the rest at a later call with no step.
+ */
+export type WarmStep = 'empty' | 'fill' | 'frame';
 
 /** The name of the pipeline's own door in `partsOf` and `warmPart`: no part of parts/PARTS.json has it. */
 export const WARM_PIPELINE = 'pipeline';

@@ -38,7 +38,7 @@ export const WARM_MOST_WAIT_SECONDS = PRELOADER_LEFT_ALONE_SECONDS;
 export const WARM_MOST_CALLS_KNOWN = 392;
 
 /** What a door is asked for: no step is the part whole. */
-export type WarmStep = 'empty' | 'fill';
+export type WarmStep = 'empty' | 'fill' | 'frame';
 /** What a door says: the part is met, it has more to do, or the card is building and a frame must pass. */
 export type WarmAnswer = 'done' | 'more' | 'wait';
 /** One line of a list written ahead. */
@@ -187,16 +187,45 @@ export function warmPlans(registered: readonly string[], first: readonly string[
 }
 
 /**
+ * HOW A VISITOR'S PAGE COMES BY ITS PROGRAMS. A door links every program its part can ever wear, one a call, and each
+ * call holds the page until the card has linked it: behind the cover that was 69 programs where the first frame
+ * draws by 34 (MEASURED Dec 28, 2026, software drawing, Denver sunny, desktop).
+ * 'card': the card links off the page's thread (`parallel`: KHR_parallel_shader_compile), so the doors ASK for their
+ * programs and wait for none, and the frame is drawn once the card has built them (src/app/main.tsx, `askingDoor`).
+ * 'frame': it cannot, so no door is walked before a frame, the frame links its own programs alone, and the doors are
+ * walked behind the page at rest.
+ * 'doors': the doors first, each waited for, as before. A check's words in the address name a way: `doors=walk`
+ * ('doors'), `doors=after` ('frame'), `doors=card` ('card', only where the card can).
+ */
+export function programsWay(parallel: boolean, search: string): 'card' | 'frame' | 'doors' {
+  const word = /[?&]doors=(walk|after|card)(?:&|#|$)/.exec(search)?.[1];
+  if (word === 'walk') return 'doors';
+  if (word === 'after') return 'frame';
+  return parallel ? 'card' : 'frame';
+}
+
+/**
  * A VISITOR'S LISTS. First, whole: what the arriving view draws (`first`), so its frame links no program and fills
  * no texture in sight. After: the parts one tap away (`soon`: the tabs' views for the weather in hand), whole, a slice
  * a call; the slabs last, as in `warmPlans`. A part no list names is met at the change of view that first draws it,
  * before that view's frame (src/app/main.tsx, `meetArriving`): a phone is not asked to hold every kind's sculpture.
  */
-export function visitorWarmPlans(registered: readonly string[], first: readonly string[], soon: readonly string[]): WarmPlans {
+export function visitorWarmPlans(registered: readonly string[], first: readonly string[], soon: readonly string[], way: 'card' | 'frame' | 'doors' = 'doors'): WarmPlans {
   if (first.length === 0) return { cover: [], after: [] };
   const known = (part: string): boolean => part === WARM_PIPELINE || registered.includes(part);
-  const rest = soon.filter((part, at) => known(part) && !first.includes(part) && soon.indexOf(part) === at);
   const slab = (part: string): boolean => part.endsWith('-slab');
+  if (way !== 'doors') {
+    // After: the pipeline's other programs (every view and move draws by them), then the parts of the views one tap
+    // away in the tabs' order, the arriving view's own among them (a door makes all its part can ever wear: another
+    // hour's icon, a body part-way in a move), slabs last. Before: nothing where the frame links its own ('frame');
+    // where the card links off the page ('card'), the arriving view's doors, each for what its frame wears (`frame`).
+    const all = [WARM_PIPELINE, ...soon, ...first].filter((part, at, list) => known(part) && list.indexOf(part) === at);
+    return {
+      cover: way === 'card' ? first.map((part): WarmItem => ({ part, step: 'frame' })) : [],
+      after: [...all.filter((part) => !slab(part)), ...all.filter(slab)].map((part): WarmItem => ({ part })),
+    };
+  }
+  const rest = soon.filter((part, at) => known(part) && !first.includes(part) && soon.indexOf(part) === at);
   return {
     cover: first.map((part): WarmItem => ({ part })),
     after: [...rest.filter((part) => !slab(part)), ...rest.filter(slab)].map((part): WarmItem => ({ part })),

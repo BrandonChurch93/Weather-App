@@ -975,7 +975,7 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
     warmBuffers(_renderer, layout: Layout, frame, step) {
       if (step === FILL) return false;
       const given = frame ? doorPass(frame, ICON_BOX_PART) : handed, pass = given && given.frame.format.layout === layout && given.frame.format.diagnostic !== OFF_VIEW ? given : null;
-      return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, STANDS); } }), all, GLASS_ALONE);
+      return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, STANDS); } }), step === 'frame' ? [] : all, GLASS_ALONE);
     },
     dispose: () => shop.dispose(),
   };
@@ -1252,7 +1252,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
       const given = frame ? doorPass(frame, RING_PART_NAME) : handed, pass = given && given.frame.format.layout === layout ? given : null;
       // At rest at every level (in capture, at its own alone), so a step of the level makes nothing either.
       const tiers = pass ? (pass.frame.format.tier === 'final' ? (['final'] as const) : LEVELS) : [];
-      return shop.door(pass && (() => { for (const tier of tiers) walk({ ...pass, frame: { ...pass.frame, format: { ...pass.frame.format, tier } } }, true); }), all, RING_PASSES);
+      return shop.door(pass && (() => { for (const tier of tiers) walk({ ...pass, frame: { ...pass.frame, format: { ...pass.frame.format, tier } } }, true); }), step === 'frame' ? [] : all, RING_PASSES);
     },
     dispose: () => shop.dispose(),
   };
