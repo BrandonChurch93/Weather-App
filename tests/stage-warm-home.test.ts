@@ -44,11 +44,13 @@ describe('the doors\' home screens', () => {
 
   it('the runtime hands a part with a home that frame where the page\'s own frames do not draw it (src/capture/drawn.ts, `warmPart`)', () => {
     const runtime = readFileSync(new URL('../src/capture/drawn.ts', import.meta.url), 'utf8');
-    const from = runtime.indexOf('    warmPart: (part, step) => {');
+    const from = runtime.indexOf('    warmPart: (part, step, route) => {');
     expect(from).toBeGreaterThan(-1);
     const text = runtime.slice(from, runtime.indexOf('\n    },', from));
     expect(text).toContain('const home = held ? null : warmHome(part);');
     expect(text).toContain("stageFrame(inputOf({ ...shown, address: { ...shown.address, route: home } }))");
     expect(text).toContain('return world.warmPart(part, frame, step);');
+    // A view one tap away: the door is handed that view's own frame at rest (`route`).
+    expect(text).toContain('if (route !== undefined) return world.warmPart(part, {');
   });
 });

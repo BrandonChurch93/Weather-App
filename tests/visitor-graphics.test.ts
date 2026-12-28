@@ -51,8 +51,29 @@ describe('visitor graphics', () => {
     run(60, 120);
     expect(g.read()).toMatchObject({ mode: 'high', changes: 0, longFrames: 1 });
   });
+  // THE START PROBE (Dec 28, 2026; src/app/graphics/index.ts): the first window is short and acts at once, and its
+  // step is not for good. The standing rule after it is as before: sustained load alone, and its step is for good.
+  it('the start probe steps down at once on frames under the floor, and full-rate frames climb back', () => {
+    const { g, run } = rig();
+    expect(g.judged()).toBe(false);
+    expect(run(30, 13)).toBe(1);
+    expect(g.mode()).toBe('medium');
+    expect(g.read()).toMatchObject({ judged: true, probeStep: 'high' });
+    expect(run(60, 760)).toBe(1);
+    expect(g.mode()).toBe('high');
+  });
+  it('the start probe takes a very slow card straight to the lightest level, and leaves a full-rate card alone', () => {
+    const slow = rig();
+    expect(slow.run(15, 8)).toBe(1);
+    expect(slow.g.mode()).toBe('low');
+    const fast = rig();
+    expect(fast.run(60, 40)).toBe(0);
+    expect(fast.g.read()).toMatchObject({ mode: 'high', judged: true, probeStep: null });
+  });
   it('steps down only on sustained load, holds 30 fps and avoids repeated reallocations', () => {
     const { g, run } = rig();
+    // The start probe passes at full rate; what follows is the standing rule.
+    expect(run(60, 40)).toBe(0);
     expect(run(30, 35)).toBe(0);
     expect(run(30, 150)).toBe(2);
     expect(g.mode()).toBe('low');

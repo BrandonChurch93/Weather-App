@@ -12,11 +12,12 @@ import { geography as lightMapGeography } from '../ui/lightMap/raster';
 import type { createVisitorGraphics } from './graphics';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
-import { visitorWarmPlans } from './warm';
-import { bootCover, readingsCurtain, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_MOST_MS, COVER_WALK_MOST_SECONDS, FORECAST_DEADLINE_MS, GRAPHICS_AFTER_FORECAST_MS, GRAPHICS_DEADLINE_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
+import { awayItem, awayOf, visitorWarmPlans } from './warm';
+import { bootCover, readingsCurtain, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_MOST_MS, COVER_WALK_MOST_SECONDS, FORECAST_DEADLINE_MS, GRAPHICS_AFTER_FORECAST_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, GRAPHICS_DEADLINE_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
+import { createBreath } from './breath';
 import type { Drawn, DrawnInfo, Face, FaceInstant, FaceSize, Runtime } from '../capture/drawn';
 type GraphicsRuntime = typeof import('./graphics/runtime');
 import { minutesOfLocalDay, parseInstant } from '../core/time';
@@ -388,6 +389,8 @@ const source = createSource(config, address, {
       // The device's store (the saved places, and what Live keeps per place): never in capture.
       kept: liveClock ? kept : undefined,
     }),
+    // A visitor's page reads the Map's fields a row at a time, with a turn of the page between (src/app/breath.ts).
+    breath: visitor && liveClock ? createBreath(liveClock) : null,
     // The places last opened, for the empty field of Search (R31); never in capture, where a frame is its address alone.
     opened: liveClock ? () => store.opened() : undefined,
     // Live: the browser's own word on its connection, read at each `values()` (DATA 12.1, `offline`); never in capture.
@@ -576,7 +579,9 @@ const source = createSource(config, address, {
     covering = { id: place.id, from: wallMs(), forecastAt: null };
     uxNote('place chosen');
     curtain.hold();
-    firstCover.raise(place.name ? `Reading the sky over ${place.name}…` : 'Reading the sky…');
+    // The device's own place takes its name from its forecast point, which has not answered yet: the nearest town
+    // of the list may be another name ("Glendale" at Denver), so the cover names no town for it.
+    firstCover.raise(place.name && !place.isCurrent ? `Reading the sky over ${place.name}…` : 'Reading the sky…');
     firstCover.progress(0.12);
     watch();
   }
@@ -1156,7 +1161,7 @@ function resetVisitorGraphics() {
       forecast: forecast && place && !choosing ? (
         <Forecast key={place.id}
           data={at.place === place.id ? values.forecast : undefined}
-              place={place.name ?? undefined}
+              place={(at.place === place.id ? values.get('place.name')?.text : undefined) ?? (place.isCurrent ? undefined : place.name ?? undefined)}
           status={at.place === place.id ? values.forecastStatus : 'Loading forecast'}
               frame={frame}
           initialMode={at.route === 'week' ? 'daily' : 'hourly'}
@@ -1653,6 +1658,15 @@ function resetVisitorGraphics() {
       }
       return out;
     };
+    /** A visitor's page: for each view one tap away (not the one in hand), the parts it draws, as `part@route` (src/app/warm.ts, `awayItem`). */
+    const awayParts = (): string[] => {
+      const out: string[] = [], here = store.address().route;
+      for (const route of ['tonight', 'week', 'map', 'places', 'now'] as const) {
+        if (route === here) continue;
+        try { for (const part of live.partsAt(route)) out.push(awayItem(part, route)); } catch { /* As `soonParts`. */ }
+      }
+      return out;
+    };
     // THE CARD LINKS OFF THE PAGE'S THREAD (KHR_parallel_shader_compile; `kicks`, set where a visitor's page begins).
     // A door links a program by a draw of no triangle, and that draw waits for the card. Here such a draw ASKS for
     // the program instead (three's `compile`: both texts handed over, the link begun, nothing waited for), the card
@@ -1676,6 +1690,11 @@ function resetVisitorGraphics() {
       });
       return any && none;
     };
+    /** One call of a door: the part's own, or (`part@route`) the part's handed the frame of a view one tap away. */
+    const meetDoor = (listed: string, step?: WarmStep): WarmAnswer => {
+      const { part, route } = awayOf(listed);
+      return route === null ? live.warmPart(part, step) : live.warmPart(part, step, route as Address['route']);
+    };
     const askingDoor = (part: string, step?: WarmStep): WarmAnswer => {
       const real = three.render;
       three.render = (scene: Object3D, camera: Camera): void => {
@@ -1684,13 +1703,13 @@ function resetVisitorGraphics() {
         if ([...made].every((material) => programsOf(material).every((program) => program.isReady()))) { kicked.drawn += 1; return real.call(three, scene, camera); }
         kicked.asked += 1;
       };
-      try { return live.warmPart(part, step); } finally { three.render = real; }
+      try { return meetDoor(part, step); } finally { three.render = real; }
     };
     /** The programs the card has not said are built; none where it links on the page's thread. */
     const unlinked = (): number => (kicks ? (three.info.programs ?? []).filter((program) => !(program as unknown as { isReady(): boolean }).isReady()).length : 0);
     const doorOf = (part: string, step?: WarmStep): WarmAnswer => {
       if (!visitor) return live.warmPart(part, step);
-      const from = wallMs(), said = kicks ? askingDoor(part, step) : live.warmPart(part, step), took = (wallMs() - from) / 1000;
+      const from = wallMs(), said = kicks ? askingDoor(part, step) : meetDoor(part, step), took = (wallMs() - from) / 1000;
       const door = uxDoors.get(part) ?? { calls: 0, waits: 0, seconds: 0, longest: 0 };
       door.calls += 1; if (said === 'wait') door.waits += 1; door.seconds += took; door.longest = Math.max(door.longest, took);
       uxDoors.set(part, door);
@@ -1727,7 +1746,7 @@ function resetVisitorGraphics() {
       warmWrites += 1;
       // A visitor's page: what the arriving view draws, whole, before its frame; then the views one tap away (the
       // four tabs, for the weather in hand), behind the cover while its budget lasts and behind the page after it.
-      const plans = visitor && warmPlan === 'first' ? visitorWarmPlans(registered, warmFor, soonParts(), kicks ? 'card' : direct ? 'frame' : 'doors') : warmPlans(registered, warmFor, warmPlan);
+      const plans = visitor && warmPlan === 'first' ? visitorWarmPlans(registered, warmFor, soonParts(), kicks ? 'card' : direct ? 'frame' : 'doors', awayParts()) : warmPlans(registered, warmFor, warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
       preloader.list([...preloaderOwn, ...warm.cover.read().listed, ...preloaderLast]);
     };
@@ -1753,6 +1772,8 @@ function resetVisitorGraphics() {
      * them in the step's own turn: a walk that makes nothing is over before that frame's tick.
      */
     let walking = false, stepWalk = false;
+    /** When a visitor's page first stood whole and at rest (wall ms), and whether the start probe is over: the second list waits for it. */
+    let restFrom: number | null = null, probeOver = false;
     /**
      * The first list of the warm-up as it stands (a step of layout writes it again under a walk in hand), one slice a
      * turn of the browser; resolves when it is over. The bar is painted before a slice begins wherever its word moved,
@@ -2280,12 +2301,27 @@ function resetVisitorGraphics() {
       // A visitor's second list waits for the first page whole (cover gone, canvas in sight, readings in) and stands
       // still through a change of view: a slice may link a program, and nothing but the view asked for is made then.
       const visitorBusy = visitor && (covering !== null || readingsWait !== null || pendingTab !== null || !visitorFrameReady || steady.walking || live.moveNow() !== null);
-      if (!afterOver && !visitorBusy) {
+      // THE START PROBE FIRST (src/app/graphics/index.ts): the card's first frames are judged with nothing made behind
+      // them, so a slice's time is not read as a slow card and the list makes programs for the level the page keeps.
+      // A card that never gives a judgement (every frame over a quarter second) is waited on `PROBE_MOST_SECONDS`.
+      if (visitor && !visitorBusy && graphics && !afterOver) {
+        restFrom ??= wallMs();
+        if (!probeOver && (graphics.judged() || wallMs() - restFrom >= PROBE_MOST_SECONDS * 1000)) { probeOver = true; uxNote(`probe over (${graphics.mode()}${graphics.judged() ? '' : ', not judged'})`); }
+      }
+      if (!afterOver && !visitorBusy && (!visitor || !graphics || probeOver)) {
         // A page at rest whose frames leave no room is given a slice all the same, so the list ends on every machine.
-        if (sliceDue(room, live.moveNow() === null && !openingRuns(), starved)) {
+        // A visitor's page at rest: a slice after every frame, roomy or not (the list is what a tap would otherwise wait for).
+        if (visitor || sliceDue(room, live.moveNow() === null && !openingRuns(), starved)) {
           if (!room) warmFrames.starved += 1;
           starved = 0;
-      turn(() => { if (ownsRuntime()) afterOver = warm.after.slice() === null; });
+          turn(() => {
+            if (!ownsRuntime()) return;
+            const from = wallMs();
+            afterOver = warm.after.slice() === null;
+            // A slice that held the page is not a slow card: the frame after it begins the count anew (`completed`),
+            // so the level does not step down for the work done behind the picture.
+            if (visitor && wallMs() - from >= SLICE_COUNTS_MS) graphics?.reset();
+          });
         } else starved += 1;
       }
       heldTicks = 0;
@@ -2331,10 +2367,12 @@ function resetVisitorGraphics() {
       const way = programsWay(three.extensions.has('KHR_parallel_shader_compile'), window.location.search);
       direct = way === 'frame';
       kicks = way === 'card';
+      // A program linked once is never linked again on this page: a view come back to finds its programs standing (src/core/renderer.ts).
+      const keptPrograms = live.renderer.keepPrograms?.() ?? (() => 0);
       uxNote(`programs: ${way === 'frame' ? 'each frame links its own' : way === 'card' ? 'asked of the card ahead, built off the page' : 'doors first'}`);
       visitorWarmShare = () => { const read = warm.cover.read(); return read.listed.length === 0 ? 0 : read.done / read.listed.length; };
       // The readout of a visitor's page for a check (tools/ux-measure.mjs): the walk, the frames, the card's rate and level.
-      Object.assign(window.drawn as object, { visitor: () => ({ ...steady, way: kicks ? 'card' : direct ? 'frame' : 'doors', kicked: { ...kicked }, unlinked: unlinked(), programsMade: three.info.programs?.length ?? 0, log: uxNotes, doors: [...uxDoors].map(([part, d]) => ({ part, ...d })), programs: (live.drawn.info() as { pipeline?: { programs?: number } }).pipeline?.programs ?? null, walkingNow: walking, meetDue, metKey, graphics: graphics?.read() ?? null, level: graphics?.mode() ?? null, covering: covering !== null, sceneShown, curtain: curtain.read(), frameReady: visitorFrameReady, lacking: partsLacking(live.drawn.info()) }) });
+      Object.assign(window.drawn as object, { visitor: () => ({ ...steady, way: kicks ? 'card' : direct ? 'frame' : 'doors', kicked: { ...kicked }, unlinked: unlinked(), programsMade: three.info.programs?.length ?? 0, keptPrograms: keptPrograms(), programKeys: () => (three.info.programs ?? []).map((one) => [one.id, one.name, one.cacheKey]), log: uxNotes, doors: [...uxDoors].map(([part, d]) => ({ part, ...d })), programs: (live.drawn.info() as { pipeline?: { programs?: number } }).pipeline?.programs ?? null, walkingNow: walking, meetDue, metKey, graphics: graphics?.read() ?? null, level: graphics?.mode() ?? null, covering: covering !== null, sceneShown, curtain: curtain.read(), frameReady: visitorFrameReady, lacking: partsLacking(live.drawn.info()) }) });
       meetDue = true;
       queueTick();
     } else if (address.mode === 'live' && levelWord === null && gate.read().mode !== 'off') {

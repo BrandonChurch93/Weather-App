@@ -13,6 +13,16 @@ const budget = {
   low:    { pixels:   520_000, dpr: 1,    floor: 25 },
 };
 
+/**
+ * THE START PROBE. The level a page starts at is a guess from the device's memory and cores; the first frames the
+ * card finishes say what it can draw. The first judgement is made on a short window (`PROBE_SECONDS`, at least
+ * four frames) and acts at once: frames under the level's floor step the level down there and then (under
+ * 22 a second, to the lightest), where the standing rule waits for two windows of 0.85 s. A step the probe took is
+ * not held against the level it left: ten seconds of full-rate frames climb back, and only the standing rule's
+ * step down is for good. The page holds its work behind the picture until the probe has judged (src/app/main.tsx).
+ */
+export const PROBE_SECONDS = 0.35;
+
 export function visitorRatio(level: Level, width: number, height: number, dpr: number): number {
   const w = Math.max(1, width), h = Math.max(1, height);
   const { pixels, dpr: cap } = budget[level];
@@ -59,6 +69,7 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
   let elapsed = 0, under = 0, over = 0, changes = 0;
   let rate: number | null = null;
   let longFrames = 0, measured = 0;
+  let probing = true, judged = false, probeStep: Level | null = null;
   const left = new Set<Level>();
   const mode = (): GraphicsMode => reason || disposed ? 'light' : level;
   function reset() {
@@ -105,7 +116,10 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
     if (dt > 0.05) longFrames++;
     gaps.push(dt);
     elapsed += dt;
-    if (gaps.length < 4 || (elapsed < 0.85 && gaps.length < 256)) return false;
+    if (gaps.length < 4 || (elapsed < (probing ? PROBE_SECONDS : 0.85) && gaps.length < 256)) return false;
+    const first = probing;
+    probing = false;
+    judged = true;
     const sampled = elapsed - Math.max(...gaps);
     rate = (gaps.length - 1) / sampled;
     gaps = [];
@@ -114,9 +128,10 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
     over = rate >= 56 ? over + sampled : 0;
     const up = heavier(level);
     let next: Level | null = level;
-    if (under >= 2 || rate < 12) {
+    if (under >= 2 || rate < 12 || (first && under >= 1 && level !== 'low')) {
       next = level !== 'low' && rate < 22 ? 'low' : lighter(level);
-      left.add(level);
+      // The probe's own step is not for good (above); the standing rule's is.
+      if (first && under < 2 && rate >= 12) probeStep = level; else left.add(level);
     } else if (over >= 10 && up && !left.has(up)) next = up;
     if (next === null) {
       if (forced) return false;
@@ -131,8 +146,10 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
   }
   return {
     mode, level: () => level, reset, active, completed,
+    /** Whether the first frames have been judged (the start probe): true for good after the first window, and where nothing is drawn by the card. */
+    judged: () => judged || mode() === 'light',
     ratio: (width: number, height: number, dpr: number) => visitorRatio(level, width, height, dpr),
-    read: () => ({ mode: mode(), reason, rate, changes, measured, longFrames }),
+    read: () => ({ mode: mode(), reason, rate, changes, measured, longFrames, judged, probeStep }),
     dispose() {
       if (disposed) return;
       disposed = true;

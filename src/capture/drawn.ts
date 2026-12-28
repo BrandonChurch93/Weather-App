@@ -377,7 +377,7 @@ export interface Runtime {
   dataMoved(): void;
   /** The parts another screen of the address in hand draws at rest (the page's own layout, kind and place); empty where the view has no world. */
   partsAt(route: Address['route']): string[];
-  warmPart(part: string, step?: 'empty' | 'fill' | 'frame'): 'done' | 'more' | 'wait';
+  warmPart(part: string, step?: 'empty' | 'fill' | 'frame', route?: Address['route']): 'done' | 'more' | 'wait';
   renderer: CoreRenderer;
 }
 
@@ -1795,11 +1795,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const shown = address.mode === 'capture' ? moverTarget(mover) : shownOf(address);
       return world.partsOf({ ...stageFrame(inputOf({ ...shown, address: { ...shown.address, route } })), reducedMotion: mover.reducedMotion });
     },
-    warmPart: (part, step) => {
+    warmPart: (part, step, route) => {
       if (!world) return 'done';
       // The page's own door, met by the first call of the first list (a slice of its own, under the name the list
       // begins with): the opening's blue quad (./still.ts, `door`). Live alone: a capture lays the blue by a read back.
       if (!tintMet && address.mode !== 'capture') { tintMet = true; still.door(); return 'more'; }
+      // A VIEW ONE TAP AWAY (a visitor's page, `route`): the door is handed that view's own frame at rest for the address in hand, so it
+      // makes what that view wears. MEASURED Dec 28, 2026 (software drawing, 1440 by 900, after every door behind the page had answered):
+      // the first Forecast visit still made 53 dresses of the small things and linked 9 programs on the tap, for a part the page's own
+      // frame holds is handed the page's frame (Now's icons), and the hour ring's icons are other dresses of the same part.
+      if (route !== undefined) return world.warmPart(part, { ...stageFrame(inputOf({ ...(address.mode === 'capture' ? moverTarget(mover) : shownOf(address)), address: { ...(address.mode === 'capture' ? moverTarget(mover) : shownOf(address)).address, route } })), reducedMotion: mover.reducedMotion }, step);
       const frames = warmFrames(), held = frames.find((one) => one.parts.includes(part));
       // A part the page's own frames do not draw, whose bodies are told by its screen's staged objects (src/scenes/warm.ts, `warmHome`;
       // FRAME's count D559): its door is handed that screen's frame at rest, for the state the page follows, so it makes them behind the cover.

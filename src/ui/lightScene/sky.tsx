@@ -27,39 +27,43 @@ interface SkyProps {
   horizon: number;
   code: number | null;
   night: boolean;
+  /** The sun well up (./index.tsx, `dayStands`): the sky is the day's blue, as the drawn world's at the same hour, not the low sun's rose. */
+  day?: boolean;
 }
-export const Sky = memo(function Sky({ width, height, horizon, code, night }: SkyProps) {
+export const Sky = memo(function Sky({ width, height, horizon, code, night, day = false }: SkyProps) {
   const dark = darkIcon(code) || night;
   const storm = !!code && [13, 17, 18, 19, 21, 33, 34, 35].includes(code);
   const cold = !!code && [20, 21, 22, 23, 24, 32].includes(code);
-  const edge = dark ? '#344b79' : storm ? '#575578' : cold ? '#7295b5' : '#ca827e';
-  const mid = dark ? '#091731' : storm ? '#152138' : cold ? '#284565' : '#12375f';
+  // The day's sky, read off the drawn world's at 2 PM on a mostly sunny day (Dec 28, 2026): blue from the top, pale at the horizon, a blue sea.
+  const fair = day && !dark && !storm && !cold;
+  const edge = dark ? '#344b79' : storm ? '#575578' : cold ? '#7295b5' : fair ? '#8ea9bf' : '#ca827e';
+  const mid = dark ? '#091731' : storm ? '#152138' : cold ? '#284565' : fair ? '#3a6a98' : '#12375f';
   return (
     <>
       <defs>
         <linearGradient id="ls-sky" x2="0" y2="1">
-          <stop stopColor="#020b1c" />
-          <stop offset=".41" stopColor={dark ? '#06132b' : '#0b2040'} />
+          <stop stopColor={fair ? '#073c6c' : '#020b1c'} />
+          <stop offset=".41" stopColor={dark ? '#06132b' : fair ? '#1a4f82' : '#0b2040'} />
           <stop offset=".77" stopColor={mid} />
-          <stop offset=".95" stopColor={dark ? '#1d3352' : '#485379'} />
+          <stop offset=".95" stopColor={dark ? '#1d3352' : fair ? '#638aab' : '#485379'} />
           <stop offset="1" stopColor={edge} />
         </linearGradient>
         <linearGradient id="ls-lake" x2="0" y2="1">
           <stop stopColor={edge} />
-          <stop offset=".04" stopColor="#334569" />
-          <stop offset=".24" stopColor="#112947" />
-          <stop offset=".76" stopColor="#030f21" />
-          <stop offset="1" stopColor="#010818" />
+          <stop offset=".04" stopColor={fair ? '#4d7495' : '#334569'} />
+          <stop offset=".24" stopColor={fair ? '#2c587f' : '#112947'} />
+          <stop offset=".76" stopColor={fair ? '#0d3052' : '#030f21'} />
+          <stop offset="1" stopColor={fair ? '#082742' : '#010818'} />
         </linearGradient>
         <radialGradient id="ls-edge" cx=".5" cy=".4" r=".6">
           <stop offset=".52" stopColor="#030d22" stopOpacity="0" />
-          <stop offset="1" stopColor="#020b1c" stopOpacity=".6" />
+          <stop offset="1" stopColor={fair ? '#052a4d' : '#020b1c'} stopOpacity={fair ? '.45' : '.6'} />
         </radialGradient>
       </defs>
       <g transform={`scale(${width / 1000} ${horizon / 500})`}>
         <rect width="1000" height="500" fill="url(#ls-sky)" />
         {dark && <path d={skyStars} stroke="#d3e8ff" opacity=".56" strokeLinecap="round" />}
-        <ellipse cx="174" cy="507" rx="495" ry="237" fill="url(#ls-flare)" opacity={dark ? 0.08 : storm ? 0.21 : 0.43} />
+        <ellipse cx="174" cy="507" rx="495" ry="237" fill="url(#ls-flare)" opacity={dark ? 0.08 : storm ? 0.21 : fair ? 0.16 : 0.43} />
         <ellipse cx="702" cy="465" rx="480" ry="235" fill="url(#ls-mist)" opacity=".13" />
         {Array.from({ length: 8 }, (_, i) => (
           <ellipse
@@ -76,9 +80,9 @@ export const Sky = memo(function Sky({ width, height, horizon, code, night }: Sk
       </g>
       <g transform={`translate(0 ${horizon}) scale(${width / 1000} ${(height - horizon) / 480})`}>
         <rect width="1000" height="480" fill="url(#ls-lake)" />
-        <ellipse cx="205" cy="33" rx="386" ry="224" fill="url(#ls-flare)" opacity={dark ? 0.06 : 0.31} />
+        <ellipse cx="205" cy="33" rx="386" ry="224" fill="url(#ls-flare)" opacity={dark ? 0.06 : fair ? 0.14 : 0.31} />
         {waves.map((d, i) => (
-          <path key={i} d={d} fill={i < 2 ? '#010a1c' : i === 2 ? '#ffd9c9' : '#95c1e4'} opacity={i < 2 ? 0.63 : i === 2 ? 0.24 : 0.22} />
+          <path key={i} d={d} fill={i < 2 ? (fair ? '#062440' : '#010a1c') : i === 2 ? (fair ? '#e6f1fb' : '#ffd9c9') : '#95c1e4'} opacity={i < 2 ? (fair ? 0.45 : 0.63) : i === 2 ? 0.24 : 0.22} />
         ))}
       </g>
       <rect width={width} height={height} fill="url(#ls-edge)" />

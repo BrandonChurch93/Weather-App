@@ -8,7 +8,7 @@
 
 import { FIELD_RAIN_MOST_MMH, readLayerNow, readLayersAtSteps, readRain, valueAt, windOfLayer, type LayerRead, type ReadFieldBytes, type ReadFieldJson, type WindAt } from './fields';
 import { bearingDeg, cityRows, milesBetween, placeId, type Places } from './places';
-import { REGION_CELLS_LEAST, cellsMeeting, middleOfCells, regionOfCells, regionOfCity, regionWords, type CellsMet, type StateLines } from './regions';
+import { REGION_CELLS_LEAST, cellsMeeting, cellsMeetingInTurns, middleOfCells, regionOfCells, regionOfCity, regionWords, type Breath, type CellsMet, type StateLines } from './regions';
 import * as u from './units';
 import type { Written } from './values';
 
@@ -180,7 +180,7 @@ const clearCell = (cell: (part: number) => number | null): boolean => {
 
 
 /** The three layers at step 0, read at each headline city, and the regions judged on their cells. Null with no layer to read. */
-export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLines | null, instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes, apart: ReadonlySet<string> | null = null): Promise<MapRead | null> {
+export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLines | null, instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes, apart: ReadonlySet<string> | null = null, breath: Breath | null = null): Promise<MapRead | null> {
   const [temp, wind, cloud] = await Promise.all((['temp', 'wind', 'cloud'] as const).map((layer) => readLayerNow(layer, instantMs, readJson, readBytes)));
   if (temp === null && wind === null && cloud === null) return null;
   const whole = (read: LayerRead | null | undefined, layer: string, city: HeadlineCity): number | null => {
@@ -190,7 +190,10 @@ export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLin
   const read: CityRead[] = cities.map((city) => ({ ...city, tempF: whole(temp, 'temp', city), wind: wind ? windOfLayer(wind, city.latitude, city.longitude) : null, cloud: whole(cloud, 'cloud', city) }));
   // A city read for its chip alone (`apart`: a place held for the view, not saved) does not decide whether the wind reaches a city.
   const reaches = read.some((city) => apart?.has(city.id) !== true && (city.wind?.mph ?? 0) >= WINDY_FROM_MPH);
-  const cells = { windy: wind ? cellsMeeting(lines, wind.meta, 'wind', wind.picture, windy) : null, overcast: cloud ? cellsMeeting(lines, cloud.meta, 'cloud', cloud.picture, overcastCell) : null, clear: cloud ? cellsMeeting(null, cloud.meta, 'cloud', cloud.picture, clearCell) : null };
+  // The same cells with a breath or without one; with one, a row at a time (`cellsMeetingInTurns`).
+  const cells = breath
+    ? { windy: wind ? await cellsMeetingInTurns(lines, wind.meta, 'wind', wind.picture, windy, breath) : null, overcast: cloud ? await cellsMeetingInTurns(lines, cloud.meta, 'cloud', cloud.picture, overcastCell, breath) : null, clear: cloud ? await cellsMeetingInTurns(null, cloud.meta, 'cloud', cloud.picture, clearCell, breath) : null }
+    : { windy: wind ? cellsMeeting(lines, wind.meta, 'wind', wind.picture, windy) : null, overcast: cloud ? cellsMeeting(lines, cloud.meta, 'cloud', cloud.picture, overcastCell) : null, clear: cloud ? cellsMeeting(null, cloud.meta, 'cloud', cloud.picture, clearCell) : null };
   const all = (): boolean => true;
   const windRegion = lines !== null && cells.windy && !reaches ? regionOfCells(cells.windy, all) : null;
   const cloudRegion = lines !== null && cells.overcast ? regionOfCells(cells.overcast, all) : null;
@@ -204,10 +207,11 @@ export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLin
  * about 60 minutes older. Read when the Map's rain layer is in view (6.6), not with the set. The state lines are
  * asked for only when there is a picture. Null with no picture or no lines.
  */
-export async function rainCellsOf(lines: () => Promise<StateLines | null>, instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes): Promise<NonNullable<MapRead['rain']> | null> {
+export async function rainCellsOf(lines: () => Promise<StateLines | null>, instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes, breath: Breath | null = null): Promise<NonNullable<MapRead['rain']> | null> {
   const rain = await readRain(instantMs, readJson, readBytes);
   const states = rain === null ? null : await lines();
   if (rain === null || states === null) return null;
+  if (breath) return { cells: await cellsMeetingInTurns(states, rain.meta, 'rain', rain.newest, rainyCell, breath), older: rain.older ? await cellsMeetingInTurns(null, rain.meta, 'rain', rain.older, rainyCell, breath) : null, betweenMs: rain.betweenMs };
   return { cells: cellsMeeting(states, rain.meta, 'rain', rain.newest, rainyCell), older: rain.older ? cellsMeeting(null, rain.meta, 'rain', rain.older, rainyCell) : null, betweenMs: rain.betweenMs };
 }
 

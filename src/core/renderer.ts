@@ -2,7 +2,7 @@
 // every mode (kit/05-ARCHITECTURE.md, Stack). live, autopilot, capture and
 // probe differ only in numbers (the size of the drawing, the pixel ratio).
 
-import { WebGLRenderer, SRGBColorSpace, NoToneMapping } from 'three';
+import { Material, WebGLRenderer, SRGBColorSpace, NoToneMapping } from 'three';
 
 export interface RendererSize {
   /** CSS px. */
@@ -25,7 +25,25 @@ export interface CoreRenderer {
    * it on where a broken program must be told (capture, and the address `debug=shaders`), before the first frame.
    */
   checkShaders(on: boolean): void;
+  /**
+   * PROGRAMS, ONCE LINKED, STAND FOR THE PAGE'S LIFE (a visitor's page: src/app/main.tsx). three ends a program with
+   * the last material that wears it, and forgets the number of a shader text with the last material that names it, so
+   * a view left and come back to linked its programs again on the tap (MEASURED Dec 28, 2026: This Week, Now, This
+   * Week: 3 programs ended at the leaving and 3 linked again at the return, one of them the same program to the
+   * letter). From this call on, the first material ended that wears a program no kept material wears is not ended:
+   * it is kept, unseen and undrawn, and with it the program and its texts' numbers. One material a program at most.
+   * Returns how many are kept. Ended with the renderer.
+   */
+  keepPrograms(): () => number;
   dispose(): void;
+}
+
+/** The renderers that keep their programs (`CoreRenderer.keepPrograms`); `Material.dispose` is three's own while there are none. */
+const keepers = new Set<(material: Material) => boolean>();
+const endMaterial = Material.prototype.dispose;
+function keptDispose(this: Material): void {
+  for (const keep of keepers) if (keep(this)) return;
+  endMaterial.call(this);
 }
 
 export class NoWebGL2Error extends Error {
@@ -53,6 +71,9 @@ export function createRenderer(canvas: HTMLCanvasElement, initial: RendererSize)
   three.autoClear = true;
   three.debug.checkShaderErrors = false;
   let current = { ...initial };
+  // The materials kept for their programs (`keepPrograms`), and the programs they keep.
+  const pins: Material[] = [], pinned = new WeakSet<object>();
+  let keeper: ((material: Material) => boolean) | null = null;
   const apply = () => {
     three.setPixelRatio(current.pixelRatio);
     three.setSize(current.width, current.height, false);
@@ -78,7 +99,29 @@ export function createRenderer(canvas: HTMLCanvasElement, initial: RendererSize)
     checkShaders(on) {
       three.debug.checkShaderErrors = on;
     },
+    keepPrograms() {
+      if (keeper === null) {
+        keeper = (material) => {
+          if (!three.properties.has(material)) return false;
+          const worn = (three.properties.get(material) as { programs?: Map<string, object> }).programs;
+          if (!worn) return false;
+          let fresh = false;
+          for (const program of worn.values()) if (!pinned.has(program)) { pinned.add(program); fresh = true; }
+          if (fresh) pins.push(material);
+          return fresh;
+        };
+        keepers.add(keeper);
+        Material.prototype.dispose = keptDispose;
+      }
+      return () => pins.length;
+    },
     dispose() {
+      if (keeper !== null) {
+        keepers.delete(keeper);
+        keeper = null;
+        if (keepers.size === 0) Material.prototype.dispose = endMaterial;
+        for (const pin of pins.splice(0)) endMaterial.call(pin);
+      }
       three.dispose();
     },
   };

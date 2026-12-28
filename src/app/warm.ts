@@ -210,7 +210,20 @@ export function programsWay(parallel: boolean, search: string): 'card' | 'frame'
  * a call; the slabs last, as in `warmPlans`. A part no list names is met at the change of view that first draws it,
  * before that view's frame (src/app/main.tsx, `meetArriving`): a phone is not asked to hold every kind's sculpture.
  */
-export function visitorWarmPlans(registered: readonly string[], first: readonly string[], soon: readonly string[], way: 'card' | 'frame' | 'doors' = 'doors'): WarmPlans {
+/** A door asked for a view one tap away is listed as `part@route` (`awayItem`, `awayOf`): the part's door, handed that view's frame at rest. */
+export const awayItem = (part: string, route: string): string => `${part}@${route}`;
+export const awayOf = (listed: string): { part: string; route: string | null } => {
+  const at = listed.indexOf('@');
+  return at < 0 ? { part: listed, route: null } : { part: listed.slice(0, at), route: listed.slice(at + 1) };
+};
+
+/**
+ * `away` (the last word; none by default): for each view one tap away, the parts it draws, as `part@route`. They are
+ * met after the pipeline and before the parts' whole doors, each for what that view's frame wears (`frame`): a part
+ * the arriving view draws too (the small icons, the panels) is otherwise handed the arriving view's frame alone, and
+ * the next view's own dresses and programs were made on the tap. Slabs are left to the list's end, as before.
+ */
+export function visitorWarmPlans(registered: readonly string[], first: readonly string[], soon: readonly string[], way: 'card' | 'frame' | 'doors' = 'doors', away: readonly string[] = []): WarmPlans {
   if (first.length === 0) return { cover: [], after: [] };
   const known = (part: string): boolean => part === WARM_PIPELINE || registered.includes(part);
   const slab = (part: string): boolean => part.endsWith('-slab');
@@ -220,9 +233,12 @@ export function visitorWarmPlans(registered: readonly string[], first: readonly 
     // hour's icon, a body part-way in a move), slabs last. Before: nothing where the frame links its own ('frame');
     // where the card links off the page ('card'), the arriving view's doors, each for what its frame wears (`frame`).
     const all = [WARM_PIPELINE, ...soon, ...first].filter((part, at, list) => known(part) && list.indexOf(part) === at);
+    const whole = [...all.filter((part) => !slab(part)), ...all.filter(slab)].map((part): WarmItem => ({ part }));
+    const next = away.filter((listed, at) => { const { part } = awayOf(listed); return known(part) && part !== WARM_PIPELINE && !slab(part) && away.indexOf(listed) === at; }).map((part): WarmItem => ({ part, step: 'frame' }));
+    const head = whole[0]?.part === WARM_PIPELINE ? 1 : 0;
     return {
       cover: way === 'card' ? first.map((part): WarmItem => ({ part, step: 'frame' })) : [],
-      after: [...all.filter((part) => !slab(part)), ...all.filter(slab)].map((part): WarmItem => ({ part })),
+      after: [...whole.slice(0, head), ...next, ...whole.slice(head)],
     };
   }
   const rest = soon.filter((part, at) => known(part) && !first.includes(part) && soon.indexOf(part) === at);

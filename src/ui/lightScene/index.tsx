@@ -107,6 +107,24 @@ function Conditions({ props, raw, horizon }: { props: ScreenProps; raw: unknown;
   );
 }
 
+const DAY_MS = 86_400_000;
+/** How long after the sun's rise and before its set the sky keeps its low light, ms. */
+export const LOW_SUN_MS = 45 * 60_000;
+/**
+ * Whether the sky is the day's: the sun well up. By the place's own rise and set where the values hold them (an hour
+ * of another day is read on today's, a day apart to the minute or two); where they do not (the Map, Places), by the
+ * minutes of the place's day, on hours that are day in every month in the lower 48 (9:00 AM to 3:30 PM).
+ */
+export function dayStands(instant: number | null, rise: number | null, set: number | null, worldMinutes: number): boolean {
+  if (instant !== null && rise !== null && set !== null && set > rise) {
+    const since = (((instant - rise) % DAY_MS) + DAY_MS) % DAY_MS;
+    return since > LOW_SUN_MS && since < set - rise - LOW_SUN_MS;
+  }
+  if (!Number.isFinite(worldMinutes)) return false;
+  const minutes = ((worldMinutes % 1440) + 1440) % 1440;
+  return minutes >= 9 * 60 && minutes <= 15 * 60 + 30;
+}
+
 export function LightScene(props: LightProps) {
   const { frame, under, forecast, reducedMotion } = props;
   const { W, H, layout } = frame;
@@ -124,6 +142,7 @@ export function LightScene(props: LightProps) {
   const rise = reading(values, 'sun.rise'),
     set = reading(values, 'sun.set');
   const night = instant !== null && rise !== null && set !== null && !selected && (instant < rise || instant > set);
+  const day = dayStands(instant, rise, set, current.time.worldMinutes);
   const horizon = ring ? ring.y + ring.radiusPx * 0.34 : H * (route === 'now' ? 0.62 : 0.68);
   return (
     <svg
@@ -138,7 +157,7 @@ export function LightScene(props: LightProps) {
       viewBox={`0 0 ${Math.max(W, 1)} ${Math.max(H, 1)}`}
     >
       <Optics />
-      <Sky width={W} height={H} horizon={horizon} code={codeNumber(raw)} night={night} />
+      <Sky width={W} height={H} horizon={horizon} code={codeNumber(raw)} night={night} day={day} />
       {visible && (
         <g key={route} className={styles.arrive}>
           {now && <Conditions props={current} raw={raw} horizon={horizon} />}

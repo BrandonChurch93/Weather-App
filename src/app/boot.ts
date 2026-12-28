@@ -15,6 +15,10 @@ export const FORECAST_DEADLINE_MS = 12_000;
 export const GRAPHICS_DEADLINE_MS = 12_000;
 /** A forecast that came late leaves the picture this long to follow it (the kind names the sculpture), ms. */
 export const GRAPHICS_AFTER_FORECAST_MS = 3_000;
+/** The most the work behind the picture waits for the start probe's judgement (src/app/graphics/index.ts), seconds from the first page whole. */
+export const PROBE_MOST_SECONDS = 2.5;
+/** A slice behind the picture that held the page this long begins the level's count of frames anew: its time is not the card's. */
+export const SLICE_COUNTS_MS = 2;
 /** Whatever is lacking, the cover has left by now, ms from the place's choice. */
 export const COVER_MOST_MS = 16_000;
 /** While the cover stands, the views one tap away are made behind it until this long after the place's choice, ms. */

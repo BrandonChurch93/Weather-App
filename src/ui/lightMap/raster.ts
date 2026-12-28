@@ -14,19 +14,48 @@ export function locate(base: Pick<Base, 'grid' | 'box'>, lat: number, lon: numbe
 
 // The same signed-distance coast, state borders and lake edges as the full map.
 // Keep a single reduced copy; the canvas never scales with device pixel ratio.
-async function loadBase(): Promise<Base> {
+/**
+ * The lines at half their size, as pixels. Where the browser can, the picture is decoded and halved off the page's
+ * thread (`createImageBitmap`), and only the finished half is laid on a canvas the page reads. MEASURED Dec 28, 2026
+ * (a software-drawn browser, phone size): the picture drawn straight to the canvas and read back held the page for
+ * 375 to 548 ms in one task as the readings came in; this way about 10 ms, and the pixels are the same to the byte.
+ */
+async function halfLines(address: string): Promise<ImageData> {
+  const read = (source: CanvasImageSource, width: number, height: number): ImageData => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('No land');
+    context.drawImage(source, 0, 0, width, height);
+    return context.getImageData(0, 0, width, height);
+  };
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const whole = await createImageBitmap(await (await fetch(address)).blob());
+      const width = Math.round(whole.width / 2), height = Math.round(whole.height / 2);
+      const half = await createImageBitmap(whole, { resizeWidth: width, resizeHeight: height, resizeQuality: 'low' });
+      whole.close();
+      // A browser that did not halve it hands the whole picture back: the canvas halves it then, as before.
+      const lines = read(half, width, height);
+      half.close();
+      return lines;
+    } catch {
+      // Below: the way every browser knows.
+    }
+  }
   const image = new Image();
+  image.src = address;
+  await image.decode();
+  return read(image, Math.round(image.width / 2), Math.round(image.height / 2));
+}
+
+async function loadBase(): Promise<Base> {
   // Read beside the page, not at the host's root: the app is served from a folder.
-  image.src = new URL('land/lines.png', document.baseURI).href;
-  const [sheet] = await Promise.all([fetch(new URL('land/land.json', document.baseURI).href).then(r => r.json()), image.decode()]);
+  const [sheet, lines] = await Promise.all([fetch(new URL('land/land.json', document.baseURI).href).then(r => r.json()), halfLines(new URL('land/lines.png', document.baseURI).href)]);
   const { grid, layers } = parseFieldsMeta(await shippedReader(sheet.cutBy.meta));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(image.width / 2);
-  canvas.height = Math.round(image.height / 2);
-  const context = canvas.getContext('2d');
-  if (!context || !layers.temp) throw new Error('No land');
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return { grid, box: rectangleOf(layers.temp), lines: context.getImageData(0, 0, canvas.width, canvas.height) };
+  if (!layers.temp) throw new Error('No land');
+  return { grid, box: rectangleOf(layers.temp), lines };
 }
 
 let base: Promise<Base> | undefined;

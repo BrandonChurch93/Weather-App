@@ -108,7 +108,13 @@ export function parseManifest(raw: unknown, files: Record<string, unknown> = {})
     longitude ??= point?.longitude ?? null;
     if (latitude === null || longitude === null) continue;
     const elevationM = isObject(entry) ? numberOf(entry.elevationM) : null;
-    places.push({ id, name: (isObject(entry) ? textOf(entry.name) : null) ?? point?.city ?? null, state: (isObject(entry) ? textOf(entry.state) : null) ?? point?.state ?? null, latitude, longitude, saved: savedIds ? savedIds.includes(id) : !(isObject(entry) && entry.saved === false), ...(elevationM === null ? {} : { elevationM }) });
+    // ONE NAME FOR ONE PLACE. The device's own place is named by its POINT wherever it is written (`placeValues` names
+    // it so on Now and Places): the nearest town of the list is its name only while no POINT has answered. MEASURED
+    // Dec 28, 2026, at Denver: the Map chip and the Forecast header read "Glendale" (the nearest town), Now "Denver".
+    const listedName = isObject(entry) ? textOf(entry.name) : null;
+    const listedState = isObject(entry) ? textOf(entry.state) : null;
+    const byPoint = id === HERE && point?.city != null;
+    places.push({ id, name: byPoint ? point!.city : listedName ?? point?.city ?? null, state: byPoint ? point!.state ?? listedState : listedState ?? point?.state ?? null, latitude, longitude, saved: savedIds ? savedIds.includes(id) : !(isObject(entry) && entry.saved === false), ...(elevationM === null ? {} : { elevationM }) });
   }
   const current = raw.currentPlace;
   return {

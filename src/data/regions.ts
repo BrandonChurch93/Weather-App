@@ -147,22 +147,49 @@ export interface CellsMet {
   frontRange: boolean[];
 }
 
+/**
+ * A pause a long read may take between two rows: null when none is due yet, else a promise the read waits on
+ * before it goes on. The page gives one (`createBreath`), so that no read of a whole field holds a frame back;
+ * a set read with none (a capture, a test) reads in one go, as before. The cells read are the same either way.
+ */
+export type Breath = () => Promise<void> | null;
+
+function rowMeeting(out: CellsMet, lines: StateLines | null, meta: FieldsMeta, layerName: string, layer: NonNullable<FieldsMeta['layers'][string]>, picture: Picture, meets: (cell: (part: number) => number | null) => boolean, row: number, columns: number): void {
+  for (let column = 0; column < columns; column += 1) {
+    if (!meets((part) => cellHeld(layerName, layer, picture, column, row, part))) continue;
+    const centre = cellCentre(meta, layer, column, row);
+    const state = lines === null ? null : stateAt(lines, centre.longitude, centre.latitude);
+    out.latitude.push(centre.latitude);
+    out.longitude.push(centre.longitude);
+    out.region.push(regionOfState(state, centre.longitude));
+    out.frontRange.push(inFrontRange(state, centre.latitude, centre.longitude));
+  }
+}
+
 export function cellsMeeting(lines: StateLines | null, meta: FieldsMeta, layerName: string, picture: Picture, meets: (cell: (part: number) => number | null) => boolean): CellsMet {
   const out: CellsMet = { latitude: [], longitude: [], region: [], frontRange: [] };
   const layer = meta.layers[layerName];
   if (!layer) return out;
   // No further than the picture: a cell past it is absent (`cellsIn`).
   const { columns, rows } = cellsIn(layer, picture);
+  for (let row = 0; row < rows; row += 1) rowMeeting(out, lines, meta, layerName, layer, picture, meets, row, columns);
+  return out;
+}
+
+/**
+ * `cellsMeeting` read a row at a time, with a pause wherever `breath` says one is due. MEASURED Dec 28, 2026 (a
+ * CPU profile of the first Map visit, phone size, a software-drawn browser): the three reads of `mapReadOf` ran
+ * 566 ms in one task and the two of `rainCellsOf` 245 ms in another, while the Map was coming on.
+ */
+export async function cellsMeetingInTurns(lines: StateLines | null, meta: FieldsMeta, layerName: string, picture: Picture, meets: (cell: (part: number) => number | null) => boolean, breath: Breath): Promise<CellsMet> {
+  const out: CellsMet = { latitude: [], longitude: [], region: [], frontRange: [] };
+  const layer = meta.layers[layerName];
+  if (!layer) return out;
+  const { columns, rows } = cellsIn(layer, picture);
   for (let row = 0; row < rows; row += 1) {
-    for (let column = 0; column < columns; column += 1) {
-      if (!meets((part) => cellHeld(layerName, layer, picture, column, row, part))) continue;
-      const centre = cellCentre(meta, layer, column, row);
-      const state = lines === null ? null : stateAt(lines, centre.longitude, centre.latitude);
-      out.latitude.push(centre.latitude);
-      out.longitude.push(centre.longitude);
-      out.region.push(regionOfState(state, centre.longitude));
-      out.frontRange.push(inFrontRange(state, centre.latitude, centre.longitude));
-    }
+    rowMeeting(out, lines, meta, layerName, layer, picture, meets, row, columns);
+    const due = breath();
+    if (due !== null) await due;
   }
   return out;
 }

@@ -691,15 +691,29 @@ export async function windsAt(
 }
 
 /** The latitude and longitude of a grid position: `gridPosition` read the other way. */
+const gridParts = new WeakMap<FieldGrid, { n: number; reachOf: number; east0: number; south0: number; of: readonly number[] }>();
 export function gridLatLon(grid: FieldGrid, x: number, y: number): { latitude: number; longitude: number } {
-  const n = Math.sin(grid.standardParallel * RAD);
-  const f = (Math.cos(grid.standardParallel * RAD) * Math.tan(Math.PI / 4 + (grid.standardParallel * RAD) / 2) ** n) / n;
-  const rho = (lat: number) => (grid.earthRadiusMetres * f) / Math.tan(Math.PI / 4 + (lat * RAD) / 2) ** n;
-  const theta0 = n * (((grid.firstLongitude - grid.centralLongitude + 540) % 360) - 180) * RAD;
-  const east = rho(grid.firstLatitude) * Math.sin(theta0) + x * grid.cellMetres;
-  const south = rho(grid.firstLatitude) * Math.cos(theta0) - y * grid.cellMetres;
+  // What the grid alone decides is worked out once for a grid (the Map reads the centre of every cell of a field):
+  // the same expressions in the same order, so the numbers are the same to the last bit.
+  let parts = gridParts.get(grid);
+  // A grid changed in place since (a test's) is worked out anew.
+  if (parts !== undefined) {
+    const of = parts.of;
+    if (of[0] !== grid.standardParallel || of[1] !== grid.earthRadiusMetres || of[2] !== grid.firstLongitude || of[3] !== grid.centralLongitude || of[4] !== grid.firstLatitude) parts = undefined;
+  }
+  if (parts === undefined) {
+    const n = Math.sin(grid.standardParallel * RAD);
+    const f = (Math.cos(grid.standardParallel * RAD) * Math.tan(Math.PI / 4 + (grid.standardParallel * RAD) / 2) ** n) / n;
+    const rho = (lat: number) => (grid.earthRadiusMetres * f) / Math.tan(Math.PI / 4 + (lat * RAD) / 2) ** n;
+    const theta0 = n * (((grid.firstLongitude - grid.centralLongitude + 540) % 360) - 180) * RAD;
+    parts = { n, reachOf: grid.earthRadiusMetres * f, east0: rho(grid.firstLatitude) * Math.sin(theta0), south0: rho(grid.firstLatitude) * Math.cos(theta0), of: [grid.standardParallel, grid.earthRadiusMetres, grid.firstLongitude, grid.centralLongitude, grid.firstLatitude] };
+    gridParts.set(grid, parts);
+  }
+  const { n } = parts;
+  const east = parts.east0 + x * grid.cellMetres;
+  const south = parts.south0 - y * grid.cellMetres;
   const reach = Math.hypot(east, south);
-  return { latitude: (2 * Math.atan(((grid.earthRadiusMetres * f) / reach) ** (1 / n)) - Math.PI / 2) / RAD, longitude: grid.centralLongitude + Math.atan2(east, south) / n / RAD };
+  return { latitude: (2 * Math.atan((parts.reachOf / reach) ** (1 / n)) - Math.PI / 2) / RAD, longitude: grid.centralLongitude + Math.atan2(east, south) / n / RAD };
 }
 
 /** How many cells a layer has each way, and the centre of a cell as a latitude and longitude. */

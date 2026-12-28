@@ -39,7 +39,7 @@ import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedStateLines, shippedTown
 import { STEP_LAYER_OF, headlineCities, mapReadOf, mapStepsOf, mergedSteps, rainCellsOf, viewCities, viewKey, withRain, type MapRead, type MapSeen, type MapSteps, type StepLayer } from './mapWords';
 
 type RainCells = NonNullable<MapRead['rain']>;
-import { parseStateLines, type StateLines } from './regions';
+import { parseStateLines, type Breath, type StateLines } from './regions';
 
 /** Where recorded days sit, from the root of the build that holds them. */
 export const RECORDED_ROOT = 'data/recorded';
@@ -159,6 +159,8 @@ export interface SourceOptions {
   places?: () => Promise<unknown | null>;
   /** The state lines the regions of 7.5 are judged by. Left out, the ones the build ships. */
   stateLines?: () => Promise<unknown | null>;
+  /** The page's pause for a read of a whole field (`Breath`, regions.ts): the Map's cells are then read a row at a time. Left out: in one go. */
+  breath?: Breath | null;
   /** Live: reads the bytes of a picture of the data repo (FIELDS, 6.6). With it, Live reads the data repo: STORMS, the aurora grid, and the `pres` steps on Pressure. Left out: Live reads the forecast source alone. */
   outsideBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
   /**
@@ -566,7 +568,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       const cities = withStormCities(headlineCities(manifest.places.filter((place) => place.saved !== false), places), stormCitiesOf(raw, places, instantMs));
       // A place held for the view, not saved, is read for its own chip: it is no headline city and decides no sentence.
       const viewed = viewCities(manifest.places, cities);
-      return await mapReadOf([...cities, ...viewed], await stateLines, instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`), new Set(viewed.map((city) => city.id)));
+      return await mapReadOf([...cities, ...viewed], await stateLines, instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`), new Set(viewed.map((city) => city.id)), options.breath ?? null);
     } catch {
       return null;
     }
@@ -602,7 +604,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         (stateLines ??= (options.stateLines ?? shippedStateLines)()
           .then(parseStateLines)
           .catch(() => null));
-      return await rainCellsOf(lines, instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`));
+      return await rainCellsOf(lines, instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`), options.breath ?? null);
     } catch {
       return null;
     }
