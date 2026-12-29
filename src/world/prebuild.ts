@@ -19,6 +19,14 @@ import type { PrebuildAnswer, PrebuildAsk } from './prebuild.worker';
 /** The size of the sky's noise (./shared/noise.ts, `buildNoise`'s own; the worker's `SEED_SIZES` holds the same). */
 const NOISE_SIZE = 64;
 
+/** A turn of the page's own: what follows runs in a task after this one (no clock: a message to itself). At once where there is no channel. */
+const turn = (): Promise<void> => new Promise((resolve) => {
+  if (typeof MessageChannel === 'undefined') return resolve();
+  const channel = new MessageChannel();
+  channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
+  channel.port2.postMessage(0);
+});
+
 /** What a page's pipeline will ask for, for a seed and a layout. */
 export function prebuildAsk(config: PipelineConfig, seed: number, layout: Parameters<typeof cloudFitInput>[1], level: Parameters<typeof cloudFitInput>[3]): PrebuildAsk {
   return { seed, vapourSize: VAPOUR.noise.size, noiseSize: NOISE_SIZE, blueSize: VAPOUR.blueTile, ...layoutAsk(config, layout, level) };
@@ -64,8 +72,10 @@ export function prebuildWorld(ask: PrebuildAsk): Promise<void> {
   const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
   const laid = aheadLaid === null ? run('layout') : aheadLaid.then((kept) => {
     if (kept === null || !same(kept.asked.fit, ask.fit) || !same(kept.asked.slots, ask.slots)) return run('layout');
-    for (const answer of kept.answers) keep(answer);
-    return undefined;
+    // Each in a turn of its own, as a worker's answers come: this is asked in the tick that works out what the other
+    // tabs will need, and a list unpacked in that same task made it the longer (MEASURED Dec 29, 2026, a
+    // software-drawn browser, a build with its names: 6 to 28 ms more of a task of 110 to 138 ms).
+    return kept.answers.reduce((before, answer) => before.then(turn).then(() => keep(answer)), Promise.resolve());
   });
   const seeded = ahead === null ? run('seed') : ahead.then((kept) => {
     if (kept === null || kept.blue === null || kept.noise === null || kept.vapour === null || kept.blueSize !== ask.blueSize || kept.noiseSize !== ask.noiseSize || kept.vapourSize !== ask.vapourSize) return run('seed');

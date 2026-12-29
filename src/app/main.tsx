@@ -1688,15 +1688,31 @@ function resetVisitorGraphics() {
     const make = (module: Awaited<ReturnType<typeof load>>) => initializeCanvas(mount.canvas, module);
     // A visitor's renderer is made over frames of the page: the card's first askings one a frame (`prime`), the
     // renderer in the frame after the last, so none waits behind another in one task with the page deaf to a finger.
+    // THE CARD IS ASKED AHEAD FOR WHAT THE RENDERER ASKS OF IT (`prime`, a call a display tick) WHILE THE PROGRAM IS ON
+    // ITS WAY, not after it has come: the asking needs the canvas alone. It was begun when the program was in hand,
+    // so the program then stood by for those ticks (eight and one more: some 150 ms on a display of 60 ticks a
+    // second, and MEASURED Dec 29, 2026 on a software-drawn browser, whose display gave 24 to 39, most of the 230 to
+    // 340 ms between "program asked" and "program in hand"). `primeFrom` begins it once the canvas has answered;
+    // the program is put to work a tick after whichever of the two ends later, as before.
+    let primingOf: typeof graphics = undefined;
+    let primedThen: (() => void) | null = null;
+    const primeFrom = (owner: NonNullable<typeof graphics>): void => {
+      primingOf = owner;
+      const step = (): void => {
+        if (!current() || graphics !== owner) { if (primingOf === owner) primingOf = undefined; return; }
+        if (owner.prime()) { appFrame(step); return; }
+        if (primingOf === owner) primingOf = undefined;
+        const then = primedThen;
+        primedThen = null;
+        then?.();
+      };
+      step();
+    };
     const ready = (module: Awaited<ReturnType<typeof load>>) => {
       if (!visitor || !graphics || graphics.mode() === 'light') { make(module); return; }
       const owner = graphics;
-      const step = (): void => {
-        if (!current() || graphics !== owner) return;
-        if (owner.prime()) appFrame(step);
-        else appFrame(() => { if (current() && graphics === owner) make(module); });
-      };
-      step();
+      primedThen = () => { appFrame(() => { if (current() && graphics === owner) make(module); }); };
+      if (primingOf !== owner) primeFrom(owner);
     };
     if (visitor) {
       // THE CANVAS IS ASKED BEFORE THE PROGRAM IS. Whether this machine can draw the 3D picture is the canvas's own
@@ -1738,6 +1754,9 @@ function resetVisitorGraphics() {
         if (!startVisitorCanvas(mount.canvas)) { render(); lightMapSoon(); return; }
         uxNote('program asked');
         stopGraphicsLoad = startGraphicsLoad(load, current, ready, visitorFallback);
+        // From the next tick: the canvas's own answer was this task's.
+        const owner = graphics;
+        if (owner && owner.mode() !== 'light') appFrame(() => { if (current() && graphics === owner && primingOf !== owner) primeFrom(owner); });
       };
       begin();
       return;
