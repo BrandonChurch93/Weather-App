@@ -67,7 +67,8 @@ import { fadeOther, REDUCED_FADE } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
-import { seedNumbersAhead } from '../world/early';
+import { layoutNumbersAhead, seedNumbersAhead } from '../world/early';
+import { stagingOf } from '../scenes/staging';
 import type { Camera, Material, Mesh, Object3D } from 'three';
 import { askAtOnceHeld, triesInTurns, coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
@@ -1717,7 +1718,17 @@ function resetVisitorGraphics() {
       let seedAsked = graphicsWord === 'light';
       const begin = (): void => {
         if (!current()) return;
-        if (!seedAsked && sceneShown && !covering && !coverWaitsPace && !document.hidden) { seedAsked = true; seedNumbersAhead(config.seed); uxNote('world numbers of the seed asked off the page'); }
+        if (!seedAsked && sceneShown && !covering && !coverWaitsPace && !document.hidden) {
+          seedAsked = true; seedNumbersAhead(config.seed); uxNote('world numbers of the seed asked off the page');
+          // AND THE TWO THAT ASK FOR THE LAYOUT (the large cloud's fit, the rain's lists), which the first 3D frame's
+          // programs waited 0.7 to 1.0 s for after the program was in hand (src/world/early.ts). The layout is the one
+          // the 3D picture will stage this window in (src/capture/layout.ts, `stagingFor`, no layout before it); where
+          // the window is another by then, these are left and the program asks its own, as before.
+          const wide = frameWidth(), high = frameHeight(), staged = stagingOf(pickLayout(wide, high, null), wide, high, config);
+          const blocks = config as unknown as Parameters<typeof layoutNumbersAhead>[1]['config'];
+          layoutNumbersAhead(config.seed, { layout: staged, config: { camera: blocks.camera, world: blocks.world, motion: blocks.motion } });
+          uxNote(`world numbers of the layout asked off the page (${staged})`);
+        }
         const rests = sceneShown && !covering && !coverWaitsPace && readingsWait === null && tabTaps.waiting() === null && !document.hidden;
         if (!rests) { restedFrom = null; restTicks = 0; } else { restedFrom ??= wallMs(); restTicks += 1; }
         if (restedFrom === null || wallMs() - restedFrom < REST_BEFORE_3D_MS || !visitorStill(QUIET_BEFORE_CARD_MS)) { appFrame(begin); return; }

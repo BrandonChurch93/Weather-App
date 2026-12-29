@@ -145,6 +145,10 @@ describe('the drops in flight', () => {
     // are the same comparisons. This test walks `makePicks` itself now, beside the way the lines stood before, and
     // the table below is the table as it was.
     const picksText = readFileSync('src/world/weather/picks.ts', 'utf8');
+    // READ AGAIN Dec 29, 2026: the two rules' names and the two marks moved, as they stood, to src/world/asks.ts,
+    // which the pipeline reads them from, so the worker can ask for a page's runs before the 3D program is in hand.
+    const asksText = readFileSync('src/world/asks.ts', 'utf8');
+    expect(text).toContain("import { cloudFitInput, crownTube, fitStartHeightM, keepCrown, keepMirror, rainCard } from './asks';");
     for (const line of [
       "const kept = (id: number): boolean => keep === null || ('sizeMm' in keep ? slots.list[id].sizeMm >= keep.sizeMm : slots.a[id * 4 + 3] >= keep.w);",
       'const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && kept(id));',
@@ -172,7 +176,7 @@ describe('the drops in flight', () => {
       'const seaCards = seaLight(layout, capture);',
       'const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;',
       'const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, keepCrown(), seaCards ? SEA_COST.crownRuns : undefined), capture));',
-    ]) expect(text, line).toContain(line);
+    ]) expect(line.startsWith('const keepMirror = ') || line.startsWith('const rainCard = ') ? asksText : text, line).toContain(line);
     const keepMirror = (): PickKeep => ({ sizeMm: RAIN.mirror.fromMm }), keepCrown = (): PickKeep => ({ w: Math.fround(Number(CROWN.fromMm.toFixed(3))) });
     // the rules as functions, as the pipeline's lines had them before: the named rules must keep the same slots
     const asBefore = (keep: PickKeep): ((id: number, of: Slots) => boolean) => (keep === null ? () => true : 'sizeMm' in keep ? (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm : (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))));

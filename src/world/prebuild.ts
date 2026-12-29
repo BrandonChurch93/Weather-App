@@ -11,8 +11,9 @@ import { primePicks } from './weather/picks';
 import { primeNoiseData } from './shared/noise';
 import { primeCloudFit } from './glass/shape';
 import { VAPOUR } from './vapour/settings';
-import { cloudFitInput, fitStartHeightM, flightPickAsks, slotCountsHeld, SLOT_REST, type PipelineConfig } from './pipeline';
-import { seedNumbersOf } from './early';
+import { layoutAsk } from './asks';
+import type { cloudFitInput, PipelineConfig } from './pipeline';
+import { layoutNumbersOf, seedNumbersOf } from './early';
 import type { PrebuildAnswer, PrebuildAsk } from './prebuild.worker';
 
 /** The size of the sky's noise (./shared/noise.ts, `buildNoise`'s own; the worker's `SEED_SIZES` holds the same). */
@@ -20,20 +21,25 @@ const NOISE_SIZE = 64;
 
 /** What a page's pipeline will ask for, for a seed and a layout. */
 export function prebuildAsk(config: PipelineConfig, seed: number, layout: Parameters<typeof cloudFitInput>[1], level: Parameters<typeof cloudFitInput>[3]): PrebuildAsk {
-  return {
-    seed, vapourSize: VAPOUR.noise.size, noiseSize: NOISE_SIZE, blueSize: VAPOUR.blueTile, fit: cloudFitInput(config, layout, false, level, fitStartHeightM(config)),
-    slots: { counts: slotCountsHeld(config, layout, false, level), ...SLOT_REST, picks: flightPickAsks(config, layout, false, level) },
-  };
+  return { seed, vapourSize: VAPOUR.noise.size, noiseSize: NOISE_SIZE, blueSize: VAPOUR.blueTile, ...layoutAsk(config, layout, level) };
 }
 
 /**
  * Makes them in a worker; resolves when all are kept, or at once where that cannot be. Never rejects.
  * The three the seed alone gives may have been begun before the program was in hand (./early.ts): then this worker is
  * asked for the fit and the rain's lists alone, the two go on side by side, and the three are taken when they come.
+ * The fit and the lists may have been begun then too: they are taken where they were asked for by this ask.
  * Where they did not come whole at the pipeline's sizes (the worker failed, a size is another), a worker is asked for
  * the three after all, so the page's thread makes none of them.
  */
 export function prebuildWorld(ask: PrebuildAsk): Promise<void> {
+  const keep = (answer: Extract<PrebuildAnswer, { part: 'fit' | 'slots' }>): void => {
+    if (answer.part === 'fit') { primeCloudFit(ask.fit, answer.fit); return; }
+    // The list's runs are kept by the list itself (the object the pipeline's `buildSlots` is handed), so no other list's are taken for them.
+    const made = { a: answer.a, b: answer.b, list: slotsOfFlat(answer.flat) };
+    primeSlots(answer.key, made);
+    for (const { ask: of, runs } of answer.picks) primePicks(made, of, runs);
+  };
   const run = (parts?: PrebuildAsk['parts']): Promise<void> => new Promise((resolve) => {
     if (typeof Worker === 'undefined') return resolve();
     let worker: Worker;
@@ -41,13 +47,7 @@ export function prebuildWorld(ask: PrebuildAsk): Promise<void> {
     const end = (): void => { worker.terminate(); resolve(); };
     worker.onmessage = (event: MessageEvent<PrebuildAnswer>) => {
       const answer = event.data;
-      if (answer.part === 'fit') primeCloudFit(ask.fit, answer.fit);
-      else if (answer.part === 'slots') {
-        // The list's runs are kept by the list itself (the object the pipeline's `buildSlots` is handed), so no other list's are taken for them.
-        const made = { a: answer.a, b: answer.b, list: slotsOfFlat(answer.flat) };
-        primeSlots(answer.key, made);
-        for (const { ask: of, runs } of answer.picks) primePicks(made, of, runs);
-      }
+      if (answer.part === 'fit' || answer.part === 'slots') keep(answer);
       else if (answer.part === 'blue') primeBlueTile(ask.seed, ask.blueSize, answer.bytes);
       else if (answer.part === 'noise') primeNoiseData(ask.seed, ask.noiseSize, answer.bytes);
       else if (answer.part === 'vapour') primeVapourNoiseData(ask.seed, ask.vapourSize, answer.bytes);
@@ -57,14 +57,22 @@ export function prebuildWorld(ask: PrebuildAsk): Promise<void> {
     worker.onmessageerror = end;
     worker.postMessage(parts === undefined ? ask : { ...ask, parts });
   });
-  const ahead = seedNumbersOf(ask.seed);
-  if (ahead === null) return run();
-  const seeded = ahead.then((kept) => {
+  const ahead = seedNumbersOf(ask.seed), aheadLaid = layoutNumbersOf(ask.seed);
+  if (ahead === null && aheadLaid === null) return run();
+  // The fit and the lists begun before the program was in hand (./early.ts) are this pipeline's where the worker
+  // asked by this very ask, to the letter; where it did not (another layout since), a worker is asked for them now.
+  const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+  const laid = aheadLaid === null ? run('layout') : aheadLaid.then((kept) => {
+    if (kept === null || !same(kept.asked.fit, ask.fit) || !same(kept.asked.slots, ask.slots)) return run('layout');
+    for (const answer of kept.answers) keep(answer);
+    return undefined;
+  });
+  const seeded = ahead === null ? run('seed') : ahead.then((kept) => {
     if (kept === null || kept.blue === null || kept.noise === null || kept.vapour === null || kept.blueSize !== ask.blueSize || kept.noiseSize !== ask.noiseSize || kept.vapourSize !== ask.vapourSize) return run('seed');
     primeBlueTile(ask.seed, ask.blueSize, kept.blue);
     primeNoiseData(ask.seed, ask.noiseSize, kept.noise);
     primeVapourNoiseData(ask.seed, ask.vapourSize, kept.vapour);
     return undefined;
   });
-  return Promise.all([run('layout'), seeded]).then(() => undefined);
+  return Promise.all([laid, seeded]).then(() => undefined);
 }
