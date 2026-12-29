@@ -11,10 +11,11 @@ import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
 import { geography as lightMapGeography } from '../ui/lightMap/raster';
 import { createVisitorGraphics, forcedPictureAsked, simplePicturesAsked } from './graphics';
+import { createTabTaps, tabOfRoute } from './tabTaps';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { awayItem, awayOf, visitorWarmPlans } from './warm';
-import { bootCover, evenPace, readingsCurtain, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, SIMPLE_WALK_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
+import { bootCover, evenPace, readingsCurtain, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, STILL_BEFORE_HANDOVER_MS, SIMPLE_WALK_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
@@ -243,7 +244,7 @@ const address: Address = store.address();
    * the instant (src/app/insetsInMove.ts), the same for both ends of the move and for the page, so nothing steps at
    * the move's half; anywhere else the address's own, as before.
    */
-  const insetsAt = (at: Readonly<Address>, width: number, height: number, moving: MoveNow | null = runtime ? runtime.moveNow() : null): Insets => {
+  const insetsAt = (at: Readonly<Address>, width: number, height: number, moving: MoveNow | null = seenRuntime() ? seenRuntime()!.moveNow() : null): Insets => {
     if (moving !== null) {
       const a = moving.from.size;
       const b = moving.to.size;
@@ -340,20 +341,36 @@ const address: Address = store.address();
   let shown: Address | null = null;
   /** The Map's view in the picture drawn last, as the address would name it; null off the Map and where the address's own stands. */
   let shownView: string | null = null;
+  /**
+   * A VISITOR'S 3D PICTURE IS MADE BEHIND THE SIMPLE ONE (the lead's review of Dec 28, 2026, 6:18 PM MST, fault 1:
+   * "tab Now is lit but the Map page is on screen ... with NO land drawn"). While the canvas is out of sight the
+   * artwork in sight is the simple picture, which changes with the address at once; the frames behind it stand
+   * still while the card is asked for programs, and what they stood on is not what the visitor sees. So the
+   * interface is laid by them only once the canvas is in sight: until then, and after a card that was let go
+   * (`releaseVisitorGraphics`), it is laid as where there is no canvas at all: by the address, with no move.
+   * MEASURED Dec 28, 2026 (software drawing named as a card, 820 by 1180, the taps Forecast, Map, Places, Now, Map,
+   * Now four seconds apart): the Places page stood under a lit Now tab four seconds after the tap, and once the card
+   * was let go the Map's headline, layers, legend, time bar and chips stood under a lit Now tab for good.
+   */
+  let visitorFrameReady = false;
+  const unseenBehind = (): boolean => visitor && !visitorFrameReady;
+  const seenRuntime = (): Runtime | null => (unseenBehind() ? null : runtime);
+  const shownSeen = (): Address | null => (unseenBehind() ? null : shown);
+  const timeSeen = (): { motionBars: number; worldMinutes: number } | null => (unseenBehind() ? null : frameTime);
   const takeShown = (live: Runtime): void => {
     const moving = live.moveNow();
     shown = moving !== null && !mapStepAlone(moving.from, moving.to) && moving.state.share < MOVE_HALF ? moving.from : store.address();
     const hand = (window.drawn as { map?: MapHand } | undefined)?.map ?? (live as { map?: MapHand }).map ?? null;
     shownView = shown.route === 'map' && hand ? (hand.read()?.view ?? null) : null;
   };
-  const shownAddress = (): Readonly<Address> => shown ?? store.address();
+  const shownAddress = (): Readonly<Address> => shownSeen() ?? store.address();
   /**
    * The address the interface is laid by: the one shown, and on the Map with the view the picture drawn last
    * stands on (src/app/mapFingers.ts `laidBy`). The address itself takes the view only once the hand has rested,
    * so through a zoom or a drag the cities' chips would stand where they stood while the land moves under them.
    * The values and the lateness are still asked by the address shown.
    */
-  const laidAddress = (): Readonly<Address> => laidBy(shownAddress(), shownView);
+  const laidAddress = (): Readonly<Address> => laidBy(shownAddress(), unseenBehind() ? null : shownView);
   let note: string | null = null;
   let noPicture: string | null = null;
 
@@ -466,7 +483,6 @@ const source = createSource(config, address, {
   // The canvas can be detached and reattached (even the same node) while
   // the renderer is downloading. Only its current mount may accept a result.
   let canvasMount: { canvas: HTMLCanvasElement } | undefined;
-  let visitorFrameReady = false;
   // Keep the lightweight view in front until a real frame has completed.
   const needsLightScene = () => !visitorFrameReady || graphics?.mode() === 'light';
 
@@ -497,8 +513,33 @@ const source = createSource(config, address, {
   let readingsWait: { from: number; stoodAt: number | null; alone: number } | null = null;
   /** The cover still stands over the page made beneath it, waiting for the display's pace (`revealScene`). */
   let coverWaitsPace = false;
-  /** The tab pressed whose page the address has not taken yet: the pill answers the finger at once. */
-  let pendingTab: VisitorTab | null = null;
+  // The taps on the tabs (./tabTaps.ts): the readings leave, then the page moves; the last tap in the wait is the one kept.
+  const tabTaps = createTabTaps({
+    route: () => store.address().route,
+    go: (page) => { store.nav.go(page); },
+    shown: () => sceneShown,
+    alive: () => !disposed && !!currentPlace,
+    leave: () => { readingsLeave(); },
+    render: () => { render(); },
+    after: (ms, step) => { after(ms, step); },
+    outMs: READINGS_OUT_MS,
+  });
+  /**
+   * THE 3D PICTURE IS MADE WHILE THE VISITOR IS STILL (the lead's review of Dec 28, 2026, 7:04 PM MST, a rented Tesla
+   * T4: "the default link's hand-over to 3D lands in the middle of the visitor's first taps: phone Places 929 ms
+   * response, 17 fps, one 1,167 ms frame ... defer it until the visitor has been still for a moment, and never start
+   * it during a transition"). When the visitor last pressed anything (a tab, a key, the page), ms of the live clock.
+   * Behind the simple picture nothing is asked of the card and no frame is tried or drawn through a change of view
+   * and for `REST_BEFORE_3D_MS` after a press, and the two pictures change places only after `STILL_BEFORE_HANDOVER_MS`
+   * with nothing pressed.
+   */
+  let pressedAt: number | null = null;
+  const pressed = (): void => { pressedAt = wallMs(); };
+  const visitorStill = (ms: number): boolean => tabTaps.waiting() === null && (pressedAt === null || wallMs() - pressedAt >= ms);
+  if (visitor) {
+    document.addEventListener('pointerdown', pressed, { signal: appEvents.signal, capture: true, passive: true });
+    document.addEventListener('keydown', pressed, { signal: appEvents.signal, capture: true, passive: true });
+  }
   /** The light scene leaves by a fade where the canvas takes its place in sight. */
   let lightLeaving = false;
   /** The simple picture's readings are leaving for the 3D picture to take its place (`completeVisitorFrame`). */
@@ -539,6 +580,31 @@ const source = createSource(config, address, {
     if (at.place !== id) return false;
     try { return source.values({ ...at, route: 'now' }, realInstantMs()).state !== 'loading'; } catch { return true; }
   };
+  /**
+   * Whether the picture in sight stands on the page of the address: always where the simple picture is the one in
+   * sight (it is laid by the address); in 3D once the frame drawn last is laid by it (`takeShown`: past the half of
+   * the move there). The readings are never let in before that, however long it takes (`watch`): they are laid by
+   * the picture's page, and would be the words of the page left over a picture on its way out.
+   * MEASURED Dec 28, 2026 (software drawing, 3D asked for by name, 720 by 450, the taps Forecast, Map, Places, Now,
+   * Map, Now 2.5 s apart on a card that draws under one frame a second): eight seconds after the last tap the Map's
+   * headline and time bar came in over a picture a fifth of the way from the Map to Now, by `READINGS_MOST_MS` alone.
+   */
+  const pictureOnPage = (): boolean => {
+    if (unseenBehind() || !runtime || !graphics || graphics.mode() === 'light') return true;
+    return shown !== null && pageKeyOf(shown) === pageKeyOf(store.address());
+  };
+  /**
+   * NO TYPE OVER AN EMPTY SCENE (the lead's order of Dec 28, 2026, 5:21 PM MST, item B: "Gate every label on its
+   * artwork actually being drawn"). The readings wait for their artwork whole and at rest (`artworkStands`), and at
+   * most `READINGS_MOST_MS`; past that they come in over a 3D picture only where it stands on their page and the
+   * card has finished one frame of it that held every body of the page (`steady`, counted from frames `frameWhole`
+   * passed). A page whose artwork never comes keeps its readings out until the card is let go for the simple
+   * pictures (./graphics/index.ts, a card that stopped answering), where they come in at once.
+   */
+  const pictureDrawnOnce = (): boolean => {
+    if (unseenBehind() || !runtime || !graphics || graphics.mode() === 'light') return true;
+    return pictureOnPage() && !steady.walking && steady.drawn >= 1 && steady.completed >= 1;
+  };
   /** Whether the artwork of the view stands: the light scene at once; the canvas once its doors are walked, its move is (nearly) over and the card has finished frames of it. */
   const artworkStands = (whole: boolean): boolean => {
     if (graphicsState === 'light') return true;
@@ -550,6 +616,8 @@ const source = createSource(config, address, {
     if (!graphics || graphics.mode() === 'light') return true;
     if (!live || !visitorFrameReady) return true;
     if (steady.walking) return false;
+    // The picture drawn last stands on another page than the address (its move there has not come half way, or has not begun while the card is asked for the page's programs): not this page's artwork.
+    if (!pictureOnPage()) return false;
     // The frame made what it drew: one such frame finished by the card is the picture whole. After a walk: two drawn, and the card's word on them.
     if (direct ? steady.drawn < 1 || steady.completed < 1 : steady.drawn < 2 || steady.completed < (whole ? 3 : 2)) return false;
     const moving = live.moveNow();
@@ -602,9 +670,9 @@ const source = createSource(config, address, {
       // The cover still stands over the page (it waits for the display's pace, `revealScene`): the readings' wait has not begun.
       if (coverWaitsPace) return;
       const elapsed = now - readingsWait.from;
-      const stands = pendingTab === null && (!currentPlace || forecastIn(currentPlace.id) || elapsed >= READINGS_MOST_MS / 2) && artworkStands(false);
+      const stands = tabTaps.waiting() === null && (!currentPlace || forecastIn(currentPlace.id) || elapsed >= READINGS_MOST_MS / 2) && artworkStands(false);
       if (stands) readingsWait.stoodAt ??= now; else readingsWait.stoodAt = null;
-      if ((readingsWait.stoodAt !== null && now - readingsWait.stoodAt >= readingsWait.alone && elapsed >= READINGS_OUT_MS) || elapsed >= READINGS_MOST_MS) {
+      if ((readingsWait.stoodAt !== null && now - readingsWait.stoodAt >= readingsWait.alone && elapsed >= READINGS_OUT_MS) || (elapsed >= READINGS_MOST_MS && tabTaps.waiting() === null && pictureDrawnOnce())) {
         readingsWait = null;
         uxNote('readings in');
         curtain.in();
@@ -771,7 +839,7 @@ const source = createSource(config, address, {
     // The canvas comes in sight on a frame that held the whole page (`frameWhole`), finished by the card; under the cover, not before the place's forecast is in it.
     // And where the simple picture stands in sight: not before the card has shown, on frames of the picture's own size
     // drawn behind it, that it holds `HANDOVER_LEAST_FPS` (`cardHolds`), and the scene is at rest with every file in hand.
-    if (!visitorFrameReady && !handingOver && !drawnSmall && mode !== 'light' && !steady.walking && steady.drawn > 0 && steady.completed > 0 && (!covering || forecastIn(covering.id)) && (!sceneShown || covering !== null || (cardHolds(owner) && runtime !== null && runtime.moveNow() === null && sceneInHand(runtime.drawn.info())))) {
+    if (!visitorFrameReady && !handingOver && !drawnSmall && mode !== 'light' && !steady.walking && steady.drawn > 0 && steady.completed > 0 && (!covering || forecastIn(covering.id)) && (!sceneShown || covering !== null || (cardHolds(owner) && runtime !== null && runtime.moveNow() === null && sceneInHand(runtime.drawn.info()) && readingsWait === null && visitorStill(STILL_BEFORE_HANDOVER_MS)))) {
       const show = (): void => {
         visitorFrameReady = true;
         uxNote('canvas in sight');
@@ -825,6 +893,11 @@ function resetVisitorGraphics() {
     graphics = undefined;
     const previous = runtime;
     runtime = null;
+    // What the last frame stood on goes with it: the interface is laid by the address from here (`unseenBehind`).
+    shown = null;
+    shownView = null;
+    frameTime = null;
+    landNow = 0;
   const cleanup = cleanupRuntime;
   cleanupRuntime = undefined;
   try {
@@ -928,7 +1001,7 @@ function resetVisitorGraphics() {
    */
   const valuesNow = () => {
     const at = shownAddress();
-    const box = runtime ? (runtime.drawn.info() as { mapBox?: unknown }).mapBox : null;
+    const box = seenRuntime() ? (seenRuntime()!.drawn.info() as { mapBox?: unknown }).mapBox : null;
     const ask = source.values as (address: Readonly<Address>, worldMs: number, view?: MapView | null) => ReturnType<typeof source.values>;
     return ask.call(source, at, worldMs(), mapViewOf(at.route, box));
   };
@@ -1038,7 +1111,7 @@ function resetVisitorGraphics() {
     slideFrom === null && moving !== null && moving.move.name === 'size-to-size' && moving.state.share > 0 && !byWindow(moving.move.from, moving.move.to) ? (moving.move.to as LayoutName) : undefined;
   /** LAB W: the week row's plates as the world stages them in this frame: their middles across and their row, CSS px (the stage's readout `week`), and each layout's rise of that row. */
   const weekNow = (): Pick<SlideNow, 'week' | 'weekY' | 'rise'> => {
-    const plates = runtime ? (runtime.drawn.readout('week', 0) as { staged: { xPx: number | null; yPx: number | null }[] }).staged : [];
+    const plates = seenRuntime() ? (seenRuntime()!.drawn.readout('week', 0) as { staged: { xPx: number | null; yPx: number | null }[] }).staged : [];
     const rows = plates.map((plate) => plate.yPx).filter((y): y is number => y !== null), across = plates.map((plate) => plate.xPx).filter((x): x is number => x !== null);
     return { week: plates.length === 7 && across.length === 7 ? across : null, weekY: rows.length === 7 ? rows.reduce((sum, y) => sum + y, 0) / 7 : null, rise: { desktop: platesOnReference.desktop?.rise ?? null, ipad: platesOnReference.ipad?.rise ?? null, iphone: platesOnReference.iphone?.rise ?? null } };
   };
@@ -1068,7 +1141,7 @@ function resetVisitorGraphics() {
     }
     const way = staged ? partsPlace(moving!) : slideWay;
     // LAB A1b: the ring as the world stages it in this frame: the middle of its twelve hour marks and their mean reach, CSS px.
-    const read = runtime ? (runtime.drawn.readout('ring', 0) as { staged: { id: string; xPx: number | null; yPx: number | null }[]; seen: { x: number; y: number; radiusPx: number } | null }) : null;
+    const read = seenRuntime() ? (seenRuntime()!.drawn.readout('ring', 0) as { staged: { id: string; xPx: number | null; yPx: number | null }[]; seen: { x: number; y: number; radiusPx: number } | null }) : null;
     const marks = read ? read.staged.filter((mark) => mark.xPx !== null && mark.id.includes('.hour.')) : [];
     const x = marks.reduce((sum, mark) => sum + mark.xPx!, 0) / marks.length, y = marks.reduce((sum, mark) => sum + mark.yPx!, 0) / marks.length;
     const ring = marks.length === 12 ? { x, y, r: marks.reduce((sum, mark) => sum + Math.hypot(mark.xPx! - x, mark.yPx! - y), 0) / 12 } : null;
@@ -1082,7 +1155,7 @@ function resetVisitorGraphics() {
     // The live road (first form of MOTION 12.12 for a visitor's own window): the rest left is the frame drawn before the step, the rest arrived at the
     // frame of this instant. Where the window grows both scales are handed and the step takes the film's road; where it narrows the scales are
     // not (row 444: the layout left cannot be shown in the narrower window) and the two rests serve the tab pill's two parts alone (slide.ts, the cut).
-    const layoutNow = !staged && runtime ? (runtime.drawn.info().format.layout as LayoutName) : null;
+    const layoutNow = !staged && seenRuntime() ? (seenRuntime()!.drawn.info().format.layout as LayoutName) : null;
     const liveTo = layoutNow && slideRest && slideFrom !== null && !byWindow(slideFrom, layoutNow) ? frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), null, layoutNow) : null;
     const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : liveTo ? slideRest : null, restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : liveTo;
     const scaleTo = staged ? (restTo ? restTo.s : null) : liveTo && restLeft && liveTo.W > restLeft.W ? liveTo.s : null;
@@ -1160,8 +1233,10 @@ function resetVisitorGraphics() {
   const lateNow = (): LateRead => {
     // Without the renderer there is no frame loop to finish a live-data fade.
     // Show incoming conditions immediately instead of freezing on the prior state.
-    if (!runtime) return NEVER_LATE;
-    const late = lateRead(runtime.late(shownAddress()));
+    // Nor with one whose picture is not in sight: its clock stands while the card is asked for programs.
+    const live = seenRuntime();
+    if (!live) return NEVER_LATE;
+    const late = lateRead(live.late(shownAddress()));
     // Row 573 (the data's line, Dec 13, 2026; src/data/fadeLive.ts): a changed answer of the state in view crosses from the one that stood.
     const fade = late.taken && late.share >= 1 ? source.fading(shownAddress(), worldMs()) : null;
     return fade ? { taken: true, share: fade.share, before: fade.before } : late;
@@ -1274,32 +1349,20 @@ function resetVisitorGraphics() {
     const at = store.address();
     const values = valuesNow();
     const forecast = at.route === 'tonight' || at.route === 'week';
-    const selected: VisitorTab = pendingTab ?? (forecast ? 'forecast' : at.route === 'map' ? 'map'
-      : at.route === 'places' ? 'places' : 'now');
-    const onTab = (tab: VisitorTab) => {
-      if (disposed || !currentPlace) return;
-      const page = tab === 'forecast' ? (store.address().route === 'week' ? 'week' : 'tonight') : tab;
-      if (store.address().route === page) { if (pendingTab !== null) { pendingTab = null; render(); } return; }
-      if (!sceneShown) { store.nav.go(page); return; }
-      // The pill answers at once; the readings go; then the page moves (the artwork first, its readings after it).
-      pendingTab = tab;
-      readingsLeave();
-      render();
-      after(READINGS_OUT_MS, () => {
-        if (disposed || pendingTab !== tab) return;
-        pendingTab = null;
-        if (store.address().route !== page) store.nav.go(page); else render();
-      });
-    };
+    // THE TAB LIT IS THE PAGE IN SIGHT (the lead's order of Dec 28, 2026, 6:18 PM MST: "the tab highlight never runs
+    // ahead of the page"): the pill is laid by the address the interface is laid by (`shownAddress`), so it moves
+    // in the frame the page changes and not at the tap. What answers the tap at once is the readings, which leave.
+    const selected: VisitorTab = tabOfRoute(shownAddress().route);
+    const onTab = (tab: VisitorTab): void => { pressed(); tabTaps.tap(tab); };
   const place = currentPlace;
   const width = frameWidth(), height = frameHeight();
   const frame = frameLayout(width, height, insetsAt(at, width, height),
-    between?.cameFrom ?? null, arrives(runtime ? runtime.moveNow() : null));
+    between?.cameFrom ?? null, arrives(seenRuntime() ? seenRuntime()!.moveNow() : null));
     return {
       navigation: {
         selected, onTab,
         forecast: forecast && !!place && !choosing,
-        lightMap: selected === 'map' && !choosing && !canvasGlass,
+        lightMap: at.route === 'map' && !choosing && !canvasGlass,
       },
       forecast: forecast && place && !choosing ? (
         <Forecast key={place.id}
@@ -1322,7 +1385,9 @@ function resetVisitorGraphics() {
             setForecastPreview(period);
           }} />
       ) : undefined,
-      lightMap: selected === 'map' && !choosing && !canvasGlass
+      // The Map's own page (its land with its words) stands by the address, as the Forecast's does: both leave and
+      // come under the readings' curtain (src/app/visitor.css), so the land is never cut away from under its words.
+      lightMap: at.route === 'map' && !choosing && !canvasGlass
           ? <LightMap address={at} values={values} nav={store.nav} frame={frame} state={stateView(at, values)} />
         : undefined,
     };
@@ -1365,13 +1430,13 @@ function resetVisitorGraphics() {
           <LightScene {...facePropsOf(
             frameLayout(frameWidth(), frameHeight(),
               insetsAt(store.address(), frameWidth(), frameHeight()),
-              arrives(runtime ? runtime.moveNow() : null),
-              runtime ? (runtime.drawn.info().format.layout as LayoutName) : undefined),
-            shownAddress().route === 'search' ? store.underAddress() : (shown === null ? shownAddress() : laidAddress()),
+              arrives(seenRuntime() ? seenRuntime()!.moveNow() : null),
+              seenRuntime() ? (seenRuntime()!.drawn.info().format.layout as LayoutName) : undefined),
+            shownAddress().route === 'search' ? store.underAddress() : (shownSeen() === null ? shownAddress() : laidAddress()),
             source.values(shownAddress().route === 'search' ? store.underAddress() : shownAddress(), worldMs()),
-            frameTime?.motionBars ?? 0, frameTime?.worldMinutes ?? worldMinutes(),
-            runtime?.moveNow() ?? null,
-            runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null,
+            timeSeen()?.motionBars ?? 0, timeSeen()?.worldMinutes ?? worldMinutes(),
+            seenRuntime()?.moveNow() ?? null,
+            seenRuntime() ? (seenRuntime()!.drawn.info() as { opening?: unknown }).opening : null,
           )} forecast={!!visitorForecast} />
         )}
         {address.mode === 'probe' || !store.address().ui ? null : (
@@ -1384,28 +1449,28 @@ function resetVisitorGraphics() {
             rowLit={rowLit}
           values={valuesNow()}
             visitorNavigation={visitorFrame?.navigation}
-            worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
-            motionBars={frameTime ? frameTime.motionBars : 0}
+            worldMinutes={timeSeen()?.worldMinutes ?? worldMinutes()}
+            motionBars={timeSeen()?.motionBars ?? 0}
             reducedMotion={reducedMotion}
             canvasGlass={canvasGlass && !skyStands}
             noPicture={noPicture}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
-            layoutAs={arrives(runtime ? runtime.moveNow() : null)}
-            moving={runtime ? runtime.moveNow() : null}
-            sizeFade={sizeFade(runtime ? runtime.moveNow() : null)}
-            shown={shown === null ? null : laidAddress()}
-            opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
+            layoutAs={arrives(seenRuntime() ? seenRuntime()!.moveNow() : null)}
+            moving={seenRuntime() ? seenRuntime()!.moveNow() : null}
+            sizeFade={sizeFade(seenRuntime() ? seenRuntime()!.moveNow() : null)}
+            shown={shownSeen() === null ? null : laidAddress()}
+            opening={seenRuntime() ? openingView((seenRuntime()!.drawn.info() as { opening?: unknown }).opening) : null}
             coverStands={heldTyped ? heldShare : 0}
             scenePresented={scenePresented}
-            slide={slideNow(runtime ? runtime.moveNow() : null)}
-            ringRun={ringRun(runtime ? runtime.moveNow() : null)}
-            hours={runtime ? runtime.hours : null}
-            timeBar={runtime ? runtime.timeBar : null}
-            touch={runtime ? runtime.drawn.touch : null}
+            slide={slideNow(seenRuntime() ? seenRuntime()!.moveNow() : null)}
+            ringRun={ringRun(seenRuntime() ? seenRuntime()!.moveNow() : null)}
+            hours={seenRuntime() ? seenRuntime()!.hours : null}
+            timeBar={seenRuntime() ? seenRuntime()!.timeBar : null}
+            touch={seenRuntime() ? seenRuntime()!.drawn.touch : null}
             scroll={panelScroll}
             late={lateNow()}
-            land={landNow}
-            other={pageOther(runtime ? runtime.moveNow() : null, shownAddress(), worldMs())}
+            land={unseenBehind() ? 0 : landNow}
+            other={pageOther(seenRuntime() ? seenRuntime()!.moveNow() : null, shownAddress(), worldMs())}
             bars={config.sizes.iphone.insets}
             kinds={Object.keys(config.kinds)}
             recordedDays={[]}
@@ -1522,7 +1587,7 @@ function resetVisitorGraphics() {
       let restedFrom: number | null = null, restTicks = 0;
       const begin = (): void => {
         if (!current()) return;
-        const rests = sceneShown && !covering && !coverWaitsPace && readingsWait === null && pendingTab === null && !document.hidden;
+        const rests = sceneShown && !covering && !coverWaitsPace && readingsWait === null && tabTaps.waiting() === null && !document.hidden;
         if (!rests) { restedFrom = null; restTicks = 0; } else { restedFrom ??= wallMs(); restTicks += 1; }
         if (restedFrom === null || wallMs() - restedFrom < REST_BEFORE_3D_MS) { appFrame(begin); return; }
         // The display's own rate over that rest: what the card will be asked to hold (`cardHolds`).
@@ -2380,6 +2445,8 @@ function resetVisitorGraphics() {
      */
     let prebuilt: 'no' | 'asked' | 'kept' = 'no';
     let prebuiltFrom = 0;
+    /** Since when the tick has stood for the visitor's presses behind the simple picture; null when it does not. */
+    let stoodFrom: number | null = null;
     /** The longest the tries wait for them: after it the world makes them itself, as before. */
     const PREBUILD_MOST_MS = 15000;
     /** The card is still building what it was asked for. */
@@ -2510,6 +2577,15 @@ function resetVisitorGraphics() {
       // A walk of the doors draws no frame: the watch for a card that stopped answering is not run against it.
       if (owner && (walking || tryDue)) owner.reset();
       if (!owner || !owner.active(began) || graphics !== owner || runtime !== live) return;
+      // Behind the simple picture, the visitor at a tab or just off one (`visitorStill`): the page is theirs. Nothing
+      // is walked, tried or drawn, the time stood is not the card's (`judgeCard`) nor a try's.
+      if (!visitorFrameReady && !handingOver && sceneShown && !covering && (readingsWait !== null || !visitorStill(REST_BEFORE_3D_MS))) {
+        owner.reset();
+        if (judgedFrom !== null) judgedFrom = wallMs();
+        stoodFrom ??= wallMs();
+        heldTicks += 1; queueTick(); return;
+      }
+      if (stoodFrom !== null) { const stood = wallMs() - stoodFrom; tryFrom += stood; prebuiltFrom += stood; stoodFrom = null; }
       if (meetDue && !walking) { meetDue = false; meetArriving(); }
     }
       // The level's rule counts the frames the card has finished (the gate's fences seen ended at this tick), not
@@ -2556,11 +2632,11 @@ function resetVisitorGraphics() {
           }
           if (wallMs() - prebuiltFrom >= PREBUILD_MOST_MS) { prebuilt = 'kept'; tryFrom = wallMs(); uxNote('world numbers waited for too long: the page makes them'); }
           pointerFrame(); pictureClock!.frame(); live.passLive();
-          takeShown(live);
-          const timeMoved = takeTime(live);
+          // Out of sight the interface is not laid by these (`unseenBehind`): they are kept for the frame that comes in sight.
+          takeShown(live); takeTime(live); takeLand(live);
           const heldWent = heldMoved;
           heldMoved = false;
-          if (takeLand(live) || timeMoved || heldWent) flushSync(render);
+          if (heldWent) flushSync(render);
           heldTicks += 1; queueTick(); return;
         }
         if (!late) {
@@ -2581,11 +2657,10 @@ function resetVisitorGraphics() {
         }
         if (!whole) {
           if (unseen) {
-            takeShown(live);
-            const timeMoved = takeTime(live);
+            takeShown(live); takeTime(live); takeLand(live);
             const heldWent = heldMoved;
             heldMoved = false;
-            if (takeLand(live) || timeMoved || heldWent) flushSync(render);
+            if (heldWent) flushSync(render);
           }
           heldTicks += 1; queueTick(); return;
         }
@@ -2660,7 +2735,9 @@ function resetVisitorGraphics() {
       const timeMoved = takeTime(live);
       const heldWent = heldMoved;
       heldMoved = false;
-      if (takeLand(live) || timeMoved || skyWent || slideOver || heldWent) flushSync(render);
+      const landMoved = takeLand(live);
+      // A frame out of sight (the card is judged behind the simple picture): the interface is not laid by its times (`unseenBehind`).
+      if ((!unseenBehind() && (landMoved || timeMoved)) || skyWent || slideOver || heldWent) flushSync(render);
       gate.drew();
       // Behind the live page: one slice of the second list after a frame that left room, in a turn of its own, so
       // the frame is handed over first. Never two a frame.
@@ -2669,7 +2746,7 @@ function resetVisitorGraphics() {
       if (room) warmFrames.room += 1;
       // A visitor's second list waits for the first page whole (cover gone, canvas in sight, readings in) and stands
       // still through a change of view: a slice may link a program, and nothing but the view asked for is made then.
-      const visitorBusy = visitor && (covering !== null || readingsWait !== null || pendingTab !== null || !visitorFrameReady || steady.walking || live.moveNow() !== null);
+      const visitorBusy = visitor && (covering !== null || readingsWait !== null || tabTaps.waiting() !== null || !visitorFrameReady || steady.walking || live.moveNow() !== null);
       // THE START PROBE FIRST (src/app/graphics/index.ts): the card's first frames are judged with nothing made behind
       // them, so a slice's time is not read as a slow card and the list makes programs for the level the page keeps.
       // A card that never gives a judgement (every frame over a quarter second) is waited on `PROBE_MOST_SECONDS`.

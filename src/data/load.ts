@@ -1180,6 +1180,8 @@ export interface LiveOptions {
   /** Called with the set so far each time a reply lands, so a value shows when its reply arrives and not after the whole round. */
   onReply?: (set: RawSet) => void;
   onFailure?: (file: string) => void;
+  /** Called when a file's call has ended for this round, every try of it made (`RETRY_WAITS_MS`): a failure told before this is one the round still tries again. */
+  onSettled?: (file: string) => void;
   /** True: STORMS and the aurora grid are read from the data repo (6.6). */
   dataRepo?: boolean;
   /** The id of the place in view: it is asked first and alone, the others after it (`PLACES_AT_ONCE`). Left out, or the id of no place asked: the first of the list. */
@@ -1292,6 +1294,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     const reply = await ask(address);
     files[file] = options.visitor && !usableProduct(file, reply, options.nowMs, address) ? null : reply;
     if (files[file] == null) reportFailure(file);
+    options.onSettled?.(file);
     options.onReply?.(set);
   };
   /**

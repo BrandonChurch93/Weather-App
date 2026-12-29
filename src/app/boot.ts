@@ -81,6 +81,8 @@ export const SIMPLE_WALK_MOST_SECONDS = 60;
 /** The simple picture's fade where the 3D picture takes its place in sight, ms (src/app/visitor.css, `data-light-leaving`: 420 ms, and a tick or two). */
 /** How long the first page (the simple picture and its readings) stands at rest before the 3D picture is asked for at all, ms. */
 export const REST_BEFORE_3D_MS = 600;
+/** How long nothing must have been pressed before the 3D picture takes the simple one's place in sight, ms: never in the middle of a visitor's taps. */
+export const STILL_BEFORE_HANDOVER_MS = 1500;
 /** The least rate, frames a second, the card must hold behind the simple picture for the 3D picture to take its place (src/app/main.tsx, `cardHolds`), on a display that ticks 60 times a second or more. */
 export const HANDOVER_LEAST_FPS = 45;
 /** The least that rate is ever asked to be: a display held to 30 ticks a second (a phone saving power) is held by a card that draws each of them. */

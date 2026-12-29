@@ -297,6 +297,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   let generation = 0;
   let visitorRound = 0;
   const failedFiles = new Set<string>();
+  /**
+   * The files whose call has ended for the round, every try made (src/data/load.ts, `onSettled`). A file is told
+   * failed at its FIRST failed try (`failedFiles`), and the round tries it again 5 s and 30 s later: until those
+   * are made its forecast is still being asked for, not unavailable. MEASURED Dec 28, 2026 (a browser, Denver, the
+   * weather service's first answer to the hourly and the daily call made a 500, as it gives now and then): the
+   * Forecast page read "Forecast unavailable for this location." from the tap until the second try landed 5 s later.
+   */
+  const settledFiles = new Set<string>();
+  /** The file failed and the round asks it no more. */
+  const gaveUp = (file: string): boolean => failedFiles.has(file) && settledFiles.has(file);
   let unsupported = false;
   let refreshed = new Set<string>();
   const observationTimes = new Set<string>();
@@ -741,6 +751,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     markAsked([place]);
     refreshed = new Set();
     failedFiles.clear();
+    settledFiles.clear();
     observationTimes.clear();
     cache = null;
     const before = held.get(key);
@@ -806,6 +817,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         if (!current() || unsupported || failedFiles.has(file)) return;
         failedFiles.add(file);
         tell();
+      },
+      onSettled: file => {
+        if (!current() || unsupported || settledFiles.has(file)) return;
+        settledFiles.add(file);
+        if (failedFiles.has(file)) tell();
       },
       onReply: part => {
         if (!current() || unsupported) return;
@@ -2041,8 +2057,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const nothingShown = noPlaces && slot.ids('place').length === 0;
     // The station, hourly and daily products can arrive in any order. Keep
     // showing the available readings without treating a partial load as an outage.
+    // A call that failed its first try is tried again by the round (`settledFiles`): the forecast is waited for until
+    // the point's call, or both of the forecast's, have been given up.
+    const forecastGivenUp = gaveUp(path.point(address.place)) ||
+      (gaveUp(path.hourly(address.place)) && gaveUp(path.forecast(address.place)));
     const waitingForForecast = live && options.visitor && !offline && !cutOff &&
-      !unsupported && !guard.stopped(NWS_HOST) && loading.has('live') && !failedForecast &&
+      !unsupported && !guard.stopped(NWS_HOST) && loading.has('live') && !forecastGivenUp &&
       (!place?.periods?.hourly || !place?.periods?.daily);
     const pending = waitingForForecast && !slot.get('now.temp');
     const visitorProducts = live && options.visitor && place ? products(place) : undefined;
@@ -2119,6 +2139,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       unsupported = offline = changedWhileAsking = false;
     refreshed = new Set();
     failedFiles.clear();
+    settledFiles.clear();
       observationTimes.clear();
       backGo();
       backSeen = new Promise<void>(resolve => { backGo = resolve; });
