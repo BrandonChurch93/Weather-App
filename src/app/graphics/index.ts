@@ -16,12 +16,41 @@ const budget = {
 /**
  * THE START PROBE. The level a page starts at is a guess from the device's memory and cores; the first frames the
  * card finishes say what it can draw. The first judgement is made on a short window (`PROBE_SECONDS`, at least
- * four frames) and acts at once: frames under the level's floor step the level down there and then (under
- * 22 a second, to the lightest), where the standing rule waits for two windows of 0.85 s. A step the probe took is
- * not held against the level it left: ten seconds of full-rate frames climb back, and only the standing rule's
- * step down is for good. The page holds its work behind the picture until the probe has judged (src/app/main.tsx).
+ * four frames): frames under 22 a second step the level to the lightest there and then, where the standing rule
+ * waits for two windows of 0.85 s. A step the probe took is not held against the level it left: full-rate frames
+ * climb back (`CLIMB_SECONDS`), and only the standing rule's step down is for good. The page holds its work behind
+ * the picture until the probe has judged (src/app/main.tsx).
+ *
+ * ONE SHORT WINDOW UNDER THE FLOOR DOES NOT STEP THE LEVEL DOWN: A SECOND ONE IS ASKED (the lead's order of Dec 29,
+ * 2026, 12:12 PM MST: "a visitor should not stay on medium for the whole visit because of one slow first frame").
+ * STATED by the lead's log of that day (a rented Tesla T4, a first visit, the cloud's own sculpture in the frame):
+ * 16 frames drawn in 0.36 s, 12 to 17 ms apart but for one 91 ms; "level to medium" followed, and the card then held
+ * 58.2 frames a second out of sight at that level. (The rate the probe counted was not in the log; it is in the
+ * notes from this day on. Frames the card finishes in one tick count as one, so a hole is followed by a count that
+ * runs low, and 0.35 s holds too few frames to carry both.) So a first window under the floor (and at 22 a second or
+ * more) decides nothing: the next `PROBE_SECONDS` do, and the level steps down only where they are under it too.
+ * A card that is too slow for the level is found 0.35 s later than before; one that hitched once is left alone.
  */
 export const PROBE_SECONDS = 0.35;
+/**
+ * THE CLIMB BACK. Frames at `CLIMB_FPS` or more, with no window under it between them, for so many seconds: the
+ * level steps up one, where the standing rule has not left that level for good. After the probe's own step, a few
+ * seconds (the lead, the same order: "a step back up to high once program building has finished and the frame rate
+ * has held, say 55+ fps for a few seconds, with a guard so it cannot flap"); for a level the page never drew at,
+ * ten, as before. The seconds are counted over the views a visitor passes through: before this day every arrival
+ * at a view began the count anew (`reset`), and a visitor who tapped every few seconds never reached it. They
+ * hold only windows the page hands in, which are none while a view changes or a program is built (`recount`,
+ * `reset`), so the level climbs with the picture at rest. THE GUARD: each level is climbed to once a visit at the
+ * most. A level the visit climbed to and the standing rule then left is left for good (`left`); so is one left at
+ * under 12 frames a second, and one the page itself left (`lighten`). The standing rule's first step down from a
+ * level the page began at is not: STATED by the lead, Dec 29, 2026, 12:47 PM MST (a rented Tesla T4, a visit made
+ * before, a tablet), "started high, reached 3D at high, and stepped to medium during the walk", and stayed there.
+ * Such a level is climbed back to after the ten seconds, once, and a second step down from it is for good.
+ */
+export const CLIMB_FPS = 55;
+export const CLIMB_SECONDS = { afterProbe: 4, other: 10 };
+/** The rate a level is left under (the start probe and the standing rule). */
+export const levelFloor = (level: Level): number => budget[level].floor;
 
 /**
  * `handheld` (a phone or a tablet: a coarse pointer and no hover): the picture is drawn in no more pixels than the
@@ -100,12 +129,24 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
   let rate: number | null = null;
   let longFrames = 0, measured = 0;
   let probing = true, judged = false, probeStep: Level | null = null;
+  /** The rates of the start probe's windows, in order: one, or two where the first was under the floor. */
+  const probeRates: number[] = [];
+  /** The last change of level the frames made, for a check's notes: from which level, at what rate, by which rule. */
+  let step: { from: Level; rate: number; by: 'probe' | 'rule' | 'climb' } | null = null;
   const left = new Set<Level>();
+  /** The levels this visit climbed to (`CLIMB_SECONDS`, the guard). */
+  const climbed = new Set<Level>();
   const mode = (): GraphicsMode => reason || disposed ? 'light' : level;
+  /** The window in hand is dropped, with the count of windows under the floor. The seconds of full-rate frames are kept (`CLIMB_SECONDS`). */
   function reset() {
     last = rate = waitingSince = null;
     gaps = [];
-    elapsed = under = over = 0;
+    elapsed = under = 0;
+  }
+  /** As `reset`, and the full-rate seconds too: the level changed, or the page was out of sight. */
+  function anew() {
+    reset();
+    over = 0;
   }
   function fallback(why: GraphicsFallback) {
     if (reason || disposed) return;
@@ -116,7 +157,7 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
   const lost = () => fallback('context-lost');
   if (!reason) {
     canvas.addEventListener('webglcontextlost', lost);
-    doc.addEventListener('visibilitychange', reset);
+    doc.addEventListener('visibilitychange', anew);
   }
 
   // Check at warm-up slice and fence boundaries. Use the live wall clock,
@@ -148,30 +189,38 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
     elapsed += dt;
     if (gaps.length < 4 || (elapsed < (probing ? PROBE_SECONDS : 0.85) && gaps.length < 256)) return false;
     const first = probing;
-    probing = false;
-    judged = true;
     const sampled = elapsed - Math.max(...gaps);
     rate = (gaps.length - 1) / sampled;
     gaps = [];
     elapsed = 0;
-    under = rate < budget[level].floor ? under + 1 : 0;
-    over = rate >= 56 ? over + sampled : 0;
+    const short = rate < budget[level].floor;
+    if (first) {
+      probeRates.push(rate);
+      // The probe's first window under the floor decides nothing: a second is asked (above).
+      if (short && rate >= 22 && level !== 'low' && probeRates.length < 2) return false;
+    }
+    probing = false;
+    judged = true;
+    under = short ? (first ? 1 : under + 1) : 0;
+    over = rate >= CLIMB_FPS ? over + sampled : 0;
     const up = heavier(level);
     let next: Level | null = level;
     if (under >= 2 || rate < 12 || (first && under >= 1 && level !== 'low')) {
       next = level !== 'low' && rate < 22 ? 'low' : lighter(level);
-      // The probe's own step is not for good (above); the standing rule's is.
-      if (first && under < 2 && rate >= 12) probeStep = level; else left.add(level);
-    } else if (over >= 10 && up && !left.has(up)) next = up;
+      // The probe's own step is not for good, nor the standing rule's first from a level the page began at (the guard, above).
+      if (first && under < 2 && rate >= 12) probeStep = level; else if (rate < 12 || climbed.has(level)) left.add(level);
+    } else if (up && !left.has(up) && over >= (probeStep === up ? CLIMB_SECONDS.afterProbe : CLIMB_SECONDS.other)) next = up;
     if (next === null) {
       if (forced) return false;
       fallback('slow');
       return false;
     }
     if (level === next) return false;
+    step = { from: level, rate, by: next === up ? 'climb' : first ? 'probe' : 'rule' };
+    if (next === up) climbed.add(next);
     level = next;
     changes++;
-    reset();
+    anew();
     return true;
   }
   return {
@@ -214,13 +263,13 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
       left.add(level);
       level = next;
       changes++;
-      reset();
+      anew();
       return true;
     },
     /** Whether the first frames have been judged (the start probe): true for good after the first window, and where nothing is drawn by the card. */
     judged: () => judged || mode() === 'light',
     ratio: (width: number, height: number, dpr: number) => visitorRatio(level, width, height, dpr, handheld),
-    read: () => ({ mode: mode(), reason, rate, changes, measured, longFrames, judged, probeStep, handheld }),
+    read: () => ({ mode: mode(), reason, rate, changes, measured, longFrames, judged, probeStep, probeRates: [...probeRates], step, handheld }),
     dispose() {
       if (disposed) return;
       disposed = true;

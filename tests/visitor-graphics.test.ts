@@ -95,16 +95,73 @@ describe('visitor graphics', () => {
     run(60, 120);
     expect(g.read()).toMatchObject({ mode: 'high', changes: 0, longFrames: 1 });
   });
-  // THE START PROBE (Dec 28, 2026; src/app/graphics/index.ts): the first window is short and acts at once, and its
-  // step is not for good. The standing rule after it is as before: sustained load alone, and its step is for good.
-  it('the start probe steps down at once on frames under the floor, and full-rate frames climb back', () => {
+  // THE START PROBE (Dec 28, 2026; src/app/graphics/index.ts): the first window is short, and its step is not for
+  // good. Since Dec 29, 2026 (the lead's order of 12:12 PM MST) one window under the floor decides nothing: a second
+  // is asked, and the level steps down only where both are under it. The climb back after the probe's step takes
+  // `CLIMB_SECONDS.afterProbe` of full-rate frames, counted over the views a visitor passes through (`reset` keeps them).
+  it('the start probe steps down on two windows under the floor, not on one, and full-rate frames climb back in a few seconds', () => {
     const { g, run } = rig();
     expect(g.judged()).toBe(false);
-    expect(run(30, 13)).toBe(1);
+    expect(run(30, 13)).toBe(0);
+    expect(g.read()).toMatchObject({ mode: 'high', judged: false, probeStep: null });
+    expect(g.read().probeRates.length).toBe(1);
+    expect(run(30, 11)).toBe(1);
     expect(g.mode()).toBe('medium');
-    expect(g.read()).toMatchObject({ judged: true, probeStep: 'high' });
-    expect(run(60, 760)).toBe(1);
+    expect(g.read()).toMatchObject({ judged: true, probeStep: 'high', step: { from: 'high', by: 'probe' } });
+    expect(g.read().probeRates.map((rate) => Math.round(rate))).toEqual([30, 30]);
+    // Under four seconds of full-rate frames: not yet. Past them: up, once.
+    expect(run(60, 200)).toBe(0);
+    expect(run(60, 80)).toBe(1);
     expect(g.mode()).toBe('high');
+    expect(g.read().step).toMatchObject({ from: 'medium', by: 'climb' });
+    expect(run(60, 760)).toBe(0);
+  });
+  it('a first window under the floor and a second one over it: the level stands, and nothing is held against it', () => {
+    const { g, run } = rig();
+    expect(run(40, 16)).toBe(0);
+    expect(g.judged()).toBe(false);
+    expect(run(60, 30)).toBe(0);
+    expect(g.read()).toMatchObject({ mode: 'high', judged: true, probeStep: null, changes: 0 });
+    expect(g.read().probeRates.map((rate) => Math.round(rate))).toEqual([40, 60]);
+    // The standing rule after it is as it was: two windows of 0.85 s under the floor.
+    expect(run(30, 35)).toBe(0);
+    expect(run(30, 30)).toBe(1);
+    expect(g.mode()).toBe('medium');
+  });
+  it('the climb is counted over the views a visitor passes through, and begins anew with a window under the full rate or a page out of sight', () => {
+    const tapping = rig();
+    expect(tapping.run(30, 24)).toBe(1);
+    // A visitor who taps every two seconds: each arrival drops the window in hand (`reset`), as before, and keeps the seconds.
+    let ups = 0;
+    for (let view = 0; view < 3 && ups === 0; view += 1) { ups += tapping.run(60, 120); tapping.g.reset(); }
+    expect(ups).toBe(1);
+    expect(tapping.g.mode()).toBe('high');
+    const uneven = rig();
+    expect(uneven.run(30, 24)).toBe(1);
+    // Three seconds at the full rate, a second under it, three more: no climb. Four unbroken after that: up.
+    expect(uneven.run(60, 180) + uneven.run(45, 60) + uneven.run(60, 180)).toBe(0);
+    expect(uneven.run(60, 100)).toBe(1);
+    const away = rig();
+    expect(away.run(30, 24)).toBe(1);
+    expect(away.run(60, 180)).toBe(0);
+    away.doc.hidden = true;
+    away.doc.dispatchEvent(new Event('visibilitychange'));
+    away.doc.hidden = false;
+    away.doc.dispatchEvent(new Event('visibilitychange'));
+    expect(away.run(60, 180)).toBe(0);
+    expect(away.run(60, 100)).toBe(1);
+  });
+  it('the guard: a level climbed to and found too slow is left for good, so it is climbed to once', () => {
+    const { g, run } = rig();
+    expect(run(30, 24)).toBe(1);
+    expect(run(60, 280)).toBe(1);
+    expect(g.mode()).toBe('high');
+    // At the heavier level the card is too slow, at the lighter one it is at the full rate: down once, and it stays.
+    expect(run(30, 60)).toBe(1);
+    expect(g.mode()).toBe('medium');
+    expect(g.read().step).toMatchObject({ from: 'high', by: 'rule' });
+    expect(run(60, 3000)).toBe(0);
+    expect(g.mode()).toBe('medium');
   });
   it('the start probe takes a very slow card straight to the lightest level, and leaves a full-rate card alone', () => {
     const slow = rig();
@@ -113,6 +170,7 @@ describe('visitor graphics', () => {
     const fast = rig();
     expect(fast.run(60, 40)).toBe(0);
     expect(fast.g.read()).toMatchObject({ mode: 'high', judged: true, probeStep: null });
+    expect(fast.g.read().probeRates.length).toBe(1);
   });
   it('steps down only on sustained load, holds 30 fps and avoids repeated reallocations', () => {
     const { g, run } = rig();
@@ -121,7 +179,22 @@ describe('visitor graphics', () => {
     expect(run(30, 35)).toBe(0);
     expect(run(30, 150)).toBe(2);
     expect(g.mode()).toBe('low');
-    expect(run(60, 760)).toBe(0);
+    // Under ten seconds of full-rate frames nothing is asked of the card again.
+    expect(run(60, 560)).toBe(0);
+  });
+  it('a level the standing rule left is climbed back to once, after ten seconds at the full rate, and a second step down from it is for good', () => {
+    const { g, run } = rig();
+    expect(run(60, 40)).toBe(0);
+    expect(run(30, 70)).toBe(1);
+    expect(g.mode()).toBe('medium');
+    expect(g.read().step).toMatchObject({ from: 'high', by: 'rule' });
+    expect(run(60, 560)).toBe(0);
+    expect(run(60, 120)).toBe(1);
+    expect(g.mode()).toBe('high');
+    expect(run(30, 70)).toBe(1);
+    expect(g.mode()).toBe('medium');
+    expect(run(60, 3000)).toBe(0);
+    expect(g.mode()).toBe('medium');
   });
   // THE PAGE'S OWN STEP (Dec 28, 2026; src/app/main.tsx, `judgeCard`): a level drawn above its floor and under the
   // rate the page asks before it shows the 3D picture is left for a lighter one, for good; at the lightest, the simple pictures.
