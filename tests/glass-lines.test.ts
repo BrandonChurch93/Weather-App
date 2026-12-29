@@ -205,7 +205,10 @@ describe('the glass\'s bright lines', () => {
     expect(run).not.toMatch(/camCfg\.horizonY|config\.camera\.now/);
     expect(run.split('mirrorRestRow()').length).toBe(2);
     expect(run).not.toMatch(/(^|[^.\w])horizonY\b/);
-    expect(pipeline.split('camCfg.horizonY').length).toBe(4);
+    // The fit's reader stands with the other rules of what the heavy numbers are made from (src/world/asks.ts, Dec 29,
+    // 2026: moved as it stood, so what makes the fit ahead of the pipeline asks by the same rule); the other two here.
+    expect(pipeline.split('camCfg.horizonY').length).toBe(3);
+    expect(readFileSync('src/world/asks.ts', 'utf8').split('camCfg.horizonY').length).toBe(2);
   });
 
   it('are drawn by the shader only as shares of the body of light() and of the sky\'s own picture', () => {

@@ -50,6 +50,36 @@ function neverInDist(): Plugin {
   };
 }
 
+/**
+ * The files of the 3D program (src/app/graphics/runtime.ts and all it reads that the page's first file does not),
+ * named in the page: a visitor's page asks the browser to fetch them when its first page stands, before the program
+ * is asked for (src/app/ahead.ts). A note in the page's head, a file a word, from the page's own folder.
+ */
+function programFiles(): Plugin {
+  return {
+    name: 'program-files',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, context) {
+        const chunks = Object.values(context.bundle ?? {}).flatMap((file) => (file.type === 'chunk' ? [file] : []));
+        const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+        const reached = (from: string, seen = new Set<string>()): Set<string> => {
+          if (seen.has(from)) return seen;
+          seen.add(from);
+          for (const name of byName.get(from)?.imports ?? []) reached(name, seen);
+          return seen;
+        };
+        const program = chunks.find((chunk) => chunk.facadeModuleId?.replace(/\\/g, '/').endsWith('/src/app/graphics/runtime.ts'));
+        if (!program) return undefined;
+        const first = new Set(chunks.filter((chunk) => chunk.isEntry).flatMap((chunk) => [...reached(chunk.fileName)]));
+        const files = [...reached(program.fileName)].filter((name) => !first.has(name));
+        return [{ tag: 'meta', attrs: { name: 'program-files', content: files.join(' ') }, injectTo: 'head' }];
+      },
+    },
+  };
+}
+
 function shippedConfig(): Plugin {
   return {
     name: 'shipped-config',
@@ -78,7 +108,7 @@ export default defineConfig({
     __CONFIG_HASH__: JSON.stringify(sha256(readFileSync(join(ROOT, 'config', 'showcase.json')))),
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
-  plugins: [shippedConfig(), react(), neverInDist()],
+  plugins: [shippedConfig(), react(), neverInDist(), programFiles()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

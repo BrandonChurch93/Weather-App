@@ -68,6 +68,7 @@ import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
 import { layoutNumbersAhead, seedNumbersAhead } from '../world/early';
+import { fetchProgramAhead, programLate } from './ahead';
 import { stagingOf } from '../scenes/staging';
 import type { Camera, Material, Mesh, Object3D } from 'three';
 import { askAtOnceHeld, triesInTurns, coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
@@ -213,6 +214,8 @@ const address: Address = store.address();
   const askFixed = visitor ? askAtOnceHeld(window.location.search) : null;
   /** A check's word (`tries=turns`, src/app/warm.ts, `triesInTurns`): the changes of view are tried in turns of the browser, not a tick at a time. */
   const movesInTurns = visitor && triesInTurns(window.location.search);
+  // Read here, with the other checks' words: the page's address is rewritten before the first page stands (./store.ts).
+  const programAhead = visitor && !programLate(window.location.search);
   const preloaderRuns = address.mode === 'live' && frameGateOn && !visitor;
   const lastVisit = !visitor && address.mode === 'live' ? kept.get(KEPT_VISITED) : null;
   const opening = !visitor && address.mode === 'live'
@@ -1710,6 +1713,7 @@ function resetVisitorGraphics() {
     };
     const ready = (module: Awaited<ReturnType<typeof load>>) => {
       if (!visitor || !graphics || graphics.mode() === 'light') { make(module); return; }
+      uxNote('program read');
       const owner = graphics;
       primedThen = () => { appFrame(() => { if (current() && graphics === owner) make(module); }); };
       if (primingOf !== owner) primeFrom(owner);
@@ -1721,6 +1725,8 @@ function resetVisitorGraphics() {
       // that program, and shows its simple pictures as soon as the forecast is in; one that can starts the fetch
       // with its level already known. MEASURED Dec 28, 2026 (a software-drawn browser, Denver, a local copy): the
       // cover began to leave at 1.5 to 1.9 s with the program fetched first, its page was made beneath the cover at 0.6 to 1.0 s with the canvas asked first.
+      // (Since Dec 29, 2026 the program's files are fetched, and not read, once the first page stands: ./ahead.ts. A
+      // machine that cannot draw the 3D picture is so sent them once and still never reads them.)
       // AND NEITHER IS ASKED BEFORE THE FIRST PAGE STANDS (the lead's order of Dec 28, 2026, 5:21 PM MST: "nothing 3D
       // may block the first usable page"). The simple picture is the first page on every machine; the canvas, the
       // program and all the card is asked for come after it, once the page has stood at rest for `REST_BEFORE_3D_MS`
@@ -1744,6 +1750,9 @@ function resetVisitorGraphics() {
           const blocks = config as unknown as Parameters<typeof layoutNumbersAhead>[1]['config'];
           layoutNumbersAhead(config.seed, { layout: staged, config: { camera: blocks.camera, world: blocks.world, motion: blocks.motion } });
           uxNote(`world numbers of the layout asked off the page (${staged})`);
+          // AND THE PROGRAM'S FILES, fetched and not run (./ahead.ts): the program is asked for when the canvas has answered, as before.
+          const ahead = !programAhead ? 0 : fetchProgramAhead(document, (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection);
+          if (ahead > 0) uxNote(`program's files asked of the browser ahead (${ahead}, not run)`);
         }
         const rests = sceneShown && !covering && !coverWaitsPace && readingsWait === null && tabTaps.waiting() === null && !document.hidden;
         if (!rests) { restedFrom = null; restTicks = 0; } else { restedFrom ??= wallMs(); restTicks += 1; }

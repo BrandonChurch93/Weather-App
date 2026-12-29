@@ -112,9 +112,9 @@ describe('the numbers a seed alone gives, begun ahead', () => {
 
   it('a visitor\'s page begins them when its first page is in sight, before the canvas is asked, and never on a page told to keep the simple picture', () => {
     const main = text('src/app/main.tsx');
-    expect(main).toContain("import { seedNumbersAhead } from '../world/early';");
+    expect(main).toContain("import { layoutNumbersAhead, seedNumbersAhead } from '../world/early';");
     const begin = main.slice(main.indexOf("let seedAsked = graphicsWord === 'light';"), main.indexOf('stopGraphicsLoad = startGraphicsLoad(load, current, ready, visitorFallback);'));
-    expect(begin).toContain('if (!seedAsked && sceneShown && !covering && !coverWaitsPace && !document.hidden) { seedAsked = true; seedNumbersAhead(config.seed);');
+    expect(begin).toContain('if (!seedAsked && sceneShown && !covering && !coverWaitsPace && !document.hidden) {\n          seedAsked = true; seedNumbersAhead(config.seed);');
     expect(begin.indexOf('seedNumbersAhead(config.seed)')).toBeLessThan(begin.indexOf('startVisitorCanvas(mount.canvas)'));
     // The runtime's seed is the config's (src/capture/drawn.ts): what was begun is what its pipeline asks for.
     const drawn = text('src/capture/drawn.ts');
