@@ -824,8 +824,9 @@ const source = createSource(config, address, {
     }
     const leave = (): void => {
       { const now = wallMs(); waited.ticks += 1; waited.longest = Math.max(waited.longest, now - waited.last); waited.last = now; }
+      if (covering) endWaitTasks();
       // A cover raised anew meanwhile (another place chosen) is not this wait's to lift.
-      if (covering) { endWaitTasks(); coverWaitsPace = false; if (wordsAhead) { wordsAhead = false; render(); } return; }
+      if (covering) { coverWaitsPace = false; if (wordsAhead) { wordsAhead = false; render(); } return; }
       // The words drawn ahead stand a few ticks of the display and no longer than their most, and are then taken
       // away: the pace is judged anew on the page alone (the cover's most is still counted from the page's making),
       // so a slow display is not held under the cover by three pages where it will show one.
