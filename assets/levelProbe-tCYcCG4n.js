@@ -1,4 +1,4 @@
-import{$t as e,J as t,bn as n,en as r,et as i,gn as a,rt as o}from"./three.core-Cc7hobwF.js";import{Mt as s,jt as c}from"./index-gQN2ulrD.js";var l=64,u=24,d=8,f=`
+import{$t as e,J as t,bn as n,en as r,et as i,gn as a,rt as o}from"./three.core-Cc7hobwF.js";import{Mt as s,jt as c}from"./index-BBzxQSRb.js";var l=64,u=24,d=8,f=`
 varying vec2 mI;void main(){mI=uv;gl_Position=vec4(position.xy,0.,1.);}
 `,p=`
 uniform float uFrame;varying vec2 mI;float i6(vec2 at){return fract(sin(dot(at,vec2(127.1,311.7)))*43758.5453);}void main(){vec2 at=mI*8.;float sum=0.;
