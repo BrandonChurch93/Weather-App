@@ -163,9 +163,12 @@ describe('visitor graphics', () => {
     expect(run(60, 3000)).toBe(0);
     expect(g.mode()).toBe('medium');
   });
-  it('the start probe takes a very slow card straight to the lightest level, and leaves a full-rate card alone', () => {
+  it('the start probe takes a very slow card straight to the lightest level on its two windows, and leaves a full-rate card alone', () => {
     const slow = rig();
-    expect(slow.run(15, 8)).toBe(1);
+    // One window, however slow, decides nothing; the second does.
+    expect(slow.run(15, 8)).toBe(0);
+    expect(slow.g.judged()).toBe(false);
+    expect(slow.run(15, 6)).toBe(1);
     expect(slow.g.mode()).toBe('low');
     const fast = rig();
     expect(fast.run(60, 40)).toBe(0);
@@ -228,7 +231,8 @@ describe('visitor graphics', () => {
   });
   it('reaches the light view on repeated very slow frames and only notifies once', () => {
     const { g, run, fallback } = rig();
-    expect(run(5, 6)).toBe(1);
+    expect(run(5, 6)).toBe(0);
+    expect(run(5, 3)).toBe(1);
     expect(g.mode()).toBe('low');
     run(5, 25);
     expect(g.mode()).toBe('light');

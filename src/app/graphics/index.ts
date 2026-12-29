@@ -16,10 +16,10 @@ const budget = {
 /**
  * THE START PROBE. The level a page starts at is a guess from the device's memory and cores; the first frames the
  * card finishes say what it can draw. The first judgement is made on a short window (`PROBE_SECONDS`, at least
- * four frames): frames under 22 a second step the level to the lightest there and then, where the standing rule
- * waits for two windows of 0.85 s. A step the probe took is not held against the level it left: full-rate frames
- * climb back (`CLIMB_SECONDS`), and only the standing rule's step down is for good. The page holds its work behind
- * the picture until the probe has judged (src/app/main.tsx).
+ * four frames), and a second like it where the first was under the level's floor: the two step the level down there
+ * and then (under 22 a second, to the lightest), where the standing rule waits for two windows of 0.85 s. A step the
+ * probe took is not held against the level it left: full-rate frames climb back (`CLIMB_SECONDS`). The page holds
+ * its work behind the picture until the probe has judged (src/app/main.tsx).
  *
  * ONE SHORT WINDOW UNDER THE FLOOR DOES NOT STEP THE LEVEL DOWN: A SECOND ONE IS ASKED (the lead's order of Dec 29,
  * 2026, 12:12 PM MST: "a visitor should not stay on medium for the whole visit because of one slow first frame").
@@ -27,9 +27,12 @@ const budget = {
  * 16 frames drawn in 0.36 s, 12 to 17 ms apart but for one 91 ms; "level to medium" followed, and the card then held
  * 58.2 frames a second out of sight at that level. (The rate the probe counted was not in the log; it is in the
  * notes from this day on. Frames the card finishes in one tick count as one, so a hole is followed by a count that
- * runs low, and 0.35 s holds too few frames to carry both.) So a first window under the floor (and at 22 a second or
- * more) decides nothing: the next `PROBE_SECONDS` do, and the level steps down only where they are under it too.
- * A card that is too slow for the level is found 0.35 s later than before; one that hitched once is left alone.
+ * runs low, and 0.35 s holds too few frames to carry both.) So a first window under the floor decides nothing,
+ * however far under: the next `PROBE_SECONDS` do, and the level steps down only where they are under it too.
+ * MEASURED Dec 29, 2026 (software drawing, 9 visits): the probe read 25.7 then 58.1, 31.2 then 43.7 and 36.8 then
+ * 41.7 frames a second at medium (37 asked) in three of them, which one window would have stepped to low; and 9.7
+ * and 15.7 in one window in two more, which went to low at once and climbed back 5 s after the picture stood.
+ * A card that is too slow for the level is found one window later than before; one that hitched once is left alone.
  */
 export const PROBE_SECONDS = 0.35;
 /**
@@ -196,8 +199,8 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
     const short = rate < budget[level].floor;
     if (first) {
       probeRates.push(rate);
-      // The probe's first window under the floor decides nothing: a second is asked (above).
-      if (short && rate >= 22 && level !== 'low' && probeRates.length < 2) return false;
+      // The probe's first window under the floor decides nothing, however far under: a second is asked (above).
+      if (short && probeRates.length < 2) return false;
     }
     probing = false;
     judged = true;
