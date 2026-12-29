@@ -2156,19 +2156,54 @@ function resetVisitorGraphics() {
     let readFence: WebGLSync | null = null, readFenceAt = 0;
     /** How often the card was handed something to draw (a frame, a try, a door's own work): a fence set before is behind none of it. */
     let cardHanded = 0;
+    /**
+     * THE READ'S FENCE IS SET BEHIND THE ASKING ITSELF. `readBuilt` set it once the card had said the programs were
+     * built, and came back a tick of the display later to see it ended: a tick of every program made, with the card
+     * at rest (the lead's run of Dec 29, 2026, 2:09 AM MST, a rented Tesla T4: "3D arrives later", 17.7 to 20.8 s;
+     * its log: "frame asked for: 29 programs in 28 tries, 2663 ms", some 95 ms a program). A fence set as the last
+     * thing of an asking is behind all the card was handed by it, and stands for the read while nothing more is
+     * handed over (`cardHanded`).
+     */
+    const fenceRead = (): void => {
+      const card = live.renderer.gl;
+      try {
+        if (readFence !== null) { card.deleteSync(readFence); readFence = null; }
+        if (card.isContextLost()) return;
+        readFence = card.fenceSync(card.SYNC_GPU_COMMANDS_COMPLETE, 0); readFenceAt = cardHanded; card.flush();
+      } catch { readFence = null; /* No fence: `readBuilt` sets its own, as before. */ }
+    };
+    /**
+     * THE CARD IS ASKED FOR MORE THAN ONE PROGRAM AT A TIME BY THE OTHER TABS' DOORS, WHERE IT BUILDS THEM WITHOUT
+     * HOLDING THE DISPLAY (the lead's run of Dec 29, 2026, 2:09 AM MST, a rented Tesla T4: "3D arrives later"; its
+     * order: "use parallel shader compile where the browser has it"). A door was not met while the card was at what
+     * the door before it had asked for, so a card that builds several programs side by side was handed them one by
+     * one. Behind the simple picture, the start probe over, the doors go on until `askAtOnce` programs are with the
+     * card. It begins at 1 and doubles, up to `ASK_AT_ONCE_MOST`, each time the card ends a building with the display
+     * ticking on; a wait of over `CARD_GAP_MS` between two ticks while it built, not the page's own work, halves it
+     * for good (`askCeiling`): the same log, a phone with nothing kept by the driver, held the display some 300 ms
+     * for every program, and such a card is asked for one at a time, as before.
+     */
+    const ASK_AT_ONCE_MOST = 4, CARD_GAP_MS = 200;
+    let askAtOnce = 1, askCeiling = ASK_AT_ONCE_MOST, builtAtTick = false, builtSlow = false, askedMost = 1;
+    /** The page's own work in turns of the browser since the last tick, ms (`chain`): a wait between two ticks it explains is not the card's. */
+    let chainMs = 0;
     /** The programs the card has not said are built; none where it links on the page's thread. */
     const unlinked = (): number => (kicks ? (fenced ? fencesLeft() : 0) + (three.info.programs ?? []).filter((program) => !(program as unknown as { isReady(): boolean }).isReady()).length : 0);
     const doorOf = (part: string, step?: WarmStep): WarmAnswer => {
       if (!visitor) return live.warmPart(part, step);
       // 'ask': a door is not asked while the card is still at what the door before it asked for; the list asks again after a tick of the display.
-      const unread = fenced && unlinked() === 0 && !readBuilt();
-      const waits = unread || (fenced && unlinked() > 0);
+      const left = fenced ? unlinked() : 0;
+      const unread = fenced && left === 0 && !readBuilt();
+      // The other tabs' doors behind the simple picture: until `askAtOnce` programs are with the card. Every other door: one at a time.
+      const waits = unread || (fenced && left >= (left > 0 && tabsDue() ? askAtOnce : 1));
+      if (!waits && left > 0) askedMost = Math.max(askedMost, left + 1);
       if (!waits) cardHanded += 1;
       const from = wallMs(), said = waits ? 'wait' : kicks ? askingDoor(part, step) : meetDoor(part, step), took = (wallMs() - from) / 1000;
       const door = uxDoors.get(part) ?? { calls: 0, waits: 0, seconds: 0, longest: 0 };
       tellAskedBy(part);
       door.calls += 1; if (said === 'wait') door.waits += 1; door.seconds += took; door.longest = Math.max(door.longest, took);
       uxDoors.set(part, door);
+      if (fenced && !waits && unreadAny()) fenceRead();
       return said;
     };
     const listOf = (items: readonly WarmItem[]): Warm => createWarmPlan(items, doorOf, () => liveClock?.seconds() ?? 0);
@@ -2600,6 +2635,10 @@ function resetVisitorGraphics() {
     /** What a try throws to end the frame where the card must build first. Never seen outside `tryFrame`. */
     const TRY_ENDS = new Error('the card builds first');
     let tryDue = false, tryFrom = 0, tries = 0, triesAsked = 0;
+    /** The ticks of the display the tries of a frame spent with the card building, and with built programs not yet read: told in the frame's note. */
+    const tryTicks = { builds: 0, reads: 0 };
+    /** The same of the other tabs' doors behind the simple picture, and the ticks that met a door. */
+    const tabTicks = { builds: 0, reads: 0, met: 0 };
     /** A change of view runs behind the simple picture: no frame of it is tried or drawn. */
     let movedUnseen = false;
     /**
@@ -2684,6 +2723,8 @@ function resetVisitorGraphics() {
      * 2026, software drawing, 820 by 1180 at 2: 22 to 35 ms of each of a dozen 50 to 98 ms tasks, read and try in one
      * tick), so a tick reads for `ARRIVING_TICK_MS` and no longer, and the frame is tried in a tick after the last.
      */
+    /** Out of sight a call reads for this long, ms: the programs the doors asked for several at a time are read together once the card is at rest. */
+    const UNSEEN_READ_MS = 12;
     const unreadAny = (): boolean => (three.info.programs ?? []).some((program) => !read.has(program));
     const readBuilt = (): boolean => {
       // NOT WHILE A FRAME IS WITH THE CARD: the read waits for all of that frame's draws. MEASURED Dec 28, 2026 (software
@@ -2710,7 +2751,7 @@ function resetVisitorGraphics() {
       const from = wallMs();
       for (const program of three.info.programs ?? []) {
         if (read.has(program)) continue;
-        if (wallMs() - from >= ARRIVING_TICK_MS) return false;
+        if (wallMs() - from >= (visitorFrameReady ? ARRIVING_TICK_MS : UNSEEN_READ_MS)) return false;
         read.add(program);
         try { const one = program as unknown as { getUniforms(): unknown; getAttributes(): unknown }; one.getUniforms(); one.getAttributes(); } catch { /* A program that did not link says so at its first draw. */ }
       }
@@ -2748,7 +2789,7 @@ function resetVisitorGraphics() {
       };
       three.clear = (color?: boolean, depth?: boolean, stencil?: boolean): void => { if (three.getRenderTarget() !== null) clear.call(three, color, depth, stencil); };
       try { draw(); } catch (error) { if (error !== TRY_ENDS) throw error; } finally { three.render = render; three.clear = clear; three.setRenderTarget(into); }
-      if (asked > 0 && fenced) setFence();
+      if (asked > 0 && fenced) { setFence(); fenceRead(); }
       tellAskedBy(who ?? `try ${tries + 1}`);
       if (who === null) triesAsked += asked;
       return whole;
@@ -2776,6 +2817,8 @@ function resetVisitorGraphics() {
     /** The moves tried whole on this page: `key from>to@share`. */
     const movesTried = new Set<string>();
     const movesKey = (): string => `${JSON.stringify({ ...store.address(), route: null })}|${graphics?.mode() ?? ''}|${frameWidth()}x${frameHeight()}`;
+    /** True: the other tabs' doors (the second list) are still to be met behind the simple picture, the start probe over, with no frame drawn between them. */
+    const tabsDue = (): boolean => visitor && fenced && asksFirst && behindSimple() && probeOver && !afterOver && !tabsMade && !steady.walking;
     /** True: the changes of view are still to be tried before the pictures change places. Writes the list at its first call for a page. */
     const movesDue = (): boolean => {
       if (!visitor || !fenced || !asksFirst || !behindSimple() || !afterOver || tabsMade) return false;
@@ -2818,9 +2861,9 @@ function resetVisitorGraphics() {
       metKey = key;
       writeWarm();
       afterOver = false;
-      if (!visitorFrameReady) { tabsMade = false; tabsFrom = null; }
+      if (!visitorFrameReady) { tabsMade = false; tabsFrom = null; tabTicks.builds = tabTicks.reads = tabTicks.met = 0; }
       if (asksFirst) {
-        tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0;
+        tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0; tryTicks.builds = tryTicks.reads = 0;
         arriving = fenced && visitorFrameReady ? arrivingList() : null;
         arrivingFrom = wallMs(); arrivingBefore = live.renderer.three.info.programs?.length ?? 0;
         if (!visitorFrameReady && !drawnSmall) { drawnSmall = true; resizeDue = true; }
@@ -2910,6 +2953,53 @@ function resetVisitorGraphics() {
       Object.assign(longTasks, { count: 0, ms: 0, worst: 0 });
       Object.assign(rest, { from: now, ticks: 0, late: 0, gap: 0, tickMs: 0, tickWorst: 0, over: 0, drawn: 0, drawMs: 0, drawWorst: 0, held: 0, busy: 0 });
     };
+    /**
+     * BEHIND THE SIMPLE PICTURE THE OTHER TABS' DOORS DO NOT WAIT FOR TICKS OF THE DISPLAY (the lead's run of Dec 29,
+     * 2026, 2:09 AM MST, a rented Tesla T4: "3D arrives later"). A step of the doors is `BEHIND_SLICES_MS` of the
+     * page's thread; one a tick, the 66 steps of a clear night's other tabs were over a second of ticks with the
+     * card asked for nothing meanwhile. A step whose last door did not wait for the card is followed by the next in
+     * a turn of the browser (`turn`: a finger, and the simple picture's own frame, are answered between two of them);
+     * one that waits ends the chain, and the tick after begins it again.
+     */
+    let chained = false;
+    const chain = (step: () => boolean, due: () => boolean): void => {
+      if (chained) return;
+      chained = true;
+      turn(() => {
+        chained = false;
+        if (disposed || runtime !== live || document.hidden || !due()) return;
+        const from = wallMs();
+        const more = step();
+        chainMs += wallMs() - from;
+        if (more && !runtimeEvents.signal.aborted && !disposed) chain(step, due);
+      });
+    };
+    const tabsTurnDue = (): boolean => !tryDue && covering === null && readingsWait === null && tabTaps.waiting() === null && live.moveNow() === null && tabsDue();
+    /** The other tabs' doors, `BEHIND_SLICES_MS` of them. True: the list is not over and its last door did not wait for the card. */
+    const tabsStep = (): boolean => {
+      const from = wallMs();
+      tabsFrom ??= from;
+      let more = false;
+      if (from - tabsFrom >= SIMPLE_WALK_MOST_SECONDS * 1000) {
+        tabsMade = true;
+        uxNote(`the other tabs were made for ${Math.round(from - tabsFrom)} ms behind the simple picture and are not all made: ${live.renderer.three.info.programs?.length ?? 0} programs`);
+      } else {
+        let slice = warm.after.slice();
+        heavySlice('the other tabs made behind the simple picture', slice, wallMs() - from);
+        if (slice !== null && slice.said === 'wait') { if (cardBuilds()) tabTicks.builds += 1; else tabTicks.reads += 1; } else tabTicks.met += 1;
+        while (slice !== null && slice.said !== 'wait' && wallMs() - from < BEHIND_SLICES_MS) {
+          const at = wallMs();
+          slice = warm.after.slice();
+          heavySlice('the other tabs made behind the simple picture', slice, wallMs() - at);
+        }
+        afterOver = slice === null;
+        more = slice !== null && slice.said !== 'wait';
+        if (afterOver) uxNote(`the other tabs' doors met behind the simple picture: ${live.renderer.three.info.programs?.length ?? 0} programs, ${Math.round(wallMs() - tabsFrom)} ms (steps: ${tabTicks.builds} the card built, ${tabTicks.reads} read, ${tabTicks.met} met a door; the card asked for ${askedMost} at once at the most)`);
+      }
+      // The frames held meanwhile are not a slow card.
+      if (afterOver || tabsMade) { steadyAnew(); graphics?.reset(); if (judgedFrom !== null) judgedFrom = wallMs(); }
+      return more;
+    };
     const queueTick = () => {
       if (!ownsRuntime() || tickQueued) return;
       if (visitor && document.hidden) { tickPaused = true; tickAway = true; return; }
@@ -2935,6 +3025,19 @@ function resetVisitorGraphics() {
       // what the page was at (the lead's run of Dec 28, 2026, 7:53 PM MST, a rented Tesla T4: "one 850 ms frame" at rest).
       if (tickAway) tickAway = false; // the page was not shown: that wait is not the page's
       else if (visitor && sinceTick > 0.1 && longTicks < 80) { longTicks += 1; takeTasks(); uxNote(`${Math.round(sinceTick * 1000)} ms between two ticks (${visitorFrameReady ? 'canvas in sight' : handingOver ? 'handing over' : 'canvas out of sight'}${tryDue ? ', a try due' : ''}${cardBuilds() ? `, the card builds ${unlinked()}` : ''}; ${tasksSinceTick === null ? 'the page\'s thread not counted' : `${Math.round(tasksSinceTick.ms)} ms of it in tasks of 50 ms or more on the page's thread, worst ${Math.round(tasksSinceTick.worst)}`}; ${gate.read().inFlight} frames with the card, ${live.renderer.three.info.programs?.length ?? 0} programs)`); }
+      if (visitor && fenced) {
+        // How many programs the card is asked for at once (`askAtOnce`): by whether the display ticked on while it built.
+        const builds = cardBuilds();
+        if (tasksSinceTick !== null) takeTasks();
+        if (builtAtTick && !visitorFrameReady && sinceTick * 1000 - Math.max(tasksSinceTick?.ms ?? 0, chainMs) > CARD_GAP_MS) {
+          builtSlow = true;
+          if (askCeiling > 1 || askAtOnce > 1) uxNote(`the card held the display ${Math.round(sinceTick * 1000)} ms while it built (asked for ${askAtOnce} at once): ${Math.max(1, askAtOnce >> 1)} at once from here`);
+          askCeiling = Math.max(1, askAtOnce >> 1); askAtOnce = askCeiling;
+        }
+        if (builtAtTick && !builds) { if (!builtSlow) askAtOnce = Math.min(askCeiling, askAtOnce * 2); builtSlow = false; }
+        builtAtTick = builds;
+      }
+      chainMs = 0;
       if (tasksSinceTick !== null) { takeTasks(); tasksSinceTick.ms = 0; tasksSinceTick.worst = 0; }
       // Held back: nothing is drawn and no time is read; the next tick asks again.
     const may = gate.mayDraw();
@@ -3027,7 +3130,19 @@ function resetVisitorGraphics() {
       }
       if (movedUnseen) {
         movedUnseen = false;
-        if (visitor && asksFirst && !visitorFrameReady && !handingOver) { tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0; steadyAnew(); }
+        if (visitor && asksFirst && !visitorFrameReady && !handingOver) { tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0; tryTicks.builds = tryTicks.reads = 0; steadyAnew(); }
+      }
+      if (!tryDue && covering === null && readingsWait === null && tabTaps.waiting() === null && live.moveNow() === null && tabsDue()) {
+        // No frame of the page's own while the other tabs' doors are met (`tabsStep`, `chain`): nobody sees the
+        // canvas, the picture's times pass, and the doors go on in turns of the browser until one waits for the card.
+        pointerFrame(); pictureClock!.frame(); live.passLive();
+        if (!chained && tabsStep()) chain(tabsStep, tabsTurnDue);
+        if (runtimeEvents.signal.aborted || disposed) return;
+        takeShown(live); takeTime(live); takeLand(live);
+        const heldWent = heldMoved;
+        heldMoved = false;
+        if (heldWent) flushSync(render);
+        heldTicks += 1; queueTick(); return;
       }
       if (!tryDue && covering === null && readingsWait === null && tabTaps.waiting() === null && movesDue()) {
         // No frame of the page's own while the moves are tried (`tryMove`): the picture's times pass, and the card is
@@ -3041,6 +3156,9 @@ function resetVisitorGraphics() {
           // A few ms of them a tick: a frame that asks for nothing is some 13 ms of the page's thread (MEASURED Dec 28,
           // 2026, software drawing, 390 by 844 at 3: 188 tries, 2.4 s of work in 4.2 s of ticks), so a frame a tick
           // left a third of the time unused. The next is tried at once while nothing was asked of the card.
+          // NOT IN TURNS OF THE BROWSER, as the other tabs' doors are (`chain`): MEASURED Dec 29, 2026 (software
+          // drawing, 820 by 1180 at 2): the 180 frames in 4.0 to 4.1 s against 4.8 s, and the simple picture in sight
+          // drawn 28.5 times a second meanwhile against 37. A frame here is the world's whole staging, not a door.
           const from = wallMs();
           let more = true;
           while (more) { cardHanded += 1; more = tryMove() && movesDue() && wallMs() - from < MOVES_TICK_MS; }
@@ -3117,8 +3235,8 @@ function resetVisitorGraphics() {
           // frame), or alone while the card builds (`passLive`: nothing is handed to a card at work). What the frame
           // draws by then stands at rest.
           if (unseen) { pointerFrame(); pictureClock!.frame(); }
-          if (builds) live.passLive();
-          else if (!readBuilt()) whole = false;
+          if (builds) { tryTicks.builds += 1; live.passLive(); }
+          else if (!readBuilt()) { tryTicks.reads += 1; whole = false; }
           else {
             const from = wallMs(), before = live.renderer.three.info.programs?.length ?? 0;
             cardHanded += 1;
@@ -3138,7 +3256,7 @@ function resetVisitorGraphics() {
           heldTicks += 1; queueTick(); return;
         }
         tryDue = false;
-        uxNote(late ? `the card was waited for ${Math.round(wallMs() - tryFrom)} ms (${unlinked()} left): the frame links the rest` : `frame asked for: ${triesAsked} programs in ${tries} tries, ${Math.round(wallMs() - tryFrom)} ms`);
+        uxNote(late ? `the card was waited for ${Math.round(wallMs() - tryFrom)} ms (${unlinked()} left): the frame links the rest` : `frame asked for: ${triesAsked} programs in ${tries} tries, ${Math.round(wallMs() - tryFrom)} ms (ticks: ${tryTicks.builds} the card built, ${tryTicks.reads} read)`);
       }
       // The frame the visitor is to see (the place's forecast is in it, and nothing is left to ask the card for): at its own size.
       if (visitor && drawnSmall && (!covering || forecastIn(covering.id))) {
