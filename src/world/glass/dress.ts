@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { FIRE_SWIRL, GLASS } from './settings';
 import { MOTION } from '../shared/motion';
 import { BACK_FRAG, GLASS_VERT, glassFrag, type GlassOwn } from './shaders';
+import { noGlassInSea, sharedMasses } from './word';
 
 export type GlassBody = 'solid' | 'shell';
 /** full: two surfaces and the picture behind. light: the sky, the sea and the body's own light, no picture. single: one surface, one copy of the picture. */
@@ -410,7 +411,11 @@ export function plainShare(x: number): number {
  */
 const SHARED = new WeakMap<GlassMesh, { geometry: THREE.BufferGeometry; dresses: number }>();
 
-export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts: GlassDressOptions): GlassDress {
+export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, asked: GlassDressOptions): GlassDress {
+  // A check's word alone (./word.ts): the soft masses of a body of few are handed the text at one shared count. No word: the options asked, the same object.
+  const massesNow = asked.milk ? sharedMasses(asked.milk.lobes) : null;
+  const opts: GlassDressOptions = asked.milk && massesNow !== asked.milk.lobes ? { ...asked, milk: { ...asked.milk, lobes: massesNow! } } : asked;
+  const seaLess = noGlassInSea(); // a check's word alone (./word.ts): no image of this body in the sea
   const count = mesh.positions.length / 3;
   const kept = SHARED.get(mesh) ?? { geometry: new THREE.BufferGeometry(), dresses: 0 }, geometry = kept.geometry;
   kept.dresses += 1;
@@ -659,6 +664,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     const u = live.get(renderer);
     const as = pass.name === GLASS_OVER_PASS ? 'glass' : (pass.name as GlassPass);
     if (!u || !GLASS_PASSES.includes(as)) return false;
+    if (seaLess && as === 'mirror' && cut === null) return false; // a check's word alone (./word.ts); a body cut at the water's line keeps its mirror, which draws that line
     for (let i = 0; i < pieces; i++) {
       const place = places?.[i];
       if (!place) pieceU.value[i].identity(); else if (place instanceof THREE.Matrix4) pieceU.value[i].copy(place); else pieceU.value[i].fromArray(place);

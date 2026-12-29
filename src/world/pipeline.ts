@@ -16,6 +16,7 @@ import { VAPOUR, vapourUniforms, updateVapourUniforms, setVapourProgram } from '
 import { horizonRowShare } from './shared/horizon';
 import { fitCloud, cloudGeometryOf, makeSdf, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
+import { noGlassInSea } from './glass/word';
 import { GLASS_OVER_PASS, GLOW_BED, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
 import { CAP, capMesh } from './glass/cap';
 import { backDress, backMesh } from './glass/back';
@@ -580,6 +581,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, wallSky.wall, wallSky.second, GLASS.skyLine.inside) }, uSeed: { value: seedsOf(lobes) }, uSeedLook: { value: new THREE.Vector4(GLASS.seeds.gain, GLASS.seeds.fill, GLASS.seeds.overMass, GLASS.seeds.sun) }, uLineWarm: { value: new THREE.Vector4(GLASS.lineWarm.share, GLASS.lineWarm.span[0], GLASS.lineWarm.span[1], GLASS.lineWarm.gain) }, uRimFacing: { value: new THREE.Vector2(...(wallBy.facing ?? GLASS.rimFacing)) }, uWallLens: { value: new THREE.Vector2(wallBy.lookBend ?? GLASS.wallLens.bend, GLASS.wallLens.own) },
   };
   const routeId = ({ full: 0, light: 1, single: 2 } as Record<string, number>)[route] ?? 0;
+  const seaLess = noGlassInSea(); // a check's word alone (./glass/word.ts): the large cloud has no image in the sea; no word, false
   // The large cloud's vapour at a share of the frame's size (METHOD part 2 and 16; the share is the vapour's number,
   // VAPOUR.halfSize, by layout, and its own for a capture). Under 1, the glass does not march where it stands: the
   // march is drawn first into a smaller target from the same start on the inner wall and the same bent ray (the glass's
@@ -1012,7 +1014,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     pass(rtSea, sSea, cam, false); // the open sea's slope texture, the water's own ground like the rings'
     // 2. The mirrored draw: the sculpture (light glass), its rain, its crowns and the bow.
     cloudMesh.material = glassMirrorMat;
-    pass(rtMirror, sBow, camMirror, true); pass(rtMirror, sCloud, camMirror, false); pass(rtMirror, sCrown, camMirror, false); pass(rtMirror, sRainMirror, camMirror, false);
+    pass(rtMirror, sBow, camMirror, true); if (!seaLess) pass(rtMirror, sCloud, camMirror, false); pass(rtMirror, sCrown, camMirror, false); pass(rtMirror, sRainMirror, camMirror, false);
     pass(rtMirror, sBowMark, camMirror, false); // the bow's mark for the sea: depth only, after the mirror's last draw
     mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
     // 3. Everything that is not glass, then the inside of the hollow thing.
@@ -1175,7 +1177,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (part === 'water' && feetHere && pass.name === 'stamp') r.render(sFeet, c); // the water's: the feet's rings, with a rain or with none
     if (part === 'water' && pass.name === 'front' && (glitterMat.uniforms.uGlitter.value as THREE.Vector4).w > 0) r.render(sGlitter, c);
     if (part === 'thunderstorm-bolt' && pass.objects.length > 0 && bolt.lit) { bolt.mirrored(pass.name === 'mirror'); r.render(bolt.scene, c); }
-    if (part === 'glass' && pass.objects.length > 0) {
+    if (part === 'glass' && pass.objects.length > 0 && !(seaLess && pass.name === 'mirror')) {
       const seen = sized.share === 1 ? c : sizedOpen(c); // the cloud at the frame's own size (./glass/size.ts)
       if (pass.name === 'glass') drawVapourHalf(r, seen);
       cloudMesh.material = pass.name === 'mirror' ? glassMirrorMat : pass.name === 'glass-back' ? backMat : glassMat;
