@@ -11,9 +11,10 @@ import { primeNoiseData } from './shared/noise';
 import { primeCloudFit } from './glass/shape';
 import { VAPOUR } from './vapour/settings';
 import { cloudFitInput, fitStartHeightM, slotCountsHeld, SLOT_REST, type PipelineConfig } from './pipeline';
+import { seedNumbersOf } from './early';
 import type { PrebuildAnswer, PrebuildAsk } from './prebuild.worker';
 
-/** The size of the sky's noise (./shared/noise.ts, `buildNoise`'s own). */
+/** The size of the sky's noise (./shared/noise.ts, `buildNoise`'s own; the worker's `SEED_SIZES` holds the same). */
 const NOISE_SIZE = 64;
 
 /** What a page's pipeline will ask for, for a seed and a layout. */
@@ -24,9 +25,15 @@ export function prebuildAsk(config: PipelineConfig, seed: number, layout: Parame
   };
 }
 
-/** Makes them in a worker; resolves when all are kept, or at once where that cannot be. Never rejects. */
+/**
+ * Makes them in a worker; resolves when all are kept, or at once where that cannot be. Never rejects.
+ * The three the seed alone gives may have been begun before the program was in hand (./early.ts): then this worker is
+ * asked for the fit and the rain's lists alone, the two go on side by side, and the three are taken when they come.
+ * Where they did not come whole at the pipeline's sizes (the worker failed, a size is another), a worker is asked for
+ * the three after all, so the page's thread makes none of them.
+ */
 export function prebuildWorld(ask: PrebuildAsk): Promise<void> {
-  return new Promise((resolve) => {
+  const run = (parts?: PrebuildAsk['parts']): Promise<void> => new Promise((resolve) => {
     if (typeof Worker === 'undefined') return resolve();
     let worker: Worker;
     try { worker = new Worker(new URL('./prebuild.worker.ts', import.meta.url), { type: 'module' }); } catch { return resolve(); }
@@ -38,10 +45,20 @@ export function prebuildWorld(ask: PrebuildAsk): Promise<void> {
       else if (answer.part === 'blue') primeBlueTile(ask.seed, ask.blueSize, answer.bytes);
       else if (answer.part === 'noise') primeNoiseData(ask.seed, ask.noiseSize, answer.bytes);
       else if (answer.part === 'vapour') primeVapourNoiseData(ask.seed, ask.vapourSize, answer.bytes);
-      else end();
+      else if (answer.part === 'end') end();
     };
     worker.onerror = end;
     worker.onmessageerror = end;
-    worker.postMessage(ask);
+    worker.postMessage(parts === undefined ? ask : { ...ask, parts });
   });
+  const ahead = seedNumbersOf(ask.seed);
+  if (ahead === null) return run();
+  const seeded = ahead.then((kept) => {
+    if (kept === null || kept.blue === null || kept.noise === null || kept.vapour === null || kept.blueSize !== ask.blueSize || kept.noiseSize !== ask.noiseSize || kept.vapourSize !== ask.vapourSize) return run('seed');
+    primeBlueTile(ask.seed, ask.blueSize, kept.blue);
+    primeNoiseData(ask.seed, ask.noiseSize, kept.noise);
+    primeVapourNoiseData(ask.seed, ask.vapourSize, kept.vapour);
+    return undefined;
+  });
+  return Promise.all([run('layout'), seeded]).then(() => undefined);
 }

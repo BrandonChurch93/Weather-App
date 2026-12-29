@@ -67,6 +67,7 @@ import { fadeOther, REDUCED_FADE } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
+import { seedNumbersAhead } from '../world/early';
 import type { Camera, Material, Mesh, Object3D } from 'three';
 import { coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
@@ -1694,8 +1695,14 @@ function resetVisitorGraphics() {
       // (cover gone, readings in, no tab pressed). MEASURED on a rented Tesla T4 by the lead (the page before this):
       // the Forecast tab could be reached 5.9 to 19.8 s after the load with the 3D picture and 1.4 to 2.7 s without.
       let restedFrom: number | null = null, restTicks = 0;
+      // THE WORLD'S NUMBERS THAT ASK FOR THE SEED ALONE ARE BEGUN WHEN THE FIRST PAGE IS IN SIGHT (src/world/early.ts):
+      // a worker's work, none of the page's thread's, and no part of the 3D program is loaded for it. The first 3D
+      // frame waited 2.2 to 2.4 s for them after the program was in hand (the lead's T4, Dec 29, 2026); begun here
+      // they are made while the page rests before the canvas is asked. Not on a page told to keep the simple picture.
+      let seedAsked = graphicsWord === 'light';
       const begin = (): void => {
         if (!current()) return;
+        if (!seedAsked && sceneShown && !covering && !coverWaitsPace && !document.hidden) { seedAsked = true; seedNumbersAhead(config.seed); uxNote('world numbers of the seed asked off the page'); }
         const rests = sceneShown && !covering && !coverWaitsPace && readingsWait === null && tabTaps.waiting() === null && !document.hidden;
         if (!rests) { restedFrom = null; restTicks = 0; } else { restedFrom ??= wallMs(); restTicks += 1; }
         if (restedFrom === null || wallMs() - restedFrom < REST_BEFORE_3D_MS || !visitorStill(QUIET_BEFORE_CARD_MS)) { appFrame(begin); return; }
