@@ -804,9 +804,28 @@ const source = createSource(config, address, {
     // (./boot.ts, `evenPace`), and the readings' wait is counted from then.
     const madeAt = wallMs();
     let paced = evenPace(madeAt), aheadTicks = 0;
+    // A CHECK'S NOTE OF THE WAIT ITSELF (nothing a visitor sees, and nothing the wait is ruled by): the display's
+    // ticks under the cover, the longest wait between two of them, and what the page's own thread was held for
+    // meanwhile, where the browser counts its tasks of 50 ms or more (not Safari). A long wait between two ticks
+    // with no such task in it was not the page's work: the browser's own drawing of the page, or a check's tool
+    // holding the display for a picture of it (MEASURED from the lead's logs of a rented Tesla T4, Dec 29, 2026:
+    // the fade 943 and 944 ms after the words ahead were taken away in two runs, 89 ms in a third).
+    const waited = { ticks: 0, last: madeAt, longest: 0, tasks: 0, taskMs: 0, counted: false };
+    let takeWaitTasks = (): void => undefined, endWaitTasks = (): void => undefined;
+    if (typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes ?? []).includes('longtask')) {
+      const count = (entries: PerformanceEntry[]): void => { for (const entry of entries) { waited.tasks += 1; waited.taskMs += entry.duration; } };
+      try {
+        const tasks = new PerformanceObserver((list) => count(list.getEntries()));
+        tasks.observe({ entryTypes: ['longtask'] });
+        waited.counted = true;
+        takeWaitTasks = () => count(tasks.takeRecords());
+        endWaitTasks = () => tasks.disconnect();
+      } catch { /* No count: the note says so. */ }
+    }
     const leave = (): void => {
+      { const now = wallMs(); waited.ticks += 1; waited.longest = Math.max(waited.longest, now - waited.last); waited.last = now; }
       // A cover raised anew meanwhile (another place chosen) is not this wait's to lift.
-      if (covering) { coverWaitsPace = false; if (wordsAhead) { wordsAhead = false; render(); } return; }
+      if (covering) { endWaitTasks(); coverWaitsPace = false; if (wordsAhead) { wordsAhead = false; render(); } return; }
       // The words drawn ahead stand a few ticks of the display and no longer than their most, and are then taken
       // away: the pace is judged anew on the page alone (the cover's most is still counted from the page's making),
       // so a slow display is not held under the cover by three pages where it will show one.
@@ -820,6 +839,9 @@ const source = createSource(config, address, {
       }
       if (wordsAhead || !paced(wallMs())) { appFrame(leave); return; }
       uxNote('cover fades');
+      takeWaitTasks();
+      endWaitTasks();
+      uxNote(`cover's wait: ${waited.ticks} ticks of the display in ${Math.round(wallMs() - madeAt)} ms, the longest ${Math.round(waited.longest)} ms apart; the page's thread ${waited.counted ? `held ${Math.round(waited.taskMs)} ms in ${waited.tasks} tasks of 50 ms or more` : 'not counted'}`);
       coverWaitsPace = false;
       // Whatever wait the readings are in (a place's name may have come meanwhile), it is counted from the fade.
       if (readingsWait) { readingsWait.from = wallMs(); readingsWait.stoodAt = null; readingsWait.alone = Math.max(readingsWait.alone, ARTWORK_AFTER_COVER_MS); }
