@@ -314,8 +314,19 @@ const address: Address = store.address();
   let runtime: Runtime | null = null;
   /** The times of the frame last drawn: what a screen reads as `props.time`. Null until the picture has drawn one. */
   let frameTime: { motionBars: number; worldMinutes: number } | null = null;
+  /**
+   * WHAT THE PICTURE SAYS OF ITSELF IS ASKED ONCE A FRAME. A visitor's frame at rest asked `drawn.info()` four to
+   * seven times between the draw and the interface laid by it (the frame's times, the land's share, the Map's box,
+   * the layout, the opening), and each asking builds the whole answer again, the world's included. MEASURED Dec 29,
+   * 2026 (software drawing with the draw calls left out, 820 by 1180 at 2, the page thread's profile over 450
+   * frames at rest): 306 ms of 4,056 ms of ticks. Between the frame's draw and the end of the interface's laying
+   * nothing changes what it answers (one turn of the page's thread, and the picture is drawn only by the tick), so a
+   * visitor's frame holds the first answer for that stretch and lets it go with it. Nowhere else, and never in capture.
+   */
+  let infoHeld: { of: Runtime; info: ReturnType<Runtime['drawn']['info']> } | null = null;
+  const infoOf = (live: Runtime): ReturnType<Runtime['drawn']['info']> => (infoHeld !== null && infoHeld.of === live ? infoHeld.info : live.drawn.info());
   const takeTime = (live: Runtime): boolean => {
-    const info = live.drawn.info();
+    const info = infoOf(live);
     const next = { motionBars: info.motionTime, worldMinutes: info.worldTimeMinutes };
     const moved = frameTime === null || frameTime.motionBars !== next.motionBars || frameTime.worldMinutes !== next.worldMinutes;
     frameTime = next;
@@ -330,7 +341,7 @@ const address: Address = store.address();
   // Before a live page has shown a frame nothing says the land is there: nothing that stands on it is drawn.
   let landNow = address.mode === 'capture' ? 1 : 0;
   const takeLand = (live: Runtime): boolean => {
-    const info = live.drawn.info();
+    const info = infoOf(live);
     // Live, the opening's first frames on the Map leave the land out (the icon's blue): nothing stands on it there.
     const share = landShare(info, address.mode !== 'capture' && ((info as { opening?: unknown }).opening ?? null) !== null && shownAddress().route === 'map');
     const next = address.mode === 'capture' ? landStrengthStill(share) : landFade.read(share, beatsOfBars(info.motionTime));
@@ -1087,7 +1098,7 @@ function resetVisitorGraphics() {
    */
   const valuesNow = () => {
     const at = shownAddress();
-    const box = seenRuntime() ? (seenRuntime()!.drawn.info() as { mapBox?: unknown }).mapBox : null;
+    const box = seenRuntime() ? (infoOf(seenRuntime()!) as { mapBox?: unknown }).mapBox : null;
     const ask = source.values as (address: Readonly<Address>, worldMs: number, view?: MapView | null) => ReturnType<typeof source.values>;
     return ask.call(source, at, worldMs(), mapViewOf(at.route, box));
   };
@@ -1241,7 +1252,7 @@ function resetVisitorGraphics() {
     // The live road (first form of MOTION 12.12 for a visitor's own window): the rest left is the frame drawn before the step, the rest arrived at the
     // frame of this instant. Where the window grows both scales are handed and the step takes the film's road; where it narrows the scales are
     // not (row 444: the layout left cannot be shown in the narrower window) and the two rests serve the tab pill's two parts alone (slide.ts, the cut).
-    const layoutNow = !staged && seenRuntime() ? (seenRuntime()!.drawn.info().format.layout as LayoutName) : null;
+    const layoutNow = !staged && seenRuntime() ? (infoOf(seenRuntime()!).format.layout as LayoutName) : null;
     const liveTo = layoutNow && slideRest && slideFrom !== null && !byWindow(slideFrom, layoutNow) ? frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), null, layoutNow) : null;
     const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : liveTo ? slideRest : null, restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : liveTo;
     const scaleTo = staged ? (restTo ? restTo.s : null) : liveTo && restLeft && liveTo.W > restLeft.W ? liveTo.s : null;
@@ -1528,12 +1539,12 @@ function resetVisitorGraphics() {
             frameLayout(frameWidth(), frameHeight(),
               insetsAt(store.address(), frameWidth(), frameHeight()),
               arrives(seenRuntime() ? seenRuntime()!.moveNow() : null),
-              seenRuntime() ? (seenRuntime()!.drawn.info().format.layout as LayoutName) : undefined),
+              seenRuntime() ? (infoOf(seenRuntime()!).format.layout as LayoutName) : undefined),
             shownAddress().route === 'search' ? store.underAddress() : (shownSeen() === null ? shownAddress() : laidAddress()),
             source.values(shownAddress().route === 'search' ? store.underAddress() : shownAddress(), worldMs()),
             timeSeen()?.motionBars ?? 0, timeSeen()?.worldMinutes ?? worldMinutes(),
             seenRuntime()?.moveNow() ?? null,
-            seenRuntime() ? (seenRuntime()!.drawn.info() as { opening?: unknown }).opening : null,
+            seenRuntime() ? (infoOf(seenRuntime()!) as { opening?: unknown }).opening : null,
           )} forecast={!!visitorForecast} />
         )}
         {address.mode === 'probe' || !store.address().ui ? null : (
@@ -1556,7 +1567,7 @@ function resetVisitorGraphics() {
             moving={seenRuntime() ? seenRuntime()!.moveNow() : null}
             sizeFade={sizeFade(seenRuntime() ? seenRuntime()!.moveNow() : null)}
             shown={shownSeen() === null ? null : laidAddress()}
-            opening={seenRuntime() ? openingView((seenRuntime()!.drawn.info() as { opening?: unknown }).opening) : null}
+            opening={seenRuntime() ? openingView((infoOf(seenRuntime()!) as { opening?: unknown }).opening) : null}
             coverStands={heldTyped ? heldShare : 0}
             scenePresented={scenePresented}
             slide={slideNow(seenRuntime() ? seenRuntime()!.moveNow() : null)}
@@ -3333,12 +3344,16 @@ function resetVisitorGraphics() {
       const slideOver = slideFrom !== null && live.moveNow() === null;
       if (slideOver) slideFrom = null;
       mapRested();
-      const timeMoved = takeTime(live);
-      const heldWent = heldMoved;
-      heldMoved = false;
-      const landMoved = takeLand(live);
-      // A frame out of sight (the card is judged behind the simple picture): the interface is not laid by its times (`unseenBehind`).
-      if ((!unseenBehind() && (landMoved || timeMoved)) || skyWent || slideOver || heldWent) flushSync(render);
+      // The picture's word on itself, asked once for the frame's times, the land and the interface laid by them (`infoOf`).
+      if (visitor) infoHeld = { of: live, info: live.drawn.info() };
+      try {
+        const timeMoved = takeTime(live);
+        const heldWent = heldMoved;
+        heldMoved = false;
+        const landMoved = takeLand(live);
+        // A frame out of sight (the card is judged behind the simple picture): the interface is not laid by its times (`unseenBehind`).
+        if ((!unseenBehind() && (landMoved || timeMoved)) || skyWent || slideOver || heldWent) flushSync(render);
+      } finally { infoHeld = null; }
       gate.drew();
       // Behind the live page: one slice of the second list after a frame that left room, in a turn of its own, so
       // the frame is handed over first. Never two a frame.

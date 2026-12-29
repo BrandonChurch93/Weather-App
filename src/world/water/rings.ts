@@ -56,19 +56,43 @@ export function ringStampShape(card = false): { position: Float32Array; index: n
 }
 
 /**
+ * Which hits of a list wait (LAB r25 fit 2e: no ring in a ring): a large drop that lands within the reach of an older
+ * large drop's bold ring still in its life waits, and rings as the tree does. By the list alone: neither the loop's
+ * share nor the frame is read, so a list asked again answers from what it answered before (a list at rest is the
+ * same array frame after frame, and the question is one of every large drop against every drop).
+ */
+const waitsBy = new WeakMap<readonly Landing[], Map<string, Uint8Array>>();
+function ringWaits(hits: readonly Landing[], loopS: number, S: number): Uint8Array {
+  const key = `${loopS} ${S}`;
+  let held = waitsBy.get(hits);
+  if (!held) { held = new Map(); waitsBy.set(hits, held); }
+  let waits = held.get(key);
+  if (waits) return waits;
+  const B = RINGS.bold;
+  waits = new Uint8Array(hits.length);
+  for (let i = 0; i < hits.length; i++) {
+    const hit = hits[i];
+    if (hit.sizeMm < RINGS.fromMm) continue;
+    waits[i] = hit.sizeMm >= B.fromMm && hits.some((o) => { const d = (((hit.landS - o.landS) % loopS) + loopS) % loopS; return o.sizeMm >= B.fromMm && d > 0 && d * S < B.lifeS && Math.hypot(o.x - hit.x, (o.z - hit.z) / B.alongView) < B.reachM; }) ? 1 : 0;
+  }
+  held.set(key, waits);
+  return waits;
+}
+
+/**
  * The stamps alive at the loop's share `loop` (0 to 1), in the hits' order, written into `out` (4 numbers a stamp).
  * A ring whose life is longer than the loop stands as copies born one loop apart. Returns how many were written.
  */
 export function ringStamps(hits: readonly Landing[], loop: number, loopS: number, S: number, out: Float32Array): number {
   let n = 0;
-  const most = Math.floor(out.length / RING_STRIDE), B = RINGS.bold;
-  for (const hit of hits) {
+  const most = Math.floor(out.length / RING_STRIDE), waiting = ringWaits(hits, loopS, S);
+  for (let i = 0; i < hits.length; i++) {
+    const hit = hits[i];
     if (hit.sizeMm < RINGS.fromMm) continue;
     const cls = ringClass(hit.sizeMm), lifeShownS = RINGS.lifeS[cls] / Math.max(S, 1e-6), spentS = ringSpentS(cls);
     const since = sinceLandS(hit, loop, loopS), copies = ringCopies(cls, loopS, S);
-    // LAB r25 fit 2e: no ring in a ring. A large drop that lands within the reach of an older large drop's bold ring
-    // still in its life waits: it rings as the tree does (its size is written below nought). By the list alone.
-    const waits = hit.sizeMm >= B.fromMm && hits.some((o) => { const d = (((hit.landS - o.landS) % loopS) + loopS) % loopS; return o.sizeMm >= B.fromMm && d > 0 && d * S < B.lifeS && Math.hypot(o.x - hit.x, (o.z - hit.z) / B.alongView) < B.reachM; });
+    // LAB r25 fit 2e: no ring in a ring. A large drop that waits rings as the tree does (its size is written below nought).
+    const waits = waiting[i] === 1;
     for (let k = 0; k < copies && n < most; k++) {
       const shownS = since + k * loopS;
       if (shownS >= lifeShownS || shownS * S >= spentS) break;
