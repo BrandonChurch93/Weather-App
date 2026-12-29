@@ -16,6 +16,26 @@ describe('the rain is drawn while the frame holds a rain object', () => {
     expect(lines).toContain("else if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);"); // else: in the mirror pass the crowns wait for the mirror's copies (the water's line above it)
   });
 
+  // The stamps are the rain's alone: the one draw of them is the water's stamp pass in a frame that holds a rain
+  // (the line above). A frame with none does not write the list (every landing of the loop asked for its age), the
+  // feet's rings are placed all the same, and the first frame with a rain after it writes the list whole: nothing of
+  // the frames before is kept.
+  it('a frame with no rain does not write the stamps, and the next one with a rain writes them whole', () => {
+    const at = lines.indexOf('const ringsNow = (rains = true) => {');
+    expect(at).toBeGreaterThan(0);
+    expect(lines[at + 1]).toBe('const lean = slotU.uLeanK.value, loop = envU.uLoop.value;');
+    expect(lines[at + 2]).toBe('feetRings.at(loop);');
+    expect(lines[at + 3]).toBe('if (!rains) { ringsAt = -1; return; }');
+    // The frame's own draw says whether it holds a rain; the pipeline's own picture (no frame, `draw`) stamps as ever.
+    expect(lines).toContain("ringsNow(rainHere); call('stamp', rtRings, true);");
+    expect(lines).toContain('ringsNow(); pass(rtRings, sRing, cam, true);');
+    expect(pipeline.match(/ringsNow\(/g)).toHaveLength(2);
+    // `rainHere` is the frame's by then: read at the frame's start, before its draw.
+    expect(pipeline.indexOf("rainHere = frame.objects.some((object) => object.part === 'rain');")).toBeLessThan(pipeline.indexOf("ringsNow(rainHere); call('stamp', rtRings, true);"));
+    // Nothing else reads the list: the stamps' scene is drawn in those two places and no other.
+    expect(lines.filter((line) => !line.startsWith('//') && /\bsRing\b(?!\.visible| =)/.test(line))).toHaveLength(2);
+  });
+
   // MOTION 9.1 and 9.2: nothing new is born once unform starts; what is in the air finishes its fall. The frame's
   // rain object goes untouched to the rain's own reader (src/world/weather/setup.ts); the crowns and the rings
   // follow the same births.

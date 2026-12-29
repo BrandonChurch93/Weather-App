@@ -13,7 +13,7 @@ describe('the rings and the crowns of a rain that does not land on the sea', () 
   it('is set after the births of the frame are read and before the frame is drawn', () => {
     const births = pipeline.indexOf('rainBirthsNow = updateRainWeather(');
     const line = pipeline.indexOf('sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;');
-    const stamp = pipeline.indexOf("ringsNow(); call('stamp', rtRings, true);");
+    const stamp = pipeline.indexOf("ringsNow(rainHere); call('stamp', rtRings, true);");
     expect(births).toBeGreaterThan(0);
     expect(line).toBeGreaterThan(births);
     expect(stamp).toBeGreaterThan(line);

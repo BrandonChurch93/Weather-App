@@ -98,7 +98,7 @@ describe('the seam: the week\'s suns enter at every frame\'s start', () => {
     const suns = "\n    setNear(nearDesks.deskOf('platforms'), sunLights(frame, byAlt(fireShare)));\n";
     const at = pipeline.indexOf(suns);
     expect(at).toBeGreaterThan(pipeline.indexOf('nearDesks.open({ ring: ringLightsAsked('));
-    expect(at).toBeLessThan(pipeline.indexOf('ringsNow(); call(\'stamp\', rtRings, true);'));
+    expect(at).toBeLessThan(pipeline.indexOf('ringsNow(rainHere); call(\'stamp\', rtRings, true);'));
     expect(pipeline.match(/sunLights\(frame, byAlt\(fireShare\)\)/g)).toHaveLength(1);
     // the line before it is a whole statement of its own (the flash's entry): the suns' entry hangs under no `if`
     expect(pipeline.slice(0, at)).toMatch(/if \(bolts\.length > 0\) setNear\(nearDesks\.deskOf\('light'\), bolts\);$/);

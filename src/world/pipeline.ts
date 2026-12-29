@@ -667,9 +667,18 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // that was born; while the births are not whole they change on a frame whose loop share stands, so the stamps are
   // made again then.
   let rainBirthsNow: RainBirths = BIRTHS_WHOLE;
-  const ringsNow = () => {
+  // IN A FRAME WITH NO RAIN the stamps are not written. Nothing draws them there (`drawPart`: the water's stamp pass
+  // draws `sRing` in a frame that holds a rain, `rainHere`, and nowhere else), and the list was written all the same,
+  // every landing of the loop asked for its age, each frame. MEASURED Dec 29, 2026 (the page thread's profile, the
+  // card's draw calls left out, 820 by 1180 at 2, Denver in sun, 180 frames at rest): 89 ms of 1,278 ms of ticks on
+  // Now and 124 of 928 ms on the Forecast, and 183 to 302 ms of the 2.4 s the 180 frames of the changes of view take.
+  // What a frame's stamps are is read from that frame alone (the landings by the lean, the loop's share, the births),
+  // so the first frame with a rain after a dry one writes them whole: `ringsAt` is let go, and nothing is kept from
+  // before the dry frames. The feet's rings are placed as before, with a rain or with none.
+  const ringsNow = (rains = true) => {
     const lean = slotU.uLeanK.value, loop = envU.uLoop.value;
     feetRings.at(loop);
+    if (!rains) { ringsAt = -1; return; }
     const moved = hitsLean === null || hitsLean[0] !== lean.x || hitsLean[1] !== lean.y;
     if (moved) { hitsLean = [lean.x, lean.y]; hits = landings(slots.list, { loopS: loopSec, lean: hitsLean, g: MOTION.g, inUse: slotsInUse }); }
     if (!moved && ringsAt === loop && rainBirthsNow === BIRTHS_WHOLE) return;
@@ -1503,7 +1512,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // that frame's own lights (the lead's ruling of Dec 6, 12:40 PM MT).
     if (bolts.length > 0) setNear(nearDesks.deskOf('light'), bolts);
     setNear(nearDesks.deskOf('platforms'), sunLights(frame, byAlt(fireShare)));
-    ringsNow(); call('stamp', rtRings, true);
+    ringsNow(rainHere); call('stamp', rtRings, true);
     bowMirrored = false; crownsMirrored = false;
     call('mirror', rtMirror, true);
     if (bowMirrored) { r.setRenderTarget(rtMirror); r.render(sBowMark, camMirror); } // the bow's mark for the sea: depth only, after the mirror's last draw
