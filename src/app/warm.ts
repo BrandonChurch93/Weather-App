@@ -157,6 +157,8 @@ export function createWarmPlan(items: readonly WarmItem[], door: (part: string, 
 
 /** The world's own name for its pipeline in `partsOf` and at its door (src/world/index.ts). */
 export const WARM_PIPELINE = 'pipeline';
+/** The glow's bed's own door (src/world/index.ts, `WARM_GLOW_BED`): the last of a visitor's second list behind the simple picture (`visitorWarmPlans`, `bed`). */
+export const WARM_GLOW_BED = 'glow-bed';
 
 /** The lists written ahead. `cover`: met before the first frame. `after`: met behind the live page, a slice a frame. */
 export interface WarmPlans {
@@ -263,8 +265,13 @@ export const awayOf = (listed: string): { part: string; route: string | null } =
  * met after the pipeline and before the parts' whole doors, each for what that view's frame wears (`frame`): a part
  * the arriving view draws too (the small icons, the panels) is otherwise handed the arriving view's frame alone, and
  * the next view's own dresses and programs were made on the tap. Slabs are left to the list's end, as before.
+ *
+ * `bed` (the very last word; false by default): the glow's bed's own door ends the second list ('ask' alone). The
+ * bed's program is asked by a frame that draws the Map's land, which stands only once its picture files are in; where
+ * they came after the Map's frames were tried behind the simple picture, it was linked in sight at the first Map
+ * (src/world/pipeline.ts, `Pipeline.bed`). The lead's ruling of Dec 29, 2026, 4:06 PM MST: "YES, build it".
  */
-export function visitorWarmPlans(registered: readonly string[], first: readonly string[], soon: readonly string[], way: 'card' | 'frame' | 'doors' | 'ask' = 'doors', away: readonly string[] = []): WarmPlans {
+export function visitorWarmPlans(registered: readonly string[], first: readonly string[], soon: readonly string[], way: 'card' | 'frame' | 'doors' | 'ask' = 'doors', away: readonly string[] = [], bed = false): WarmPlans {
   if (first.length === 0) return { cover: [], after: [] };
   const known = (part: string): boolean => part === WARM_PIPELINE || registered.includes(part);
   const slab = (part: string): boolean => part.endsWith('-slab');
@@ -286,7 +293,7 @@ export function visitorWarmPlans(registered: readonly string[], first: readonly 
     // (software drawing, 390 by 844 at 3, a clear night): their program was linked by a draw in sight 1.7 s after the
     // tap, the one program made in sight in a walk of the tabs.
     const slabs = away.filter((listed, at) => { const { part } = awayOf(listed); return known(part) && slab(part) && away.indexOf(listed) === at; }).map((part): WarmItem => ({ part, step: 'empty' }));
-    if (way === 'ask') return { cover: [], after: [...next, ...slabs] };
+    if (way === 'ask') return { cover: [], after: [...next, ...slabs, ...(bed ? [{ part: WARM_GLOW_BED, step: 'empty' } as WarmItem] : [])] };
     return {
       cover: way === 'card' ? first.map((part): WarmItem => ({ part, step: 'frame' })) : [],
       after: [...whole.slice(0, head), ...next, ...whole.slice(head)],

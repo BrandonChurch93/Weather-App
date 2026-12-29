@@ -205,6 +205,8 @@ export type WarmStep = 'empty' | 'fill' | 'frame';
 
 /** The name of the pipeline's own door in `partsOf` and `warmPart`: no part of parts/PARTS.json has it. */
 export const WARM_PIPELINE = 'pipeline';
+/** The name of the glow's bed's own door in `warmPart` (./pipeline.ts, `Pipeline.bed`): a visitor's page alone names it, and no part of parts/PARTS.json has it. */
+export const WARM_GLOW_BED = 'glow-bed';
 
 /** Reads a file of the app's own address by its path under the app's folder (public/): the page's own address, no other host. */
 async function appFile(path: string): Promise<Uint8Array> {
@@ -456,6 +458,7 @@ export function createWorld(options: WorldOptions): World {
       const target = renderer.getRenderTarget();
       try {
         if (part === WARM_PIPELINE) { if (step !== 'fill') stood = !pipeline.warm(frame); return stood || step === 'fill' ? 'done' : 'more'; }
+        if (part === WARM_GLOW_BED) { pipeline.bed?.(frame); return 'done'; }
         // One name in the list: the same meeting as `warmBuffers(layout)`'s, so a part met here is met there.
         const one = new Set(warmMet); one.delete(part);
         // The door is met with a target of the pipeline's own bound, as a frame draws the part: a program linked with the

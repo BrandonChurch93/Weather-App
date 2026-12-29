@@ -148,6 +148,11 @@ export interface FramePipeline {
    */
   warm(frame: WorldFrame): boolean;
   /**
+   * The glow's bed's own door (../index.ts, `warmPart`, WARM_GLOW_BED; a visitor's page alone names it): its program
+   * is asked of the card with no triangle drawn (`Pipeline.bed`). Absent on a pipeline handed by a test.
+   */
+  bed?(frame: WorldFrame): void;
+  /**
    * The target a part's door is met with (../index.ts, `warmPart`): one of the pipeline's own, as a frame draws the
    * part into. The card's key of a program holds the output's colour space: a program linked with the canvas bound is
    * another than the frame's, and the frame links its own again. Absent on a pipeline handed by a test.
@@ -176,6 +181,19 @@ export interface Pipeline {
    * now and not in the first frame. Answers whether more is left; absent on a pipeline handed by a test.
    */
   warm?(kind?: string): boolean;
+  /**
+   * THE GLOW'S BED'S PROGRAM, ASKED FOR WITH NOTHING DRAWN (a visitor's page alone: src/app/warm.ts, `visitorWarmPlans`).
+   * The bed is drawn by a frame that holds a body with a bed (the Map's land: ./land/index.ts), and the land stands
+   * only once its seven picture files are in and built. A visitor's page asks the card for what its frames draw
+   * while the simple picture stands, the Map's among them; where the land's files came after that, the bed's
+   * program was linked by the first frame of the Map in sight. MEASURED Dec 29, 2026 (software drawing, 390 by 844
+   * at 3, the land's files held back 8 s): "frame 102 drawn in 17 ms, programs 54 to 55"; and in the lead's three
+   * logs of a rented Tesla T4 the same day the land's first frame came 93 ms and about 1.5 s before the picture.
+   * The bed's own mesh in the bed's own scene, with a geometry of no triangle, into the bed's own target: the
+   * program the frame draws by, to the letter. Nothing is cleared and nothing drawn. Absent on a pipeline handed
+   * by a test; nothing where the level has no glow.
+   */
+  bed?(): void;
   /** The rings' stamp, where nothing is seen: the target the parts' doors are met with (FramePipeline.doorTarget). */
   doorTarget?: THREE.WebGLRenderTarget;
   /** Lets everything go. `false`: the targets and the publish alone, the first of two steps; `true`: the rest, the last. */
@@ -1687,7 +1705,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
     return warmAt < list.length + PANORAMA_DOOR_SCENES;
   }
-  return { render, runFrame, drawPart, resize, relevel, warm, meet, doorTarget: rtRings, dispose, info, slotList };
+  // The bed's door's geometry: no triangle, and a normal beside the position as the land's own has (the card's key
+  // of a program holds whether the geometry has one: MEASURED Dec 29, 2026, without it the door linked a twin of the
+  // bed's program and the Map's first frame still linked its own in sight, "programs 60 to 61").
+  const bedGeo = new THREE.BufferGeometry(); bedGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); bedGeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); bedGeo.setDrawRange(0, 0);
+  function bed(): void {
+    if (!glow) return;
+    const kept = renderer.getRenderTarget(), auto = renderer.autoClear, worn = bedMesh.geometry;
+    renderer.autoClear = false; bedMesh.geometry = bedGeo;
+    try { renderer.setRenderTarget(glowRT[0][1]); renderer.render(sBed, cam); } finally { bedMesh.geometry = worn; renderer.setRenderTarget(kept); renderer.autoClear = auto; }
+  }
+  return { render, runFrame, drawPart, resize, relevel, warm, bed, meet, doorTarget: rtRings, dispose, info, slotList };
 }
 
 // The pipeline in force for a renderer while a frame is being drawn: how a registered drawer reaches the passes.
@@ -1767,6 +1795,7 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
     // draw): it answers "more" and draws nothing else, so no call of the door links two programs (the lead's ruling
     // of Dec 7, 2026, 7:52 PM MT).
     warm: (frame) => { const before = madeCount, now = stand(frame.format); return madeCount > before || now.warm?.(frame.air.kind ?? undefined) === true; },
+    bed: (frame) => { stand(frame.format).bed?.(); },
     doorTarget: (frame) => stand(frame.format).doorTarget ?? null,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
     dispose() { drop(); inner?.dispose(); inner = null; key = ''; },

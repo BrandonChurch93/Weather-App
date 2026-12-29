@@ -2366,7 +2366,7 @@ function resetVisitorGraphics() {
       warmWrites += 1;
       // A visitor's page: what the arriving view draws, whole, before its frame; then the views one tap away (the
       // four tabs, for the weather in hand), behind the cover while its budget lasts and behind the page after it.
-      const plans = visitor && warmPlan === 'first' ? visitorWarmPlans(registered, warmFor, soonParts(), fenced ? 'ask' : direct ? 'frame' : kicks ? 'card' : 'doors', awayParts()) : warmPlans(registered, warmFor, warmPlan);
+      const plans = visitor && warmPlan === 'first' ? visitorWarmPlans(registered, warmFor, soonParts(), fenced ? 'ask' : direct ? 'frame' : kicks ? 'card' : 'doors', awayParts(), sceneShown && !visitorFrameReady) : warmPlans(registered, warmFor, warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
       preloader.list([...preloaderOwn, ...warm.cover.read().listed, ...preloaderLast]);
     };
