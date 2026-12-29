@@ -185,6 +185,20 @@ describe('visitor graphics', () => {
     expect(warm.g.active(8)).toBe(false);
     expect(warm.fallback).toHaveBeenCalledExactlyOnceWith('stalled');
   });
+  it('a card that answers with programs and no frame is not one that stopped answering', () => {
+    // Behind the simple picture no frame is drawn between two of the other tabs' doors: each door met says the card answered.
+    const { g, fallback } = rig();
+    g.completed(1); g.completed(1.02);
+    g.recount();
+    for (let at = 2; at <= 60; at += 1) { expect(g.active(at)).toBe(true); if (at % 5 === 0) g.answered(); }
+    expect(fallback).not.toHaveBeenCalled();
+    // One that says nothing for 12 s is left, as before.
+    g.answered();
+    expect(g.active(61)).toBe(true);
+    expect(g.active(72.5)).toBe(true);
+    expect(g.active(73)).toBe(false);
+    expect(fallback).toHaveBeenCalledExactlyOnceWith('stalled');
+  });
   it('detects loss even before a lost-context event and excludes time away', () => {
     const { g, gl, doc, fallback } = rig();
     g.completed(5);

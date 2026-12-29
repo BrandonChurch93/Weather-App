@@ -183,6 +183,16 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
      */
     recount: () => { last = null; gaps = []; elapsed = 0; },
     /**
+     * The card answered with something that is no frame: a program it had been asked for is built and read, or a
+     * frame handed to it as a try came back, behind the simple picture, where no frame is drawn between two of them.
+     * The watch for a card that stopped answering (`active`) begins anew from here. STATED by the lead's log of
+     * Dec 29, 2026, 3:46 AM MST (a rented Tesla T4, a phone with nothing kept by the driver): "the simple pictures
+     * from here on (stalled)" 12.0 s after the start probe, 51 of 72 programs built, the card at some 350 ms a
+     * program and answering all the while; the 3D picture never came. Before that day a frame was drawn between two
+     * doors and each one finished said as much.
+     */
+    answered: () => { waitingSince = null; },
+    /**
      * The card is asked ahead for what the renderer asks of it (three's own list of extensions, WebGLExtensions
      * `init`, and the two its first target and first program ask for), one a call, in turns of the page's own before
      * the renderer is made: MEASURED Dec 28, 2026 (software drawing, 820 by 1180 at 2), the first of them was 195 to

@@ -2183,7 +2183,7 @@ function resetVisitorGraphics() {
      * for good (`askCeiling`): the same log, a phone with nothing kept by the driver, held the display some 300 ms
      * for every program, and such a card is asked for one at a time, as before.
      */
-    const ASK_AT_ONCE_MOST = 4, CARD_GAP_MS = 200;
+    const ASK_AT_ONCE_MOST = 2, CARD_GAP_MS = 200;
     let askAtOnce = 1, askCeiling = ASK_AT_ONCE_MOST, builtAtTick = false, builtSlow = false, askedMost = 1;
     /** The page's own work in turns of the browser since the last tick, ms (`chain`): a wait between two ticks it explains is not the card's. */
     let chainMs = 0;
@@ -2986,7 +2986,8 @@ function resetVisitorGraphics() {
       } else {
         let slice = warm.after.slice();
         heavySlice('the other tabs made behind the simple picture', slice, wallMs() - from);
-        if (slice !== null && slice.said === 'wait') { if (cardBuilds()) tabTicks.builds += 1; else tabTicks.reads += 1; } else tabTicks.met += 1;
+        // A door met: the card had ended all it was asked for before. No frame says so here (`answered`).
+        if (slice !== null && slice.said === 'wait') { if (cardBuilds()) tabTicks.builds += 1; else tabTicks.reads += 1; } else { tabTicks.met += 1; graphics?.answered(); }
         while (slice !== null && slice.said !== 'wait' && wallMs() - from < BEHIND_SLICES_MS) {
           const at = wallMs();
           slice = warm.after.slice();
@@ -3161,6 +3162,8 @@ function resetVisitorGraphics() {
           // drawn 28.5 times a second meanwhile against 37. A frame here is the world's whole staging, not a door.
           const from = wallMs();
           let more = true;
+          // The card is at rest and read: it answered what the frame before asked of it (`answered`; no frame is drawn here either).
+          graphics?.answered();
           while (more) { cardHanded += 1; more = tryMove() && movesDue() && wallMs() - from < MOVES_TICK_MS; }
         }
         if (runtimeEvents.signal.aborted || disposed) return;
