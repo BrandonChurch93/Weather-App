@@ -16,9 +16,11 @@ describe('the pipeline makes its own things behind the cover', () => {
     expect(pipeline).toContain('for (const target of [rtScene, rtBack, rtMirror, rtSea, rtVapourHalf, rtVapourKey, ...glowRT.flat()]) if (target) renderer.initRenderTarget(target);');
   });
   it('a live page alone does it: capture draws as it did', () => {
-    const at = pipeline.indexOf('renderer.initRenderTarget(target);'), block = pipeline.lastIndexOf('if (!capture) {', at);
+    // Dec 28, 2026: the meeting is `meet()`, begun as already gone through in a capture (`let met = capture;`), and called in the making unless the holder says it will (`meetLater`).
+    const at = pipeline.indexOf('renderer.initRenderTarget(target);'), block = pipeline.lastIndexOf('  let met = capture;\n  function meet(): void {\n    if (met) return;\n', at);
     expect(block).toBeGreaterThan(0);
     expect(pipeline.slice(block, at)).not.toContain('\n  }\n');
+    expect(pipeline.slice(at)).toContain('    met = true;\n  }\n  if (!opts.meetLater) meet();\n');
   });
   it('names every material of a dress by its maker, its body and its grade', () => {
     expect(dress).toContain("m.name = `dress-${opts.name ?? 'glass'}-${opts.body}-${opts.grade}`;");

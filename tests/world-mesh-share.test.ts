@@ -36,7 +36,9 @@ describe('the cloud\'s meshes by level and by draw', () => {
     const src = readFileSync(join(__dirname, '../src/world/pipeline.ts'), 'utf8');
     expect(src).toContain("const rungsAt = (at: Level): readonly [number, number, number] => (capture ? (at === 'low' ? [1, 1, 1] : [0, 0, 0]) : GLASS.meshBy[layout][at]);");
     // Every rung a page's layout names is built with the pipeline: a step of level builds none.
-    expect(src).toContain('const cloudBy = new Map(rungsHeld.map((rung, n) => [rung, n === 0 ? cloud : buildCloudGeometry(lobes, GLASS.smoothK, detailOf(rung))]));');
+    // Dec 28, 2026: the fit and its meshes' numbers are one making (./glass/shape.ts, `fitCloud`: a worker's ahead of a visitor's pipeline, src/world/prebuild.ts), a mesh a rung held, in the rungs' order.
+    expect(src).toContain('const cloudBy = new Map(rungsHeld.map((rung, n) => [rung, cloudGeometryOf(fit.clouds[n])]));');
+    expect(src).toContain('details: cloudRungsHeld(layout, capture, level).map((rung) => Math.round(GLASS.meshDetail * GLASS.meshRungs[rung])),');
     const relevel = src.slice(src.indexOf('  function relevel('), src.indexOf('  function drawPart('));
     expect(relevel).toContain('meshNow = meshAt(level); cloudMesh.geometry = meshNow.outline.geometry;');
     expect(relevel).not.toContain('buildCloudGeometry');

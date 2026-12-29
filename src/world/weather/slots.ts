@@ -59,7 +59,21 @@ export function slotsAlone(seed: number, count: number, RAIN: { crownShare: numb
 // list of `count` for each further multiple of the list's births that rate asks (`poolTiers`), each from its own
 // named stream of the seed. A slot of a further list carries its list's number: `tier` in the readout, and added
 // whole to its birth in the attribute (every reader of the birth takes its fraction), so the shader knows it.
-export function buildSlots(seed: number, count: number, lobes: Lobe[], k: number, RAIN: { crownShare: number; areaM: number[]; areaMidM?: number[] }, g: number, S: number, poolMmH?: number): { a: Float32Array; b: Float32Array; list: Slot[] } {
+type SlotArgs = [seed: number, count: number, lobes: Lobe[], k: number, RAIN: { crownShare: number; areaM: number[]; areaMidM?: number[] }, g: number, S: number, poolMmH?: number];
+/** What a list is made from, as a key: the numbers `buildSlots` reads and no others. */
+export const slotsKey = (...[seed, count, lobes, k, RAIN, g, S, poolMmH]: SlotArgs): string => JSON.stringify([seed, count, lobes, k, RAIN.crownShare, RAIN.areaM, RAIN.areaMidM ?? null, g, S, poolMmH ?? null]);
+const slotsMade = new Map<string, { a: Float32Array; b: Float32Array; list: Slot[] }>();
+/** A list made elsewhere (off the page's thread, ../prebuild.ts): the next `buildSlots` of the same numbers takes it, once. */
+export function primeSlots(key: string, made: { a: Float32Array; b: Float32Array; list: Slot[] }): void { slotsMade.set(key, made); }
+
+export function buildSlots(...args: SlotArgs): { a: Float32Array; b: Float32Array; list: Slot[] } {
+  const key = slotsKey(...args), held = slotsMade.get(key);
+  if (held) { slotsMade.delete(key); return held; }
+  return makeSlots(...args);
+}
+
+/** The making itself: nothing kept. */
+export function makeSlots(seed: number, count: number, lobes: Lobe[], k: number, RAIN: { crownShare: number; areaM: number[]; areaMidM?: number[] }, g: number, S: number, poolMmH?: number): { a: Float32Array; b: Float32Array; list: Slot[] } {
   const tiers = poolMmH == null ? 1 : poolTiers(poolMmH);
   const a = new Float32Array(count * 4 * tiers), b = new Float32Array(count * 4 * tiers);
   const list: Slot[] = [];

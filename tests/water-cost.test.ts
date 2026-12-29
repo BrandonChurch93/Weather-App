@@ -119,7 +119,7 @@ describe('the cost of the crowns and the rings on the sea (fault 163: the water\
     // texture, one target and two buffers by the draw of the sea's slope tile (r.setRenderTarget(rtSea); r.render(sSea, c)). kit/03-METHOD.md part 16: everything is made behind the preloader.
     const src = readFileSync('src/world/pipeline.ts', 'utf8');
     const at = src.indexOf('    const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();'), block = src.slice(at, src.indexOf('  let warmAt = 0;'));
-    const line = '{ const tile = new THREE.Scene(), m = new THREE.Mesh(quad, copyMat); m.frustumCulled = false; tile.add(m); quad.setDrawRange(0, 0); renderer.setRenderTarget(rtSea); renderer.render(tile, cam); renderer.setRenderTarget(kept); quad.setDrawRange(0, Infinity); }';
+    const line = '{ const tile = new THREE.Scene(), m = new THREE.Mesh(quad, copyMat); m.frustumCulled = false; tile.add(m); quad.setDrawRange(0, 0); try { renderer.setRenderTarget(rtSea); renderer.render(tile, cam); } finally { renderer.setRenderTarget(kept); quad.setDrawRange(0, Infinity); } }'; // Dec 28, 2026: given back whatever ends the draw (a visitor's try, src/app/main.tsx)
     expect(block.split(line).length - 1).toBe(1); // no triangle, the copy's program (no program of the sea's is asked for here), the target given back, the square whole again
     expect(block.indexOf(line)).toBeGreaterThan(block.indexOf('for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);')); // after the meshes' own block, which it does not change
     expect(src.split('const sSea = single(new THREE.Mesh(quad, seaMat));').length - 1).toBe(1); // the tile's own draw is the square's

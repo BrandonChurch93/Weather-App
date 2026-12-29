@@ -43,7 +43,10 @@ export function fitLobes(lobes: Lobe[], k: number, widthM: number, lowM: number)
   return lobes.map((L): Lobe => [(L[0] - cx) * s, (L[1] - y0) * s + lowM, L[2] * s, L[3] * s]);
 }
 
-export function buildCloudGeometry(lobes: Lobe[], k: number, detail: number) {
+/** A cloud's mesh as numbers alone: places, normals and radii a corner, its centre, its low and high point, its triangles. Made off the page's thread too (../prebuild.worker.ts). */
+export interface CloudRaw { P: Float32Array; N: Float32Array; R: Float32Array; centre: [number, number, number]; yMin: number; yMax: number; triangles: number }
+
+export function buildCloudRaw(lobes: Lobe[], k: number, detail: number): CloudRaw {
   const sdf = makeSdf(lobes, k);
   let cx = 0, cy = 0, cz = 0;
   for (const L of lobes) { cx += L[0]; cy += L[1]; cz += L[2]; }
@@ -90,12 +93,65 @@ export function buildCloudGeometry(lobes: Lobe[], k: number, detail: number) {
     R[i] = rs / ws;
     yMin = Math.min(yMin, y); yMax = Math.max(yMax, y);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-  g.setAttribute('aRadius', new THREE.BufferAttribute(R, 1));
   ico.dispose();
-  return { geometry: g, centre: [cx, cy, cz], yMin, yMax, triangles: n / 3 };
+  return { P, N, R, centre: [cx, cy, cz], yMin, yMax, triangles: n / 3 };
+}
+
+/** The mesh of those numbers. The arrays are the mesh's own from here. */
+export function cloudGeometryOf(raw: CloudRaw) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(raw.P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(raw.N, 3));
+  g.setAttribute('aRadius', new THREE.BufferAttribute(raw.R, 1));
+  return { geometry: g, centre: raw.centre, yMin: raw.yMin, yMax: raw.yMax, triangles: raw.triangles };
+}
+
+export function buildCloudGeometry(lobes: Lobe[], k: number, detail: number) {
+  return cloudGeometryOf(buildCloudRaw(lobes, k, detail));
+}
+
+/**
+ * THE LARGE CLOUD'S FIT TO ITS SEEN BOX (MOTION 12.2), as numbers alone, so it can be made off the page's thread
+ * before the pipeline is (../prebuild.ts; MEASURED Dec 28, 2026 on the dev build: 0.6 s of the 3.0 s the pipeline's
+ * making held the page). The lobes are fitted to the width and the low point and stretched to the height; the finest
+ * mesh is measured as the rest camera sees it, and the lobes are set again until its top and its low point stand on
+ * the box's rows (depth matters: a lobe behind the axis is seen lower); then one mesh a detail, the same lobes.
+ */
+export interface CloudFitInput {
+  lobes: Lobe[]; smoothK: number; widthM: number; lowM: number; heightM: number;
+  /** The detail of each mesh held, the finest first: the fit is the first's. */
+  details: number[];
+  /** The seen box's top and low rows, the camera's horizon row, height and distance, the focal length, and metres a pixel there. */
+  boxTop: number; boxLow: number; horizonY: number; camHeightM: number; distanceM: number; focalPx: number;
+  passes: number; toleranceM: number;
+}
+export interface CloudFit { lobes: Lobe[]; clouds: CloudRaw[] }
+
+const fitsMade = new Map<string, CloudFit>();
+/** A fit made elsewhere for exactly this input: the next `fitCloud` of it takes it, once. */
+export function primeCloudFit(input: CloudFitInput, fit: CloudFit): void { fitsMade.set(JSON.stringify(input), fit); }
+
+export function fitCloud(input: CloudFitInput): CloudFit {
+  const key = JSON.stringify(input), held = fitsMade.get(key);
+  if (held) { fitsMade.delete(key); return held; }
+  const mPerPx = input.distanceM / input.focalPx;
+  const seenRows = (raw: CloudRaw): [number, number] => {
+    let top = 1e9, low = -1e9;
+    for (let n = 0; n < raw.P.length; n += 3) { const row = input.horizonY - (input.focalPx * (raw.P[n + 1] - input.camHeightM)) / (input.distanceM - raw.P[n + 2]); top = Math.min(top, row); low = Math.max(low, row); }
+    return [top, low];
+  };
+  let lobes = stretchLobes(fitLobes(input.lobes, input.smoothK, input.widthM, input.lowM), input.heightM);
+  let cloud = buildCloudRaw(lobes, input.smoothK, input.details[0]);
+  let tall = input.heightM;
+  for (let pass = 0; pass < input.passes; pass++) {
+    const [top, low] = seenRows(cloud);
+    const lowOff = (low - input.boxLow) * mPerPx, topOff = (top - input.boxTop) * mPerPx;
+    if (Math.abs(lowOff) < input.toleranceM && Math.abs(topOff) < input.toleranceM) break;
+    tall += topOff - lowOff;
+    lobes = stretchLobes(lobes.map((L) => [L[0], L[1] + lowOff, L[2], L[3]] as Lobe), tall);
+    cloud = buildCloudRaw(lobes, input.smoothK, input.details[0]);
+  }
+  return { lobes, clouds: input.details.map((detail, n) => (n === 0 ? cloud : buildCloudRaw(lobes, input.smoothK, detail))) };
 }
 
 // The underside's height at x, z (where a bead hangs).

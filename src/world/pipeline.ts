@@ -13,7 +13,7 @@ import { STAND_INS, NOT_BUILT } from './shared/standins';
 import { GLASS, CLOUD_LOBES } from './glass/settings';
 import { VAPOUR, vapourUniforms, updateVapourUniforms, setVapourProgram } from './vapour';
 import { horizonRowShare } from './shared/horizon';
-import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
+import { fitCloud, cloudGeometryOf, makeSdf, type CloudFitInput, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { GLASS_OVER_PASS, GLOW_BED, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
 import { CAP, capMesh } from './glass/cap';
@@ -122,6 +122,8 @@ export interface PipelineOptions {
   glassRoute?: string;
   /** Capture draws at the full pixel ratio and step count. */
   capture?: boolean;
+  /** The buffers and targets are met by `meet()`, called by the holder, and not in the making (see `meet`). */
+  meetLater?: boolean;
 }
 
 /** One drawer and the frame's objects of its part, as the world's entry hands them to `run`. */
@@ -159,6 +161,8 @@ export interface Pipeline {
   runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]): void;
   /** Draws one built part's share of the pass whose target is bound. */
   drawPart(part: BuiltPart, pass: PartPass): void;
+  /** Hands the card the pipeline's buffers and targets, once (a page's alone; nothing in a capture). Made with `meetLater`, the holder calls it before each frame until it returns without a throw. */
+  meet(): void;
   /** The same pipeline at a new frame size (same layout, pixel ratio and tier): targets resized, nothing made anew. */
   resize(width: number, height: number): void;
   /** The same pipeline at another level or pixel ratio: what they name set again on what stands, nothing made anew. */
@@ -309,6 +313,38 @@ export function passSizePx(pass: 'mirror' | 'behind', of: PassSizeOf, config: Pi
   return [Math.round(w * scale), Math.round(h * scale)];
 }
 
+/** The rungs of the cloud's mesh a pipeline holds: a page keeps every rung its layout names from the start, a capture its level's one. */
+const cloudRungsHeld = (layout: PipelineOptions['layout'] & string, capture: boolean, level: Level): number[] => {
+  const levelsHeld: readonly Level[] = capture ? [level] : ['high', 'medium', 'low'];
+  const rungsAt = (at: Level): readonly [number, number, number] => (capture ? (at === 'low' ? [1, 1, 1] : [0, 0, 0]) : GLASS.meshBy[layout][at]);
+  return [...new Set(levelsHeld.flatMap((at) => [...rungsAt(at)]))].sort((a, b) => a - b);
+};
+/**
+ * What each list of the rain's slots a pipeline holds is made from but the fitted lobes (./weather/slots.ts,
+ * `buildSlots`), for a layout: the pipeline's own counts, and what makes the lists ahead of it (./prebuild.ts).
+ */
+export function slotCountsHeld(config: PipelineConfig, layout: NonNullable<PipelineOptions['layout']>, capture: boolean, level: Level): number[] {
+  const loopSec = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds;
+  const levelsHeld: readonly Level[] = capture ? [level] : ['high', 'medium', 'low'];
+  return [...new Set(levelsHeld.map((at) => Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, RAIN.layoutCount[layout] * RAIN.levelCount[at]))))];
+}
+/** The numbers of a list of slots but its count and lobes, as `buildSlots` takes them. */
+export const SLOT_REST = { k: GLASS.smoothK, rain: { crownShare: RAIN.crownShare, areaM: RAIN.areaM, areaMidM: (RAIN as { areaMidM?: number[] }).areaMidM }, g: MOTION.g, S: RAIN.S, poolMmH: RAIN.rate.poolMmH };
+/**
+ * What the large cloud's fit is made from (./glass/shape.ts, `fitCloud`), for a layout: the pipeline's own ask, and
+ * the ask of whoever makes the fit ahead of it (./prebuild.ts). `heightM`: the height the fit starts from (`fitStartHeightM` on a page).
+ */
+export function cloudFitInput(config: PipelineConfig, layout: NonNullable<PipelineOptions['layout']>, capture: boolean, level: Level, heightM?: number): CloudFitInput {
+  const camCfg = config.camera.now[layout], seen = camCfg.box;
+  const W = config.world.sculptureWidthM, LOW = config.world.sculptureLowM;
+  return {
+    lobes: CLOUD_LOBES as Lobe[], smoothK: GLASS.smoothK, widthM: W, lowM: LOW, heightM: heightM ?? ((seen.y1 - seen.y0) / (seen.x1 - seen.x0)) * W,
+    details: cloudRungsHeld(layout, capture, level).map((rung) => Math.round(GLASS.meshDetail * GLASS.meshRungs[rung])),
+    boxTop: seen.y0, boxLow: seen.y1, horizonY: camCfg.horizonY, camHeightM: camCfg.heightM, distanceM: camCfg.distanceM, focalPx: config.camera.focalPx[layout],
+    passes: GLASS.fitPasses, toleranceM: GLASS.fitToleranceM,
+  };
+}
+
 /**
  * The layout whose reference frame is nearest in shape to a frame of this width and height: what a pipeline made with no
  * layout named takes, and what the world's door behind the preloader takes while no frame was drawn and none is named.
@@ -407,30 +443,24 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const levelsHeld: readonly Level[] = capture ? [level] : ['high', 'medium', 'low'];
   const rungsAt = (at: Level): readonly [number, number, number] => (capture ? (at === 'low' ? [1, 1, 1] : [0, 0, 0]) : GLASS.meshBy[layout][at]);
   const rungsHeld = [...new Set(levelsHeld.flatMap((at) => [...rungsAt(at)]))].sort((a, b) => a - b);
-  const detailOf = (rung: number) => Math.round(GLASS.meshDetail * GLASS.meshRungs[rung]);
-  const detail = detailOf(rungsHeld[0]);
-  let lobes = stretchLobes(fitLobes(CLOUD_LOBES as Lobe[], GLASS.smoothK, W, LOW), heightM);
-  let cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
-  // The box is a seen box (MOTION 12.2): the mesh is measured as the rest camera sees it, and the lobes are set again
-  // until its top and its low point stand on the box's rows. Depth matters: a lobe behind the axis is seen lower.
-  const refFocal = config.camera.focalPx[layout], mPerPx = camCfg.distanceM / refFocal;
-  const seenRows = (g: THREE.BufferGeometry) => {
+  // The fit to the seen box and the meshes, as numbers (./glass/shape.ts, `fitCloud`): made here, or taken where
+  // they were made off the page's thread for exactly this input (./prebuild.ts).
+  const fitOf = cloudFitInput(config, layout, capture, level, heightM), fit = fitCloud(fitOf);
+  const lobes = fit.lobes;
+  const cloudBy = new Map(rungsHeld.map((rung, n) => [rung, cloudGeometryOf(fit.clouds[n])]));
+  const cloud = cloudBy.get(rungsHeld[0])!;
+  const cloudH = cloud.yMax - cloud.yMin, cloudCy = (cloud.yMax + cloud.yMin) / 2;
+  // The mesh as the rest camera sees it: its top and low rows (the fit's own measure, for the readout).
+  // Read once a mesh and kept: the readout asks at each reading, and a mesh's points never move (MEASURED Dec 28, 2026, dev build: 172 ms of a first page's 12 s went here).
+  const rowsSeen = new WeakMap<THREE.BufferGeometry, number[]>();
+  const seenRows = (g: THREE.BufferGeometry): number[] => {
+    const held = rowsSeen.get(g);
+    if (held) return [...held];
     const at = g.getAttribute('position'); let top = 1e9, low = -1e9;
-    for (let n = 0; n < at.count; n++) { const row = camCfg.horizonY - (refFocal * (at.getY(n) - camCfg.heightM)) / (camCfg.distanceM - at.getZ(n)); top = Math.min(top, row); low = Math.max(low, row); }
+    for (let n = 0; n < at.count; n++) { const row = fitOf.horizonY - (fitOf.focalPx * (at.getY(n) - fitOf.camHeightM)) / (fitOf.distanceM - at.getZ(n)); top = Math.min(top, row); low = Math.max(low, row); }
+    rowsSeen.set(g, [top, low]);
     return [top, low];
   };
-  let tall = heightM;
-  for (let pass = 0; pass < GLASS.fitPasses; pass++) {
-    const [top, low] = seenRows(cloud.geometry);
-    const lowOff = (low - seen.y1) * mPerPx, topOff = (top - seen.y0) * mPerPx;
-    if (Math.abs(lowOff) < GLASS.fitToleranceM && Math.abs(topOff) < GLASS.fitToleranceM) break;
-    cloud.geometry.dispose();
-    tall += topOff - lowOff;
-    lobes = stretchLobes(lobes.map((L) => [L[0], L[1] + lowOff, L[2], L[3]] as Lobe), tall);
-    cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
-  }
-  const cloudH = cloud.yMax - cloud.yMin, cloudCy = (cloud.yMax + cloud.yMin) / 2;
-  const cloudBy = new Map(rungsHeld.map((rung, n) => [rung, n === 0 ? cloud : buildCloudGeometry(lobes, GLASS.smoothK, detailOf(rung))]));
   const meshAt = (at: Level) => ({ outline: cloudBy.get(rungsAt(at)[0])!, mirror: cloudBy.get(rungsAt(at)[1])!, others: cloudBy.get(rungsAt(at)[2])! });
   let meshNow = meshAt(level);
   const noiseMade = noiseFirst.get(seed);
@@ -1627,17 +1657,27 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // filled the stamp, and a live page stood ready 30 s later on a software card (the frame's measure). The range is
   // given back at once: the frame's own draws find the mesh whole. The strike's channel and the glare at its foot are
   // met here too (./light/bolt.ts: the channel's buffers are made once and filled in place), so the first strike makes no buffer.
-  if (!capture) {
+  // MET ONCE, AND AFTER THE PIPELINE STANDS (Dec 28, 2026). This meeting draws, and on a visitor's page a draw that
+  // waits for the card ends the frame it is in (src/app/main.tsx, `tryFrame`): while it stood in the making itself the
+  // whole pipeline was thrown away with it and made again at the next try (MEASURED on the dev build, software
+  // drawing: two makings a page, 0.8 s of the page's thread with the noises and the cloud's fit already in hand). So
+  // the seam makes the pipeline with `meetLater` and calls `meet` at each frame until it has gone through; a draw
+  // that ends it leaves it to be met again, with every range given back. Without `meetLater` it is met here, as before.
+  let met = capture;
+  function meet(): void {
+    if (met) return;
     const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();
     for (const g of [...rungsHeld.map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, quad, unit, cyl, softGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
-    renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
-    for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);
-    { const tile = new THREE.Scene(), m = new THREE.Mesh(quad, copyMat); m.frustumCulled = false; tile.add(m); quad.setDrawRange(0, 0); renderer.setRenderTarget(rtSea); renderer.render(tile, cam); renderer.setRenderTarget(kept); quad.setDrawRange(0, Infinity); } // the water's: the open sea's tile is met here too (FRAME's count of Dec 11, 2026: its target, its texture and the shared square's two buffers were made in the first frame a visitor watched), by the copy's program and no triangle, as the meshes above
+    try { renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); }
+    finally { renderer.setRenderTarget(kept); for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity); }
+    { const tile = new THREE.Scene(), m = new THREE.Mesh(quad, copyMat); m.frustumCulled = false; tile.add(m); quad.setDrawRange(0, 0); try { renderer.setRenderTarget(rtSea); renderer.render(tile, cam); } finally { renderer.setRenderTarget(kept); quad.setDrawRange(0, Infinity); } } // the water's: the open sea's tile is met here too (FRAME's count of Dec 11, 2026: its target, its texture and the shared square's two buffers were made in the first frame a visitor watched), by the copy's program and no triangle, as the meshes above
     // The pipeline's own flat shapes go the same way (the two cards, the veil's open cylinder, the soft boxes: FRAME's count of
     // Dec 11, 2026, ME04: 8 buffers were made at the first frame of Now), and its own targets are made here and not at their first
     // pass (9 targets and their 9 textures at that frame: the scene's, the back's, the mirror's, the sea's tile, the glow's copies).
     for (const target of [rtScene, rtBack, rtMirror, rtSea, rtVapourHalf, rtVapourKey, ...glowRT.flat()]) if (target) renderer.initRenderTarget(target);
+    met = true;
   }
+  if (!opts.meetLater) meet();
   let warmAt = 0;
   const warmGeo = new THREE.BufferGeometry(); warmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); warmGeo.setDrawRange(0, 0);
   const warmMesh = new THREE.Mesh(warmGeo, copyMat), warmScene = new THREE.Scene(); warmMesh.frustumCulled = false; warmScene.add(warmMesh);
@@ -1659,7 +1699,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
     return warmAt < list.length + PANORAMA_DOOR_SCENES;
   }
-  return { render, runFrame, drawPart, resize, relevel, warm, doorTarget: rtRings, dispose, info, slotList };
+  return { render, runFrame, drawPart, resize, relevel, warm, meet, doorTarget: rtRings, dispose, info, slotList };
 }
 
 // The pipeline in force for a renderer while a frame is being drawn: how a registered drawer reaches the passes.
@@ -1728,10 +1768,11 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
       drop(); inner?.dispose(false); old = inner;
       inner = make({
         renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
-        layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
+        layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig), meetLater: true,
       });
       key = made; madeCount += 1;
     }
+    inner.meet();
     inner.relevel(level, f.pixelRatio);
     inner.resize(f.width, f.height);
     return inner;

@@ -147,6 +147,8 @@ const SCENE_NOT = '[data-part], [data-control], [data-standin="search-dim"], [da
 declare global {
   interface Window {
     drawn: Drawn;
+    /** A visitor's page, for a measuring tool: what draws the picture in sight and how fast (see `wxRead`). */
+    __wx?: { tier: 'simple' | '3d'; level: string | null; ready: boolean; fps: number | null; programs: number };
   }
 }
 
@@ -509,6 +511,20 @@ const source = createSource(config, address, {
    * took 17 s. It takes its own size in the tick that draws the frame the visitor is to see.
    */
   let drawnSmall = false;
+  /**
+   * FOR A MEASURING TOOL (the lead's ask of Dec 28, 2026, 6:18 PM MST): `window.__wx`, read at any time. `tier` is what
+   * draws the picture IN SIGHT ('simple' until the 3D canvas has taken the simple picture's place); `ready` is that
+   * the 3D canvas is the one in sight; `fps` is the frames the card FINISHED in the last second at the picture's own
+   * size (null while the simple picture stands or the canvas is drawn small out of sight); `programs` is the count
+   * of shader programs the card holds. Nothing a visitor sees.
+   */
+  const wxDone: number[] = [];
+  const wxRead = (): NonNullable<Window['__wx']> => {
+    const ready = visitorFrameReady && graphicsState === 'webgl', now = wallMs();
+    while (wxDone.length > 0 && now - wxDone[0]! > 1000) wxDone.shift();
+    return { tier: ready ? '3d' : 'simple', level: graphics?.mode() ?? null, ready, fps: ready ? wxDone.length : null, programs: runtime?.renderer.three.info.programs?.length ?? 0 };
+  };
+  if (typeof window !== 'undefined') Object.defineProperty(window, '__wx', { configurable: true, get: wxRead });
   /** The canvas owes a change of size for a new level: taken in the tick that draws the next frame. */
   let resizeDue = false;
   /** Told by the page: what the canvas is about to draw may have changed, so its doors are walked before the next frame. */
@@ -750,6 +766,7 @@ const source = createSource(config, address, {
     }
     if (owed.out > 0) owed.out -= 1;
     if (owed.stale > 0) owed.stale -= 1; else steady.completed += 1;
+    if (!drawnSmall) { wxDone.push(wallMs()); if (wxDone.length > 240) wxDone.shift(); }
     if (steady.completed > 0 && steady.completed <= 3) uxNote(`frame ${steady.completed} finished by the card (${mode})`);
     // The canvas comes in sight on a frame that held the whole page (`frameWhole`), finished by the card; under the cover, not before the place's forecast is in it.
     // And where the simple picture stands in sight: not before the card has shown, on frames of the picture's own size
@@ -2356,6 +2373,15 @@ function resetVisitorGraphics() {
     /** What a try throws to end the frame where the card must build first. Never seen outside `tryFrame`. */
     const TRY_ENDS = new Error('the card builds first');
     let tryDue = false, tryFrom = 0, tries = 0, triesAsked = 0;
+    /**
+     * The world's heavy numbers are made off the page's thread before the first try (src/world/prebuild.ts): the try
+     * that first makes the world took the page's thread 3 s with the first page already in sight (MEASURED Dec 28,
+     * 2026, dev build, this sandbox). Until they are kept the tries wait and the page goes on as it stands.
+     */
+    let prebuilt: 'no' | 'asked' | 'kept' = 'no';
+    let prebuiltFrom = 0;
+    /** The longest the tries wait for them: after it the world makes them itself, as before. */
+    const PREBUILD_MOST_MS = 15000;
     /** The card is still building what it was asked for. */
     const cardBuilds = (): boolean => unlinked() > 0;
     /**
@@ -2521,6 +2547,22 @@ function resetVisitorGraphics() {
         const builds = cardBuilds();
         if (builds && !late && !unseen) { heldTicks += 1; queueTick(); return; }
         let whole = late;
+        if (unseen && asksFirst && prebuilt !== 'kept') {
+          if (prebuilt === 'no') {
+            prebuilt = 'asked';
+            const from = prebuiltFrom = wallMs();
+            uxNote('world numbers asked off the page');
+            void live.prebuild().then(() => { prebuilt = 'kept'; tryFrom = wallMs(); uxNote(`world numbers kept (${Math.round(wallMs() - from)} ms)`); });
+          }
+          if (wallMs() - prebuiltFrom >= PREBUILD_MOST_MS) { prebuilt = 'kept'; tryFrom = wallMs(); uxNote('world numbers waited for too long: the page makes them'); }
+          pointerFrame(); pictureClock!.frame(); live.passLive();
+          takeShown(live);
+          const timeMoved = takeTime(live);
+          const heldWent = heldMoved;
+          heldMoved = false;
+          if (takeLand(live) || timeMoved || heldWent) flushSync(render);
+          heldTicks += 1; queueTick(); return;
+        }
         if (!late) {
           // Out of sight (the cover, or the simple picture, stands in the canvas's place): the interface over it is
           // drawn by the picture's times, so those go on through the tries: with the try (it takes the times of a

@@ -26,6 +26,8 @@ import {
 import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
 import { legHanded } from '../motion';
 import { createWorld, type World } from '../world';
+import { prebuildAsk, prebuildWorld } from '../world/prebuild';
+import type { PipelineConfig } from '../world/pipeline';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame, warmHome } from '../scenes';
 import { hoverRest } from '../scenes/hover';
@@ -313,6 +315,12 @@ export interface Runtime {
    * the interface over it is drawn by these times, so they go on.
    */
   passLive(): void;
+  /**
+   * Live: the world's heavy numbers (two noises, the large cloud's fitted meshes) are made off the page's thread for
+   * the layout in hand and kept for the pipeline's first making (src/world/prebuild.ts). Resolves when they are kept,
+   * or at once where they cannot be made so; never rejects. A frame drawn before it resolves makes them itself.
+   */
+  prebuild(): Promise<void>;
   /** Autopilot: draws the film frame the injected clock stands on. */
   drawAutopilot(): void;
   /** Live and autopilot: the store's address. Where it differs from the one shown, a move starts at the motion time of the next frame drawn. */
@@ -1681,6 +1689,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       draw();
     },
     passLive,
+    prebuild: () => prebuildWorld(prebuildAsk(config as unknown as PipelineConfig, random.seed, layout(), level)),
     drawAutopilot() {
       if (!clock) return;
       const times = timesAtFrame(Math.floor(clock.seconds() * config.film.fps), { ...captureClock(), worldStartMs: 0 });

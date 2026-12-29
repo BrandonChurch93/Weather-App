@@ -3,7 +3,23 @@ import * as THREE from 'three';
 import { stream } from './seed';
 
 // One tiling 64x64x64 texture: R low puffs, G wisps (cell noise), from the seed. STAND-IN for Perlin-Worley.
+const bytesMade = new Map<string, Uint8Array>();
+/** The bytes of a seed and size made elsewhere (off the page's thread, ../prebuild.ts): the next `buildNoise` of them takes them, once. */
+export function primeNoiseData(seed: number, size: number, bytes: Uint8Array): void { bytesMade.set(`${seed}:${size}`, bytes); }
+
 export function buildNoise(seed: number, size = 64): THREE.Data3DTexture {
+  const key = `${seed}:${size}`, held = bytesMade.get(key);
+  if (held) bytesMade.delete(key);
+  const data = held ?? buildNoiseData(seed, size);
+  const tex = new THREE.Data3DTexture(data, size, size, size);
+  tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType;
+  tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  return tex;
+}
+
+/** The texture's bytes, RGBA, x fastest, then y, then z. The same bytes for the same seed, on any machine. */
+export function buildNoiseData(seed: number, size = 64): Uint8Array {
   const rnd = stream(seed, 'noise');
   const lat = (p: number) => { const a = new Float32Array(p * p * p); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
   const L4 = lat(4), L8 = lat(8), L16 = lat(16), L32 = lat(32);
@@ -45,9 +61,5 @@ export function buildNoise(seed: number, size = 64): THREE.Data3DTexture {
     data[i * 4] = Math.round(255 * (r[i] - r0) / (r1 - r0)); data[i * 4 + 1] = Math.round(255 * (g[i] - g0) / (g1 - g0));
     data[i * 4 + 2] = 0; data[i * 4 + 3] = 255;
   }
-  const tex = new THREE.Data3DTexture(data, size, size, size);
-  tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType;
-  tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
-  tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.unpackAlignment = 1; tex.needsUpdate = true;
-  return tex;
+  return data;
 }

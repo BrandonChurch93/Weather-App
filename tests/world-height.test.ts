@@ -27,7 +27,7 @@ function seam() {
   const pipeline = createFramePipeline({ renderer: {}, config, seed: 1 } as never, ((opts: Record<string, unknown>) => {
     const { renderer: _renderer, config: _config, ...own } = opts; madeWith.push(own);
     const mine = madeWith.length - 1;
-    return { resize: () => {}, relevel: (level: string, ratio: number) => { leveled.push(`${level} ${ratio}`); }, runFrame: () => { drawnIn.push(mine); }, drawPart: () => {}, info: () => ({ own }), dispose: (last?: boolean) => { letGo.push(`${mine} ${last}`); } };
+    return { resize: () => {}, meet: () => {}, relevel: (level: string, ratio: number) => { leveled.push(`${level} ${ratio}`); }, runFrame: () => { drawnIn.push(mine); }, drawPart: () => {}, info: () => ({ own }), dispose: (last?: boolean) => { letGo.push(`${mine} ${last}`); } };
   }) as never);
   const draw = (frame: object) => { pipeline.run(frame as never, {} as never, []); return { made: madeWith[drawnIn[drawnIn.length - 1]], info: pipeline.info() }; };
   return { draw, madeWith, leveled, letGo, dispose: () => pipeline.dispose(), info: () => pipeline.info() as { made: number; format: string } };

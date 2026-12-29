@@ -9,8 +9,25 @@ import { VAPOUR } from './settings';
 
 const wrap = (i: number, p: number) => ((i % p) + p) % p;
 
-/** The four channels as bytes, x fastest, then y, then z. The same bytes for the same seed, on any machine. */
+const noiseMade = new Map<string, Uint8Array>();
+/** The bytes of a seed and size made elsewhere (off the page's thread, ../prebuild.ts): `buildVapourNoiseData` hands them out from here on. */
+export function primeVapourNoiseData(seed: number, size: number, bytes: Uint8Array): void { noiseMade.set(`${seed}:${size}`, bytes); }
+
+/**
+ * The four channels as bytes, x fastest, then y, then z. The same bytes for the same seed, on any machine. Made once
+ * a seed and size on a page and kept (1 MB at 64): MEASURED Dec 28, 2026 on the dev build, 1.5 s of the page's thread
+ * each time, and a pipeline made again for another layout asked again.
+ */
 export function buildVapourNoiseData(seed: number, size: number = VAPOUR.noise.size): Uint8Array {
+  const key = `${seed}:${size}`, held = noiseMade.get(key);
+  if (held) return held;
+  const made = makeVapourNoiseData(seed, size);
+  noiseMade.set(key, made);
+  return made;
+}
+
+/** The making itself: nothing kept. */
+export function makeVapourNoiseData(seed: number, size: number = VAPOUR.noise.size): Uint8Array {
   const rnd = stream(seed, 'vapour-noise');
   const grads = new Map<number, Float32Array>(), points = new Map<number, Float32Array>();
   const N = VAPOUR.noise;
@@ -82,6 +99,18 @@ export function buildVapourNoiseData(seed: number, size: number = VAPOUR.noise.s
  *  depth). Made by placing the levels one by one, each in the emptiest place left (the void part of void and cluster).
  *  The same bytes for the same seed, on any machine. */
 export function buildBlueTile(seed: number, size: number = VAPOUR.blueTile): Uint8Array {
+  const key = `${seed}:${size}`, held = tilesMade.get(key);
+  if (held) return held;
+  const made = makeBlueTile(seed, size);
+  tilesMade.set(key, made);
+  return made;
+}
+const tilesMade = new Map<string, Uint8Array>();
+/** A tile made elsewhere (off the page's thread, ../prebuild.ts): `buildBlueTile` hands it out from here on. */
+export function primeBlueTile(seed: number, size: number, bytes: Uint8Array): void { tilesMade.set(`${seed}:${size}`, bytes); }
+
+/** The making itself: nothing kept. */
+export function makeBlueTile(seed: number, size: number = VAPOUR.blueTile): Uint8Array {
   const rnd = stream(seed, 'vapour-blue');
   const n = size * size, energy = new Float64Array(n), placed = new Uint8Array(n), out = new Uint8Array(n);
   const R = 7, sigma = 1.9, kernel = new Float64Array((2 * R + 1) * (2 * R + 1));
