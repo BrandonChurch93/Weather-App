@@ -244,6 +244,9 @@ describe('a visitor\'s taps on the tabs', () => {
     // Where the 3D picture is in sight the page tapped is made ready behind it, and the readings come from the half of the move.
     expect(main).toContain('ahead: (page) => visitorAhead?.(page) ?? null,');
     expect(main).toContain('settleMs: quickMoves ? 0 : TAP_SETTLE_MS,');
+    // The quick moves are a visitor's own (Brandon's word, Dec 28, 2026); `moves=film` keeps the film's to compare.
+    expect(main).toContain('const quickMoves = visitor && !/[?&]moves=film(?:&|#|$)/.test(window.location.search);');
+    expect(main).toContain('visitorMotion: quickMoves,');
     expect(main).toContain('if (moving !== null && (whole || moving.state.share < MOVE_HALF)) return false;');
     // The Map's land stands by the address as its words do: not by the tab tapped.
     expect(main).not.toContain("selected === 'map' && !choosing");

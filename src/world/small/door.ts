@@ -67,12 +67,28 @@ export function holderMesh(pieced: boolean): FamilyMesh {
  */
 export function plainDoor(renderer: WebGLRenderer): { step(rest: readonly { dress: () => GlassDress; wear: Wear }[], wears: readonly Wear[]): boolean; dispose(): void } {
   const holders = new Map<string, GlassDress>(), seen = new WeakSet<GlassDress>();
+  /** The dress of the frame at rest first seen under each name. */
+  const first = new Map<string, GlassDress>();
   return {
     step(rest, wears) {
       const known = new Set<string>(holders.keys());
-      for (const one of rest) {
-        const dress = one.dress();
-        if (!seen.has(dress)) { seen.add(dress); return true; }
+      const asked = rest.map((one) => one.dress());
+      for (const [at, one] of rest.entries()) {
+        const dress = asked[at]!;
+        if (!seen.has(dress)) {
+          seen.add(dress);
+          // A BODY THAT MOVES BETWEEN TWO CALLS IS ANOTHER DRESS AT EACH (the stars bob: `asOne` of ./night.ts keys
+          // their one body by where each stands). Behind a page whose frames go on, a call a frame, the door then
+          // saw a new dress at every call, began each time anew and never said it was done: MEASURED Dec 28, 2026
+          // (software drawing, 390 by 844 at 3, clear night, Now's own doors met behind the simple picture):
+          // "clear-night-small-stars@now: its door was given 1600 calls and never said "done"", 33 s of the page's
+          // time. Its programs are a name's, not a dress's: a holder of that name makes them, a program a call.
+          const name = programName(one.wear), before = first.get(name);
+          if (before === undefined) first.set(name, dress);
+          else if (!asked.includes(before) && !holders.has(name)) holders.set(name, dressGlass(renderer, holderMesh(one.wear.pieced), one.wear.opts));
+          if (!holders.has(name)) return true;
+        }
+        if (holders.has(programName(one.wear))) { known.add(programName(one.wear)); continue; }
         if (dress.warmBuffers()) return true;
         known.add(programName(one.wear));
       }

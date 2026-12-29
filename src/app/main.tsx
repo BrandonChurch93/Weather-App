@@ -202,8 +202,11 @@ function start(): void {
 const address: Address = store.address();
   const frameGateOn = (frameGateOf(window.location.href) ?? FRAME_GATE) !== 'off';
   const visitor = address.mode === 'live' && address.data === 'live' && frameGateOn;
-  // A check's word, `moves=quick`: the visitor's quick changes of view (see `visitorMotion` where the runtime is made). Not the page's way.
-  const quickMoves = visitor && /[?&]moves=quick(?:&|#|$)/.test(window.location.search);
+  // THE VISITOR'S CHANGES OF VIEW ARE THE QUICK ONES (Brandon's word, relayed by the lead Dec 28, 2026, 11:55 PM MST:
+  // the quick motion, 0.42 s and 0.74 s, is the page's way in place of the film's 4 beats; see `visitorMotion` where
+  // the runtime is made). `moves=film` in the address keeps the film's move on a visitor's page, to compare the two.
+  // A capture and the film in the page are no visitor's page: their moves are the film's, as ever.
+  const quickMoves = visitor && !/[?&]moves=film(?:&|#|$)/.test(window.location.search);
   const preloaderRuns = address.mode === 'live' && frameGateOn && !visitor;
   const lastVisit = !visitor && address.mode === 'live' ? kept.get(KEPT_VISITED) : null;
   const opening = !visitor && address.mode === 'live'
@@ -1700,10 +1703,10 @@ function resetVisitorGraphics() {
         devicePixelRatio: visitor && !capture ? Math.min(window.devicePixelRatio, TRY_SHORT_SIDE_PX / Math.max(1, Math.min(frameWidth(), frameHeight()))) : window.devicePixelRatio,
         clock: wall,
         motionClock: pictureClock,
-        // A CHECK'S WORD, `moves=quick` (not the page's way: how a change of view looks is Brandon's to say). The quick
-        // moves written for a visitor (src/motion/visitor.ts: 0.42 s, or 0.74 s to and from the Map and the Forecast,
-        // by the wall clock) were never switched on, here or on main: no caller passed `visitorMotion`, so a change
-        // of view in the 3D picture is the film's move of 4 beats of 1 s, its readings out for the first half.
+        // THE QUICK MOVES ARE A VISITOR'S (Brandon's word, Dec 28, 2026: see `quickMoves`). The moves written for a
+        // visitor (src/motion/visitor.ts: 0.42 s, or 0.74 s to and from the Map and the Forecast, by the wall clock)
+        // take the place of the film's move of 4 beats of 1 s on a visitor's page; `moves=film` keeps the film's.
+        // A capture and the film in the page pass false here, so not one of their frames is another.
         visitorMotion: quickMoves,
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
@@ -1977,12 +1980,16 @@ function resetVisitorGraphics() {
      */
     const awayParts = (): string[] => {
       const out: string[] = [], here = store.address().route;
-      // Behind the simple picture: every other tab, in the bar's order from the next (`tabsMade`).
+      // Behind the simple picture: every other tab, in the bar's order from the next (`tabsMade`), and last the tab
+      // in sight: its doors ask for more than its frame drew, and a tap back to it asked for those with the picture
+      // in sight (MEASURED Dec 28, 2026, software drawing, 390 by 844 at 3: Forecast then Now, "now is made ready
+      // behind the page in sight", 12 programs asked for at the tap).
       const tabs = visitor && sceneShown && !visitorFrameReady ? 3 : 1;
       let route = nextTabPage(here);
       for (let at = 0; at < tabs; at += 1, route = nextTabPage(route)) {
         try { for (const part of live.partsAt(route)) out.push(awayItem(part, route)); } catch { /* As `soonParts`. */ }
       }
+      if (tabs > 1) { try { for (const part of live.partsAt(here)) out.push(awayItem(part, here)); } catch { /* As `soonParts`. */ } }
       return out;
     };
     // THE CARD LINKS OFF THE PAGE'S THREAD (KHR_parallel_shader_compile; `kicks`, set where a visitor's page begins).
@@ -2554,6 +2561,8 @@ function resetVisitorGraphics() {
       uxNote(`${where}: ${slice.part} held the page's thread ${Math.round(ms)} ms (${slice.said})`);
     };
     const ARRIVING_TICK_MS = 4;
+    /** The most of the second list in a frame behind the simple picture, ms of the wall (the turn of the list, below). */
+    const BEHIND_SLICES_MS = 6;
     const arrivingList = (): Warm | null => {
       const route = store.address().route;
       let parts: string[] = [];
@@ -2647,7 +2656,7 @@ function resetVisitorGraphics() {
       return wallMs() - from < ARRIVING_TICK_MS;
     };
     /** One try of the frame in hand. True: it asked the card for nothing, so the frame can be drawn. */
-    const tryFrame = (): boolean => {
+    const tryFrame = (draw: () => void = drawOne, who: string | null = null): boolean => {
       const render = three.render, clear = three.clear, into = three.getRenderTarget();
       const count = (): number => three.info.programs?.length ?? 0;
       /** A program the card was asked for and has not said is built: a draw by it would hold the page for the card. */
@@ -2677,10 +2686,69 @@ function resetVisitorGraphics() {
         if (three.getRenderTarget() !== null) throw TRY_ENDS;
       };
       three.clear = (color?: boolean, depth?: boolean, stencil?: boolean): void => { if (three.getRenderTarget() !== null) clear.call(three, color, depth, stencil); };
-      try { drawOne(); } catch (error) { if (error !== TRY_ENDS) throw error; } finally { three.render = render; three.clear = clear; three.setRenderTarget(into); }
+      try { draw(); } catch (error) { if (error !== TRY_ENDS) throw error; } finally { three.render = render; three.clear = clear; three.setRenderTarget(into); }
       if (asked > 0 && fenced) setFence();
-      tellAskedBy(`try ${tries + 1}`);
-      triesAsked += asked;
+      tellAskedBy(who ?? `try ${tries + 1}`);
+      if (who === null) triesAsked += asked;
+      return whole;
+    };
+    /**
+     * THE CHANGES OF VIEW ARE TRIED BEHIND THE SIMPLE PICTURE TOO (the lead's run of Dec 28, 2026, 11:04 PM MST, a
+     * rented Tesla T4: programs "still built in sight during the walk", 29 to 48 on a phone, 30 to 75 on a desktop,
+     * and one task of 11.5 s at the sixth of six quick taps). A try asks for the frame at the tap and the doors for
+     * the arriving view at rest; what a body wears BETWEEN the two (forming, leaving, half lit) is another program,
+     * first met by a frame of the move, which links it on the page's thread with the picture in sight. MEASURED
+     * Dec 28, 2026 (software drawing, 390 by 844 at 3, the default link): 47 to 50 programs at the change of
+     * pictures, 22 to 25 more made in sight by Forecast, Map, Places, Now, Map, Now.
+     * So, once the other tabs are made and before the pictures change places: frames of each change of view between
+     * two tabs, at `MOVE_SHARES` of its time (past 1: the arrived page at rest, just after), are handed to the world as a try is (`Runtime.rehearse`): the card is
+     * asked for what each would draw, nothing is drawn to the canvas, and no frame of the page's own is drawn between
+     * them (nobody sees the canvas). One a tick; the card is waited for after each asking, as after a try's.
+     */
+    const MOVE_SHARES: readonly number[] = [0.04, 0.12, 0.2, 0.28, 0.36, 0.44, 0.5, 0.56, 0.64, 0.72, 0.8, 0.88, 0.96, 1.01, 1.25];
+    /** A frame of a move is tried this often at the most (each try can end at a target of the page's own). */
+    const MOVE_MOST_TRIES = 6;
+    /** The most of them in a tick, ms of the wall: the next frame is not begun after it. */
+    const MOVES_TICK_MS = 10;
+    /** The frames to try, the one in hand, and what they are for (the address less its screen, the level, the size); null before the list is written. */
+    let moves: { list: (readonly [Address['route'], Address['route'], number])[]; at: number; tries: number; asked: number; from: number; key: string } | null = null;
+    /** The moves tried whole on this page: `key from>to@share`. */
+    const movesTried = new Set<string>();
+    const movesKey = (): string => `${JSON.stringify({ ...store.address(), route: null })}|${graphics?.mode() ?? ''}|${frameWidth()}x${frameHeight()}`;
+    /** True: the changes of view are still to be tried before the pictures change places. Writes the list at its first call for a page. */
+    const movesDue = (): boolean => {
+      if (!visitor || !fenced || !asksFirst || !behindSimple() || !afterOver || tabsMade) return false;
+      const key = movesKey();
+      if (moves === null || moves.key !== key) {
+        // Every tab's page in the bar's order from the one in sight; the moves from the page in sight first.
+        const here = store.address().route as Address['route'], pages: Address['route'][] = [here];
+        for (let at = 0; at < 3; at += 1) pages.push(nextTabPage(pages[pages.length - 1]) as Address['route']);
+        const list: (readonly [Address['route'], Address['route'], number])[] = [];
+        for (const from of pages) for (const to of pages) if (from !== to) for (const share of MOVE_SHARES) if (!movesTried.has(`${key} ${from}>${to}@${share}`)) list.push([from, to, share]);
+        moves = { list, at: 0, tries: 0, asked: 0, from: wallMs(), key };
+      }
+      return moves.at < moves.list.length;
+    };
+    /** One frame of the list is tried; the card builds what it asked for before the next. True: it was whole (nothing asked, nothing waited for). */
+    const tryMove = (): boolean => {
+      const run = moves!, [from, to, share] = run.list[run.at];
+      const began = wallMs(), before = three.info.programs?.length ?? 0;
+      let whole = true;
+      // A frame that cannot be staged is left: the move makes its own, as before.
+      try { whole = tryFrame(() => { live.rehearse(from, to, share); }, `move ${from}>${to}`); } catch { whole = true; }
+      run.asked += (three.info.programs?.length ?? 0) - before;
+      run.tries += 1;
+      const asked = (three.info.programs?.length ?? 0) - before;
+      if (asked > 0) uxNote(`a change of view tried behind the simple picture: ${from}>${to}@${share} asked the card for ${asked}`);
+      if (whole || run.tries >= MOVE_MOST_TRIES) { movesTried.add(`${run.key} ${from}>${to}@${share}`); run.at += 1; run.tries = 0; }
+      heavySlice('a change of view tried behind the simple picture', { part: `${from}>${to}@${share}`, said: whole ? 'whole' : 'asked' }, wallMs() - began);
+      if (run.at >= run.list.length) {
+        uxNote(`every change of view tried behind the simple picture: ${run.list.length} frames, the card asked for ${run.asked}, ${Math.round(wallMs() - run.from)} ms (${three.info.programs?.length ?? 0} programs)`);
+        // The frames held meanwhile are not a slow card.
+        steadyAnew();
+        graphics?.reset();
+        if (judgedFrom !== null) judgedFrom = wallMs();
+      }
       return whole;
     };
     const meetArriving = (): void => {
@@ -2900,6 +2968,29 @@ function resetVisitorGraphics() {
         movedUnseen = false;
         if (visitor && asksFirst && !visitorFrameReady && !handingOver) { tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0; steadyAnew(); }
       }
+      if (!tryDue && covering === null && readingsWait === null && tabTaps.waiting() === null && movesDue()) {
+        // No frame of the page's own while the moves are tried (`tryMove`): the picture's times pass, and the card is
+        // handed nothing while it builds or is read.
+        pointerFrame(); pictureClock!.frame(); live.passLive();
+        if (tabsFrom !== null && wallMs() - tabsFrom >= SIMPLE_WALK_MOST_SECONDS * 1000) {
+          tabsMade = true;
+          uxNote(`the changes of view were tried for ${Math.round(wallMs() - tabsFrom)} ms behind the simple picture and are not all tried: ${moves!.at} of ${moves!.list.length} frames, ${live.renderer.three.info.programs?.length ?? 0} programs`);
+          steadyAnew(); graphics?.reset(); if (judgedFrom !== null) judgedFrom = wallMs();
+        } else if (!cardBuilds() && readBuilt()) {
+          // A few ms of them a tick: a frame that asks for nothing is some 13 ms of the page's thread (MEASURED Dec 28,
+          // 2026, software drawing, 390 by 844 at 3: 188 tries, 2.4 s of work in 4.2 s of ticks), so a frame a tick
+          // left a third of the time unused. The next is tried at once while nothing was asked of the card.
+          const from = wallMs();
+          let more = true;
+          while (more) { cardHanded += 1; more = tryMove() && movesDue() && wallMs() - from < MOVES_TICK_MS; }
+        }
+        if (runtimeEvents.signal.aborted || disposed) return;
+        takeShown(live); takeTime(live); takeLand(live);
+        const heldWent = heldMoved;
+        heldMoved = false;
+        if (heldWent) flushSync(render);
+        heldTicks += 1; queueTick(); return;
+      }
       if (visitor && tryDue) {
         const late = wallMs() - tryFrom >= walkMost() * 1000;
         // In sight (a change of view, the readings out): no frame while the card is at what the try before asked
@@ -3076,7 +3167,7 @@ function resetVisitorGraphics() {
       // still through a change of view: a slice may link a program, and nothing but the view asked for is made then.
       const behind = behindSimple();
       if (behind && !tabsMade) {
-        if (afterOver) { tabsMade = true; uxNote(`every tab made behind the simple picture: ${live.renderer.three.info.programs?.length ?? 0} programs${tabsFrom === null ? '' : `, ${Math.round(wallMs() - tabsFrom)} ms`}`); }
+        if (afterOver && !movesDue()) { tabsMade = true; uxNote(`every tab made behind the simple picture: ${live.renderer.three.info.programs?.length ?? 0} programs${tabsFrom === null ? '' : `, ${Math.round(wallMs() - tabsFrom)} ms`}`); }
         else if (tabsFrom !== null && wallMs() - tabsFrom >= SIMPLE_WALK_MOST_SECONDS * 1000) { tabsMade = true; uxNote(`the other tabs were made for ${Math.round(wallMs() - tabsFrom)} ms behind the simple picture and are not all made: ${live.renderer.three.info.programs?.length ?? 0} programs`); }
       }
       const visitorBusy = visitor && (covering !== null || readingsWait !== null || tabTaps.waiting() !== null || (!visitorFrameReady && !(behind && !tabsMade)) || steady.walking || live.moveNow() !== null);
@@ -3097,9 +3188,18 @@ function resetVisitorGraphics() {
             if (!ownsRuntime()) return;
             const from = wallMs();
             if (behindSimple()) tabsFrom ??= from;
-            const slice = warm.after.slice();
-            afterOver = slice === null;
+            let slice = warm.after.slice();
             heavySlice(visitorFrameReady ? 'the next tab made ahead at rest' : 'the other tabs made behind the simple picture', slice, wallMs() - from);
+            // BEHIND THE SIMPLE PICTURE, A FEW MS OF THE LIST A FRAME, NOT ONE CALL: nobody sees the canvas, and a door's
+            // call is short (MEASURED Dec 28, 2026, software drawing, 390 by 844 at 3: `hour-ring@now` 126 calls in
+            // 73 ms of work, `hour-sculptures@tonight` 78 in 81 ms, a frame of the display each: over 7 s of the
+            // 15 s the tabs took were frames waited for). Until a door waits for the card, or the list ends.
+            while (visitor && behindSimple() && slice !== null && slice.said !== 'wait' && wallMs() - from < BEHIND_SLICES_MS) {
+              const at = wallMs();
+              slice = warm.after.slice();
+              heavySlice('the other tabs made behind the simple picture', slice, wallMs() - at);
+            }
+            afterOver = slice === null;
             // A slice that held the page is not a slow card: the frame after it begins the count anew (`completed`),
             // so the level does not step down for the work done behind the picture.
             if (visitor && wallMs() - from >= SLICE_COUNTS_MS) graphics?.reset();

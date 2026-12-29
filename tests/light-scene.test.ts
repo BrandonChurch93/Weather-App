@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -72,7 +73,7 @@ describe('weather on the lightweight visitor surface', () => {
     expect(svg).not.toContain('data-weather-icon="I01"');
     expect(svg).toContain('hour:2');
   });
-  it('suppresses foreground when the feed is unavailable or Forecast owns it', () => {
+  it('suppresses foreground when the feed is unavailable or the Forecast stands over another page\'s picture', () => {
     const props = scene('now');
     for (const view of [
       { ...props, forecast: true },
@@ -83,6 +84,14 @@ describe('weather on the lightweight visitor surface', () => {
       expect(svg).not.toContain('data-weather-icon');
       expect(svg).not.toContain('data-ring');
     }
+  });
+  it('the Forecast has its own simple picture: the hours\' icons on Hourly, the days\' pillars on Daily', () => {
+    const week = renderToStaticMarkup(createElement(LightScene, { ...scene('week'), forecast: true }));
+    expect(week).toContain('data-light-route="forecast"');
+    expect(week).toContain('data-weather-icon="I20"');
+    expect(week).not.toContain('data-ring');
+    const source = readFileSync('src/ui/lightScene/index.tsx', 'utf8');
+    expect(source).toContain("const visible = !state.bare && (!forecast || route === 'tonight' || route === 'week');");
   });
   it('keeps missing highs absent, including when all known highs are below freezing', () => {
     expect(pillarRows(scene('week')).map((row) => row.ratio)).toEqual([1, 0, null]);

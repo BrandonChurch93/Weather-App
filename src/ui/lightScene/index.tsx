@@ -132,7 +132,11 @@ export function LightScene(props: LightProps) {
   const current = behind ? underPropsOf(props, under) : props;
   const { values, address, state } = current;
   const { route } = address;
-  const visible = !forecast && !state.bare;
+  // THE FORECAST HAS ITS SIMPLE PICTURE TOO (Brandon's word, relayed by the lead Dec 28, 2026, 11:55 PM MST): the
+  // hours' icons on their glass line, and the days' pillars, stand under the Forecast's readings as the 3D picture's
+  // do, so the page is not an empty sky until the 3D picture takes its place. `forecast` still names the page, and
+  // while the picture laid is not yet the Forecast's own (the instant its page comes) no other page's stands under it.
+  const visible = !state.bare && (!forecast || route === 'tonight' || route === 'week');
   const now = visible && route === 'now';
   const ring = now ? ringSeen(frame) : null;
   const data = ring ? ringData(values) : null;

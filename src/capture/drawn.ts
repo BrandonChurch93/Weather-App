@@ -395,6 +395,16 @@ export interface Runtime {
   dataMoved(): void;
   /** The parts another screen of the address in hand draws at rest (the page's own layout, kind and place); empty where the view has no world. */
   partsAt(route: Address['route']): string[];
+  /**
+   * A FRAME OF A CHANGE OF VIEW NOT YET ASKED FOR, handed to the world as a frame of that move would be (a live page
+   * alone; src/app/main.tsx, `rehearsed`): from one screen of the address in hand to another, `share` of the move's
+   * time gone. The page's own state (the mover, the motion time, the address, what the frame drawn last was) is set
+   * aside for the call and put back after it, so the next frame is drawn as if this had not been. `share` past 1:
+   * that far past the move's end, in its own lengths (the arrived screen at rest, with what its arrival brings).
+   * False where there is nothing to hand: no world, not a live page, reduced motion (its change of view is a fade
+   * of two frames at rest), or no move between the two.
+   */
+  rehearse(from: Address['route'], to: Address['route'], share: number): boolean;
   warmPart(part: string, step?: 'empty' | 'fill' | 'frame', route?: Address['route']): 'done' | 'more' | 'wait';
   renderer: CoreRenderer;
 }
@@ -1826,6 +1836,31 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     restParts: () => (world ? [...new Set((warmFrames()[0]?.frame.objects ?? []).map((object) => object.part))] : []),
     // A visitor's page (src/app/main.tsx, `soonParts`): the parts another screen of the address in hand draws at rest, so
     // the views one tap away can be made before they are asked for. Staged without a face; nothing is made or drawn.
+    rehearse: (from, to, share) => {
+      if (!world || !clock || built === INTERFACE_VIEW || address.mode !== 'live' || mover.reducedMotion || from === to) return false;
+      const rest = shownOf(address), left: Shown = { ...rest, address: { ...rest.address, route: from } }, next: Shown = { ...rest, address: { ...rest.address, route: to } };
+      const at = Math.max(share, 0);
+      // The move as a live frame begins it (`passLive`), from the screen left standing at rest.
+      let begun = options.visitorMotion ? followVisitor(moverAt(left), next, motionBars, { elapsedMs: 0, first: false, underFinger: false }) : moverOfLiveFrame(moverAt(left), next, motionBars, false);
+      const leg = begun.legs[begun.legs.length - 1];
+      if (!leg) return false;
+      let bars = motionBars;
+      if (leg.visitor) begun = at >= 1 ? moverAt(next) : { ...begun, legs: [...begun.legs.slice(0, -1), { ...leg, visitor: { ...leg.visitor, share: at } }] };
+      else {
+        bars = leg.startedAtBars + at * (legState(leg, leg.startedAtBars).endBars - leg.startedAtBars);
+        // Past its end the mover is as the live frame there finds it: the move over, the arrived screen standing.
+        if (at >= 1) begun = moverOfLiveFrame(begun, next, bars, false);
+      }
+      // All that a drawn frame leaves behind it is put back: the next frame is drawn as if this one had not been.
+      const now = { mover, motionBars, address, faceDrawn, eventMoves: eventMoves.map((one) => ({ ...one })), events, eventsDrawn, openingTold, needleTold, objectsDrawn, seenDrawn };
+      mover = begun; motionBars = bars; address = { ...next.address, mode: address.mode };
+      try {
+        world.draw(drawnFrame());
+      } finally {
+        ({ mover, motionBars, address, faceDrawn, eventMoves, events, eventsDrawn, openingTold, needleTold, objectsDrawn, seenDrawn } = now);
+      }
+      return true;
+    },
     partsAt: (route) => {
       if (!world) return [];
       const shown = address.mode === 'capture' ? moverTarget(mover) : shownOf(address);
