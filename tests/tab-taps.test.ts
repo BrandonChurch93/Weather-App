@@ -19,7 +19,7 @@ const MOST_MS = 5000;
  * A page of one address, one clock and the readings' curtain: what the taps are given by src/app/main.tsx.
  * `madeAhead`: the 3D picture is the one in sight, so the page tapped is made ready behind it; `made` says which are.
  */
-function page(shown = true, madeAhead: { made: Set<TabPage>; asked: TabPage[] } | null = null) {
+function page(shown = true, madeAhead: { made: Set<TabPage>; asked: TabPage[] } | null = null, settleMs = 0) {
   let route = 'now', nowMs = 0, alive = true;
   const went: TabPage[] = [], waits: { at: number; step: () => void }[] = [];
   let left = 0, drawn = 0;
@@ -35,6 +35,7 @@ function page(shown = true, madeAhead: { made: Set<TabPage>; asked: TabPage[] } 
     ahead: (to) => { if (madeAhead === null) return null; madeAhead.asked.push(to); return () => madeAhead.made.has(to); },
     now: () => nowMs,
     mostMs: MOST_MS,
+    settleMs,
   });
   /** The clock goes on `ms`: the waits that fall due are run, in order. */
   const pass = (ms: number): void => {
@@ -143,6 +144,41 @@ describe('a visitor\'s taps on the tabs', () => {
     expect(r.went).toEqual([]);
   });
 
+  it('where pages are made ahead and every page is ready at its tap: the taps of a fast hand make one move, or none', () => {
+    const ALL = new Set<TabPage>(['now', 'tonight', 'week', 'map', 'places']);
+    // Without the wait after a tap a page ready at its tap moves the address at once: six taps, a move begun at nearly each.
+    const before = page(true, { made: ALL, asked: [] });
+    for (const tab of SIX) { before.taps.tap(tab); before.pass(150); }
+    expect(before.went.length).toBeGreaterThan(3);
+    // With it (the lead's check: 150 ms between taps) the last tap is the page in sight: nothing moves, its tab is lit.
+    const p = page(true, { made: ALL, asked: [] }, 220);
+    for (const tab of SIX) { p.taps.tap(tab); p.pass(150); }
+    p.pass(2000);
+    expect([p.went, p.route(), p.lit(), p.left(), p.taps.waiting()]).toEqual([[], 'now', 'now', 0, null]);
+    // Ending on another tab: one move, to it, 220 ms after the last tap and not before.
+    const q = page(true, { made: ALL, asked: [] }, 220);
+    for (const tab of ['forecast', 'map', 'places'] as const) { q.taps.tap(tab); q.pass(150); }
+    expect([q.went, q.lit()]).toEqual([[], 'places']);
+    q.pass(60);
+    expect(q.went).toEqual([]);
+    q.pass(15);
+    expect([q.went, q.route(), q.lit()]).toEqual([['places'], 'places', 'places']);
+    // One tap alone: the tab at once, the address after the wait; a page not ready by then is waited for as before.
+    const one = page(true, { made: ALL, asked: [] }, 220);
+    one.taps.tap('map');
+    expect([one.lit(), one.route()]).toEqual(['map', 'now']);
+    one.pass(215);
+    expect(one.route()).toBe('now');
+    one.pass(10);
+    expect(one.route()).toBe('map');
+    const made = new Set<TabPage>();
+    const slow = page(true, { made, asked: [] }, 220);
+    slow.taps.tap('map'); slow.pass(900);
+    expect(slow.route()).toBe('now');
+    made.add('map'); slow.pass(2);
+    expect(slow.route()).toBe('map');
+  });
+
   it('makes one move for taps that come inside one wait: to the tab tapped last', () => {
     const p = page();
     for (const tab of ['forecast', 'map', 'places'] as const) { p.taps.tap(tab); p.pass(40); }
@@ -196,6 +232,7 @@ describe('a visitor\'s taps on the tabs', () => {
     expect(main).toContain('const selected: VisitorTab = tabTaps.lit(at.route);');
     // Where the 3D picture is in sight the page tapped is made ready behind it, and the readings come from the half of the move.
     expect(main).toContain('ahead: (page) => visitorAhead?.(page) ?? null,');
+    expect(main).toContain('settleMs: quickMoves ? 0 : TAP_SETTLE_MS,');
     expect(main).toContain('if (moving !== null && (whole || moving.state.share < MOVE_HALF)) return false;');
     // The Map's land stands by the address as its words do: not by the tab tapped.
     expect(main).not.toContain("selected === 'map' && !choosing");

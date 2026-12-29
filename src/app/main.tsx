@@ -15,7 +15,7 @@ import { createTabTaps, nextTabPage } from './tabTaps';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { awayItem, awayOf, visitorWarmPlans } from './warm';
-import { bootCover, evenPace, readingsCurtain, AHEAD_MOST_MS, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, STILL_BEFORE_HANDOVER_MS, SIMPLE_WALK_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
+import { bootCover, evenPace, readingsCurtain, AHEAD_MOST_MS, TAP_SETTLE_MS, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, STILL_BEFORE_HANDOVER_MS, SIMPLE_WALK_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
@@ -202,6 +202,8 @@ function start(): void {
 const address: Address = store.address();
   const frameGateOn = (frameGateOf(window.location.href) ?? FRAME_GATE) !== 'off';
   const visitor = address.mode === 'live' && address.data === 'live' && frameGateOn;
+  // A check's word, `moves=quick`: the visitor's quick changes of view (see `visitorMotion` where the runtime is made). Not the page's way.
+  const quickMoves = visitor && /[?&]moves=quick(?:&|#|$)/.test(window.location.search);
   const preloaderRuns = address.mode === 'live' && frameGateOn && !visitor;
   const lastVisit = !visitor && address.mode === 'live' ? kept.get(KEPT_VISITED) : null;
   const opening = !visitor && address.mode === 'live'
@@ -527,6 +529,9 @@ const source = createSource(config, address, {
     ahead: (page) => visitorAhead?.(page) ?? null,
     now: () => wallMs(),
     mostMs: AHEAD_MOST_MS,
+    // The film's move from page to page is some seconds long and one begun is gone through, so the taps of a fast
+    // hand are let come first (`TAP_SETTLE_MS` after the last). The quick moves take a new tab at any share: no wait.
+    settleMs: quickMoves ? 0 : TAP_SETTLE_MS,
   });
   /**
    * THE 3D PICTURE IS MADE WHILE THE VISITOR IS STILL (the lead's review of Dec 28, 2026, 7:04 PM MST, a rented Tesla
@@ -1678,7 +1683,7 @@ function resetVisitorGraphics() {
         // moves written for a visitor (src/motion/visitor.ts: 0.42 s, or 0.74 s to and from the Map and the Forecast,
         // by the wall clock) were never switched on, here or on main: no caller passed `visitorMotion`, so a change
         // of view in the 3D picture is the film's move of 4 beats of 1 s, its readings out for the first half.
-        visitorMotion: visitor && !capture && /[?&]moves=quick(?:&|#|$)/.test(window.location.search),
+        visitorMotion: quickMoves,
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
         bars: null,

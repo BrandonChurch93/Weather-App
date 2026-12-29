@@ -60,6 +60,14 @@ export interface TabTapsOptions {
   now?: () => number;
   /** The longest a page made ahead is waited for before the address moves all the same. */
   mostMs?: number;
+  /**
+   * With pages made ahead: the address does not move sooner than this after the LAST tap, ready or not. A page ready at
+   * the tap (the next tab is made ahead at rest) moved the address at once, and the taps after it began further moves
+   * one after another, each the view's own move of some seconds with the readings out (the lead's run of Dec 28,
+   * 2026, 9:16 PM MST, a rented Tesla T4: six taps 150 ms apart, the readings out in all 45 samples of the 4.5 s
+   * after). The page in sight stays whole meanwhile and the tab tapped is lit, as in every wait here.
+   */
+  settleMs?: number;
 }
 
 export interface TabTaps {
@@ -75,6 +83,8 @@ export function createTabTaps(options: TabTapsOptions): TabTaps {
   /** Whether the page waited for is ready (`ahead`); null where the readings left and the page moves after `outMs`. */
   let ready: (() => boolean) | null = null;
   let from = 0;
+  /** When the last tap of the wait came. */
+  let last = 0;
   const now = options.now ?? (() => 0);
   /** The wait is over: the address moves to the tab tapped last. */
   const move = (): void => {
@@ -89,7 +99,7 @@ export function createTabTaps(options: TabTapsOptions): TabTaps {
   /** Asked again each turn of the display while the page asked for is made ready. */
   const look = (): void => {
     if (waiting === null || !options.alive()) return;
-    if (ready !== null && !ready() && now() - from < (options.mostMs ?? 0)) { options.after(0, look); return; }
+    if (ready !== null && (now() - last < (options.settleMs ?? 0) || (!ready() && now() - from < (options.mostMs ?? 0)))) { options.after(0, look); return; }
     move();
   };
   return {
@@ -103,6 +113,7 @@ export function createTabTaps(options: TabTapsOptions): TabTaps {
       if (!options.shown()) { waiting = null; ready = null; options.go(page); return; }
       const first = waiting === null;
       waiting = tab;
+      last = now();
       if (!first) {
         // A wait is in hand for the tap before: this one takes its place, and where pages are made ahead its page is the one made.
         if (ready !== null) ready = options.ahead?.(page) ?? (() => true);

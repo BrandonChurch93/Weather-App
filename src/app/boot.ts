@@ -25,6 +25,13 @@ export const COVER_MOST_MS = 16_000;
 export const SOON_BUDGET_MS = 6_000;
 /** The readings' fade out before the page moves, ms (src/app/visitor.css holds the same figure). */
 export const READINGS_OUT_MS = 170;
+/**
+ * Where the 3D picture is in sight a page made ready does not move the address sooner than this after the last tap, ms
+ * (src/app/tabTaps.ts, `settleMs`): the taps of a fast hand come inside it and one move is made, to the tab tapped last.
+ * Longer than the 150 ms between the taps of the lead's check and a tap's own few ms; the simple pictures wait
+ * `READINGS_OUT_MS` at the same place.
+ */
+export const TAP_SETTLE_MS = 220;
 /** The readings' fade in, ms (src/app/visitor.css holds the same figure). */
 export const READINGS_IN_MS = 280;
 /** The artwork stands alone this long before its readings come, ms. */
