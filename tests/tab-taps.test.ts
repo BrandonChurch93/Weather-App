@@ -226,7 +226,13 @@ describe('a visitor\'s taps on the tabs', () => {
     expect(main).toContain('const tabTaps = createTabTaps({');
     expect(main).toContain('const onTab = (tab: VisitorTab): void => { pressed(); tabTaps.tap(tab); };');
     // Behind the simple picture the 3D picture is made, and takes its place, only while the visitor is still.
-    expect(main).toContain('(readingsWait !== null || !visitorStill(REST_BEFORE_3D_MS))');
+    expect(main).toContain('(readingsWait !== null || !visitorStill(QUIET_BEFORE_CARD_MS))');
+    // Nor is the canvas, the program or the card asked for at all before the visitor has been that still.
+    expect(main).toContain('wallMs() - restedFrom < REST_BEFORE_3D_MS || !visitorStill(QUIET_BEFORE_CARD_MS)');
+    // A scroll or a drag is the visitor's too.
+    expect(main).toContain("for (const kind of ['wheel', 'touchmove', 'scroll'] as const) document.addEventListener(kind, pressed");
+    // The tries after a tap are not the card's rate at a level.
+    expect(main).toContain('if ((walking || tryDue) && judgedFrom !== null) judgedFrom = wallMs();');
     expect(main).toContain('readingsWait === null && visitorStill(STILL_BEFORE_HANDOVER_MS)');
     // The tab lit is the tab tapped from the tap on (the lead's order of 7:53 PM MST), else the tab of the address.
     expect(main).toContain('const selected: VisitorTab = tabTaps.lit(at.route);');

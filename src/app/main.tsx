@@ -15,7 +15,7 @@ import { createTabTaps, nextTabPage } from './tabTaps';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { awayItem, awayOf, visitorWarmPlans } from './warm';
-import { bootCover, evenPace, readingsCurtain, AHEAD_MOST_MS, TAP_SETTLE_MS, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, STILL_BEFORE_HANDOVER_MS, SIMPLE_WALK_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
+import { bootCover, evenPace, readingsCurtain, AHEAD_MOST_MS, TAP_SETTLE_MS, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, QUIET_BEFORE_CARD_MS, STILL_BEFORE_HANDOVER_MS, SIMPLE_WALK_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
@@ -539,8 +539,9 @@ const source = createSource(config, address, {
    * response, 17 fps, one 1,167 ms frame ... defer it until the visitor has been still for a moment, and never start
    * it during a transition"). When the visitor last pressed anything (a tab, a key, the page), ms of the live clock.
    * Behind the simple picture nothing is asked of the card and no frame is tried or drawn through a change of view
-   * and for `REST_BEFORE_3D_MS` after a press, and the two pictures change places only after `STILL_BEFORE_HANDOVER_MS`
-   * with nothing pressed.
+   * and for `QUIET_BEFORE_CARD_MS` after a press, a key or a scroll (the lead's order of 9:56 PM MST: "no card work
+   * while the visitor is active on simple pictures"; 600 ms before, which put the card's work between the taps of a
+   * walk), and the two pictures change places only after `STILL_BEFORE_HANDOVER_MS` with nothing pressed.
    */
   let pressedAt: number | null = null;
   const pressed = (): void => { pressedAt = wallMs(); };
@@ -548,6 +549,8 @@ const source = createSource(config, address, {
   if (visitor) {
     document.addEventListener('pointerdown', pressed, { signal: appEvents.signal, capture: true, passive: true });
     document.addEventListener('keydown', pressed, { signal: appEvents.signal, capture: true, passive: true });
+    // A page being scrolled or dragged is the visitor's as much as one being tapped.
+    for (const kind of ['wheel', 'touchmove', 'scroll'] as const) document.addEventListener(kind, pressed, { signal: appEvents.signal, capture: true, passive: true });
   }
   /** The light scene leaves by a fade where the canvas takes its place in sight. */
   let lightLeaving = false;
@@ -948,8 +951,11 @@ function resetVisitorGraphics() {
     if (drawnSmall) return Math.min(graphics?.ratio(width, height, dpr) ?? dpr, TRY_SHORT_SIDE_PX / Math.max(1, Math.min(width, height)));
     return graphics?.ratio(width, height, dpr) ?? dpr;
   }
-  function visitorFallback() {
+  function visitorFallback(why?: unknown) {
     if (disposed) return;
+    // A check's readout: the page lets its own context go here (`dispose`), which a watcher of the canvas reads as a
+    // context lost by the card. The note says which it was: the card's ('context-lost'), or the page's own verdict.
+    { const read = graphics?.read(); uxNote(`the simple pictures from here on (${typeof why === 'string' ? why : why instanceof Error ? `the program failed: ${why.message}` : 'no word'}): the 3D picture was ${visitorFrameReady ? 'in sight' : 'out of sight'}${read ? `, ${read.rate === null ? 'no rate' : `${read.rate.toFixed(1)} frames a second`} at the last count, ${read.changes} changes of level` : ''}`); }
     graphicsState = 'light';
     steady.walking = false;
     canvasGlass = false;
@@ -1629,7 +1635,7 @@ function resetVisitorGraphics() {
         if (!current()) return;
         const rests = sceneShown && !covering && !coverWaitsPace && readingsWait === null && tabTaps.waiting() === null && !document.hidden;
         if (!rests) { restedFrom = null; restTicks = 0; } else { restedFrom ??= wallMs(); restTicks += 1; }
-        if (restedFrom === null || wallMs() - restedFrom < REST_BEFORE_3D_MS) { appFrame(begin); return; }
+        if (restedFrom === null || wallMs() - restedFrom < REST_BEFORE_3D_MS || !visitorStill(QUIET_BEFORE_CARD_MS)) { appFrame(begin); return; }
         // The display's own rate over that rest: what the card will be asked to hold (`cardHolds`).
         if (restTicks > 4) displayFps = (restTicks - 1) / ((wallMs() - restedFrom) / 1000);
         uxNote(`display ${displayFps === null ? 'not measured' : `${displayFps.toFixed(1)} ticks a second`}: the card must hold ${Math.round(handoverLeastFps(displayFps))}`);
@@ -2515,6 +2521,13 @@ function resetVisitorGraphics() {
      * the second list met at rest answer at once. The land's slabs are left to their own read-ahead, as in the lists.
      */
     let arriving: Warm | null = null, arrivingFrom = 0, arrivingBefore = 0;
+    /** A check's readout: one call of a door that held the page's thread 30 ms or more, with the part's name (100 at most). */
+    let heavySlices = 0;
+    const heavySlice = (where: string, slice: { part: string; said: string } | null, ms: number): void => {
+      if (!visitor || slice === null || ms < 30 || heavySlices >= 100) return;
+      heavySlices += 1;
+      uxNote(`${where}: ${slice.part} held the page's thread ${Math.round(ms)} ms (${slice.said})`);
+    };
     const ARRIVING_TICK_MS = 4;
     const arrivingList = (): Warm | null => {
       const route = store.address().route;
@@ -2535,7 +2548,8 @@ function resetVisitorGraphics() {
       if (!ownsRuntime() || ahead === null || ahead.list === null || tabTaps.waiting() === null || cardBuilds()) return;
       const from = wallMs();
       let slice = ahead.list.slice();
-      while (slice !== null && slice.said !== 'wait' && !cardBuilds() && wallMs() - from < ARRIVING_TICK_MS) slice = ahead.list.slice();
+      heavySlice('the tab tapped made behind the page', slice, wallMs() - from);
+      while (slice !== null && slice.said !== 'wait' && !cardBuilds() && wallMs() - from < ARRIVING_TICK_MS) { const at = wallMs(); slice = ahead.list.slice(); heavySlice('the tab tapped made behind the page', slice, wallMs() - at); }
       if (slice === null) {
         ahead.list = null;
         uxNote(`${ahead.route} made ready behind the page in sight: asked the card for ${(live.renderer.three.info.programs?.length ?? 0) - ahead.before} in ${Math.round(wallMs() - ahead.from)} ms`);
@@ -2711,7 +2725,7 @@ function resetVisitorGraphics() {
         if (rest.notes < 60) {
           rest.notes += 1;
           const read = gate.read(), ticks = Math.max(rest.ticks, 1), drawn = Math.max(rest.drawn, 1);
-          uxNote(`${Math.round(now - rest.from)} ms in sight (${graphics?.mode() ?? 'no level'}, ${rest.busy === 0 ? 'at rest' : `${rest.busy} ticks in a change of view or a build`}): ${rest.ticks} ticks, ${rest.late} late (longest wait ${Math.round(rest.gap * 1000)} ms); ${rest.drawn} frames drawn; the page's thread: a tick ${(rest.tickMs / ticks).toFixed(1)} ms (worst ${Math.round(rest.tickWorst)}, ${rest.over} of 50 ms or more), a draw ${(rest.drawMs / drawn).toFixed(1)} ms (worst ${Math.round(rest.drawWorst)}); ${rest.held} ticks held by the gate (the card took ${read.tookSeconds === null ? '?' : Math.round(read.tookSeconds * 1000)} ms for a frame, ${read.inFlight} in flight); tasks of 50 ms or more: ${longTasks.count}, ${Math.round(longTasks.ms)} ms, worst ${Math.round(longTasks.worst)}`);
+          uxNote(`${Math.round(now - rest.from)} ms in sight (${graphics?.mode() ?? 'no level'}, ${rest.busy === 0 ? 'at rest' : `${rest.busy} ticks in a change of view or a build`}): ${rest.ticks} ticks, ${rest.late} late (longest wait ${Math.round(rest.gap * 1000)} ms); ${rest.drawn} frames drawn; the page's thread: a tick ${(rest.tickMs / ticks).toFixed(1)} ms (worst ${Math.round(rest.tickWorst)}, ${rest.over} of 50 ms or more), a draw ${(rest.drawMs / drawn).toFixed(1)} ms (worst ${Math.round(rest.drawWorst)}); ${rest.held} ticks held by the gate (the card took ${read.tookSeconds === null ? '?' : Math.round(read.tookSeconds * 1000)} ms for a frame, ${read.inFlight} in flight); the next tab's list ${afterOver ? 'over' : 'not over'}, ${live.renderer.three.info.programs?.length ?? 0} programs; tasks of 50 ms or more: ${longTasks.count}, ${Math.round(longTasks.ms)} ms, worst ${Math.round(longTasks.worst)}`);
         }
       }
       Object.assign(longTasks, { count: 0, ms: 0, worst: 0 });
@@ -2750,6 +2764,9 @@ function resetVisitorGraphics() {
       const owner = graphics;
       // A walk of the doors draws no frame: the watch for a card that stopped answering is not run against it.
       if (owner && (walking || tryDue)) owner.reset();
+      // Nor is its time the card's rate at a level (`judgeCard`): the tries after a tap behind the simple picture ran
+      // past `JUDGE_MOST_MS` with no frame drawn, and the first frame after them stepped the level down "with no rate".
+      if ((walking || tryDue) && judgedFrom !== null) judgedFrom = wallMs();
       // IN SIGHT THE CARD IS JUDGED AT REST ONLY (the lead's run of Dec 28, 2026, 7:53 PM MST, a rented Tesla T4:
       // "tablet and desktop step high -> medium -> low during the walk", and at the low level a desktop at rest then
       // drew 30 frames a second). The frames of a change of view, and those drawn while the card builds programs
@@ -2759,7 +2776,7 @@ function resetVisitorGraphics() {
       if (!owner || !owner.active(began) || graphics !== owner || runtime !== live) return;
       // Behind the simple picture, the visitor at a tab or just off one (`visitorStill`): the page is theirs. Nothing
       // is walked, tried or drawn, the time stood is not the card's (`judgeCard`) nor a try's.
-      if (!visitorFrameReady && !handingOver && sceneShown && !covering && (readingsWait !== null || !visitorStill(REST_BEFORE_3D_MS))) {
+      if (!visitorFrameReady && !handingOver && sceneShown && !covering && (readingsWait !== null || !visitorStill(QUIET_BEFORE_CARD_MS))) {
         owner.reset();
         if (judgedFrom !== null) judgedFrom = wallMs();
         stoodFrom ??= wallMs();
@@ -2839,7 +2856,8 @@ function resetVisitorGraphics() {
           // The card is at rest: the next doors of the arriving view, a few ms of them, until one asks the card for something.
           const from = wallMs();
           let slice = arriving.slice();
-          while (slice !== null && slice.said !== 'wait' && !cardBuilds() && wallMs() - from < ARRIVING_TICK_MS) slice = arriving.slice();
+          heavySlice('the arriving view met', slice, wallMs() - from);
+          while (slice !== null && slice.said !== 'wait' && !cardBuilds() && wallMs() - from < ARRIVING_TICK_MS) { const at = wallMs(); slice = arriving.slice(); heavySlice('the arriving view met', slice, wallMs() - at); }
           if (slice === null) {
             arriving = null;
             const asked = (live.renderer.three.info.programs?.length ?? 0) - arrivingBefore;
@@ -3015,7 +3033,9 @@ function resetVisitorGraphics() {
           turn(() => {
             if (!ownsRuntime()) return;
             const from = wallMs();
-            afterOver = warm.after.slice() === null;
+            const slice = warm.after.slice();
+            afterOver = slice === null;
+            heavySlice('the next tab made ahead at rest', slice, wallMs() - from);
             // A slice that held the page is not a slow card: the frame after it begins the count anew (`completed`),
             // so the level does not step down for the work done behind the picture.
             if (visitor && wallMs() - from >= SLICE_COUNTS_MS) graphics?.reset();

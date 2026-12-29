@@ -95,6 +95,17 @@ export const SIMPLE_WALK_MOST_SECONDS = 60;
 /** The simple picture's fade where the 3D picture takes its place in sight, ms (src/app/visitor.css, `data-light-leaving`: 420 ms, and a tick or two). */
 /** How long the first page (the simple picture and its readings) stands at rest before the 3D picture is asked for at all, ms. */
 export const REST_BEFORE_3D_MS = 600;
+/**
+ * How long the visitor must have pressed, keyed and scrolled nothing before anything is asked of the card behind the
+ * simple picture, ms (the lead's order of Dec 28, 2026, 9:56 PM MST: "no card work while the visitor is active on
+ * simple pictures"). MEASURED by the lead on a rented Tesla T4 (ANGLE, OpenGL ES 3.2), the simple picture in sight
+ * and the 3D one made behind it: frames of 1,150 and 1,467 ms after a tab's tap with under 150 ms of work on the
+ * page's thread, and here in software drawing waits of over a second between two ticks with none: the browser's own
+ * frames stop while the card builds a program, whatever the page's thread does. That cannot be made shorter from the
+ * page, only put where no finger is: a walk of the tabs a tap every three seconds asks the card for nothing, and a
+ * visitor who has read for this long is asked to wait for at most the one program in hand if they press again.
+ */
+export const QUIET_BEFORE_CARD_MS = 3_500;
 /** How long nothing must have been pressed before the 3D picture takes the simple one's place in sight, ms: never in the middle of a visitor's taps. */
 export const STILL_BEFORE_HANDOVER_MS = 1500;
 /** The least rate, frames a second, the card must hold behind the simple picture for the 3D picture to take its place (src/app/main.tsx, `cardHolds`), on a display that ticks 60 times a second or more. */
