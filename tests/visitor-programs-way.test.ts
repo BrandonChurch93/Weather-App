@@ -58,6 +58,9 @@ describe('the way a visitor page makes its programs', () => {
     const main = readFileSync(new URL('../src/app/main.tsx', import.meta.url), 'utf8');
     expect(main).toContain("builtFor = builds && kicks ? buildingFor() : '';");
     expect(main).toContain("${builtFor === '' ? '' : `, the card was at ${builtFor}`}");
+    // A door met in a turn of the browser asks between two ticks: those are named as well.
+    expect(main).toContain("${askedSince.length === 0 ? '' : `, asked since the last tick: ${askedSince.join(', ')}`}");
+    expect(main).toContain('askedSince.length = 0;');
   });
 });
 

@@ -2112,7 +2112,15 @@ function resetVisitorGraphics() {
     const kicked = { asked: 0, drawn: 0 };
     /** Who asked for each program (a door, a try of the frame, a frame): read by the measuring tool, shown to no one. */
     const askedBy = new Map<number, string>();
-    const tellAskedBy = (who: string): void => { for (const one of three.info.programs ?? []) if (!askedBy.has(one.id)) askedBy.set(one.id, who); };
+    /** The programs asked for since the display last ticked, with who asked: for a check's note of a held display (`builtFor`). A door met in a turn of the browser asks between two ticks. */
+    const askedSince: string[] = [];
+    const tellAskedBy = (who: string): void => {
+      for (const one of three.info.programs ?? []) {
+        if (askedBy.has(one.id)) continue;
+        askedBy.set(one.id, who);
+        if (askedSince.length < 6) askedSince.push(`${one.name || 'unnamed'} for ${who}`);
+      }
+    };
     const programsOf = (material: Material): { id: number; isReady(): boolean }[] => {
       const held = three.properties.get(material) as { currentProgram?: { id: number; isReady(): boolean }; programs?: Map<string, { id: number; isReady(): boolean }> };
       return [...(held.programs?.values() ?? []), ...(held.currentProgram ? [held.currentProgram] : [])];
@@ -3088,7 +3096,7 @@ function resetVisitorGraphics() {
       // A check's readout: a wait of over 100 ms between two ticks of the display, with its time, among the notes of
       // what the page was at (the lead's run of Dec 28, 2026, 7:53 PM MST, a rented Tesla T4: "one 850 ms frame" at rest).
       if (tickAway) tickAway = false; // the page was not shown: that wait is not the page's
-      else if (visitor && sinceTick > 0.1 && longTicks < 80) { longTicks += 1; takeTasks(); uxNote(`${Math.round(sinceTick * 1000)} ms between two ticks (${visitorFrameReady ? 'canvas in sight' : handingOver ? 'handing over' : 'canvas out of sight'}${tryDue ? ', a try due' : ''}${cardBuilds() ? `, the card builds ${unlinked()}` : ''}${builtFor === '' ? '' : `, the card was at ${builtFor}`}; ${tasksSinceTick === null ? 'the page\'s thread not counted' : `${Math.round(tasksSinceTick.ms)} ms of it in tasks of 50 ms or more on the page's thread, worst ${Math.round(tasksSinceTick.worst)}`}; ${gate.read().inFlight} frames with the card, ${live.renderer.three.info.programs?.length ?? 0} programs)`); }
+      else if (visitor && sinceTick > 0.1 && longTicks < 80) { longTicks += 1; takeTasks(); uxNote(`${Math.round(sinceTick * 1000)} ms between two ticks (${visitorFrameReady ? 'canvas in sight' : handingOver ? 'handing over' : 'canvas out of sight'}${tryDue ? ', a try due' : ''}${cardBuilds() ? `, the card builds ${unlinked()}` : ''}${builtFor === '' ? '' : `, the card was at ${builtFor}`}${askedSince.length === 0 ? '' : `, asked since the last tick: ${askedSince.join(', ')}`}; ${tasksSinceTick === null ? 'the page\'s thread not counted' : `${Math.round(tasksSinceTick.ms)} ms of it in tasks of 50 ms or more on the page's thread, worst ${Math.round(tasksSinceTick.worst)}`}; ${gate.read().inFlight} frames with the card, ${live.renderer.three.info.programs?.length ?? 0} programs)`); }
       if (visitor && fenced) {
         // How many programs the card is asked for at once (`askAtOnce`): by whether the display ticked on while it built.
         const builds = cardBuilds();
@@ -3103,6 +3111,7 @@ function resetVisitorGraphics() {
         builtFor = builds && kicks ? buildingFor() : '';
       }
       chainMs = 0;
+      askedSince.length = 0;
       if (tasksSinceTick !== null) { takeTasks(); tasksSinceTick.ms = 0; tasksSinceTick.worst = 0; }
       // Held back: nothing is drawn and no time is read; the next tick asks again.
     const may = gate.mayDraw();
