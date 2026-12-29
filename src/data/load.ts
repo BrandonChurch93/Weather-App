@@ -760,6 +760,8 @@ export const TRIES_A_CALL = 1 + RETRY_WAITS_MS.length;
 export const CALLS_A_PLACE = 5 + 2 * LADDER_STATIONS;
 /** And at most one OBSWINDOW a place a round (`past3Window`), tried once and never again. */
 export const WINDOWS_A_PLACE = 1;
+/** And at most one OBSDATED a place a round (`skyAsk`), tried once and never again. */
+export const SKIES_A_PLACE = 1;
 /** What one row of Search asks (3.10): POINT, STATIONS, and one reading of each station down the ladder at most. */
 export const ROW_CALLS = 2 + LADDER_STATIONS;
 /** ALERTS is asked with the round and again 60 seconds on: twice inside one minute at most. */
@@ -787,7 +789,7 @@ export const DATA_REPO_HOST = new URL(DATA_REPO).host;
 
 /** The most a lawful minute can ask of a host across the saved places, every call failing and tried again. */
 export function lawfulMinute(host: string, places: number, far = false): number {
-  if (host === NWS_HOST) return (CALLS_A_PLACE * Math.max(1, places) + ALERTS_A_MINUTE) * TRIES_A_CALL + WINDOWS_A_PLACE * Math.max(1, places);
+  if (host === NWS_HOST) return (CALLS_A_PLACE * Math.max(1, places) + ALERTS_A_MINUTE) * TRIES_A_CALL + (WINDOWS_A_PLACE + SKIES_A_PLACE) * Math.max(1, places);
   if (host === DATA_REPO_HOST) return (repoRoundCalls(far) + MAP_CALLS_A_MINUTE) * TRIES_A_CALL;
   return 0;
 }
@@ -963,6 +965,48 @@ export function past3Window(ladder: readonly { id: string }[], files: Record<str
     return held ? null : { station: station.id, address: obsWindowAddress(station.id, shown.time) };
   }
   return null;
+}
+
+/** A sky said in a code this app can draw; any other is a sky not said (values.ts, `iconRecord`). */
+const skySaid = (icon: unknown): boolean => {
+  const address = typeof icon === 'string' ? parseIconAddress(icon) : null;
+  return address !== null && knowsCode(chosenPart(address, 'now').code);
+};
+/** OBSDATED: one record of a station by its own time, as the service's own records name themselves. */
+export const obsDatedAddress = (station: string, timeMs: number): string => `${NWS}/stations/${station}/observations/${new Date(timeMs).toISOString().replace(/\.\d{3}Z$/, '+00:00')}`;
+/** How long a round waits for a record asked by its own time (`skyAsk`); one that lands later is kept for the next round. */
+export const SKY_WAIT_MS = 2500;
+/**
+ * A STATION'S NEWEST RECORD IS ASKED ONCE MORE, BY ITS OWN TIME, WHERE IT SAYS NO SKY. The condition now is the sky of
+ * the first station of the ladder with a fresh record that says one (values.ts, `iconRecord`), so a newest record
+ * with no sky hands the word to an older record or to the next station, and the word turns with the minute an older
+ * record passes 90 minutes: SEEN by the lead on Dec 29, 2026, two devices minutes apart, "Mostly cloudy" and "Sunny".
+ * MEASURED that day, 10:50 AM MT, Denver's first station (KBJC), its record of 16:45Z: the newest record's address
+ * (4 asks) and the list of 12 (4 asks) gave it with no sky word and no icon, and its own address (2 asks) gave the
+ * same record with "Partly Cloudy" and its icon; the record before it (15:45Z) said "Clear", and the second
+ * station's "Mostly Cloudy". An older record with no sky (14:50Z) had none at its own address either.
+ * Gives the first station of the ladder that holds a fresh record, where the newest of its records says no sky, and
+ * that record's own address; null where the newest says one, or no station holds a fresh record.
+ * One call more a round at the most, for the place's first station alone.
+ */
+export function skyAsk(ladder: readonly { id: string }[], files: Record<string, unknown>, nowMs: number | null): { station: string; address: string; time: number } | null {
+  for (const station of ladder) {
+    const list = read(files, path.obsList(station.id), parseObsList) ?? [];
+    const latest = read(files, path.obs(station.id), parseObs);
+    const fresh = [...(latest ? [latest] : []), ...list]
+      .filter((o) => nowMs === null || (o.time <= nowMs + FUTURE_MS && nowMs - o.time < FRESH_MS))
+      .sort((a, b) => b.time - a.time);
+    if (fresh.length === 0) continue;
+    // The record may stand in both replies: it says the sky where either copy does.
+    const said = fresh.some((o) => o.time === fresh[0].time && skySaid(o.icon));
+    return said ? null : { station: station.id, address: obsDatedAddress(station.id, fresh[0].time), time: fresh[0].time };
+  }
+  return null;
+}
+/** A record asked by its own time, where it is that very record of that station and says the sky; else null. */
+export function skyRecord(reply: unknown, station: string, time: number): unknown | null {
+  const record = read({ reply }, 'reply', parseObs);
+  return record !== null && record.time === time && (!record.stationId || record.stationId === station) && skySaid(record.icon) ? reply : null;
 }
 
 /** What the device keeps between visits (2.4, 9): a small store of text by key. The app hands in the browser's own; a test hands in a map. */
@@ -1182,6 +1226,13 @@ export interface LiveOptions {
   onFailure?: (file: string) => void;
   /** Called when a file's call has ended for this round, every try of it made (`RETRY_WAITS_MS`): a failure told before this is one the round still tries again. */
   onSettled?: (file: string) => void;
+  /**
+   * Told `true` when a place's station calls begin and `false` when its sky is settled too (`skyAsk`: the record
+   * asked by its own time has answered, or is given up, or none was to be asked). Between the two the place's
+   * readings wait as they wait for the stations themselves (D55): the sky is not shown from the next station down
+   * and changed a moment later. Always told in pairs.
+   */
+  onSky?: (placeId: string, out: boolean) => void;
   /** True: STORMS and the aurora grid are read from the data repo (6.6). */
   dataRepo?: boolean;
   /** The id of the place in view: it is asked first and alone, the others after it (`PLACES_AT_ONCE`). Left out, or the id of no place asked: the first of the list. */
@@ -1200,6 +1251,12 @@ export interface LiveOptions {
   windows?: Map<string, Past3Reading[]>;
   /** False: the ceiling has no call left for the address. A window is never the call that meets the ceiling. */
   room?: (address: string) => boolean;
+  /**
+   * What the records asked by their own time gave earlier (`skyAsk`), by address: the caller's, for the visit. The
+   * record itself where it said the sky, null where it did not; a record is so asked once a visit. Left out: every
+   * round asks its own.
+   */
+  skies?: Map<string, unknown | null>;
   /**
    * A row of Search (3.10: "as condition now and temperature now"): POINT, STATIONS, then the newest reading of
    * each station of the ladder in turn until one holds a temperature and an icon. No warnings; the hours only when
@@ -1365,11 +1422,6 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     }
   };
   if (options.readingsAlone) {
-    // A sky said in a code this app can draw; any other is a sky not said (values.ts, `iconRecord`).
-    const skySaid = (icon: unknown): boolean => {
-      const address = typeof icon === 'string' ? parseIconAddress(icon) : null;
-      return address !== null && knowsCode(chosenPart(address, 'now').code);
-    };
     const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && skySaid(reply.properties.icon);
     await Promise.all(
       places.map(async (place) => {
@@ -1417,7 +1469,34 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
       await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`, place.id === HERE ? KEPT_OWN_STATIONS : null, place.id);
       const ladder = askedStations(read(files, path.stations(place.id), parseStations));
-      await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id), place.id), take(path.obsList(station.id), obsListAddress(station.id), place.id)]));
+      options.onSky?.(place.id, true);
+      try {
+        await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id), place.id), take(path.obsList(station.id), obsListAddress(station.id), place.id)]));
+        // THE FIRST STATION'S NEWEST RECORD, ASKED BY ITS OWN TIME WHERE IT SAYS NO SKY (`skyAsk`): one call more, tried
+        // once, never the call that meets the ceiling, and waited for no longer than `SKY_WAIT_MS` (the place's hours,
+        // week and grid are asked beside this, so the round is seldom the longer for it). The record that says the
+        // sky stands in for the station's newest: it is the same record, whole. The order is the list's own, with the
+        // place's height where the hours are in already (values.ts, `ladderOrder`).
+        const placeM = read(files, path.hourly(place.id), parseHourly)?.elevationM ?? null;
+        const sky = skyAsk(ladderOrder(ladder.slice(0, LADDER_STATIONS), placeM), files, options.nowMs ?? null);
+        if (sky !== null) {
+          const skies = options.skies ?? null;
+          let record: unknown | null | undefined = skies?.get(sky.address);
+          if (record === undefined && !options.leftAlone?.(sky.address) && options.room?.(sky.address) !== false) {
+            const asked = readJson(sky.address).catch(() => null).then((reply) => {
+              const given = skyRecord(reply, sky.station, sky.time);
+              skies?.set(sky.address, given);
+              return given;
+            });
+            record = await Promise.race([asked, wait(SKY_WAIT_MS).then(() => undefined)]);
+          }
+          if (record != null) files[path.obs(sky.station)] = record;
+        }
+      } finally {
+        options.onSky?.(place.id, false);
+      }
+      // The readings that waited on the sky show now, with the fuller record or without.
+      options.onReply?.(set);
       // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
       // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.
       // What a window asked earlier in the visit gave is put with the list first: a station's window is then asked

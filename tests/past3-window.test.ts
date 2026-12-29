@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
-import { CALLS_A_PLACE, PAST3_WAIT_MS, WINDOWS_A_PLACE, obsWindowAddress } from '../src/data/load';
+import { CALLS_A_PLACE, PAST3_WAIT_MS, SKIES_A_PLACE, WINDOWS_A_PLACE, obsDatedAddress, obsWindowAddress } from '../src/data/load';
 import { createSource, type SourceValues } from '../src/data/source';
 import { RECORDED } from './dataSet';
 
@@ -88,8 +88,10 @@ describe('the reading 3 hours back, asked for where the list of 12 does not hold
     const values = await p.read(NOW);
     expect(values.get('pres.past3')?.text).toBe('+0.05 in');
     expect(p.windows()).toEqual([]);
-    // POINT, STATIONS, GRID, HOURLY, FORECAST, OBS and OBSLIST of 4 stations, and ALERTS.
-    expect(p.called.length).toBe(CALLS_A_PLACE + 1);
+    // POINT, STATIONS, GRID, HOURLY, FORECAST, OBS and OBSLIST of 4 stations, and ALERTS; and the newest record of the
+    // station shown by its own time, for it says no sky as recorded (src/data/load.ts, `skyAsk`, Dec 29, 2026).
+    expect(p.called.filter((asked) => asked === obsDatedAddress(STATION, SHOWN)).length).toBe(SKIES_A_PLACE);
+    expect(p.called.length).toBe(CALLS_A_PLACE + 1 + SKIES_A_PLACE);
   });
 
   it('the 12 hold nothing 3 hours back and the window holds several: one call, and the nearest to 3 hours back is taken', async () => {
@@ -101,7 +103,7 @@ describe('the reading 3 hours back, asked for where the list of 12 does not hold
     expect(values.get('pres.past3')?.text).toBe('+0.09 in');
     expect(values.get('pres.trend')?.text).toBe('Rising');
     expect(values.state).toBeNull();
-    expect(p.called.length).toBe(CALLS_A_PLACE + 1 + WINDOWS_A_PLACE);
+    expect(p.called.length).toBe(CALLS_A_PLACE + 1 + SKIES_A_PLACE + WINDOWS_A_PLACE);
     // The window gives the pressure 3 hours back and nothing else: every other value stands as with no window at all.
     expect(others(values)).toBe(others(await page(FIVES, 'fails').read(NOW)));
     // The rounds after ask no window again while what the first one gave still reaches 3 hours back.

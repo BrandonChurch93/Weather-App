@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
-import { CALLS_A_PLACE } from '../src/data/load';
+import { CALLS_A_PLACE, SKIES_A_PLACE } from '../src/data/load';
 import { createSource, type SourceValues } from '../src/data/source';
 import { LADDER_STATIONS, PRESSURE_STATION_MILES, askedStations, pressureStation } from '../src/data/values';
 import { RECORDED } from './dataSet';
@@ -116,14 +116,15 @@ describe('a Live page whose four stations have no barometer', () => {
     const p = page(recorded('stations/denver-co.json'));
     await p.read();
     expect(p.readings().length).toBe(LADDER_STATIONS);
-    // POINT, STATIONS, GRID, HOURLY, FORECAST, OBS and OBSLIST of 4 stations, and ALERTS.
-    expect(p.called.length).toBe(CALLS_A_PLACE + 1);
+    // POINT, STATIONS, GRID, HOURLY, FORECAST, OBS and OBSLIST of 4 stations, and ALERTS; and the first station's newest
+    // record by its own time, for it says no sky as recorded (src/data/load.ts, `skyAsk`, Dec 29, 2026).
+    expect(p.called.length).toBe(CALLS_A_PLACE + 1 + SKIES_A_PLACE);
   });
   it('four fire weather stations and an airport 18 miles off: two calls more, and the pressure is the airport\'s; every other reading is the first station\'s', async () => {
     const p = page(listed(FIRE, 18));
     const values = await p.read();
     expect(p.readings()).toEqual([...FIRE, 'KSDB']);
-    expect(p.called.length).toBe(CALLS_A_PLACE + 1 + 2);
+    expect(p.called.length).toBe(CALLS_A_PLACE + 1 + SKIES_A_PLACE + 2);
     expect(values.get('pres.value')?.text).toBe('29.93 in');
     expect(values.get('pres.past3')?.text).toBe('+0.05 in');
     // The airport's own temperature (50°) is not shown: every reading but the pressure is what the page reads with no airport asked.
@@ -138,7 +139,7 @@ describe('a Live page whose four stations have no barometer', () => {
     const p = page(listed(FIRE, 60));
     const values = await p.read();
     expect(p.readings()).toEqual(FIRE);
-    expect(p.called.length).toBe(CALLS_A_PLACE + 1);
+    expect(p.called.length).toBe(CALLS_A_PLACE + 1 + SKIES_A_PLACE);
     expect(values.get('pres.value')).toBeUndefined();
     expect(values.get('pres.trend')).toBeUndefined();
     expect(values.get('now.temp')?.text).toBeDefined();
