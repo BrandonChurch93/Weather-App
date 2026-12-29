@@ -1738,7 +1738,16 @@ function resetVisitorGraphics() {
       runtime = createRuntime({
         config,
         canvas,
-        address,
+        // A VISITOR'S PROGRAM IS MADE AFTER THE FIRST PAGE STANDS, so the address the page was opened on is no longer
+        // the one in view: the place has been chosen since (the device's own, `place=here`; a town picked; a place
+        // kept from a visit before), and a tab may have been tapped on the simple page. Handed the address of the
+        // load, the picture stood at the place the address named then (none: the showcase town, whose values a live
+        // page does not hold) until the next change of address: sky and sea and nothing on them. MEASURED by the
+        // lead on a rented Tesla T4, Dec 29, 2026 (the page before this, `place=here`): the first 3D frames held "2
+        // objects ... built sky water", every tab was "made" behind the simple picture with 25 programs, and the
+        // other 44 to 49 were linked in sight on the visitor's first taps. A capture, the film and every other page
+        // make the program at once: the address of the load is theirs, as before.
+        address: visitor ? store.address() : address,
         width: frameWidth(),
         height: frameHeight(),
         // A visitor's canvas is made out of sight, behind the simple picture, and its first frames are drawn small

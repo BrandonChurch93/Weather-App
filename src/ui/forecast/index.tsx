@@ -111,11 +111,12 @@ function Timeline({ data, mode, index, choose }: {
       }}>
       {daily ? days.map((day, i) => (
         <button key={day.date} type="button" aria-pressed={i === index} tabIndex={i === index ? 0 : -1}
-          aria-label={joined(day.dateLabel, 'High ' + temperature(day.highF), 'Low ' + temperature(day.lowF))}
+          aria-label={joined(day.dateLabel, 'High ' + temperature(day.highF), ...(day.lowF === null ? [] : ['Low ' + temperature(day.lowF)]))}
           onClick={() => choose(i)}>
           <span>{day.dateLabel.split(',')[0]}</span>
           <b>{temperature(day.highF)}</b>
-          <small>{temperature(day.lowF)}</small>
+          {/* A day the forecast gives no night for (its last) has no low: its line is kept and left empty, not a dash. */}
+          {day.lowF === null ? <small aria-hidden="true">{'\u00a0'}</small> : <small>{temperature(day.lowF)}</small>}
         </button>
       )) : hours.map((hour, i) => (
         <button type="button" key={hour.id} aria-pressed={i === index} tabIndex={i === index ? 0 : -1}
