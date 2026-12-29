@@ -70,6 +70,7 @@ import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
 import { layoutNumbersAhead, seedNumbersAhead } from '../world/early';
 import { fetchProgramAhead, programAheadAsked } from './ahead';
 import { visitorGlassWord } from '../world/glass/word';
+import { skyWordAsked } from '../data/skyword';
 import { stagingOf } from '../scenes/staging';
 import type { Camera, Material, Mesh, Object3D } from 'three';
 import { askAtOnceHeld, coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
@@ -218,6 +219,9 @@ const address: Address = store.address();
   // The glass's word (../world/glass/word.ts: `share` on a visitor's page, `?glass=light` a check's, `?glass=own` none): written once here, on a visitor's page alone, before any glass is made. A capture and the film: nothing is written.
   const glassWordNow = visitor ? visitorGlassWord(window.location.search) : null;
   if (glassWordNow) (globalThis as { __glassWord?: string }).__glassWord = glassWordNow;
+  // A check's word for the sky now (`?sky=cloudy`; ../data/skyword.ts): written once here, on a visitor's page alone, before any value is made.
+  const skyWordNow = visitor ? skyWordAsked(window.location.search) : null;
+  if (skyWordNow) (globalThis as { __skyWord?: string }).__skyWord = skyWordNow;
   const preloaderRuns = address.mode === 'live' && frameGateOn && !visitor;
   const lastVisit = !visitor && address.mode === 'live' ? kept.get(KEPT_VISITED) : null;
   const opening = !visitor && address.mode === 'live'

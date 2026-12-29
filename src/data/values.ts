@@ -9,6 +9,7 @@ import { MOON_WORDS, moonSentence } from './moonWords';
 import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
 import type { SkyPlace, SkyPort } from './skyPort';
 import { stateName } from './states';
+import { cloudyIcon, SKY_WORDS, skyWord } from './skyword';
 import * as u from './units';
 import { zoneOfPlace } from './zones';
 
@@ -529,7 +530,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
 
   // -- the condition now (3.4) and the kind (4.5) --
   const warningsHere = (alerts?.warnings ?? []).filter((w) => isActive(w, instantMs) && holdsPlace(w, place));
-  const iconRecord = (() => {
+  const recordFound = (() => {
     for (const station of stations) {
       for (const o of recordsOf(station.id)) {
         const address = fits(o, FRESH_MS) ? parseIconAddress(o.icon) : null;
@@ -538,7 +539,10 @@ export function placeValues(input: ValueInputs): PlaceValues {
     }
     return null;
   })();
-  const nowCode = iconRecord ? codeAt(iconRecord.icon, instantMs, 'now') : currentPeriod ? codeAt(currentPeriod.icon, instantMs, 'now') : null;
+  // A check's word for the sky now (`?sky=cloudy`, ./skyword.ts; a visitor's page alone writes it): the record's icon and words are read as a mostly cloudy sky's, and with no record the period's icon. No word: the record itself.
+  const skyAsked = skyWord() !== null;
+  const iconRecord = skyAsked && recordFound ? { ...recordFound, icon: cloudyIcon(recordFound.icon), textDescription: SKY_WORDS } : recordFound;
+  const nowCode = iconRecord ? codeAt(iconRecord.icon, instantMs, 'now') : currentPeriod ? codeAt(skyAsked ? cloudyIcon(currentPeriod.icon) : currentPeriod.icon, instantMs, 'now') : null;
   const sunNow = sunAt(instantMs);
   // The look of now at a moment: the set's own weather under the sun and the moon of that moment.
   const lookAt = (ms: number) => nowCode
