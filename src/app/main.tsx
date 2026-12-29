@@ -2689,11 +2689,17 @@ function resetVisitorGraphics() {
     // The browser's own count of tasks of 50 ms or more on the page's thread, where it keeps one (not Safari): a task
     // outside the ticks (a slice of a view made ahead, the interface drawn again) is in it too.
     const longTasks = { count: 0, ms: 0, worst: 0 };
+    /** The same, since the tick before: a long wait between two ticks with none of them in it was not the page's thread (the card, or the browser's own drawing of the page). Null: the browser keeps no count. */
+    let tasksSinceTick: { ms: number; worst: number } | null = null;
+    let takeTasks = (): void => undefined;
     if (visitor && typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes ?? []).includes('longtask')) {
-      const watch = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) { longTasks.count += 1; longTasks.ms += entry.duration; longTasks.worst = Math.max(longTasks.worst, entry.duration); }
-      });
+      const since = tasksSinceTick = { ms: 0, worst: 0 };
+      const count = (entries: PerformanceEntry[]): void => {
+        for (const entry of entries) { longTasks.count += 1; longTasks.ms += entry.duration; longTasks.worst = Math.max(longTasks.worst, entry.duration); since.ms += entry.duration; since.worst = Math.max(since.worst, entry.duration); }
+      };
+      const watch = new PerformanceObserver((list) => count(list.getEntries()));
       watch.observe({ entryTypes: ['longtask'] });
+      takeTasks = () => count(watch.takeRecords());
       runtimeEvents.signal.addEventListener('abort', () => watch.disconnect());
     }
     const restTicked = (ms: number): void => {
@@ -2735,7 +2741,8 @@ function resetVisitorGraphics() {
       // A check's readout: a wait of over 100 ms between two ticks of the display, with its time, among the notes of
       // what the page was at (the lead's run of Dec 28, 2026, 7:53 PM MST, a rented Tesla T4: "one 850 ms frame" at rest).
       if (tickAway) tickAway = false; // the page was not shown: that wait is not the page's
-      else if (visitor && sinceTick > 0.1 && longTicks < 80) { longTicks += 1; uxNote(`${Math.round(sinceTick * 1000)} ms between two ticks (${visitorFrameReady ? 'canvas in sight' : handingOver ? 'handing over' : 'canvas out of sight'}${tryDue ? ', a try due' : ''}${cardBuilds() ? ', the card builds' : ''})`); }
+      else if (visitor && sinceTick > 0.1 && longTicks < 80) { longTicks += 1; takeTasks(); uxNote(`${Math.round(sinceTick * 1000)} ms between two ticks (${visitorFrameReady ? 'canvas in sight' : handingOver ? 'handing over' : 'canvas out of sight'}${tryDue ? ', a try due' : ''}${cardBuilds() ? `, the card builds ${unlinked()}` : ''}; ${tasksSinceTick === null ? 'the page\'s thread not counted' : `${Math.round(tasksSinceTick.ms)} ms of it in tasks of 50 ms or more on the page's thread, worst ${Math.round(tasksSinceTick.worst)}`}; ${gate.read().inFlight} frames with the card, ${live.renderer.three.info.programs?.length ?? 0} programs)`); }
+      if (tasksSinceTick !== null) { takeTasks(); tasksSinceTick.ms = 0; tasksSinceTick.worst = 0; }
       // Held back: nothing is drawn and no time is read; the next tick asks again.
     const may = gate.mayDraw();
     if (disposed || runtime !== live) return;
