@@ -370,39 +370,13 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   let lastMs = 0;
   /** The readings 3 hours back the visit has asked for, by station (load.ts, `past3Window`). */
   const windows = new Map<string, Past3Reading[]>();
-  /** What the records asked by their own time gave in this visit (load.ts, `skyAsk`): a record is so asked once. */
-  const skies = new Map<string, unknown | null>();
   /**
-   * The places whose sky is not settled yet (load.ts, `onSky`), by how many rounds wait on it: their readings wait
-   * with the stations' (D55), so the next station's sky is not shown and changed a moment later. ONLY A PLACE WHOSE
-   * READINGS DO NOT STAND YET WAITS: a round that asks again a place the page already reads (every later round, and
-   * a visit begun from what the device kept) holds nothing back, or its readings would leave the page for the time
-   * of the call once a round.
+   * What the records asked by their own time gave in this visit (load.ts, `skyAsk`): a record is so asked once. NO
+   * READING WAITS FOR ONE (the lead's order of Dec 29, 2026, 12:12 PM MST): a place's readings show when its
+   * stations have answered, as before there was such an asking, and the record corrects the sky in place when it
+   * lands, through the round's own word of a reply (`onReply`); a later round holds it from its start.
    */
-  const skyOut = new Map<string, number>();
-  const readingsStand = (placeId: string): boolean => [...held.values()].some((one) => isHeld(one) && one.way === 'live' && !stationsInFlight(one.raw, placeId));
-  /** One round's word on the sky of its places (`LiveOptions.onSky`). */
-  const skyWatch = (): ((placeId: string, out: boolean) => void) => {
-    const mine = new Set<string>();
-    return (placeId, out) => {
-      if (out) {
-        if (mine.has(placeId) || readingsStand(placeId)) return;
-        mine.add(placeId);
-        skyOut.set(placeId, (skyOut.get(placeId) ?? 0) + 1);
-        return;
-      }
-      if (!mine.delete(placeId)) return;
-      const left = (skyOut.get(placeId) ?? 1) - 1;
-      if (left > 0) skyOut.set(placeId, left);
-      else skyOut.delete(placeId);
-      // The readings that waited on the sky show now, with the fuller record or without it.
-      cache = null;
-      tell();
-    };
-  };
-
-  /** A place's readings are still on their way: a station's call is out, or the sky's. */
-  const readingsInFlight = (raw: RawSet, placeId: string): boolean => skyOut.has(placeId) || stationsInFlight(raw, placeId);
+  const skies = new Map<string, unknown | null>();
   /** How many calls the ceiling has refused: a round in which it refused one is a round cut short. */
   let refusals = 0;
   /** The same count for the data repo: a read of the Map during which it refused a call is a read cut short, and is asked again. */
@@ -801,9 +775,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     let latest: RawSet = { manifest: liveManifest([place]), files: {} };
     const waits = { id: place.id, hold: true };
     visitorHold = waits;
-    // The sky is waited for as long as the readings are held and no longer (load.ts, `skyBy`).
-    const holdOver = options.wait(STATION_HOLD_MS);
-    void holdOver.then(() => {
+    void options.wait(STATION_HOLD_MS).then(() => {
       if (visitorHold !== waits) return;
       visitorHold = null;
       cache = null;
@@ -862,7 +834,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     };
     const skip = (address: string) => !current() || unsupported || noLine() || leftAlone(address);
     const local = liveSet([place], read, options.wait, {
-      visitor: true, first: place.id, kept: options.kept, nowMs: worldMs, windows, skies, onSky: skyWatch(), skyBy: holdOver, room,
+      visitor: true, first: place.id, kept: options.kept, nowMs: worldMs, windows, skies, room,
       leftAlone: skip,
       back,
       onFailure: file => {
@@ -937,8 +909,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const keptFiles = new Set(places.flatMap((place) => [path.point(place.id), path.stations(place.id)]));
     const refusedBefore = refusals;
     // When the hold of the readings ends the page is told, whether or not a reply lands then.
-    const holdOver = first ? options.wait(STATION_HOLD_MS) : null;
-    if (holdOver !== null) void holdOver.then(() => (arriving !== null ? tell() : undefined));
+    if (first) void options.wait(STATION_HOLD_MS).then(() => (arriving !== null ? tell() : undefined));
     // A later round that asks a place the set holds nothing of (picked while no call could be made): that place fills as
     // its replies land, as a place just picked does (`filling`).
     const heldNow = held.get(key);
@@ -951,9 +922,6 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       nowMs: worldMs,
       windows,
       skies,
-      onSky: skyWatch(),
-      // The first round shows each reply as it lands: its sky is waited for as long as its readings are held and no longer.
-      ...(holdOver === null ? {} : { skyBy: holdOver }),
       room,
       // The place in view is asked first (12.2, `liveSet`).
       ...(lastPlace === null ? {} : { first: lastPlace }),
@@ -1483,14 +1451,14 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
    * shown as they land (as the first round of a visit does), its forecast is not called down, and for the first 2.0 s
    * its readings wait for their stations (D55). `hold` is that wait.
    */
-  const filling = new Map<string, { hold: boolean; over: Promise<void> }>();
+  const filling = new Map<string, { hold: boolean }>();
   /** The replies of a place (its point, stations, readings and forecast): what a later round may put in before it is whole. */
   const FILLS = /^(points|stations|obs|obslist|hourly|forecast|grid)\//;
   function beginFill(id: string): () => void {
     if (filling.has(id) || options.wait === undefined) return () => undefined;
-    const fill = { hold: true, over: options.wait(STATION_HOLD_MS) };
+    const fill = { hold: true };
     filling.set(id, fill);
-    void fill.over.then(() => {
+    void options.wait(STATION_HOLD_MS).then(() => {
       if (filling.get(id) !== fill) return;
       fill.hold = false;
       cache = null;
@@ -1526,10 +1494,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     asking.add(place.id);
     markAsked([place]);
     const endFill = beginFill(place.id);
-    const holdOver = filling.get(place.id)?.over;
     // Each reply is put in after the caller's turn: a reply the device kept lands before `liveSet` hands back its promise.
     const onReply = (part: RawSet): void => void Promise.resolve().then(() => fillFrom(key, part));
-    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, back, kept: options.kept ?? null, nowMs: worldMs, windows, skies, onSky: skyWatch(), ...(holdOver ? { skyBy: holdOver } : {}), room, onReply })
+    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, back, kept: options.kept ?? null, nowMs: worldMs, windows, skies, room, onReply })
       .then((part) => void fillFrom(key, part))
       .catch(() => undefined)
       .finally(() => {
@@ -1903,7 +1870,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // A number shown and changed a moment later is worse than a number a moment late: a place's readings wait
     // for its stations while those calls are in flight and the round is younger than 2.0 s (D55).
     const young = lastMs - now.worldMs < STATION_HOLD_MS;
-    const set = young ? withheld(now.values, now.values.places.filter((p) => readingsInFlight(now.raw, p.id)).map((p) => p.id)) : now.values;
+    const set = young ? withheld(now.values, now.values.places.filter((p) => stationsInFlight(now.raw, p.id)).map((p) => p.id)) : now.values;
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? inPlaceOf(set, true, address.place) ?? null;
     const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, null, address.route === 'map' ? address.step : 0, lastMs);
     return {
@@ -2014,8 +1981,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // Live: the place of the address is being filled (`filling`): no forecast is called down yet, and its readings wait for their stations.
     const fill = live ? filling.get(address.place) : undefined;
     const whole = setAt(found, clock);
-    const waiting = live && fill === undefined && visitorHold !== null && visitorHold.hold && visitorHold.id === address.place && readingsInFlight(found.raw, address.place);
-    const set = fill !== undefined ? whileFilling(whole, address.place, fill.hold && readingsInFlight(found.raw, address.place)) : waiting ? withheld(whole, [address.place]) : whole;
+    const waiting = live && fill === undefined && visitorHold !== null && visitorHold.hold && visitorHold.id === address.place && stationsInFlight(found.raw, address.place);
+    const set = fill !== undefined ? whileFilling(whole, address.place, fill.hold && stationsInFlight(found.raw, address.place)) : waiting ? withheld(whole, [address.place]) : whole;
     // The rain's and the field's stamps are of files of the set's own hour: under a clock they are named as far on as the clock is.
     const on = clock === null ? 0 : clock - set.instantMs;
     // Showcase covers only a few cities. An explicit city outside that sample

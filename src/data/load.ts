@@ -974,7 +974,7 @@ const skySaid = (icon: unknown): boolean => {
 };
 /** OBSDATED: one record of a station by its own time, as the service's own records name themselves. */
 export const obsDatedAddress = (station: string, timeMs: number): string => `${NWS}/stations/${station}/observations/${new Date(timeMs).toISOString().replace(/\.\d{3}Z$/, '+00:00')}`;
-/** How long a round waits for a record asked by its own time (`skyAsk`) where the page names no end of its own (`skyBy`); one that lands later is kept for the next round. */
+/** How long a round stays open for a record asked by its own time (`skyAsk`): one that lands in it corrects the sky the round shows, one that lands later is kept for the next round (`skies`). Nothing waits for it. */
 export const SKY_WAIT_MS = 2500;
 /**
  * A STATION'S NEWEST RECORD IS ASKED ONCE MORE, BY ITS OWN TIME, WHERE IT SAYS NO SKY. The condition now is the sky of
@@ -1226,19 +1226,6 @@ export interface LiveOptions {
   onFailure?: (file: string) => void;
   /** Called when a file's call has ended for this round, every try of it made (`RETRY_WAITS_MS`): a failure told before this is one the round still tries again. */
   onSettled?: (file: string) => void;
-  /**
-   * Told `true` when a place's station calls begin and `false` when its sky is settled too (`skyAsk`: the record
-   * asked by its own time has answered, or is given up, or none was to be asked). Between the two the place's
-   * readings wait as they wait for the stations themselves (D55): the sky is not shown from the next station down
-   * and changed a moment later. Always told in pairs.
-   */
-  onSky?: (placeId: string, out: boolean) => void;
-  /**
-   * The sky is waited for until this ends, and no longer: the end of the hold of the readings (`STATION_HOLD_MS`),
-   * where the round shows its replies as they land. A record that lands after it is kept for the next round and
-   * does not change a sky the page already shows. Left out: `SKY_WAIT_MS` from the asking.
-   */
-  skyBy?: Promise<unknown>;
   /** True: STORMS and the aurora grid are read from the data repo (6.6). */
   dataRepo?: boolean;
   /** The id of the place in view: it is asked first and alone, the others after it (`PLACES_AT_ONCE`). Left out, or the id of no place asked: the first of the list. */
@@ -1472,37 +1459,37 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     if (point === null) return;
     const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
     // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
-    const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
+    const readings = (async (): Promise<{ landed: Promise<void> | null; sky: Promise<void> | null } | null> => {
       await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`, place.id === HERE ? KEPT_OWN_STATIONS : null, place.id);
       const ladder = askedStations(read(files, path.stations(place.id), parseStations));
-      options.onSky?.(place.id, true);
-      try {
-        await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id), place.id), take(path.obsList(station.id), obsListAddress(station.id), place.id)]));
-        // THE FIRST STATION'S NEWEST RECORD, ASKED BY ITS OWN TIME WHERE IT SAYS NO SKY (`skyAsk`): one call more, tried
-        // once, never the call that meets the ceiling, and waited for no longer than the readings are held (the place's hours,
-        // week and grid are asked beside this, so the round is seldom the longer for it). The record that says the
-        // sky stands in for the station's newest: it is the same record, whole. The order is the list's own, with the
-        // place's height where the hours are in already (values.ts, `ladderOrder`).
-        const placeM = read(files, path.hourly(place.id), parseHourly)?.elevationM ?? null;
-        const sky = skyAsk(ladderOrder(ladder.slice(0, LADDER_STATIONS), placeM), files, options.nowMs ?? null);
-        if (sky !== null) {
-          const skies = options.skies ?? null;
-          let record: unknown | null | undefined = skies?.get(sky.address);
-          if (record === undefined && !options.leftAlone?.(sky.address) && options.room?.(sky.address) !== false) {
-            const asked = readJson(sky.address).catch(() => null).then((reply) => {
-              const given = skyRecord(reply, sky.station, sky.time);
-              skies?.set(sky.address, given);
-              return given;
-            });
-            record = await Promise.race([asked, (options.skyBy ?? wait(SKY_WAIT_MS)).then(() => undefined)]);
-          }
-          if (record != null) files[path.obs(sky.station)] = record;
+      await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id), place.id), take(path.obsList(station.id), obsListAddress(station.id), place.id)]));
+      // THE FIRST STATION'S NEWEST RECORD, ASKED BY ITS OWN TIME WHERE IT SAYS NO SKY (`skyAsk`): one call more, tried
+      // once, never the call that meets the ceiling. NOTHING WAITS FOR IT (the lead's order of Dec 29, 2026, 12:12 PM
+      // MST: "show the word you have at once, correct it in place when the station answers; no wait on first showing
+      // at all"): the readings show as the stations answered, and the record, when it lands in a round still open,
+      // stands in for the station's newest (it is the same record, whole) and the round says so as it says any reply.
+      // One the visit asked for before is in hand and stands from the start. The order is the list's own, with the
+      // place's height where the hours are in already (values.ts, `ladderOrder`).
+      const placeM = read(files, path.hourly(place.id), parseHourly)?.elevationM ?? null;
+      const sky = skyAsk(ladderOrder(ladder.slice(0, LADDER_STATIONS), placeM), files, options.nowMs ?? null);
+      let skyLanded: Promise<void> | null = null;
+      if (sky !== null) {
+        const skies = options.skies ?? null, known = skies?.get(sky.address);
+        if (known != null) {
+          files[path.obs(sky.station)] = known;
+          options.onReply?.(set);
+        } else if (known === undefined && !options.leftAlone?.(sky.address) && options.room?.(sky.address) !== false) {
+          skyLanded = readJson(sky.address).catch(() => null).then((reply) => {
+            const given = skyRecord(reply, sky.station, sky.time);
+            skies?.set(sky.address, given);
+            if (given === null || !open.has(place.id)) return;
+            files[path.obs(sky.station)] = given;
+            options.onReply?.(set);
+          });
         }
-      } finally {
-        options.onSky?.(place.id, false);
       }
-      // The readings that waited on the sky show now, with the fuller record or without.
-      options.onReply?.(set);
+      // The round stays open for the record no longer than `SKY_WAIT_MS` from the asking.
+      const skyOver = skyLanded === null ? null : Promise.race([skyLanded, wait(SKY_WAIT_MS)]);
       // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
       // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.
       // What a window asked earlier in the visit gave is put with the list first: a station's window is then asked
@@ -1510,7 +1497,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       const windows = options.windows ?? null;
       if (ladder.filter((station) => withWindow(station.id, windows?.get(station.id) ?? [])).length > 0) options.onReply?.(set);
       const window = past3Window(ladder, files, options.nowMs ?? null);
-      if (window === null || options.leftAlone?.(window.address) || options.room?.(window.address) === false) return null;
+      if (window === null || options.leftAlone?.(window.address) || options.room?.(window.address) === false) return skyOver === null ? null : { landed: null, sky: skyOver };
       const landed = readJson(window.address)
         .catch(() => null)
         .then((reply) => {
@@ -1519,13 +1506,14 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
           windows?.set(window.station, more);
           if (open.has(place.id) && withWindow(window.station, more)) options.onReply?.(set);
         });
-      return { landed };
+      return { landed, sky: skyOver };
     })();
     open.add(place.id);
     const [window] = await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`, place.id), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`, place.id), take(path.grid(place.id), point.gridUrl ?? grid, place.id)]);
     tails.push(
       (async (): Promise<void> => {
-        if (window) await Promise.race([window.landed, wait(PAST3_WAIT_MS)]);
+        // The round stays open for the place's two late calls, each no longer than its own wait (`PAST3_WAIT_MS`, `SKY_WAIT_MS`).
+        if (window) await Promise.all([window.landed && Promise.race([window.landed, wait(PAST3_WAIT_MS)]), window.sky]);
         open.delete(place.id);
       })(),
     );

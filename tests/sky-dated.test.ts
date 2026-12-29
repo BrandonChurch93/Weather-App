@@ -47,8 +47,8 @@ type Dated = 'fails' | 'throws' | 'late' | 'slow' | Reading;
 /** A Live page of Denver. Its first station's newest record and its list say no sky; the record's own address answers as `dated` says. */
 function page(dated: Dated, most = 1000, newest: Reading = reading(0)) {
   const called: string[] = [];
-  // A wait of the app runs short here, and a call answers at once: only the late record outlasts the hold of the
-  // readings (the first round's wait for the sky) and the wait of a later round, 40 ms each here.
+  // A wait of the app runs short here, and a call answers at once: only the late record outlasts the time a round
+  // stays open for it (`SKY_WAIT_MS`), 40 ms here.
   const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, Math.min(ms, ms === SKY_WAIT_MS || ms === STATION_HOLD_MS ? 40 : 1)));
   /** The station's newest record: a later round can find a newer one (`newer`). */
   const now = { newest, back: 0 };
@@ -144,7 +144,7 @@ describe('a Live page whose first station\'s newest record says no sky', () => {
     expect(values.get('now.temp')?.text).toBe(without.get('now.temp')?.text);
   });
 
-  it('while the record is on its way the readings wait (D55): the next station\'s sky is never shown and changed a moment later', async () => {
+  it('nothing waits for the record: the readings show with the sky the page has, and the record corrects it in place where it lands in the round', async () => {
     for (const how of ['slow', 'late'] as const) {
       const p = page(how);
       const seen: (string | undefined)[] = [];
@@ -154,13 +154,13 @@ describe('a Live page whose first station\'s newest record says no sky', () => {
         await new Promise((done) => setTimeout(done, 1));
         const now = p.source.values(address, NOW);
         const words = now.get('now.condition')?.text;
-        // The temperature is the same record's: it comes in with the sky, not before it.
+        // The temperature and the sky come in together, when the stations have answered.
         expect(now.get('now.temp') === undefined, `${how} ${i}`).toBe(words === undefined);
         if (seen.length === 0 || seen[seen.length - 1] !== words) seen.push(words);
       }
       await loading;
-      // In time: the record's own sky, and nothing before it. Given up on: the next station's, as before, and nothing before it.
-      expect(seen, how).toEqual([undefined, how === 'slow' ? 'Partly cloudy' : 'Clear']);
+      // The next station's sky first, as before the record was asked for. In time: the record's own after it, in place. Late: nothing more in this round.
+      expect(seen.filter((words) => words !== undefined), how).toEqual(how === 'slow' ? ['Clear', 'Partly cloudy'] : ['Clear']);
     }
   });
 

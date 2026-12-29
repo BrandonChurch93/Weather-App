@@ -1,15 +1,16 @@
-// THE VISITOR'S READINGS WAIT FOR THE SKY OF THEIR STATION TOO (src/data/load.ts, `skyAsk`; src/data/source.ts,
-// `skyWatch`). The nearest station's newest record can come with no sky word and no icon from its two addresses and
-// with both from its own dated address (MEASURED Dec 29, 2026, Denver, KBJC). That record is asked for by its own
-// time; while it is out and the round is young the readings wait, as they wait for the stations (D55), so the page
-// does not read the far station's sky and change it a moment later. Held here as well: the wait ends with the hold
-// of the readings (a record that lands after it is kept for the next round and changes nothing shown), and a round
-// that asks again a place the page already reads holds nothing back.
+// THE VISITOR'S READINGS DO NOT WAIT FOR THE SKY OF THEIR STATION (src/data/load.ts, `skyAsk`). The nearest
+// station's newest record can come with no sky word and no icon from its two addresses and with both from its own
+// dated address (MEASURED Dec 29, 2026, Denver, KBJC). That record is asked for by its own time. Round 26 held the
+// readings back while it was out; the lead's order of Dec 29, 2026, 12:12 PM MST ended that: "show the word you
+// have at once, correct it in place when the station answers; no wait on first showing at all". Held here: the
+// readings are on the page as soon as the stations have answered, the record corrects the sky in place when it
+// lands in the round, one that lands after the round is kept for the next and is asked for once, and a later round
+// never takes the readings off the page.
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { createSource } from '../src/data/source';
-import { STATION_HOLD_MS, obsDatedAddress, type LivePlace, type ReadJson } from '../src/data/load';
+import { SKY_WAIT_MS, STATION_HOLD_MS, obsDatedAddress, type LivePlace, type ReadJson } from '../src/data/load';
 
 const config = loadConfig();
 const now = Date.parse('2026-12-21T18:10:00Z'); // 11:10 AM in Boise: the sun is up
@@ -21,13 +22,14 @@ const record = (id: string, sky: string | null, c: number, timeMs: number) => ({
 
 /**
  * A source whose nearest station's newest record (of `near.time`) says no sky by its two addresses and broken cloud
- * by its own, which answers when `dated()` is called; the far station says a clear sky. The 2.0 s hold ends when
- * `hold()` is called.
+ * by its own, which answers when `dated()` is called; the far station says a clear sky. The 2.0 s hold of the
+ * readings ends when `hold()` is called, and the round's wait for the dated record when `over()` is.
  */
 function start() {
   const near = { time: now - 10 * MINUTE };
   const dateds: (() => void)[] = [];
   const holds: (() => void)[] = [];
+  const overs: (() => void)[] = [];
   const called: string[] = [];
   const fixture: ReadJson = async (url) => {
     if (url.includes('/points/')) return { properties: { gridId: 'BOI', gridX: 1, gridY: 2, timeZone: 'America/Boise', forecastHourly: 'https://api.weather.gov/gridpoints/BOI/1,2/forecast/hourly' } };
@@ -46,42 +48,40 @@ function start() {
   const source = createSource(config, at(meridian), {
     visitor: true, livePlaces: [meridian],
     outside: async (url) => { called.push(url); return fixture(url); },
-    wait: (ms) => (ms === STATION_HOLD_MS ? new Promise<void>((resolve) => { holds.push(resolve); }) : Promise.resolve()),
+    wait: (ms) => (ms === STATION_HOLD_MS ? new Promise<void>((resolve) => { holds.push(resolve); }) : ms === SKY_WAIT_MS ? new Promise<void>((resolve) => { overs.push(resolve); }) : Promise.resolve()),
   });
-  return { source, near, called, dated: () => { for (const go of dateds.splice(0)) go(); }, hold: () => { for (const go of holds.splice(0)) go(); }, asked: () => dateds.length, skies: () => called.filter((url) => /\/observations\/\d{4}-/.test(url)) };
+  return { source, near, called, dated: () => { for (const go of dateds.splice(0)) go(); }, hold: () => { for (const go of holds.splice(0)) go(); }, over: () => { for (const go of overs.splice(0)) go(); }, held: () => holds.length, asked: () => dateds.length, skies: () => called.filter((url) => /\/observations\/\d{4}-/.test(url)) };
 }
 const turns = async (n = 60): Promise<void> => { for (let i = 0; i < n; i += 1) await Promise.resolve(); };
 const sky = (source: ReturnType<typeof start>['source'], a: ReturnType<typeof at>, ms = now) => { const v = source.values(a, ms); return `${v.get('now.temp')?.text ?? '-'} ${v.get('now.condition')?.text ?? '-'}`; };
 const out = async (asked: () => number): Promise<void> => { for (let i = 0; i < 40 && asked() < 1; i += 1) await turns(); await turns(200); };
 
-describe("the visitor's readings wait for the sky of their station", () => {
-  it('does not read the far station\'s sky while the near one\'s record is asked for by its own time', async () => {
-    const { source, dated, asked, skies } = start();
+describe("the visitor's readings do not wait for the sky of their station", () => {
+  it('shows the readings when the stations have answered and corrects the sky in place when the record lands', async () => {
+    const { source, dated, asked, skies, held } = start();
     const a = at(meridian);
     const round = source.load(a, now);
     await out(asked);
     // Both stations have answered; the near one's newest record says no sky, and its own address has not answered.
+    // The 2.0 s hold of the readings has not ended either: nothing here stands on it.
     expect(skies()).toEqual([obsDatedAddress('KNEAR', now - 10 * MINUTE)]);
-    expect(sky(source, a)).toBe('- -');
-    expect(source.values(a, now).state).toBe('loading');
+    expect(held()).toBeGreaterThan(0);
+    expect(sky(source, a)).toBe('32° Sunny');
     dated();
     await round;
     expect(sky(source, a)).toBe('32° Mostly cloudy');
     expect(skies().length).toBe(1);
   });
 
-  it('after 2.0 s reads what it read before this, and a record that lands later changes nothing until the next round', async () => {
-    const { source, dated, hold, asked, skies } = start();
+  it('a record that lands after the round is over changes nothing until the next round, and is asked for once', async () => {
+    const { source, dated, over, asked, skies } = start();
     const a = at(meridian);
     const round = source.load(a, now);
     await out(asked);
-    expect(sky(source, a)).toBe('- -');
-    hold();
-    await turns(200);
-    // The near station's temperature under the far station's sky: what the page read before the record was asked for.
     expect(sky(source, a)).toBe('32° Sunny');
-    dated();
+    over();
     await round;
+    dated();
     await turns(200);
     expect(sky(source, a)).toBe('32° Sunny');
     // The next round has the record and asks nothing for it.
