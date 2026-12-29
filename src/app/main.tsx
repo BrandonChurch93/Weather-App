@@ -10,7 +10,7 @@ import { Forecast } from '../ui/forecast';
 import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
 import { geography as lightMapGeography } from '../ui/lightMap/raster';
-import { createVisitorGraphics, forcedPictureAsked, simplePicturesAsked } from './graphics';
+import { createVisitorGraphics, forcedPictureAsked, levelFloor, simplePicturesAsked, CLIMB_FPS } from './graphics';
 import { createTabTaps, nextTabPage } from './tabTaps';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
@@ -68,7 +68,7 @@ import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
 import { layoutNumbersAhead, seedNumbersAhead } from '../world/early';
-import { fetchProgramAhead, programLate } from './ahead';
+import { fetchProgramAhead, programAheadAsked } from './ahead';
 import { stagingOf } from '../scenes/staging';
 import type { Camera, Material, Mesh, Object3D } from 'three';
 import { askAtOnceHeld, coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
@@ -213,7 +213,7 @@ const address: Address = store.address();
   /** How many programs the card is asked for at once behind the simple picture, held: two, or a check's word's own (`ask=N`, src/app/warm.ts, `askAtOnceHeld`), read here for the same reason; null (`ask=find`, and no visitor's page): found by the display's ticks (`askAtOnce`). */
   const askFixed = visitor ? askAtOnceHeld(window.location.search) : null;
   // Read here, with the other checks' words: the page's address is rewritten before the first page stands (./store.ts).
-  const programAhead = visitor && !programLate(window.location.search);
+  const programAhead = visitor && programAheadAsked(window.location.search);
   const preloaderRuns = address.mode === 'live' && frameGateOn && !visitor;
   const lastVisit = !visitor && address.mode === 'live' ? kept.get(KEPT_VISITED) : null;
   const opening = !visitor && address.mode === 'live'
@@ -926,7 +926,8 @@ const source = createSource(config, address, {
     if (changed && runtime && mode !== 'light') {
       // The level's programs are made first, with the picture drawn last still in sight; the canvas takes its new
       // size in the tick that draws the next frame (`resizeDue`), so a change of level is never a black frame.
-      uxNote(`level to ${mode}`);
+      const step = owner.read().step;
+      uxNote(`level to ${mode}${step === null ? '' : step.by === 'climb' ? ` (the card held ${CLIMB_FPS} frames a second or more at ${step.from}, ${step.rate.toFixed(1)} at the last; the seconds asked are over)` : ` (${step.by === 'probe' ? `the start probe: ${owner.read().probeRates.map((one) => one.toFixed(1)).join(' then ')}` : `the standing rule: ${step.rate.toFixed(1)}`} frames a second at ${step.from}, ${levelFloor(step.from)} asked)`}`);
       runtime.setLevel(mode);
       resizeDue = true;
       visitorMeet?.();
@@ -1748,7 +1749,7 @@ function resetVisitorGraphics() {
           const blocks = config as unknown as Parameters<typeof layoutNumbersAhead>[1]['config'];
           layoutNumbersAhead(config.seed, { layout: staged, config: { camera: blocks.camera, world: blocks.world, motion: blocks.motion } });
           uxNote(`world numbers of the layout asked off the page (${staged})`);
-          // AND THE PROGRAM'S FILES, fetched and not run (./ahead.ts): the program is asked for when the canvas has answered, as before.
+          // AND THE PROGRAM'S FILES, fetched and not run, where a check's word asks for it (./ahead.ts, `?program=ahead`): the program is asked for when the canvas has answered, with the word or without.
           const ahead = !programAhead ? 0 : fetchProgramAhead(document, (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection);
           if (ahead > 0) uxNote(`program's files asked of the browser ahead (${ahead}, not run)`);
         }
@@ -3464,7 +3465,7 @@ function resetVisitorGraphics() {
       // A card that never gives a judgement (every frame over a quarter second) is waited on `PROBE_MOST_SECONDS`.
       if (visitor && !visitorBusy && graphics && !afterOver) {
         restFrom ??= wallMs();
-        if (!probeOver && (graphics.judged() || wallMs() - restFrom >= PROBE_MOST_SECONDS * 1000)) { probeOver = true; uxNote(`probe over (${graphics.mode()}${graphics.judged() ? '' : ', not judged'})`); }
+        if (!probeOver && (graphics.judged() || wallMs() - restFrom >= PROBE_MOST_SECONDS * 1000)) { probeOver = true; uxNote(`probe over (${graphics.mode()}${graphics.judged() ? '' : ', not judged'})${graphics.judged() ? `: ${graphics.read().probeRates.map((one) => one.toFixed(1)).join(' then ')} frames a second in its ${graphics.read().probeRates.length === 2 ? 'two windows' : 'window'}` : ''}`); }
       }
       if (!afterOver && !visitorBusy && (!visitor || !graphics || probeOver)) {
         // A page at rest whose frames leave no room is given a slice all the same, so the list ends on every machine.

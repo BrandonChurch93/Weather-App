@@ -1,13 +1,14 @@
-// THE 3D PROGRAM'S FILES ARE FETCHED WHEN THE FIRST PAGE STANDS, AND NOT RUN (src/app/ahead.ts, Dec 29, 2026).
+// THE 3D PROGRAM'S FILES MAY BE FETCHED WHEN THE FIRST PAGE STANDS, AND NOT RUN (src/app/ahead.ts, Dec 29, 2026): by a
+// check's word alone since the lead's runs of that day on a card of its own showed no gain (`programAheadAsked`).
 // MEASURED that day on a software-drawn browser over a held-back link (150 ms a round trip, the program's 1.1 MB
 // in about a second): "program asked" to "program read" 1,202 to 1,208 ms asked for late (4 loads) and 245 to
 // 361 ms fetched ahead (4 loads); "cover fades" to "program in hand" 2.28 to 2.59 s against 1.62 to 1.69 s.
 // Here: what the build names is the program and what it alone reads, the page names those files to the browser
-// once its first page is in sight and before the canvas is asked, never on a link to spare, and a check's word
-// keeps the old way.
+// once its first page is in sight and before the canvas is asked, never on a link to spare, and only where a
+// check's word asks for it.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fetchProgramAhead, PROGRAM_FILES, programFiles, programLate, spareLink } from '../src/app/ahead';
+import { fetchProgramAhead, PROGRAM_FILES, programFiles, programAheadAsked, spareLink } from '../src/app/ahead';
 
 const text = (path: string): string => readFileSync(path, 'utf8');
 
@@ -65,11 +66,13 @@ describe('the 3D program\'s files, fetched ahead of the asking', () => {
     expect(bare.added).toEqual([]);
   });
 
-  it('a check\'s word keeps the old way', () => {
-    expect(programLate('?program=late')).toBe(true);
-    expect(programLate('?place=nampa-id&program=late&ask=2')).toBe(true);
-    expect(programLate('?program=later')).toBe(false);
-    expect(programLate('')).toBe(false);
+  it('nothing is fetched ahead without a check\'s word', () => {
+    expect(programAheadAsked('?program=ahead')).toBe(true);
+    expect(programAheadAsked('?place=nampa-id&program=ahead&ask=2')).toBe(true);
+    expect(programAheadAsked('?program=aheadof')).toBe(false);
+    // The word of the round before (the old way asked for) is the page's own way now.
+    expect(programAheadAsked('?program=late')).toBe(false);
+    expect(programAheadAsked('')).toBe(false);
   });
 
   it('runs nothing: the file imports nothing and never asks for the program itself', () => {
@@ -81,8 +84,8 @@ describe('the 3D program\'s files, fetched ahead of the asking', () => {
 
   it('a visitor\'s page names them when its first page is in sight, before the canvas is asked; the word is read before the address is rewritten', () => {
     const main = text('src/app/main.tsx');
-    expect(main).toContain("import { fetchProgramAhead, programLate } from './ahead';");
-    expect(main).toContain('const programAhead = visitor && !programLate(window.location.search);');
+    expect(main).toContain("import { fetchProgramAhead, programAheadAsked } from './ahead';");
+    expect(main).toContain('const programAhead = visitor && programAheadAsked(window.location.search);');
     const begin = main.slice(main.indexOf("let seedAsked = graphicsWord === 'light';"), main.indexOf('stopGraphicsLoad = startGraphicsLoad(load, current, ready, visitorFallback);'));
     expect(begin).toContain('const ahead = !programAhead ? 0 : fetchProgramAhead(document,');
     expect(begin.indexOf('fetchProgramAhead(document,')).toBeGreaterThan(begin.indexOf('seedAsked = true;'));

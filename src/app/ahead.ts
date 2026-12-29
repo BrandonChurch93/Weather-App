@@ -1,4 +1,5 @@
-// THE 3D PROGRAM'S FILES ARE FETCHED WHEN THE FIRST PAGE STANDS, AND NOT RUN. The program (src/app/graphics/runtime.ts:
+// THE 3D PROGRAM'S FILES MAY BE FETCHED WHEN THE FIRST PAGE STANDS, AND NOT RUN (a check's word, `programAheadAsked`
+// below; not a visitor's page without it). The program (src/app/graphics/runtime.ts:
 // 1.1 MB, 388 kB packed, in a few files) was asked for once the canvas had answered that this machine draws the 3D
 // picture, some 1.2 s or more after the first page stood (the page's rest and the visitor's quiet, src/app/boot.ts),
 // and everything the 3D picture is made of waited for it: STATED by the lead's log of a rented Tesla T4, Dec 29, 2026
@@ -18,9 +19,16 @@
 /** The name of the page's own note of the program's files (vite.config.ts writes it; a file a word, from the page's folder). */
 export const PROGRAM_FILES = 'program-files';
 
-/** A check's word: the program is asked for when the canvas has answered and not before, as it was (`?program=late`). */
-export function programLate(search: string): boolean {
-  return /[?&]program=late(?:&|#|$)/.test(search);
+/**
+ * A check's word turns it on (`?program=ahead`); WITHOUT THE WORD NOTHING IS FETCHED AHEAD (the lead's order of
+ * Dec 29, 2026, 12:12 PM MST). STATED by the lead's runs of that day on a rented Tesla T4, a round with it and a
+ * round without (`?program=late` then): the 3D picture in sight after 48,580 and 48,085 ms with it and 48,056 ms
+ * without on a first visit, 16,927 and 17,291 against 16,710 and 16,861 ms on a phone's return visit, 16,989 and
+ * 18,048 against 17,130 ms on a tablet's: no gain there, for 388 kB sent to a machine that may never run them. The
+ * gain MEASURED above is a held-back link's. The word stays so that it can be measured again.
+ */
+export function programAheadAsked(search: string): boolean {
+  return /[?&]program=ahead(?:&|#|$)/.test(search);
 }
 
 /** Whether the visitor's link is one to spare: it asks to save data, or it is a 2g one. Unknown (most browsers say nothing): no. */
