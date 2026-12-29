@@ -6,7 +6,7 @@
 // functions and the page keeps them for the pipeline to take (`prime...`).
 // A browser with no worker, or one whose worker fails, loses nothing: the pipeline makes them itself, as before.
 import { primeBlueTile, primeVapourNoiseData } from './vapour/noise';
-import { primeSlots } from './weather/slots';
+import { primeSlots, slotsOfFlat } from './weather/slots';
 import { primeNoiseData } from './shared/noise';
 import { primeCloudFit } from './glass/shape';
 import { VAPOUR } from './vapour/settings';
@@ -34,7 +34,7 @@ export function prebuildWorld(ask: PrebuildAsk): Promise<void> {
     worker.onmessage = (event: MessageEvent<PrebuildAnswer>) => {
       const answer = event.data;
       if (answer.part === 'fit') primeCloudFit(ask.fit, answer.fit);
-      else if (answer.part === 'slots') primeSlots(answer.key, answer.made);
+      else if (answer.part === 'slots') primeSlots(answer.key, { a: answer.a, b: answer.b, list: slotsOfFlat(answer.flat) });
       else if (answer.part === 'blue') primeBlueTile(ask.seed, ask.blueSize, answer.bytes);
       else if (answer.part === 'noise') primeNoiseData(ask.seed, ask.noiseSize, answer.bytes);
       else if (answer.part === 'vapour') primeVapourNoiseData(ask.seed, ask.vapourSize, answer.bytes);

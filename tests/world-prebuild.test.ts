@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { cloudFitInput, fitStartHeightM, slotCountsHeld, SLOT_REST, type PipelineConfig } from '../src/world/pipeline';
 import { prebuildAsk } from '../src/world/prebuild';
 import { fitCloud, primeCloudFit } from '../src/world/glass/shape';
-import { buildSlots, makeSlots, primeSlots, slotsKey } from '../src/world/weather/slots';
+import { buildSlots, flatSlots, makeSlots, primeSlots, slotsKey, slotsOfFlat } from '../src/world/weather/slots';
 import { buildBlueTile, buildVapourNoiseData, makeBlueTile, makeVapourNoiseData, primeBlueTile, primeVapourNoiseData } from '../src/world/vapour/noise';
 import { buildNoise, buildNoiseData, primeNoiseData } from '../src/world/shared/noise';
 
@@ -65,6 +65,11 @@ describe('the world\'s heavy numbers, made ahead', () => {
     expect(again).not.toBe(made);
     expect(again.a).toEqual(made.a);
     expect(again.list).toEqual(made.list);
+    // The list crosses from the worker as numbers alone and is read back the list it was, name for name.
+    const back = slotsOfFlat(flatSlots(made.list));
+    expect(back).toStrictEqual(made.list);
+    expect(back.map((slot) => Object.keys(slot))).toEqual(made.list.map((slot) => Object.keys(slot)));
+    expect(made.list.some((slot) => slot.tier !== undefined) && made.list.some((slot) => slot.tier === undefined)).toBe(true);
   });
 
   it('a draw that ends a try cannot unmake the pipeline: the meeting is the holder\'s to call, after the pipeline stands', () => {

@@ -2,7 +2,7 @@
 // when the pipeline was first made (./prebuild.ts). Each is the page's own function, so the numbers are the same to
 // the bit. Nothing here reads a clock, the browser's random numbers, or the page.
 import { makeBlueTile, makeVapourNoiseData } from './vapour/noise';
-import { makeSlots, slotsKey } from './weather/slots';
+import { flatSlots, makeSlots, slotsKey } from './weather/slots';
 import { buildNoiseData } from './shared/noise';
 import { fitCloud, type CloudFit, type CloudFitInput } from './glass/shape';
 
@@ -15,7 +15,7 @@ export type PrebuildAnswer =
   | { part: 'vapour'; bytes: Uint8Array }
   | { part: 'noise'; bytes: Uint8Array }
   | { part: 'fit'; fit: CloudFit }
-  | { part: 'slots'; key: string; made: ReturnType<typeof makeSlots> }
+  | { part: 'slots'; key: string; a: Float32Array; b: Float32Array; /** The list as numbers alone (`flatSlots`). */ flat: Float64Array }
   | { part: 'blue'; bytes: Uint8Array }
   | { part: 'end' };
 
@@ -28,7 +28,8 @@ scope.onmessage = (event) => {
   const lobes = fit.lobes, of = ask.slots;
   for (const count of of.counts) {
     const made = makeSlots(ask.seed, count, lobes, of.k, of.rain, of.g, of.S, of.poolMmH);
-    scope.postMessage({ part: 'slots', key: slotsKey(ask.seed, count, lobes, of.k, of.rain, of.g, of.S, of.poolMmH), made }, [made.a.buffer, made.b.buffer]);
+    const flat = flatSlots(made.list);
+    scope.postMessage({ part: 'slots', key: slotsKey(ask.seed, count, lobes, of.k, of.rain, of.g, of.S, of.poolMmH), a: made.a, b: made.b, flat }, [made.a.buffer, made.b.buffer, flat.buffer]);
   }
   const blue = makeBlueTile(ask.seed, ask.blueSize);
   scope.postMessage({ part: 'blue', bytes: blue }, [blue.buffer]);

@@ -74,9 +74,12 @@ export function createRenderer(canvas: HTMLCanvasElement, initial: RendererSize)
   // The materials kept for their programs (`keepPrograms`), and the programs they keep.
   const pins: Material[] = [], pinned = new WeakSet<object>();
   let keeper: ((material: Material) => boolean) | null = null;
+  // The size and the ratio are set in one sizing of the canvas (three's `setDrawingBufferSize`: what `setPixelRatio`
+  // then `setSize` leave, without the canvas sized between them at the size held before and the ratio asked, which
+  // was a second sizing of the drawing buffer for every change, and the first of them at a size never drawn).
+  // MEASURED Dec 28, 2026 (software drawing, 820 by 1180 at 2): the two were 125 to 190 ms as the renderer was made.
   const apply = () => {
-    three.setPixelRatio(current.pixelRatio);
-    three.setSize(current.width, current.height, false);
+    three.setDrawingBufferSize(current.width, current.height, current.pixelRatio);
   };
   apply();
   return {

@@ -36,6 +36,9 @@ export function visitorRatio(level: Level, width: number, height: number, dpr: n
   return Math.min(dpr > 0 ? dpr : 1, cap, 4096 / Math.max(w, h), Math.sqrt(pixels / (w * h)));
 }
 
+/** What three's renderer asks the card for as it is made (WebGLExtensions `init`), then at its first target and its first program. */
+const FIRST_ASKED = ['EXT_color_buffer_float', 'WEBGL_clip_cull_distance', 'OES_texture_float_linear', 'EXT_color_buffer_half_float', 'WEBGL_multisampled_render_to_texture', 'WEBGL_render_shared_exponent', 'EXT_texture_filter_anisotropic', 'KHR_parallel_shader_compile'] as const;
+
 // Request the actual canvas once. The runtime reuses this context, so the
 // options match core/renderer. Live layout transitions also read the old frame.
 function acquire(canvas: HTMLCanvasElement, forced: boolean): WebGL2RenderingContext | null {
@@ -89,6 +92,7 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
   // surface for it otherwise, beneath the simple pictures, for as long as the page is open.
   if (reason === 'software') { try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* It is not ours to keep either way. */ } }
   let disposed = false;
+  let primed = 0;
   let last: number | null = null;
   let waitingSince: number | null = null;
   let gaps: number[] = [];
@@ -178,6 +182,19 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
      * card that stopped answering goes on from the last frame it finished (`active`).
      */
     recount: () => { last = null; gaps = []; elapsed = 0; },
+    /**
+     * The card is asked ahead for what the renderer asks of it (three's own list of extensions, WebGLExtensions
+     * `init`, and the two its first target and first program ask for), one a call, in turns of the page's own before
+     * the renderer is made: MEASURED Dec 28, 2026 (software drawing, 820 by 1180 at 2), the first of them was 195 to
+     * 224 ms of the one 396 to 465 ms task that made the renderer, and one more was 21 to 32 ms of the task that made
+     * the world's pipeline; asked again each is nothing. Nothing is drawn or changed by it. True: there is one more to ask.
+     */
+    prime: (): boolean => {
+      if (!gl || reason || disposed || primed >= FIRST_ASKED.length) return false;
+      try { gl.getExtension(FIRST_ASKED[primed]); } catch { /* The renderer asks again itself. */ }
+      primed += 1;
+      return primed < FIRST_ASKED.length;
+    },
     /** The page's own verdict (src/app/main.tsx, `judgeCard`): the simple pictures from here on, as for any later failure. Never under `graphics=force`. */
     leave: (why: GraphicsFallback) => { if (!forced) fallback(why); },
     /** The page's own step down, for good (`judgeCard`: a level the card draws above its floor and under the rate the page asks before it shows the picture). False at the lightest level, and under `graphics=force`. */

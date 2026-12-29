@@ -1587,7 +1587,19 @@ function resetVisitorGraphics() {
     const current = () => !disposed && canvasMount === mount;
     if (!current()) return;
     const load = () => import('./graphics/runtime');
-    const ready = (module: Awaited<ReturnType<typeof load>>) => initializeCanvas(mount.canvas, module);
+    const make = (module: Awaited<ReturnType<typeof load>>) => initializeCanvas(mount.canvas, module);
+    // A visitor's renderer is made over frames of the page: the card's first askings one a frame (`prime`), the
+    // renderer in the frame after the last, so none waits behind another in one task with the page deaf to a finger.
+    const ready = (module: Awaited<ReturnType<typeof load>>) => {
+      if (!visitor || !graphics || graphics.mode() === 'light') { make(module); return; }
+      const owner = graphics;
+      const step = (): void => {
+        if (!current() || graphics !== owner) return;
+        if (owner.prime()) appFrame(step);
+        else appFrame(() => { if (current() && graphics === owner) make(module); });
+      };
+      step();
+    };
     if (visitor) {
       // THE CANVAS IS ASKED BEFORE THE PROGRAM IS. Whether this machine can draw the 3D picture is the canvas's own
       // answer (./graphics/index.ts, a few lines), and it does not need the program that draws it (1.1 MB, 388 kB
@@ -1648,7 +1660,11 @@ function resetVisitorGraphics() {
         address,
         width: frameWidth(),
         height: frameHeight(),
-        devicePixelRatio: window.devicePixelRatio,
+        // A visitor's canvas is made out of sight, behind the simple picture, and its first frames are drawn small
+        // (`drawnSmall`): it is made small too, so the card is never asked for the window's whole size twice over
+        // before a frame of it is seen (MEASURED Dec 28, 2026, software drawing, 820 by 1180 at 2: the sizing was
+        // 190 ms of the 465 ms task that makes the renderer). The first tick gives it the size it is to draw at.
+        devicePixelRatio: visitor && !capture ? Math.min(window.devicePixelRatio, TRY_SHORT_SIDE_PX / Math.max(1, Math.min(frameWidth(), frameHeight()))) : window.devicePixelRatio,
         clock: wall,
         motionClock: pictureClock,
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
@@ -1699,6 +1715,8 @@ function resetVisitorGraphics() {
       return;
     }
   const live = runtime;
+  // A visitor's canvas was made small (above): the first tick gives it the size it is to draw at.
+  if (visitor) resizeDue = true;
   // The forecast and its location controls outlive a failed 3D renderer.
   // Bind all outstanding graphics work to this instance, not to the page.
   const runtimeOwner = graphics;
@@ -2025,8 +2043,8 @@ function resetVisitorGraphics() {
     const doorOf = (part: string, step?: WarmStep): WarmAnswer => {
       if (!visitor) return live.warmPart(part, step);
       // 'ask': a door is not asked while the card is still at what the door before it asked for; the list asks again after a tick of the display.
-      if (fenced && unlinked() === 0) readBuilt();
-      const from = wallMs(), said = fenced && unlinked() > 0 ? 'wait' : kicks ? askingDoor(part, step) : meetDoor(part, step), took = (wallMs() - from) / 1000;
+      const unread = fenced && unlinked() === 0 && !readBuilt();
+      const from = wallMs(), said = unread || (fenced && unlinked() > 0) ? 'wait' : kicks ? askingDoor(part, step) : meetDoor(part, step), took = (wallMs() - from) / 1000;
       const door = uxDoors.get(part) ?? { calls: 0, waits: 0, seconds: 0, longest: 0 };
       tellAskedBy(part);
       door.calls += 1; if (said === 'wait') door.waits += 1; door.seconds += took; door.longest = Math.max(door.longest, took);
@@ -2512,6 +2530,10 @@ function resetVisitorGraphics() {
     let prebuiltFrom = 0;
     /** Since when the tick has stood for the visitor's presses behind the simple picture; null when it does not. */
     let stoodFrom: number | null = null;
+    /** The calls of the world's pipeline door made ahead of the first try (two, once a runtime). */
+    let pipelineAsks = 0, pipelineWaits = 0;
+    /** The waits of over 100 ms between two ticks that were noted (a check's readout; no more than 80 a runtime). */
+    let longTicks = 0, tickAway = false;
     /** The longest the tries wait for them: after it the world makes them itself, as before. */
     const PREBUILD_MOST_MS = 15000;
     /** The card is still building what it was asked for. */
@@ -2523,12 +2545,20 @@ function resetVisitorGraphics() {
      * is at rest.
      */
     const read = new WeakSet<object>();
-    const readBuilt = (): void => {
+    /**
+     * True: every program is read. Each read is a question the page's thread waits on the card for (MEASURED Dec 28,
+     * 2026, software drawing, 820 by 1180 at 2: 22 to 35 ms of each of a dozen 50 to 98 ms tasks, read and try in one
+     * tick), so a tick reads for `ARRIVING_TICK_MS` and no longer, and the frame is tried in a tick after the last.
+     */
+    const readBuilt = (): boolean => {
+      const from = wallMs();
       for (const program of three.info.programs ?? []) {
         if (read.has(program)) continue;
+        if (wallMs() - from >= ARRIVING_TICK_MS) return false;
         read.add(program);
         try { const one = program as unknown as { getUniforms(): unknown; getAttributes(): unknown }; one.getUniforms(); one.getAttributes(); } catch { /* A program that did not link says so at its first draw. */ }
       }
+      return wallMs() - from < ARRIVING_TICK_MS;
     };
     /** One try of the frame in hand. True: it asked the card for nothing, so the frame can be drawn. */
     const tryFrame = (): boolean => {
@@ -2629,7 +2659,7 @@ function resetVisitorGraphics() {
     };
     const queueTick = () => {
       if (!ownsRuntime() || tickQueued) return;
-      if (visitor && document.hidden) { tickPaused = true; return; }
+      if (visitor && document.hidden) { tickPaused = true; tickAway = true; return; }
       tickPaused = false;
       tickQueued = true;
       runtimeFrame(() => {
@@ -2639,9 +2669,13 @@ function resetVisitorGraphics() {
     };
     const tick = () => {
       if (!ownsRuntime()) return;
-      if (visitor && document.hidden) { tickPaused = true; return; }
+      if (visitor && document.hidden) { tickPaused = true; tickAway = true; return; }
       const began = liveClock!.seconds(), sinceTick = tickBefore === null ? 0 : began - tickBefore;
       tickBefore = began;
+      // A check's readout: a wait of over 100 ms between two ticks of the display, with its time, among the notes of
+      // what the page was at (the lead's run of Dec 28, 2026, 7:53 PM MST, a rented Tesla T4: "one 850 ms frame" at rest).
+      if (tickAway) tickAway = false; // the page was not shown: that wait is not the page's
+      else if (visitor && sinceTick > 0.1 && longTicks < 80) { longTicks += 1; uxNote(`${Math.round(sinceTick * 1000)} ms between two ticks (${visitorFrameReady ? 'canvas in sight' : handingOver ? 'handing over' : 'canvas out of sight'}${tryDue ? ', a try due' : ''}${cardBuilds() ? ', the card builds' : ''})`); }
       // Held back: nothing is drawn and no time is read; the next tick asks again.
     const may = gate.mayDraw();
     if (disposed || runtime !== live) return;
@@ -2731,6 +2765,27 @@ function resetVisitorGraphics() {
           if (heldWent) flushSync(render);
           heldTicks += 1; queueTick(); return;
         }
+        if (unseen && asksFirst && !late && pipelineAsks < 2) {
+          // The world's pipeline is made in a tick of its own, by its own door, before the first try draws through
+          // it: MEASURED Dec 28, 2026 (software drawing, 820 by 1180 at 2), its making was 134 to 165 ms of the first
+          // try's one 198 to 238 ms task. The door draws nothing that is seen and asks the card as a try does.
+          // Two calls of the door, a tick each: the first is spent by the page's own door (the opening's blue quad,
+          // src/capture/drawn.ts, `tintMet`), the second makes the pipeline.
+          const from = wallMs();
+          let said = 'threw';
+          try { said = doorOf(WARM_PIPELINE, 'frame'); } catch { /* The first try makes it, as before. */ }
+          // 'wait': the card is at what the call before asked for (the quad's program); the door is asked again in a tick, for a second at the most.
+          if (said === 'wait') { pipelineWaits += 1; if (pipelineWaits > 60) pipelineAsks = 2; }
+          else pipelineAsks = said === 'more' ? pipelineAsks + 1 : 2;
+          if (pipelineAsks === 2) uxNote(`pipeline's door ahead of the first try (${said}, ${Math.round(wallMs() - from)} ms, ${pipelineWaits} waits)`);
+          if (runtimeEvents.signal.aborted || disposed) return;
+          pointerFrame(); pictureClock!.frame(); live.passLive();
+          takeShown(live); takeTime(live); takeLand(live);
+          const heldWent = heldMoved;
+          heldMoved = false;
+          if (heldWent) flushSync(render);
+          heldTicks += 1; queueTick(); return;
+        }
         if (!late) {
           // Out of sight (the cover, or the simple picture, stands in the canvas's place): the interface over it is
           // drawn by the picture's times, so those go on through the tries: with the try (it takes the times of a
@@ -2738,8 +2793,8 @@ function resetVisitorGraphics() {
           // draws by then stands at rest.
           if (unseen) { pointerFrame(); pictureClock!.frame(); }
           if (builds) live.passLive();
+          else if (!readBuilt()) whole = false;
           else {
-            readBuilt();
             const from = wallMs(), before = live.renderer.three.info.programs?.length ?? 0;
             whole = tryFrame();
             if (runtimeEvents.signal.aborted || disposed) return;

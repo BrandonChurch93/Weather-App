@@ -643,7 +643,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     return flightParts(ids.map((id) => slots.a[id * 4]), parts, base).map((part) => {
       const g = new THREE.InstancedBufferGeometry();
       g.index = base.index; g.setAttribute('position', base.attributes.position);
-      const pick = (from: Float32Array) => { const to = new Float32Array((part.to - part.from) * 4); for (let n = part.from; n < part.to; n++) to.set(from.subarray(ids[n] * 4, ids[n] * 4 + 4), (n - part.from) * 4); return to; };
+      const pick = (from: Float32Array) => { const to = new Float32Array((part.to - part.from) * 4); for (let n = part.from, o = 0; n < part.to; n++, o += 4) { const i = ids[n] * 4; to[o] = from[i]; to[o + 1] = from[i + 1]; to[o + 2] = from[i + 2]; to[o + 3] = from[i + 3]; } return to; };
       g.setAttribute('aSlot', new THREE.InstancedBufferAttribute(pick(slots.a), 4)); g.setAttribute('aSlot2', new THREE.InstancedBufferAttribute(pick(slots.b), 4));
       g.instanceCount = part.to - part.from; g.userData.part = part; return g;
     });

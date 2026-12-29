@@ -66,6 +66,28 @@ const slotsMade = new Map<string, { a: Float32Array; b: Float32Array; list: Slot
 /** A list made elsewhere (off the page's thread, ../prebuild.ts): the next `buildSlots` of the same numbers takes it, once. */
 export function primeSlots(key: string, made: { a: Float32Array; b: Float32Array; list: Slot[] }): void { slotsMade.set(key, made); }
 
+/** The numbers of a slot in a flat list (`flatSlots`): its six, then its list's number (none: not a number). */
+const FLAT = 7;
+/**
+ * A list of slots as numbers alone, to cross from a worker to the page with nothing copied: a list of 40,000 objects
+ * sent as it stands is read by the page's thread one object at a time (MEASURED Dec 28, 2026, software drawing: 49 and
+ * 73 ms for the two lists of a page, two tasks over 50 ms). Whole numbers of 64 bits: the list read back is the list.
+ */
+export function flatSlots(list: readonly Slot[]): Float64Array {
+  const flat = new Float64Array(list.length * FLAT);
+  list.forEach((s, n) => { flat.set([s.birth, s.x, s.z, s.sizeMm, s.beadY, s.fallShownS, s.tier ?? NaN], n * FLAT); });
+  return flat;
+}
+/** The list `flatSlots` was given, to the bit: each slot with the names it had, in their order. */
+export function slotsOfFlat(flat: Float64Array): Slot[] {
+  const list: Slot[] = new Array(flat.length / FLAT);
+  for (let n = 0, o = 0; n < list.length; n += 1, o += FLAT) {
+    const tier = flat[o + 6];
+    list[n] = Number.isNaN(tier) ? { birth: flat[o], x: flat[o + 1], z: flat[o + 2], sizeMm: flat[o + 3], beadY: flat[o + 4], fallShownS: flat[o + 5] } : { birth: flat[o], x: flat[o + 1], z: flat[o + 2], sizeMm: flat[o + 3], beadY: flat[o + 4], fallShownS: flat[o + 5], tier };
+  }
+  return list;
+}
+
 export function buildSlots(...args: SlotArgs): { a: Float32Array; b: Float32Array; list: Slot[] } {
   const key = slotsKey(...args), held = slotsMade.get(key);
   if (held) { slotsMade.delete(key); return held; }
