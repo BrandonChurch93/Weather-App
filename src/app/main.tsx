@@ -14,7 +14,7 @@ import { createVisitorGraphics, forcedPictureAsked, simplePicturesAsked } from '
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { awayItem, awayOf, visitorWarmPlans } from './warm';
-import { bootCover, evenPace, readingsCurtain, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_MOST_MS, COVER_WALK_MOST_SECONDS, FORECAST_DEADLINE_MS, GRAPHICS_AFTER_FORECAST_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, GRAPHICS_DEADLINE_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
+import { bootCover, evenPace, readingsCurtain, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, SIMPLE_WALK_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
@@ -489,6 +489,8 @@ const source = createSource(config, address, {
   let direct = false;
   /** The counts of the artwork begin anew: a frame drawn before now is not one of the page arrived at. */
   const steadyAnew = (): void => { owed.stale = owed.out; steady.drawn = steady.completed = 0; };
+  /** The longest a walk holds the picture, seconds: behind the cover; while the simple picture stands in its place (nothing is held from the visitor); at a change of view in sight. */
+  const walkMost = (): number => (covering ? COVER_WALK_MOST_SECONDS : !visitorFrameReady ? SIMPLE_WALK_MOST_SECONDS : VIEW_WALK_MOST_SECONDS);
   /** The readings wait for their artwork: since when, since when it has stood, and the least it stands alone. */
   let readingsWait: { from: number; stoodAt: number | null; alone: number } | null = null;
   /** The cover still stands over the page made beneath it, waiting for the display's pace (`revealScene`). */
@@ -497,6 +499,16 @@ const source = createSource(config, address, {
   let pendingTab: VisitorTab | null = null;
   /** The light scene leaves by a fade where the canvas takes its place in sight. */
   let lightLeaving = false;
+  /** The simple picture's readings are leaving for the 3D picture to take its place (`completeVisitorFrame`). */
+  let handingOver = false;
+  /**
+   * The canvas is out of sight (the cover or the simple picture stands in its place) and its frames are being tried
+   * for the programs they need (`tryFrame`): it is drawn SMALL meanwhile. A try draws for real whatever needed no new
+   * program, again at each try, and a frame not seen is as well drawn in few pixels: MEASURED Dec 28, 2026, software
+   * drawing, Denver on a clear night at 1440x900, a frame took the card 2.6 to 5.3 s at its own size, so five tries
+   * took 17 s. It takes its own size in the tick that draws the frame the visitor is to see.
+   */
+  let drawnSmall = false;
   /** The canvas owes a change of size for a new level: taken in the tick that draws the next frame. */
   let resizeDue = false;
   /** Told by the page: what the canvas is about to draw may have changed, so its doors are walked before the next frame. */
@@ -515,9 +527,12 @@ const source = createSource(config, address, {
   const artworkStands = (whole: boolean): boolean => {
     if (graphicsState === 'light') return true;
     const live = runtime;
-    if (graphicsState === 'pending') return false;
+    // The readings have left for the 3D picture to take the simple one's place: they wait for it.
+    if (handingOver) return false;
+    // The simple picture stands in the 3D picture's place until the card has made it (`needsLightScene`): it is the artwork meanwhile.
+    if (graphicsState === 'pending') return true;
     if (!graphics || graphics.mode() === 'light') return true;
-    if (!live || !visitorFrameReady) return false;
+    if (!live || !visitorFrameReady) return true;
     if (steady.walking) return false;
     // The frame made what it drew: one such frame finished by the card is the picture whole. After a walk: two drawn, and the card's word on them.
     if (direct ? steady.drawn < 1 || steady.completed < 1 : steady.drawn < 2 || steady.completed < (whole ? 3 : 2)) return false;
@@ -557,11 +572,14 @@ const source = createSource(config, address, {
       const forecast = forecastIn(covering.id);
       if (forecast && covering.forecastAt === null) { covering.forecastAt = now; uxNote("forecast in"); }
       const stands = artworkStands(true);
-      const late = elapsed >= GRAPHICS_DEADLINE_MS &&
-        (covering.forecastAt === null || now - covering.forecastAt >= GRAPHICS_AFTER_FORECAST_MS || elapsed >= COVER_MOST_MS);
-      firstCover.progress(Math.min(0.96, 0.12 + (forecast ? 0.22 : 0) + (graphicsState === 'light' ? 0.6 : graphicsState === 'webgl' ? 0.1 + 0.46 * (visitorWarmShare?.() ?? 0) : 0) + (stands ? 0.1 : 0)));
-      if (forecast && graphicsState !== 'pending') firstCover.status('Bringing the sky into view…');
-      if ((forecast || elapsed >= FORECAST_DEADLINE_MS) && (stands || late)) revealScene();
+      firstCover.progress(Math.min(0.96, 0.12 + (forecast ? 0.22 : 0) + (graphicsState !== 'webgl' ? 0.6 : 0.1 + 0.46 * (visitorWarmShare?.() ?? 0)) + (stands ? 0.1 : 0)));
+      if (forecast) firstCover.status('Bringing the sky into view…');
+      // THE SIMPLE PICTURE FIRST, ON EVERY MACHINE: the cover waits for the place's forecast and for nothing else. Where
+      // the 3D picture already stands it is what the cover leaves on; where it does not, the simple picture is, with
+      // its readings, and the 3D picture takes its place by a fade once the card has made it (`completeVisitorFrame`).
+      // MEASURED Dec 28, 2026 (software drawing, Denver at dusk, 3D asked for by name): the cover stood 13.3 s for the
+      // picture and the readings came 28.6 s after the place was chosen.
+      if (forecast || elapsed >= FORECAST_DEADLINE_MS) revealScene();
       return;
     }
     if (readingsWait) {
@@ -655,10 +673,8 @@ const source = createSource(config, address, {
     void asked.then((waits) => { if (waits && mine()) { firstCover.status('Finding your location…'); firstCover.progress(0.06); } });
     void Promise.all([lettered, asked]).then(([, waits]) => { if (waits) after(COVER_LOCATING_MOST_MS, lift); else lift(); });
     after(2000, () => { void asked.then((waits) => { if (!waits && mine()) firstCover.lift(); }); });
-    // The picture's program is asked for while the visitor reads the picker: it is on hand when a place is chosen.
-    const idle = (window as unknown as { requestIdleCallback?: (step: () => void, options?: { timeout: number }) => void }).requestIdleCallback;
-    const ask = () => { if (!disposed && graphicsState !== 'light' && !simpleAsked) void import('./graphics/runtime').catch(() => undefined); };
-    if (idle) idle(ask, { timeout: 2500 }); else after(600, ask);
+    // The 3D picture's program is not asked for here: the first page is the simple picture's on every machine, and the
+    // program (1.1 MB, 388 kB packed) is fetched once that page stands and rests (`requestGraphics`).
   }
   /** The readings go and wait for the artwork of the page arrived at. */
   function readingsLeave(): void {
@@ -669,11 +685,48 @@ const source = createSource(config, address, {
     else readingsWait = { from: now, stoodAt: null, alone: ARTWORK_ALONE_MS };
     watch();
   }
+  /**
+   * THE CARD IS JUDGED BEHIND THE SIMPLE PICTURE (the lead's order of Dec 28, 2026, 5:21 PM MST: "if the device cannot
+   * hold a steady frame rate ... stay on or fall back to simple pictures"). Before the 3D picture is shown its frames
+   * are drawn at their own size out of sight, and the card's finished frames give its rate (./graphics/index.ts, the
+   * start probe and the standing rule, which step the level down). The picture takes the simple one's place only at
+   * a level the card holds at `HANDOVER_LEAST_FPS`; a card that has not shown that within `JUDGE_MOST_MS` of drawing
+   * at a level keeps the simple pictures for good (`judgeCard`). MEASURED by the lead on a rented Tesla T4 (the page
+   * before this, a night sky): 11.8 to 38.9 frames a second at rest in 3D, 58 to 60 with the simple pictures.
+   * `graphics=force` (a check's word) is shown whatever the rate.
+   */
+  /** The display's own rate, ticks a second, over the simple picture at rest before the card was asked for anything. `null`: not measured. */
+  let displayFps: number | null = null;
+  const cardHolds = (owner: ReturnType<typeof createVisitorGraphics>): boolean => {
+    if (graphicsWord === 'force') return true;
+    const read = owner.read();
+    return read.judged && read.rate !== null && read.rate >= handoverLeastFps(displayFps);
+  };
+  /** Since when the card has drawn frames of the picture's own size out of sight, to be judged by. */
+  let judgedFrom: number | null = null;
+  function judgeCard(): void {
+    const owner = graphics;
+    if (!owner || visitorFrameReady || handingOver || drawnSmall || judgedFrom === null || graphicsWord === 'force' || owner.mode() === 'light') return;
+    if (document.hidden) { judgedFrom = wallMs(); return; }
+    if (wallMs() - judgedFrom < JUDGE_MOST_MS || cardHolds(owner)) return;
+    const least = Math.round(handoverLeastFps(displayFps)), rate = owner.read().rate, was = owner.mode();
+    if (owner.lighten()) {
+      // A lighter level is tried, as where the rule steps down: its programs are asked for first, out of sight.
+      const mode = owner.mode();
+      uxNote(`the card did not hold ${least} frames a second at ${was} (${rate === null ? 'no rate' : rate.toFixed(1)}): ${mode} is tried`);
+      judgedFrom = null;
+      if (runtime && mode !== 'light') { runtime.setLevel(mode); resizeDue = true; visitorMeet?.(); }
+      return;
+    }
+    uxNote(`the card did not hold ${least} frames a second at ${was} (${rate === null ? 'no rate' : rate.toFixed(1)}): the simple pictures stay`);
+    judgedFrom = null;
+    owner.leave('slow');
+  }
   function lightLeaves(): void {
     if (lightLeaving || disposed) return;
     lightLeaving = true;
     document.documentElement.setAttribute('data-light-leaving', '');
-    after(460, () => {
+    after(LIGHT_LEAVES_MS, () => {
       lightLeaving = false;
       document.documentElement.removeAttribute('data-light-leaving');
       if (!disposed) render();
@@ -682,7 +735,8 @@ const source = createSource(config, address, {
   function completeVisitorFrame(seconds: number) {
     if (disposed || !graphics || graphics.mode() === 'light') return;
     const owner = graphics;
-    const changed = owner.completed(seconds);
+    // A frame drawn small (out of sight, `drawnSmall`) says nothing of the card's rate at the picture's own size.
+    const changed = drawnSmall ? false : owner.completed(seconds);
     // A slow or lost context can synchronously release the runtime here.
     if (disposed || graphics !== owner) return;
     const mode = owner.mode();
@@ -698,12 +752,36 @@ const source = createSource(config, address, {
     if (owed.stale > 0) owed.stale -= 1; else steady.completed += 1;
     if (steady.completed > 0 && steady.completed <= 3) uxNote(`frame ${steady.completed} finished by the card (${mode})`);
     // The canvas comes in sight on a frame that held the whole page (`frameWhole`), finished by the card; under the cover, not before the place's forecast is in it.
-    if (!visitorFrameReady && mode !== 'light' && !steady.walking && steady.drawn > 0 && steady.completed > 0 && (!covering || forecastIn(covering.id))) {
-      visitorFrameReady = true;
-      uxNote('canvas in sight');
-      // In sight (the cover has gone, or never stood for this): the light scene leaves by a fade, not a cut.
-      if (sceneShown && !covering) lightLeaves();
-      render();
+    // And where the simple picture stands in sight: not before the card has shown, on frames of the picture's own size
+    // drawn behind it, that it holds `HANDOVER_LEAST_FPS` (`cardHolds`), and the scene is at rest with every file in hand.
+    if (!visitorFrameReady && !handingOver && !drawnSmall && mode !== 'light' && !steady.walking && steady.drawn > 0 && steady.completed > 0 && (!covering || forecastIn(covering.id)) && (!sceneShown || covering !== null || (cardHolds(owner) && runtime !== null && runtime.moveNow() === null && sceneInHand(runtime.drawn.info())))) {
+      const show = (): void => {
+        visitorFrameReady = true;
+        uxNote('canvas in sight');
+        // In sight (the cover has gone, or never stood for this): the light scene leaves by a fade, not a cut.
+        if (sceneShown && !covering) lightLeaves();
+        render();
+      };
+      if (sceneShown && !covering) {
+        // The simple picture stands in sight. As at a change of view: the readings go first, the two pictures change
+        // places alone, and the readings come back once the fade is over and the 3D picture stands.
+        const read = readingsWait === null && !coverWaitsPace;
+        if (readingsWait) { readingsWait.stoodAt = null; readingsWait.alone = Math.max(readingsWait.alone, LIGHT_LEAVES_MS); }
+        else readingsWait = { from: wallMs(), stoodAt: null, alone: LIGHT_LEAVES_MS };
+        watch();
+        if (read) {
+          handingOver = true;
+          uxNote('simple picture hands over: readings out');
+          curtain.out();
+          after(READINGS_OUT_MS, () => {
+            handingOver = false;
+            if (disposed || graphics !== owner || owner.mode() === 'light') return;
+            show();
+          });
+          return;
+        }
+      }
+      show();
     }
   }
   function startVisitorCanvas(canvas: HTMLCanvasElement) {
@@ -717,6 +795,8 @@ const source = createSource(config, address, {
   }
 function resetVisitorGraphics() {
     visitorFrameReady = false;
+    drawnSmall = false;
+    judgedFrom = null;
     canvasGlass = false;
     graphics?.reset();
   }
@@ -747,6 +827,8 @@ function resetVisitorGraphics() {
   }
   }
   function visitorRatio(width: number, height: number, dpr: number) {
+    // Out of sight (`drawnSmall`): the canvas is drawn small, its shorter side `TRY_SHORT_SIDE_PX` pixels.
+    if (drawnSmall) return Math.min(graphics?.ratio(width, height, dpr) ?? dpr, TRY_SHORT_SIDE_PX / Math.max(1, Math.min(width, height)));
     return graphics?.ratio(width, height, dpr) ?? dpr;
   }
   function visitorFallback() {
@@ -1380,6 +1462,10 @@ function resetVisitorGraphics() {
       if (document.visibilityState === 'hidden') visited();
     }, { signal: appEvents.signal });
   }
+  {
+    // No frame is drawn out of sight: the time a page spent there is not the card's (`judgeCard`).
+    document.addEventListener('visibilitychange', () => { if (judgedFrom !== null) judgedFrom = wallMs(); }, { signal: appEvents.signal });
+  }
 
   const onCanvas = (canvas: HTMLCanvasElement | null) => {
     if (disposed) return;
@@ -1411,9 +1497,25 @@ function resetVisitorGraphics() {
       // that program, and shows its simple pictures as soon as the forecast is in; one that can starts the fetch
       // with its level already known. MEASURED Dec 28, 2026 (a software-drawn browser, Denver, a local copy): the
       // cover began to leave at 1.5 to 1.9 s with the program fetched first, its page was made beneath the cover at 0.6 to 1.0 s with the canvas asked first.
-      if (!startVisitorCanvas(mount.canvas)) { render(); return; }
-      uxNote('program asked');
-      stopGraphicsLoad = startGraphicsLoad(load, current, ready, visitorFallback);
+      // AND NEITHER IS ASKED BEFORE THE FIRST PAGE STANDS (the lead's order of Dec 28, 2026, 5:21 PM MST: "nothing 3D
+      // may block the first usable page"). The simple picture is the first page on every machine; the canvas, the
+      // program and all the card is asked for come after it, once the page has stood at rest for `REST_BEFORE_3D_MS`
+      // (cover gone, readings in, no tab pressed). MEASURED on a rented Tesla T4 by the lead (the page before this):
+      // the Forecast tab could be reached 5.9 to 19.8 s after the load with the 3D picture and 1.4 to 2.7 s without.
+      let restedFrom: number | null = null, restTicks = 0;
+      const begin = (): void => {
+        if (!current()) return;
+        const rests = sceneShown && !covering && !coverWaitsPace && readingsWait === null && pendingTab === null && !document.hidden;
+        if (!rests) { restedFrom = null; restTicks = 0; } else { restedFrom ??= wallMs(); restTicks += 1; }
+        if (restedFrom === null || wallMs() - restedFrom < REST_BEFORE_3D_MS) { appFrame(begin); return; }
+        // The display's own rate over that rest: what the card will be asked to hold (`cardHolds`).
+        if (restTicks > 4) displayFps = (restTicks - 1) / ((wallMs() - restedFrom) / 1000);
+        uxNote(`display ${displayFps === null ? 'not measured' : `${displayFps.toFixed(1)} ticks a second`}: the card must hold ${Math.round(handoverLeastFps(displayFps))}`);
+        if (!startVisitorCanvas(mount.canvas)) { render(); lightMapSoon(); return; }
+        uxNote('program asked');
+        stopGraphicsLoad = startGraphicsLoad(load, current, ready, visitorFallback);
+      };
+      begin();
       return;
     }
     uxNote('program asked');
@@ -1729,9 +1831,37 @@ function resetVisitorGraphics() {
     // (so its buffers go to the card as before), is the door's own, untouched.
     const three = live.renderer.three;
     let kicks = false;
+    // THE CARD HAS NO SUCH WORD ('ask'; src/app/warm.ts, `programsWay`): the doors ask all the same, and a fence set
+    // after each asking stands for the card's word. The card does what it is asked in order, so a fence that has
+    // passed says every program asked for before it is built; reading a fence waits for nothing. Until then nothing
+    // is drawn by those programs (a draw would hold the page's thread for the card), and the next door is not asked
+    // (`doorOf`), so the card is handed one part's programs at a time and the display is drawn between them.
+    let fenced = false;
+    /** The frame asks the card for its programs before it draws ('card' and 'ask'; `tryFrame`, below). */
+    let asksFirst = false;
+    const fences: { fence: WebGLSync; upTo: number }[] = [];
+    /** 'ask': every program made up to this one (three numbers them as it makes them) is built, by the word of a fence passed. */
+    let builtUpTo = -1;
+    const fencesLeft = (): number => {
+      const card = live.renderer.gl;
+      for (let at = fences.length - 1; at >= 0; at -= 1) {
+        let passed = true;
+        try { passed = card.isContextLost() || card.getSyncParameter(fences[at].fence, card.SYNC_STATUS) === card.SIGNALED; } catch { passed = true; }
+        if (passed) { builtUpTo = Math.max(builtUpTo, fences[at].upTo); try { card.deleteSync(fences[at].fence); } catch { /* A lost context holds no fence. */ } fences.splice(at, 1); }
+      }
+      return fences.length;
+    };
+    const setFence = (): void => {
+      const card = live.renderer.gl;
+      const upTo = (three.info.programs ?? []).reduce((most, one) => Math.max(most, one.id), -1);
+      try { const fence = card.fenceSync(card.SYNC_GPU_COMMANDS_COMPLETE, 0); card.flush(); if (fence) fences.push({ fence, upTo }); else builtUpTo = Math.max(builtUpTo, upTo); } catch { builtUpTo = Math.max(builtUpTo, upTo); /* No fence: the programs are linked at their first use. */ }
+    };
     const kicked = { asked: 0, drawn: 0 };
-    const programsOf = (material: Material): { isReady(): boolean }[] => {
-      const held = three.properties.get(material) as { currentProgram?: { isReady(): boolean }; programs?: Map<string, { isReady(): boolean }> };
+    /** Who asked for each program (a door, a try of the frame, a frame): read by the measuring tool, shown to no one. */
+    const askedBy = new Map<number, string>();
+    const tellAskedBy = (who: string): void => { for (const one of three.info.programs ?? []) if (!askedBy.has(one.id)) askedBy.set(one.id, who); };
+    const programsOf = (material: Material): { id: number; isReady(): boolean }[] => {
+      const held = three.properties.get(material) as { currentProgram?: { id: number; isReady(): boolean }; programs?: Map<string, { id: number; isReady(): boolean }> };
       return [...(held.programs?.values() ?? []), ...(held.currentProgram ? [held.currentProgram] : [])];
     };
     const drawsNothing = (scene: Object3D): boolean => {
@@ -1744,6 +1874,22 @@ function resetVisitorGraphics() {
       });
       return any && none;
     };
+    /** The programs of what a draw of `scene` would show are asked of the card: what is hidden, on another layer or wears a material not shown is left out, as the draw leaves it out. */
+    const askSeen = (scene: Object3D, camera: Camera): Set<Material> => {
+      const put: [Mesh, Mesh['material']][] = [];
+      const walk = (one: Object3D, seen: boolean): void => {
+        const shown = seen && one.visible;
+        const mesh = one as Mesh & { isPoints?: boolean; isLine?: boolean; isSprite?: boolean };
+        const material = mesh.material;
+        if (material && (mesh.isMesh || mesh.isPoints || mesh.isLine || mesh.isSprite)) {
+          const worn = shown && one.layers.test(camera.layers) && (Array.isArray(material) || material.visible);
+          if (!worn) { put.push([mesh, material]); (mesh as { material: unknown }).material = undefined; }
+        }
+        for (const child of one.children) walk(child, shown);
+      };
+      walk(scene, true);
+      try { return three.compile(scene, camera) as unknown as Set<Material>; } finally { for (const [mesh, material] of put) mesh.material = material; }
+    };
     /** One call of a door: the part's own, or (`part@route`) the part's handed the frame of a view one tap away. */
     const meetDoor = (listed: string, step?: WarmStep): WarmAnswer => {
       const { part, route } = awayOf(listed);
@@ -1752,7 +1898,16 @@ function resetVisitorGraphics() {
     const askingDoor = (part: string, step?: WarmStep): WarmAnswer => {
       const real = three.render;
       three.render = (scene: Object3D, camera: Camera): void => {
-        if (!drawsNothing(scene)) return real.call(three, scene, camera);
+        // 'ask': no draw of a door links on the page's thread, whatever it draws; it is asked for, and drawn only when nothing is waited for.
+        if (!fenced && !drawsNothing(scene)) return real.call(three, scene, camera);
+        const before = three.info.programs?.length ?? 0;
+        if (fenced) {
+          askSeen(scene, camera);
+          if ((three.info.programs?.length ?? 0) > before) setFence();
+          else if (unlinked() === 0) { kicked.drawn += 1; return real.call(three, scene, camera); }
+          kicked.asked += 1;
+          return;
+        }
         const made = three.compile(scene, camera) as unknown as Set<Material>;
         if ([...made].every((material) => programsOf(material).every((program) => program.isReady()))) { kicked.drawn += 1; return real.call(three, scene, camera); }
         kicked.asked += 1;
@@ -1760,11 +1915,14 @@ function resetVisitorGraphics() {
       try { return meetDoor(part, step); } finally { three.render = real; }
     };
     /** The programs the card has not said are built; none where it links on the page's thread. */
-    const unlinked = (): number => (kicks ? (three.info.programs ?? []).filter((program) => !(program as unknown as { isReady(): boolean }).isReady()).length : 0);
+    const unlinked = (): number => (kicks ? (fenced ? fencesLeft() : 0) + (three.info.programs ?? []).filter((program) => !(program as unknown as { isReady(): boolean }).isReady()).length : 0);
     const doorOf = (part: string, step?: WarmStep): WarmAnswer => {
       if (!visitor) return live.warmPart(part, step);
-      const from = wallMs(), said = kicks ? askingDoor(part, step) : meetDoor(part, step), took = (wallMs() - from) / 1000;
+      // 'ask': a door is not asked while the card is still at what the door before it asked for; the list asks again after a tick of the display.
+      if (fenced && unlinked() === 0) readBuilt();
+      const from = wallMs(), said = fenced && unlinked() > 0 ? 'wait' : kicks ? askingDoor(part, step) : meetDoor(part, step), took = (wallMs() - from) / 1000;
       const door = uxDoors.get(part) ?? { calls: 0, waits: 0, seconds: 0, longest: 0 };
+      tellAskedBy(part);
       door.calls += 1; if (said === 'wait') door.waits += 1; door.seconds += took; door.longest = Math.max(door.longest, took);
       uxDoors.set(part, door);
       return said;
@@ -1800,7 +1958,7 @@ function resetVisitorGraphics() {
       warmWrites += 1;
       // A visitor's page: what the arriving view draws, whole, before its frame; then the views one tap away (the
       // four tabs, for the weather in hand), behind the cover while its budget lasts and behind the page after it.
-      const plans = visitor && warmPlan === 'first' ? visitorWarmPlans(registered, warmFor, soonParts(), kicks ? 'card' : direct ? 'frame' : 'doors', awayParts()) : warmPlans(registered, warmFor, warmPlan);
+      const plans = visitor && warmPlan === 'first' ? visitorWarmPlans(registered, warmFor, soonParts(), fenced ? 'ask' : direct ? 'frame' : kicks ? 'card' : 'doors', awayParts()) : warmPlans(registered, warmFor, warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
       preloader.list([...preloaderOwn, ...warm.cover.read().listed, ...preloaderLast]);
     };
@@ -1844,7 +2002,7 @@ function resetVisitorGraphics() {
     walking = true;
       const now = () => liveClock?.seconds() ?? 0;
       // A visitor's walk never holds the picture for ever: a door that waits on a file is left to its first use.
-      const began = now(), most = covering ? COVER_WALK_MOST_SECONDS : VIEW_WALK_MOST_SECONDS;
+      const began = now(), most = walkMost();
       const one = () => {
       for (const until = now() + (stepWalk ? WARM_STEP_TURN_SECONDS : 0); ;) {
         if (!ownsRuntime()) return settle();
@@ -2182,17 +2340,84 @@ function resetVisitorGraphics() {
       if (!last) return true;
       return live.restParts().every((part) => last.builtParts.includes(part) || last.standInParts.includes(part));
     };
+    // THE FRAME ASKS FIRST ('card' and 'ask'; src/app/warm.ts, `programsWay`). A draw by a program the card has not
+    // built holds the page's thread until it has (three reads the program's uniforms at its first use, and that read
+    // waits). MEASURED Dec 28, 2026, software drawing, Denver on a clear night, the frame linking its own: every ms of
+    // the 6.2 s and 2.6 s the first two frames held the page was that one read (`getProgramParameter`), 34 times; and
+    // the forecast, answered meanwhile, was not taken in until the first was over (8.2 s after the place was chosen).
+    // So the frame is TRIED before it is drawn (`tryFrame`): it runs as it will, and each of its draws first ASKS the
+    // card for the programs of what the draw would show (`askSeen`: three's `compile`, nothing waited for). A draw
+    // that needed nothing new is drawn, as ever. The first draw into a target of the page's own that asked for
+    // something ends the try there (nothing later in the frame may be drawn out of order: a part draws some of its
+    // pictures once and keeps them); the frame is tried again when the card says those are built, and so on until a
+    // try asks for nothing. The canvas itself is never drawn to in a try, so no part-made picture is shown: its draws
+    // ask and go on. Then the frame is drawn, and links nothing. Exactly the programs the frame draws by are made, and
+    // the page's thread waits for none of them.
+    /** What a try throws to end the frame where the card must build first. Never seen outside `tryFrame`. */
+    const TRY_ENDS = new Error('the card builds first');
+    let tryDue = false, tryFrom = 0, tries = 0, triesAsked = 0;
+    /** The card is still building what it was asked for. */
+    const cardBuilds = (): boolean => unlinked() > 0;
+    /**
+     * A program's first use reads its uniforms from the card, and that read waits for everything the card was handed
+     * before it: behind a frame's draws on a slow card that was seconds (MEASURED Dec 28, 2026, software drawing: 1.9 s
+     * for one read, the program built long before). So each program is read once here, when the card has just said it
+     * is at rest.
+     */
+    const read = new WeakSet<object>();
+    const readBuilt = (): void => {
+      for (const program of three.info.programs ?? []) {
+        if (read.has(program)) continue;
+        read.add(program);
+        try { const one = program as unknown as { getUniforms(): unknown; getAttributes(): unknown }; one.getUniforms(); one.getAttributes(); } catch { /* A program that did not link says so at its first draw. */ }
+      }
+    };
+    /** One try of the frame in hand. True: it asked the card for nothing, so the frame can be drawn. */
+    const tryFrame = (): boolean => {
+      const render = three.render, clear = three.clear, into = three.getRenderTarget();
+      const count = (): number => three.info.programs?.length ?? 0;
+      /** A program the card was asked for and has not said is built: a draw by it would hold the page for the card. */
+      const waits = (worn: Set<Material>): boolean => {
+        for (const material of worn) for (const program of programsOf(material)) if ((fenced && program.id > builtUpTo) || !program.isReady()) return true;
+        return false;
+      };
+      if (fenced) fencesLeft();
+      let asked = 0, whole = true;
+      three.render = (scene: Object3D, camera: Camera): void => {
+        const before = count();
+        const worn = askSeen(scene, camera);
+        asked += count() - before;
+        if (asked === 0 && !waits(worn)) {
+          // Nothing of this draw is waited for: into a target of the page's own it is drawn, as ever. The canvas is never drawn to in a try.
+          if (three.getRenderTarget() !== null) render.call(three, scene, camera);
+          return;
+        }
+        whole = false;
+        // The canvas: asked for, never drawn in a try. A target of the page's own: the try ends here.
+        if (three.getRenderTarget() !== null) throw TRY_ENDS;
+      };
+      three.clear = (color?: boolean, depth?: boolean, stencil?: boolean): void => { if (three.getRenderTarget() !== null) clear.call(three, color, depth, stencil); };
+      try { drawOne(); } catch (error) { if (error !== TRY_ENDS) throw error; } finally { three.render = render; three.clear = clear; three.setRenderTarget(into); }
+      if (asked > 0 && fenced) setFence();
+      tellAskedBy(`try ${tries + 1}`);
+      triesAsked += asked;
+      return whole;
+    };
     const meetArriving = (): void => {
       const key = `${live.partsOf().join(' ')}|${graphics?.mode() ?? ''}|${frameWidth()}x${frameHeight()}`;
       if (key === metKey) return;
       metKey = key;
       writeWarm();
       afterOver = false;
+      if (asksFirst) {
+        tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0;
+        if (!visitorFrameReady && !drawnSmall) { drawnSmall = true; resizeDue = true; }
+      }
       if (direct) {
         // THE FRAME MAKES WHAT IT DRAWS: no door before it, so it links the programs of this view and weather alone
         // (MEASURED Dec 28, 2026, software drawing, Denver sunny: 34 programs, where the doors made 69 and the frame
         // ten more). What else a part can ever wear is made behind the page at rest (the second list).
-        uxNote(`frame makes its own (${live.renderer.three.info.programs?.length ?? 0} programs): ${live.partsOf().join(' ')}`);
+        uxNote(`${asksFirst ? 'frame asks for its own' : 'frame makes its own'} (${live.renderer.three.info.programs?.length ?? 0} programs): ${live.partsOf().join(' ')}`);
         steady.walking = false;
         steadyAnew();
         return;
@@ -2208,7 +2433,7 @@ function resetVisitorGraphics() {
         // What changed while the doors were walked is met before the next frame.
         if (meetDue) queueTick();
       };
-      const began = wallMs(), most = (covering ? COVER_WALK_MOST_SECONDS : VIEW_WALK_MOST_SECONDS) * 1000;
+      const began = wallMs(), most = walkMost() * 1000;
       /** The walk asked the card for its programs: the picture is held until the card has built them, or the walk's time is up. */
       const linked = (): Promise<void> => new Promise((resolve) => {
         if (!kicks) return resolve();
@@ -2257,7 +2482,7 @@ function resetVisitorGraphics() {
     if (visitor) {
       const owner = graphics;
       // A walk of the doors draws no frame: the watch for a card that stopped answering is not run against it.
-      if (owner && walking) owner.reset();
+      if (owner && (walking || tryDue)) owner.reset();
       if (!owner || !owner.active(began) || graphics !== owner || runtime !== live) return;
       if (meetDue && !walking) { meetDue = false; meetArriving(); }
     }
@@ -2288,13 +2513,61 @@ function resetVisitorGraphics() {
         const width = frameWidth(), height = frameHeight();
         live.resize(width, height, visitorRatio(width, height, window.devicePixelRatio), false);
       }
+      if (visitor && tryDue) {
+        const late = wallMs() - tryFrom >= walkMost() * 1000;
+        // In sight (a change of view, the readings out): no frame while the card is at what the try before asked
+        // for, and motion time stands, so the view's move begins on the frame that is drawn.
+        const unseen = !visitorFrameReady;
+        const builds = cardBuilds();
+        if (builds && !late && !unseen) { heldTicks += 1; queueTick(); return; }
+        let whole = late;
+        if (!late) {
+          // Out of sight (the cover, or the simple picture, stands in the canvas's place): the interface over it is
+          // drawn by the picture's times, so those go on through the tries: with the try (it takes the times of a
+          // frame), or alone while the card builds (`passLive`: nothing is handed to a card at work). What the frame
+          // draws by then stands at rest.
+          if (unseen) { pointerFrame(); pictureClock!.frame(); }
+          if (builds) live.passLive();
+          else {
+            readBuilt();
+            const from = wallMs(), before = live.renderer.three.info.programs?.length ?? 0;
+            whole = tryFrame();
+            if (runtimeEvents.signal.aborted || disposed) return;
+            const asked = (live.renderer.three.info.programs?.length ?? 0) - before;
+            if (asked > 0) { tries += 1; if (tries <= 3 || wallMs() - from >= 50) uxNote(`try ${tries}: asked the card for ${asked} in ${Math.round(wallMs() - from)} ms`); }
+          }
+        }
+        if (!whole) {
+          if (unseen) {
+            takeShown(live);
+            const timeMoved = takeTime(live);
+            const heldWent = heldMoved;
+            heldMoved = false;
+            if (takeLand(live) || timeMoved || heldWent) flushSync(render);
+          }
+          heldTicks += 1; queueTick(); return;
+        }
+        tryDue = false;
+        uxNote(late ? `the card was waited for ${Math.round(wallMs() - tryFrom)} ms (${unlinked()} left): the frame links the rest` : `frame asked for: ${triesAsked} programs in ${tries} tries, ${Math.round(wallMs() - tryFrom)} ms`);
+      }
+      // The frame the visitor is to see (the place's forecast is in it, and nothing is left to ask the card for): at its own size.
+      if (visitor && drawnSmall && (!covering || forecastIn(covering.id))) {
+        drawnSmall = false;
+        const width = frameWidth(), height = frameHeight();
+        live.resize(width, height, visitorRatio(width, height, window.devicePixelRatio), false);
+        steadyAnew();
+        graphics?.reset();
+        judgedFrom = wallMs();
+        uxNote('canvas takes its own size');
+      }
       pointerFrame();
       pictureClock!.frame();
       const at = pictureClock!.seconds();
       const drawFrom = visitor ? wallMs() : 0, programsBefore = visitor ? live.renderer.three.info.programs?.length ?? 0 : 0;
       drawOne();
       if (runtimeEvents.signal.aborted || disposed) return;
-      if (visitor) owed.out += 1;
+      if (visitor) { owed.out += 1; judgeCard(); }
+      if (runtimeEvents.signal.aborted || disposed || runtime !== live) return;
       // A frame that does not yet hold every body of the page arrived at (the mover is told the address a frame late,
       // the interface's boxes one more) is not its artwork: the counts begin after it.
       // Asked only while something waits on the answer: the rest frame is staged for it.
@@ -2419,14 +2692,16 @@ function resetVisitorGraphics() {
       // Nothing is drawn that was not made first: the doors of what the first frame draws are walked before it.
       visitorMeet = () => { if (ownsRuntime()) meetDue = true; };
       const way = programsWay(three.extensions.has('KHR_parallel_shader_compile'), window.location.search);
-      direct = way === 'frame';
-      kicks = way === 'card';
+      direct = way === 'frame' || way === 'ask';
+      kicks = way === 'card' || way === 'ask';
+      fenced = way === 'ask';
+      asksFirst = kicks;
       // A program linked once is never linked again on this page: a view come back to finds its programs standing (src/core/renderer.ts).
       const keptPrograms = live.renderer.keepPrograms?.() ?? (() => 0);
-      uxNote(`programs: ${way === 'frame' ? 'each frame links its own' : way === 'card' ? 'asked of the card ahead, built off the page' : 'doors first'}`);
+      uxNote(`programs: ${way === 'frame' ? 'each frame links its own' : way === 'card' ? 'asked of the card ahead, built off the page' : way === 'ask' ? 'each frame asks the card for its own before it draws, a fence after each asking' : 'doors first'}`);
       visitorWarmShare = () => { const read = warm.cover.read(); return read.listed.length === 0 ? 0 : read.done / read.listed.length; };
       // The readout of a visitor's page for a check (tools/ux-measure.mjs): the walk, the frames, the card's rate and level.
-      Object.assign(window.drawn as object, { visitor: () => ({ ...steady, way: kicks ? 'card' : direct ? 'frame' : 'doors', kicked: { ...kicked }, unlinked: unlinked(), programsMade: three.info.programs?.length ?? 0, keptPrograms: keptPrograms(), programKeys: () => (three.info.programs ?? []).map((one) => [one.id, one.name, one.cacheKey]), log: uxNotes, doors: [...uxDoors].map(([part, d]) => ({ part, ...d })), programs: (live.drawn.info() as { pipeline?: { programs?: number } }).pipeline?.programs ?? null, walkingNow: walking, meetDue, metKey, graphics: graphics?.read() ?? null, level: graphics?.mode() ?? null, covering: covering !== null, sceneShown, curtain: curtain.read(), frameReady: visitorFrameReady, lacking: partsLacking(live.drawn.info()) }) });
+      Object.assign(window.drawn as object, { visitor: () => ({ ...steady, way: fenced ? 'ask' : kicks ? 'card' : direct ? 'frame' : 'doors', kicked: { ...kicked }, unlinked: unlinked(), programsMade: three.info.programs?.length ?? 0, keptPrograms: keptPrograms(), programKeys: () => { tellAskedBy('frame'); return (three.info.programs ?? []).map((one) => [one.id, one.name, askedBy.get(one.id) ?? '', (one.program as unknown as { drawnBy?: number }).drawnBy ?? null, one.cacheKey]); }, log: uxNotes, doors: [...uxDoors].map(([part, d]) => ({ part, ...d })), programs: (live.drawn.info() as { pipeline?: { programs?: number } }).pipeline?.programs ?? null, walkingNow: walking, meetDue, metKey, graphics: graphics?.read() ?? null, level: graphics?.mode() ?? null, covering: covering !== null, sceneShown, curtain: curtain.read(), frameReady: visitorFrameReady, lacking: partsLacking(live.drawn.info()) }) });
       meetDue = true;
       queueTick();
     } else if (address.mode === 'live' && levelWord === null && gate.read().mode !== 'off') {

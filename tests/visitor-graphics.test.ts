@@ -123,6 +123,30 @@ describe('visitor graphics', () => {
     expect(g.mode()).toBe('low');
     expect(run(60, 760)).toBe(0);
   });
+  // THE PAGE'S OWN STEP (Dec 28, 2026; src/app/main.tsx, `judgeCard`): a level drawn above its floor and under the
+  // rate the page asks before it shows the 3D picture is left for a lighter one, for good; at the lightest, the simple pictures.
+  it('steps down for good when the page asks, says no at the lightest level, and leaves for the simple pictures once', () => {
+    const { g, run, fallback } = rig();
+    expect(run(40, 40)).toBe(1);
+    expect(g.mode()).toBe('medium');
+    expect(g.lighten()).toBe(true);
+    expect(g.mode()).toBe('low');
+    expect(g.read().rate).toBeNull();
+    expect(g.lighten()).toBe(false);
+    expect(run(60, 760)).toBe(0);
+    expect(g.mode()).toBe('low');
+    g.leave('slow');
+    g.leave('slow');
+    expect(g.mode()).toBe('light');
+    expect(fallback).toHaveBeenCalledTimes(1);
+    expect(g.lighten()).toBe(false);
+  });
+  it('never steps down or leaves under the check word', () => {
+    const { g } = rig('GPU', 8, 'https://example.test/Weather-App/?graphics=force');
+    expect(g.lighten()).toBe(false);
+    g.leave('slow');
+    expect(g.mode()).toBe('high');
+  });
   it('lets initially constrained devices earn a higher tier', () => {
     const { g, run } = rig('GPU', 4);
     expect(g.mode()).toBe('medium');

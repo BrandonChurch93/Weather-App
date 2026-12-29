@@ -72,6 +72,37 @@ export const READINGS_MOST_MS = 6_000;
 export const VIEW_WALK_MOST_SECONDS = 3;
 /** The longest a walk of the doors holds the first frame behind the cover, seconds. */
 export const COVER_WALK_MOST_SECONDS = 11;
+/**
+ * The longest the card is waited for while the simple picture stands in the 3D picture's place, seconds: nothing is
+ * held back from the visitor meanwhile (the page is read and answers a finger), so the wait is a long one, and a
+ * frame that would have to link its own programs on the page's thread is put off for as long.
+ */
+export const SIMPLE_WALK_MOST_SECONDS = 60;
+/** The simple picture's fade where the 3D picture takes its place in sight, ms (src/app/visitor.css, `data-light-leaving`: 420 ms, and a tick or two). */
+/** How long the first page (the simple picture and its readings) stands at rest before the 3D picture is asked for at all, ms. */
+export const REST_BEFORE_3D_MS = 600;
+/** The least rate, frames a second, the card must hold behind the simple picture for the 3D picture to take its place (src/app/main.tsx, `cardHolds`), on a display that ticks 60 times a second or more. */
+export const HANDOVER_LEAST_FPS = 45;
+/** The least that rate is ever asked to be: a display held to 30 ticks a second (a phone saving power) is held by a card that draws each of them. */
+export const HANDOVER_FLOOR_FPS = 25;
+/**
+ * The rate the card must hold for THIS display: `HANDOVER_LEAST_FPS`, or 0.85 of the display's own ticks where it
+ * ticks slower than that asks (measured over the simple picture at rest, before anything is asked of the card), never
+ * under `HANDOVER_FLOOR_FPS`. `null`: the display's rate was not measured.
+ */
+export function handoverLeastFps(displayFps: number | null): number {
+  if (displayFps === null || !Number.isFinite(displayFps) || displayFps <= 0) return HANDOVER_LEAST_FPS;
+  return Math.max(HANDOVER_FLOOR_FPS, Math.min(HANDOVER_LEAST_FPS, 0.85 * displayFps));
+}
+/**
+ * The longest the card is given to show that rate at one level, ms: the start probe (0.35 s) and two windows of the
+ * standing rule (0.85 s each), by which the rule has stepped the level down itself if the card is under the level's
+ * floor. Past it the page steps the level down (`lighten`); at the lightest the simple pictures stay for good (`judgeCard`).
+ */
+export const JUDGE_MOST_MS = 2500;
+/** The shorter side of the canvas, in pixels, while it is out of sight and its frames are tried (`drawnSmall`, src/app/main.tsx). */
+export const TRY_SHORT_SIDE_PX = 128;
+export const LIGHT_LEAVES_MS = 460;
 
 interface Hands {
   status(text: string): void;

@@ -163,6 +163,18 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
   }
   return {
     mode, level: () => level, reset, active, completed,
+    /** The page's own verdict (src/app/main.tsx, `judgeCard`): the simple pictures from here on, as for any later failure. Never under `graphics=force`. */
+    leave: (why: GraphicsFallback) => { if (!forced) fallback(why); },
+    /** The page's own step down, for good (`judgeCard`: a level the card draws above its floor and under the rate the page asks before it shows the picture). False at the lightest level, and under `graphics=force`. */
+    lighten: (): boolean => {
+      const next = lighter(level);
+      if (forced || reason || disposed || next === null) return false;
+      left.add(level);
+      level = next;
+      changes++;
+      reset();
+      return true;
+    },
     /** Whether the first frames have been judged (the start probe): true for good after the first window, and where nothing is drawn by the card. */
     judged: () => judged || mode() === 'light',
     ratio: (width: number, height: number, dpr: number) => visitorRatio(level, width, height, dpr),

@@ -4,17 +4,17 @@ import { programsWay, visitorWarmPlans, WARM_PIPELINE } from '../src/app/warm';
 // How a visitor's page comes by its programs (src/app/warm.ts): by the card off the page's thread where it can,
 // by the frame alone where it cannot; and what each way lists before the first frame and behind the page at rest.
 describe('the way a visitor page makes its programs', () => {
-  it('asks of the card where the card links off the thread, else leaves them to the frame', () => {
-    expect(programsWay(true, '')).toBe('card');
-    expect(programsWay(false, '')).toBe('frame');
-    expect(programsWay(false, '?graphics=force')).toBe('frame');
+  it('has each frame ask the card for its own on every card', () => {
+    expect(programsWay(true, '')).toBe('ask');
+    expect(programsWay(false, '')).toBe('ask');
+    expect(programsWay(false, '?graphics=force')).toBe('ask');
   });
   it('takes a check word in the address, and never the card where the card cannot', () => {
     expect(programsWay(true, '?doors=walk')).toBe('doors');
     expect(programsWay(true, '?graphics=force&doors=after')).toBe('frame');
-    expect(programsWay(false, '?doors=card')).toBe('frame');
+    expect(programsWay(false, '?doors=card')).toBe('ask');
     expect(programsWay(true, '?doors=card&x=1')).toBe('card');
-    expect(programsWay(true, '?indoors=walk')).toBe('card');
+    expect(programsWay(true, '?indoors=walk')).toBe('ask');
   });
 });
 
@@ -38,6 +38,11 @@ describe('the lists of a visitor page', () => {
     const plans = visitorWarmPlans(registered, first, soon, 'card');
     expect(names(plans.cover)).toEqual(first.map((part) => `${part}:frame`));
     expect(names(plans.after)).toEqual([WARM_PIPELINE, 'sky', 'tube', 'icon-boxes', 'water', 'sunny-orb', 'map-slab']);
+  });
+  it('lists nothing before the frame that asks for its own, and after it only what the views one tap away wear', () => {
+    const plans = visitorWarmPlans(registered, first, soon, 'ask', ['tube@week', 'map-slab@map', 'not-registered@map', 'sky@week', 'tube@week']);
+    expect(plans.cover).toEqual([]);
+    expect(names(plans.after)).toEqual(['tube@week:frame', 'sky@week:frame']);
   });
   it('lists nothing for a view that draws nothing', () => {
     expect(visitorWarmPlans(registered, [], soon, 'card')).toEqual({ cover: [], after: [] });

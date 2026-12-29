@@ -159,12 +159,17 @@ const ux = await page.evaluate(() => window.__ux);
 // The page's own readout of its first page (src/app/main.tsx `uxNote`): which way the programs were made, how many, and when each step fell.
 const own = await page.evaluate(() => { const v = window.drawn?.visitor?.(); if (!v) return null; const at = (word) => v.log?.find(([, line]) => line.includes(word))?.[0] ?? null; const from = at('place chosen'); const after = (word) => (at(word) === null || from === null ? null : at(word) - from); return { way: v.way ?? null, programsMade: v.programsMade ?? null, coverLeavesAfterChoiceMs: after('cover leaves'), coverWord: v.log?.find(([, line]) => line.includes('cover leaves'))?.[1] ?? null, canvasInSightAfterChoiceMs: after('canvas in sight'), readingsInAfterChoiceMs: after('readings in') }; }).catch(() => null);
 const load = ux.long.filter(([at]) => at <= settledAt);
+// The display's own pace from the choice of a place to the page at rest: the gaps between two ticks (a tick held back
+// is a picture that stood still, whatever the page's thread was doing).
+const gaps = ux.frames.filter(([at]) => at >= chosenAt && at <= settledAt).map(([, gap]) => gap).sort((x, y) => x - y);
+const firstPageFrames = { ticks: gaps.length, worstGapMs: gaps.at(-1) ?? 0, p95GapMs: gaps[Math.floor(gaps.length * 0.95)] ?? 0, gapsOver100: gaps.filter((gap) => gap > 100).length, gapsOver250: gaps.filter((gap) => gap > 250).length, gapsOver1000: gaps.filter((gap) => gap > 1000).length };
 const report = {
   base: base + query, size: sizeName, slow: flag('slow'), force: flag('force'),
   firstPaintMs: ux.paints['first-paint'] ?? null, firstContentfulPaintMs: ux.paints['first-contentful-paint'] ?? null,
   pickerUsableMs: pickerAt, placeChosenMs: chosenAt,
   readingAfterChoiceMs: readingAt === null ? null : readingAt - chosenAt, pictureAfterChoiceMs: pictureAt === null ? null : pictureAt - chosenAt,
   loadLongTasks: load.length, loadLongTaskMs: load.reduce((sum, [, length]) => sum + length, 0), loadWorstLongMs: Math.max(0, ...load.map(([, length]) => length)),
+  loadLong: load, afterChoiceLong: load.filter(([at]) => at >= chosenAt).map(([at, length]) => [at - chosenAt, length]), firstPageFrames,
   own, moves, errors: [...new Set(errors)].slice(0, 20),
 };
 writeFileSync(join(out, 'report.json'), JSON.stringify({ report, timeline }, null, 1));

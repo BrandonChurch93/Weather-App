@@ -190,18 +190,28 @@ export function warmPlans(registered: readonly string[], first: readonly string[
  * HOW A VISITOR'S PAGE COMES BY ITS PROGRAMS. A door links every program its part can ever wear, one a call, and each
  * call holds the page until the card has linked it: behind the cover that was 69 programs where the first frame
  * draws by 34 (MEASURED Dec 28, 2026, software drawing, Denver sunny, desktop).
- * 'card': the card links off the page's thread (`parallel`: KHR_parallel_shader_compile), so the doors ASK for their
- * programs and wait for none, and the frame is drawn once the card has built them (src/app/main.tsx, `askingDoor`).
- * 'frame': it cannot, so no door is walked before a frame, the frame links its own programs alone, and the doors are
- * walked behind the page at rest.
+ * 'ask', on every card: no door is walked before a frame. The frame is TRIED first (src/app/main.tsx, `tryFrame`):
+ * each of its draws asks the card for the programs of what it would show and waits for none; the page learns that
+ * they are built from the card itself (its own word where it has one, KHR_parallel_shader_compile: `parallel`; and
+ * a fence set after each asking, which tells when the card has done all that was asked before it), and only then is
+ * the frame drawn. So the programs made are the frame's own and no more, and the page's thread is held by none of
+ * them. MEASURED Dec 28, 2026: on a machine that draws in software the frame that linked its own held the page for
+ * six to eight seconds in one piece; on a real card that has the word (a rented Tesla T4, the lead's run) the doors
+ * asking ahead made 50 programs and the first page still held the thread 2.7 to 7.2 s in its longest piece.
+ * 'card': the doors ASK for their programs ahead, all at once, where the card has the word; then the frame is tried
+ * as above. The way before; kept for a check to compare with.
+ * 'frame': no door is walked before a frame and the frame links its own programs alone (each holds the page).
+ * Kept for a check to compare with.
  * 'doors': the doors first, each waited for, as before. A check's words in the address name a way: `doors=walk`
- * ('doors'), `doors=after` ('frame'), `doors=card` ('card', only where the card can).
+ * ('doors'), `doors=after` ('frame'), `doors=ask` ('ask'), `doors=card` ('card', only where the card can).
  */
-export function programsWay(parallel: boolean, search: string): 'card' | 'frame' | 'doors' {
-  const word = /[?&]doors=(walk|after|card)(?:&|#|$)/.exec(search)?.[1];
+export type ProgramsWay = 'card' | 'ask' | 'frame' | 'doors';
+export function programsWay(parallel: boolean, search: string): ProgramsWay {
+  const word = /[?&]doors=(walk|after|card|ask)(?:&|#|$)/.exec(search)?.[1];
   if (word === 'walk') return 'doors';
   if (word === 'after') return 'frame';
-  return parallel ? 'card' : 'frame';
+  if (word === 'card' && parallel) return 'card';
+  return 'ask';
 }
 
 /**
@@ -223,7 +233,7 @@ export const awayOf = (listed: string): { part: string; route: string | null } =
  * the arriving view draws too (the small icons, the panels) is otherwise handed the arriving view's frame alone, and
  * the next view's own dresses and programs were made on the tap. Slabs are left to the list's end, as before.
  */
-export function visitorWarmPlans(registered: readonly string[], first: readonly string[], soon: readonly string[], way: 'card' | 'frame' | 'doors' = 'doors', away: readonly string[] = []): WarmPlans {
+export function visitorWarmPlans(registered: readonly string[], first: readonly string[], soon: readonly string[], way: 'card' | 'frame' | 'doors' | 'ask' = 'doors', away: readonly string[] = []): WarmPlans {
   if (first.length === 0) return { cover: [], after: [] };
   const known = (part: string): boolean => part === WARM_PIPELINE || registered.includes(part);
   const slab = (part: string): boolean => part.endsWith('-slab');
@@ -236,6 +246,10 @@ export function visitorWarmPlans(registered: readonly string[], first: readonly 
     const whole = [...all.filter((part) => !slab(part)), ...all.filter(slab)].map((part): WarmItem => ({ part }));
     const next = away.filter((listed, at) => { const { part } = awayOf(listed); return known(part) && part !== WARM_PIPELINE && !slab(part) && away.indexOf(listed) === at; }).map((part): WarmItem => ({ part, step: 'frame' }));
     const head = whole[0]?.part === WARM_PIPELINE ? 1 : 0;
+    // 'ask': each frame asks the card for exactly what it draws and is not drawn until those are built, so nothing a
+    // part could ever wear is made ahead: only what the views one tap away wear now (MEASURED Dec 28, 2026: the whole
+    // list took a page from 36 programs to 70 and more, most of them never drawn by).
+    if (way === 'ask') return { cover: [], after: next };
     return {
       cover: way === 'card' ? first.map((part): WarmItem => ({ part, step: 'frame' })) : [],
       after: [...whole.slice(0, head), ...next, ...whole.slice(head)],

@@ -307,6 +307,12 @@ export interface Runtime {
   drawn: Drawn;
   /** Live: draws at the injected clock's time. */
   drawLive(): void;
+  /**
+   * Live: the times of a frame at the injected clock's time, and nothing drawn (`drawLive` is this and the draw). For
+   * a visitor's page whose canvas is out of sight while the card builds its programs (src/app/main.tsx, `tryFrame`):
+   * the interface over it is drawn by these times, so they go on.
+   */
+  passLive(): void;
   /** Autopilot: draws the film frame the injected clock stands on. */
   drawAutopilot(): void;
   /** Live and autopilot: the store's address. Where it differs from the one shown, a move starts at the motion time of the next frame drawn. */
@@ -1647,27 +1653,34 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     pixelHash: () => sha256Hex(renderer.readPixels()),
   };
 
+  /** The times of a live frame at the clock's time; nothing is drawn (`Runtime.passLive`). */
+  const passLive = (): void => {
+    if (!clock) return;
+    const seconds = clock.seconds();
+    frameNumber = null;
+    motionBars = liveMotionBarsOf(clock, options.motionClock, config.motion.liveBeatSeconds);
+    if (openingForm !== null && liveFramesDrawn <= OPENING_COUNTS_AFTER_FRAMES) openingZeroBars = motionBars;
+    // The visitor's UI follows wall time even if the weather clock is capped.
+    // Stepped checks and recordings retain the original beat-locked path.
+    const underFinger = hand !== null && hand.dragging;
+    mover = options.visitorMotion && address.mode === 'live'
+      ? followVisitor(mover, shownOf(address), motionBars, { elapsedMs: seconds * 1000, first: liveFramesDrawn === 0, underFinger })
+      : moverOfLiveFrame(mover, shownOf(address), motionBars, liveFramesDrawn === 0, { underFinger });
+    liveFramesDrawn += 1;
+    nowMs = worldStartNow() + seconds * 1000;
+    worldMs = nowMs + hoursFromNow() * HOUR_MS;
+    meetLate();
+  };
+
   return {
     drawn,
     renderer,
     drawLive() {
       if (!clock) return;
-      const seconds = clock.seconds();
-      frameNumber = null;
-      motionBars = liveMotionBarsOf(clock, options.motionClock, config.motion.liveBeatSeconds);
-      if (openingForm !== null && liveFramesDrawn <= OPENING_COUNTS_AFTER_FRAMES) openingZeroBars = motionBars;
-      // The visitor's UI follows wall time even if the weather clock is capped.
-      // Stepped checks and recordings retain the original beat-locked path.
-      const underFinger = hand !== null && hand.dragging;
-      mover = options.visitorMotion && address.mode === 'live'
-        ? followVisitor(mover, shownOf(address), motionBars, { elapsedMs: seconds * 1000, first: liveFramesDrawn === 0, underFinger })
-        : moverOfLiveFrame(mover, shownOf(address), motionBars, liveFramesDrawn === 0, { underFinger });
-      liveFramesDrawn += 1;
-      nowMs = worldStartNow() + seconds * 1000;
-      worldMs = nowMs + hoursFromNow() * HOUR_MS;
-      meetLate();
+      passLive();
       draw();
     },
+    passLive,
     drawAutopilot() {
       if (!clock) return;
       const times = timesAtFrame(Math.floor(clock.seconds() * config.film.fps), { ...captureClock(), worldStartMs: 0 });
