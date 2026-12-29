@@ -1,5 +1,6 @@
-// A CHECK'S WORD FOR THE GLASS (`?glass=light`, `?glass=share`; the lead's order of Dec 29, 2026, 1:16 PM MST). NOT A
-// VISITOR'S PAGE WITHOUT THE WORD: with no word nothing here is read but one name of the page's own that nobody wrote,
+// A WORD FOR THE GLASS (`share`, a visitor's page's own way since the lead's call of Dec 29, 2026, 2:45 PM MST; `?glass=light`
+// a check's word; `?glass=own` a visitor's page with no word, to compare: `visitorGlassWord`). The lead's order of
+// Dec 29, 2026, 1:16 PM MST. WITH NO WORD WRITTEN nothing here is read but one name of the page's own that nobody wrote,
 // every text is the text it was and every draw is drawn as it was; a capture and the film never write the name.
 // The page writes the word once, where it starts (src/app/main.tsx, a visitor's page alone), before any glass is made.
 //
@@ -23,6 +24,18 @@ export type GlassWord = 'light' | 'share';
 export function glassWordAsked(search: string): GlassWord | null {
   const found = /[?&]glass=(light|share)(?:&|#|$)/.exec(search);
   return found ? (found[1] as GlassWord) : null;
+}
+
+/**
+ * THE WORD A VISITOR'S PAGE WRITES (the lead's call of Dec 29, 2026, 2:45 PM MST: `share` is the visitor's way; `light`
+ * stays behind its address). `share` unless the address says otherwise: `?glass=light` the lighter glass, a check's
+ * alone; `?glass=own` no word at all, each count of masses a program of its own as before, to compare the two.
+ * `share` was MEASURED the same on every pixel of the 30 frames of the capture comparison with the word forced there
+ * (Dec 29, 2026); a capture and the film write no word and are as they were.
+ */
+export function visitorGlassWord(search: string): GlassWord | null {
+  if (/[?&]glass=own(?:&|#|$)/.test(search)) return null;
+  return glassWordAsked(search) ?? 'share';
 }
 
 /** The word the page wrote where it started; none on a page that wrote none. */

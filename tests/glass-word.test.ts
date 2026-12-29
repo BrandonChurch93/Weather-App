@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { glassWord, glassWordAsked, noGlassInSea, SHARED_MASSES, sharedMasses } from '../src/world/glass/word';
+import { glassWord, glassWordAsked, noGlassInSea, SHARED_MASSES, sharedMasses, visitorGlassWord } from '../src/world/glass/word';
 import { ROOT } from './helpers';
 
 const page = globalThis as { __glassWord?: string };
@@ -21,6 +21,17 @@ describe("a check's word for the glass", () => {
     expect(glassWordAsked('?glass=lighter')).toBeNull();
     expect(glassWordAsked('?glass=full')).toBeNull();
     expect(glassWordAsked('?noglass=light')).toBeNull();
+  });
+
+  it('a visitor\'s page writes `share` unless the address says `light` or `own`', () => {
+    expect(visitorGlassWord('')).toBe('share');
+    expect(visitorGlassWord('?place=denver&ask=2')).toBe('share');
+    expect(visitorGlassWord('?glass=share')).toBe('share');
+    expect(visitorGlassWord('?glass=light')).toBe('light');
+    expect(visitorGlassWord('?glass=own')).toBeNull();
+    expect(visitorGlassWord('?place=denver&glass=own&moves=film')).toBeNull();
+    expect(visitorGlassWord('?glass=owner')).toBe('share');
+    expect(visitorGlassWord('?glass=lighter')).toBe('share');
   });
 
   it('with no word written changes nothing: the list itself, and the sea keeps its images', () => {
@@ -64,7 +75,7 @@ describe("a check's word for the glass", () => {
 
   it('is written by the page on a visitor\'s page alone, and the glass\'s own text is not asked the word', () => {
     const main = readFileSync(join(ROOT, 'src/app/main.tsx'), 'utf8');
-    expect(main).toContain('const glassWordNow = visitor ? glassWordAsked(window.location.search) : null;');
+    expect(main).toContain('const glassWordNow = visitor ? visitorGlassWord(window.location.search) : null;');
     expect(main.match(/__glassWord\b/g)?.length).toBe(2); // the one line that writes it: its type and its name
     expect(readFileSync(join(ROOT, 'src/world/glass/shaders.ts'), 'utf8')).not.toMatch(/glassWord|noGlassInSea|sharedMasses/);
   });
