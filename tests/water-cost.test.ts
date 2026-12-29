@@ -110,9 +110,10 @@ describe('the cost of the crowns and the rings on the sea (fault 163: the water\
     once('seaCards ? SEA_COST.crownRuns : undefined), capture));');
     once('crownsAt(sCrown, level);');
     // The seam (the lead, Dec 7, 2026, 4:07 AM MT): the rain's own number where a call names none.
-    once('keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {');
+    // (Dec 29, 2026: a rule is named, not a function, so a page's worker can make the runs: src/world/weather/picks.ts.)
+    once('keep: PickKeep = null, parts: number = RAIN.flight.parts) => {');
     once('const rainGeo = byInUse((inUse) => inst(unit, inUse));');
-    once('const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));');
+    once('const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, keepMirror()));');
   });
   it('meets the open sea\'s tile with the pipeline, so a visitor\'s first frame makes neither its target nor the square\'s buffers', () => {
     // FRAME's count of Dec 11, 2026, 7:21 PM MT (D559), and the water's probe (/tmp/madeprobe.mjs on an unminified build, a live Now at level high): in the first frame the card was asked for one

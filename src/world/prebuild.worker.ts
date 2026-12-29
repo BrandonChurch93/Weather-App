@@ -3,6 +3,7 @@
 // the bit. Nothing here reads a clock, the browser's random numbers, or the page.
 import { makeBlueTile, makeVapourNoiseData } from './vapour/noise';
 import { flatSlots, makeSlots, slotsKey } from './weather/slots';
+import { makePicks, type PickRun, type PickAsk } from './weather/picks';
 import { buildNoiseData } from './shared/noise';
 import { fitCloud, type CloudFit, type CloudFitInput } from './glass/shape';
 import { VAPOUR } from './vapour/settings';
@@ -19,13 +20,17 @@ export interface PrebuildAsk {
    */
   parts?: 'seed' | 'layout';
   /** The rain's lists of slots: a list a count, each made from the fit's lobes. */
-  slots: { counts: number[]; k: number; rain: { crownShare: number; areaM: number[]; areaMidM?: number[] }; g: number; S: number; poolMmH?: number };
+  slots: {
+    counts: number[]; k: number; rain: { crownShare: number; areaM: number[]; areaMidM?: number[] }; g: number; S: number; poolMmH?: number;
+    /** The runs the pipeline cuts the lists into at its making (./weather/picks.ts): each made with its count's list. Left out: none. */
+    picks?: PickAsk[];
+  };
 }
 export type PrebuildAnswer =
   | { part: 'vapour'; bytes: Uint8Array }
   | { part: 'noise'; bytes: Uint8Array }
   | { part: 'fit'; fit: CloudFit }
-  | { part: 'slots'; key: string; a: Float32Array; b: Float32Array; /** The list as numbers alone (`flatSlots`). */ flat: Float64Array }
+  | { part: 'slots'; key: string; a: Float32Array; b: Float32Array; /** The list as numbers alone (`flatSlots`). */ flat: Float64Array; /** The list's runs, an asking each (`makePicks`). */ picks: { ask: PickAsk; runs: PickRun[] }[] }
   | { part: 'blue'; bytes: Uint8Array }
   | { part: 'sizes'; vapourSize: number; noiseSize: number; blueSize: number }
   | { part: 'end' };
@@ -42,7 +47,9 @@ scope.onmessage = (event) => {
     for (const count of of.counts) {
       const made = makeSlots(all.seed, count, lobes, of.k, of.rain, of.g, of.S, of.poolMmH);
       const flat = flatSlots(made.list);
-      scope.postMessage({ part: 'slots', key: slotsKey(all.seed, count, lobes, of.k, of.rain, of.g, of.S, of.poolMmH), a: made.a, b: made.b, flat }, [made.a.buffer, made.b.buffer, flat.buffer]);
+      // The list's runs before the list leaves this thread: they are cut from its two attributes.
+      const picks = (of.picks ?? []).filter((pick) => pick.count === count).map((pick) => ({ ask: pick, runs: makePicks(made, pick) }));
+      scope.postMessage({ part: 'slots', key: slotsKey(all.seed, count, lobes, of.k, of.rain, of.g, of.S, of.poolMmH), a: made.a, b: made.b, flat, picks }, [made.a.buffer, made.b.buffer, flat.buffer, ...picks.flatMap(({ runs }) => runs.flatMap((run) => [run.a.buffer, run.b.buffer]))]);
     }
   }
   if (ask.parts !== 'layout') {

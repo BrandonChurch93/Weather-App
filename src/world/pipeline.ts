@@ -26,8 +26,9 @@ import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
-import { bornMidM, buildSlots, slotInUse, type Slot } from './weather/slots';
-import { flightParts, partInFlight, type FlightPart } from './weather/flight';
+import { bornMidM, buildSlots, type Slot } from './weather/slots';
+import { markTriangles, partInFlight, type FlightPart } from './weather/flight';
+import { picksOf, type PickAsk, type PickKeep } from './weather/picks';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
 import { rainCoats, rainDress, rainTurn, rainTurnAt, rainTurnSaid, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
 import { BIRTHS_WHOLE, slotBorn, type RainBirths } from './weather/births';
@@ -330,6 +331,27 @@ export function slotCountsHeld(config: PipelineConfig, layout: NonNullable<Pipel
 }
 /** The numbers of a list of slots but its count and lobes, as `buildSlots` takes them. */
 export const SLOT_REST = { k: GLASS.smoothK, rain: { crownShare: RAIN.crownShare, areaM: RAIN.areaM, areaMidM: (RAIN as { areaMidM?: number[] }).areaMidM }, g: MOTION.g, S: RAIN.S, poolMmH: RAIN.rate.poolMmH };
+/** The rain's mirror on the sea holds the heavier drops only; the crowns' lists the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`). */
+const keepMirror = (): PickKeep => ({ sizeMm: RAIN.mirror.fromMm }), keepCrown = (): PickKeep => ({ w: Math.fround(Number(CROWN.fromMm.toFixed(3))) });
+/** The rain's one mark and the crown's (a capture's and Desktop's; a live iPad or iPhone draws the crown as the rain's card scaled, ./water/cost.ts). */
+const rainCard = (): THREE.PlaneGeometry => new THREE.PlaneGeometry(1, 1), crownTube = (): THREE.CylinderGeometry => new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
+/**
+ * The runs a pipeline cuts its lists of slots into at its making (./weather/picks.ts), for a layout: the strokes',
+ * the mirror's strokes' and the crowns' of each count in use among the levels held, as `inst` below asks for them.
+ * What makes them ahead of it (./prebuild.ts) asks by this; an asking the pipeline does not make is never taken.
+ */
+export function flightPickAsks(config: PipelineConfig, layout: NonNullable<PipelineOptions['layout']>, capture: boolean, level: Level): PickAsk[] {
+  const loopSec = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds;
+  const levelsHeld: readonly Level[] = capture ? [level] : ['high', 'medium', 'low'];
+  const born = (k: number): number => Math.round(RAIN.bornPerShownSecond * loopSec * k);
+  const listOf = new Map(levelsHeld.map((at) => { const k = RAIN.layoutCount[layout] * RAIN.levelCount[at]; return [born(k), born(Math.max(1, k))]; }));
+  const cards = seaLight(layout, capture), card = markTriangles(rainCard()), crown = cards ? card : markTriangles(crownTube());
+  return [...listOf].flatMap(([inUse, count]): PickAsk[] => [
+    { inUse, count, keep: null, parts: RAIN.flight.parts, triangles: card },
+    { inUse, count, keep: keepMirror(), parts: RAIN.flight.parts, triangles: card },
+    { inUse, count, keep: keepCrown(), parts: cards ? SEA_COST.crownRuns : RAIN.flight.parts, triangles: crown },
+  ]);
+}
 /**
  * What the large cloud's fit is made from (./glass/shape.ts, `fitCloud`), for a layout: the pipeline's own ask, and
  * the ask of whoever makes the fit ahead of it (./prebuild.ts). `heightM`: the height the fit starts from (`fitStartHeightM` on a page).
@@ -527,7 +549,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const PREMUL_FACTORS = { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
   const PREMUL = { blending: THREE.CustomBlending, ...PREMUL_FACTORS, transparent: true };
   const quad = new THREE.PlaneGeometry(2, 2);
-  const unit = new THREE.PlaneGeometry(1, 1);
+  const unit = rainCard();
   const single = (mesh: THREE.Mesh) => { const s = new THREE.Scene(); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; s.add(mesh); return s; };
 
   // Sky and sea.
@@ -637,14 +659,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // list's order, and of them only the ones `keep` names; set here, where the layout is known, never by the frame.
   // The list is cut by birth into runs (./weather/flight.ts): one geometry a run, drawn in the list's order.
   // `parts`: how many runs (the rain's own number where a call names none; the sea's crowns name theirs, ./water/cost.ts).
-  const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {
+  // The numbers (which slots, the cut, each run's share of the two attributes) are ./weather/picks.ts's: made there,
+  // or on a page taken from what its worker made ahead of this making (./prebuild.ts, `flightPickAsks`).
+  const inst = (base: THREE.BufferGeometry, inUse: number, keep: PickKeep = null, parts: number = RAIN.flight.parts) => {
     const count = listOf.get(inUse)!, slots = slotsBy.get(count)!; // the count's own list, whichever is in hand
-    const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));
-    return flightParts(ids.map((id) => slots.a[id * 4]), parts, base).map((part) => {
+    return picksOf(slots, { inUse, count, keep, parts, triangles: markTriangles(base) }).map(({ part, a, b }) => {
       const g = new THREE.InstancedBufferGeometry();
       g.index = base.index; g.setAttribute('position', base.attributes.position);
-      const pick = (from: Float32Array) => { const to = new Float32Array((part.to - part.from) * 4); for (let n = part.from, o = 0; n < part.to; n++, o += 4) { const i = ids[n] * 4; to[o] = from[i]; to[o + 1] = from[i + 1]; to[o + 2] = from[i + 2]; to[o + 3] = from[i + 3]; } return to; };
-      g.setAttribute('aSlot', new THREE.InstancedBufferAttribute(pick(slots.a), 4)); g.setAttribute('aSlot2', new THREE.InstancedBufferAttribute(pick(slots.b), 4));
+      g.setAttribute('aSlot', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('aSlot2', new THREE.InstancedBufferAttribute(b, 4));
       g.instanceCount = part.to - part.from; g.userData.part = part; return g;
     });
   };
@@ -659,14 +681,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   };
   // The longest and the shortest fall, in shown seconds (the longest with the hover's rise: `slotY0`).
   const fallS = (y: number) => Math.sqrt(2 * y / MOTION.g) / RAIN.S;
-  const fallMostS = (inUse: number) => fallS(slotsBy.get(listOf.get(inUse)!)!.list.reduce((m, sl) => Math.max(m, sl.beadY), 0) + Math.abs(hover.x));
-  const fallLeastS = (inUse: number) => slotsBy.get(listOf.get(inUse)!)!.list.reduce((m, sl) => Math.min(m, sl.fallShownS), Infinity);
+  // A list's highest bead and its shortest fall are the list's own and never change: read through the list once a list, not once an asking (three scenes a count ask).
+  const beadMostOf = new Map<number, number>(), fallLeastOf = new Map<number, number>();
+  const listsOnce = (held: Map<number, number>, count: number, read: (list: Slot[]) => number): number => { if (!held.has(count)) held.set(count, read(slotsBy.get(count)!.list)); return held.get(count)!; };
+  const fallMostS = (inUse: number) => fallS(listsOnce(beadMostOf, listOf.get(inUse)!, (list) => list.reduce((m, sl) => Math.max(m, sl.beadY), 0)) + Math.abs(hover.x));
+  const fallLeastS = (inUse: number) => listsOnce(fallLeastOf, listOf.get(inUse)!, (list) => list.reduce((m, sl) => Math.min(m, sl.fallShownS), Infinity));
   const rainGeo = byInUse((inUse) => inst(unit, inUse));
   const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, level, lean: slotU.uLeanK, bornM: bornMidM(slots.list) });
   const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
   const sRainBy = byInUse((inUse) => inFlight(rainGeo.get(inUse)!, rainMat, 0, RAIN.hangShownS + fallMostS(inUse))); // a drop is drawn from its birth to its landing
   // The rain's mirror on the sea (the rain's lines): a share of the list, the heavier drops only. The sea's ripples break the image of a speck.
-  const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));
+  const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, keepMirror()));
   const sRainMirrorBy = byInUse((inUse) => inFlight(rainMirrorGeo.get(inUse)!, rainMat, 0, RAIN.hangShownS + fallMostS(inUse)));
   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
     uniforms: { uRingRect: { value: ringStampRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uHollow: { value: new THREE.Vector4(CROWN.fromMm, HOLLOW.baseTimes * CROWN.lowR[1], HOLLOW.baseTimes * CROWN.tallR[1], CROWN.lifeS) }, uHollowDepth: { value: HOLLOW.depth }, uClose: bgMat.uniforms.uClose, uHollowShape: { value: new THREE.Vector2(HOLLOW.softShare, HOLLOW.towardEye) }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
@@ -700,13 +725,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     ringGeo.instanceCount = ringStamps(rainBirthsNow === BIRTHS_WHOLE ? hits : hits.filter((hit) => slotBorn(slots.list[hit.id], loop, loopSec, rainBirthsNow)), loop, loopSec, RAIN.S, ringData);
     ringAttr.needsUpdate = true;
   };
-  const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
+  const cyl = crownTube();
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
     uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uLand: rainOwn.uLand, uCrownLife: { value: CROWN.lifeS }, uKept: rainOwn.uKept, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uFallSeen: ringMat.uniforms.uRingSeen, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) }, uCrownNear: { value: 0 }, uCrownStill: { value: 0 }, uBoltFoot: bgMat.uniforms.uBoltFoot, uSwing: rainOwn.uSwing, uBurst: rainOwn.uBurst } }); // seam (pipeline): the crowns read the bolt's foot; seam (rain): the span's uniform, the rain's own object
   // The crowns' geometry holds only the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`): about one slot in 15.
   // The water's: on a live page a level draws a share of them, the first of each run's own (./water/cost.ts); a capture draws all.
   const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;
-  const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture));
+  const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, keepCrown(), seaCards ? SEA_COST.crownRuns : undefined), capture));
   const sCrownBy = byInUse((inUse) => inFlight(crownGeo.get(inUse)!, crownMat, RAIN.hangShownS + fallLeastS(inUse), RAIN.hangShownS + fallMostS(inUse) + CROWN.lifeS / RAIN.S)); // a crown lives from its drop's landing
   // The rain's veil (the rain's lines): its oval column from the sea to the belly, drawn before the streaks' first run, so the marks stand on it.
   const veilMat = mat({ vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...rainOwn } });
@@ -727,8 +752,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const births = new THREE.Vector4(), own = { uBirths: { value: births }, uCount: { value: inUse } };
     const rainM = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...rainMat.uniforms, ...own } });
     const crownM = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...crownMat.uniforms, ...own } });
-    const geo = inst(unit, inUse), mirrorGeo = inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm);
-    const crowns = crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture);
+    const geo = inst(unit, inUse), mirrorGeo = inst(unit, inUse, keepMirror());
+    const crowns = crownsByLevel(inst(crownBase, inUse, keepCrown(), seaCards ? SEA_COST.crownRuns : undefined), capture);
     const air = RAIN.hangShownS + fallMostS(inUse);
     return { births, rain: inFlight(geo, rainM, 0, air), mirror: inFlight(mirrorGeo, rainM, 0, air), crown: inFlight(crowns, crownM, RAIN.hangShownS + fallLeastS(inUse), air + CROWN.lifeS / RAIN.S), geos: [...geo, ...mirrorGeo, ...crowns], mats: [rainM, crownM], from };
   };

@@ -7,10 +7,13 @@
 // is asked for is what the pipeline asks for, what is kept is what is handed out, and the numbers are the same.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cloudFitInput, fitStartHeightM, slotCountsHeld, SLOT_REST, type PipelineConfig } from '../src/world/pipeline';
+import { cloudFitInput, fitStartHeightM, flightPickAsks, slotCountsHeld, SLOT_REST, type PipelineConfig } from '../src/world/pipeline';
 import { prebuildAsk } from '../src/world/prebuild';
 import { fitCloud, primeCloudFit } from '../src/world/glass/shape';
 import { buildSlots, flatSlots, makeSlots, primeSlots, slotsKey, slotsOfFlat } from '../src/world/weather/slots';
+import { makePicks, picksOf, primePicks } from '../src/world/weather/picks';
+import { RAIN } from '../src/world/weather/settings';
+import { SEA_COST } from '../src/world/water/cost';
 import { buildBlueTile, buildVapourNoiseData, makeBlueTile, makeVapourNoiseData, primeBlueTile, primeVapourNoiseData } from '../src/world/vapour/noise';
 import { buildNoise, buildNoiseData, primeNoiseData } from '../src/world/shared/noise';
 
@@ -70,6 +73,49 @@ describe('the world\'s heavy numbers, made ahead', () => {
     expect(back).toStrictEqual(made.list);
     expect(back.map((slot) => Object.keys(slot))).toEqual(made.list.map((slot) => Object.keys(slot)));
     expect(made.list.some((slot) => slot.tier !== undefined) && made.list.some((slot) => slot.tier === undefined)).toBe(true);
+  });
+
+  // Dec 29, 2026: the lists' runs (which slots a draw holds, the cut by birth, each run's share of the two attributes)
+  // were made in the page's thread at the pipeline's making: MEASURED (this sandbox, a phone's frame) 47 ms of that
+  // one 84 ms task; the lead's rented Tesla T4 gave the task 149 to 197 ms. The worker makes them with the lists.
+  it('the runs of a list are asked for as the pipeline asks, kept by the list itself, handed out once, and equal the page\'s own', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const asks = flightPickAsks(config, layout, false, 'high'), counts = slotCountsHeld(config, layout, false, 'high');
+      // three lists of runs for each count in use among a page's three levels (two counts: `high` and `medium` share theirs), each of a list the page holds
+      expect(asks).toHaveLength(6);
+      expect(new Set(asks.map((ask) => ask.inUse)).size).toBe(2);
+      for (const ask of asks) expect(counts, `${layout}: an asking's list`).toContain(ask.count);
+      // the strokes and the mirror's by the rain's card (two triangles) in the fall's count of runs; the crowns by the card in the water's count on a live iPad and iPhone, by the tube (64) on Desktop
+      for (let n = 0; n < asks.length; n += 3) {
+        expect(asks.slice(n, n + 3).map((ask) => [ask.keep === null ? 'all' : Object.keys(ask.keep)[0], ask.parts, ask.triangles])).toEqual([
+          ['all', RAIN.flight.parts, 2], ['sizeMm', RAIN.flight.parts, 2], layout === 'desktop' ? ['w', RAIN.flight.parts, 64] : ['w', SEA_COST.crownRuns, 2],
+        ]);
+      }
+      expect(prebuildAsk(config, 3, layout, 'high').slots.picks).toEqual(asks);
+      // a capture holds its level's one count
+      expect(flightPickAsks(config, layout, true, 'low')).toHaveLength(3);
+      expect(flightPickAsks(config, layout, true, 'low').every((ask) => ask.triangles === (ask.keep !== null && 'w' in ask.keep ? 64 : 2) && ask.parts === RAIN.flight.parts)).toBe(true);
+    }
+    const lobes = fitCloud(cloudFitInput(config, 'iphone', false, 'high', fitStartHeightM(config))).lobes;
+    const args = [3, 400, lobes, SLOT_REST.k, SLOT_REST.rain, SLOT_REST.g, SLOT_REST.S, SLOT_REST.poolMmH] as unknown as Parameters<typeof makeSlots>;
+    const list = makeSlots(...args), other = makeSlots(...args);
+    const ask = { inUse: 200, count: 400, keep: { sizeMm: RAIN.mirror.fromMm }, parts: 4, triangles: 2 };
+    const kept = makePicks(list, ask);
+    expect(kept.length).toBeGreaterThan(0);
+    primePicks(list, ask, kept);
+    expect(picksOf(other, ask)).not.toBe(kept); // another list of the same numbers: its own
+    expect(picksOf(list, { ...ask, parts: 5 })).not.toBe(kept); // another asking: made
+    expect(picksOf(list, ask)).toBe(kept);
+    const again = picksOf(list, ask);
+    expect(again).not.toBe(kept); // taken once
+    expect(again).toStrictEqual(kept); // made again: the same runs, the same numbers
+    expect(picksOf(other, ask)).toStrictEqual(kept);
+    // the worker makes them from the list before the list leaves it, and the page keeps them by the list it hands the pipeline
+    const worker = text('src/world/prebuild.worker.ts'), page = text('src/world/prebuild.ts'), pipeline = text('src/world/pipeline.ts');
+    expect(worker).toContain('const picks = (of.picks ?? []).filter((pick) => pick.count === count).map((pick) => ({ ask: pick, runs: makePicks(made, pick) }));');
+    expect(page).toContain('primeSlots(answer.key, made);');
+    expect(page).toContain('for (const { ask: of, runs } of answer.picks) primePicks(made, of, runs);');
+    expect(pipeline).toContain('return picksOf(slots, { inUse, count, keep, parts, triangles: markTriangles(base) }).map(({ part, a, b }) => {');
   });
 
   it('a draw that ends a try cannot unmake the pipeline: the meeting is the holder\'s to call, after the pipeline stands', () => {

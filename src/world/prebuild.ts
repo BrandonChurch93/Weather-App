@@ -7,10 +7,11 @@
 // A browser with no worker, or one whose worker fails, loses nothing: the pipeline makes them itself, as before.
 import { primeBlueTile, primeVapourNoiseData } from './vapour/noise';
 import { primeSlots, slotsOfFlat } from './weather/slots';
+import { primePicks } from './weather/picks';
 import { primeNoiseData } from './shared/noise';
 import { primeCloudFit } from './glass/shape';
 import { VAPOUR } from './vapour/settings';
-import { cloudFitInput, fitStartHeightM, slotCountsHeld, SLOT_REST, type PipelineConfig } from './pipeline';
+import { cloudFitInput, fitStartHeightM, flightPickAsks, slotCountsHeld, SLOT_REST, type PipelineConfig } from './pipeline';
 import { seedNumbersOf } from './early';
 import type { PrebuildAnswer, PrebuildAsk } from './prebuild.worker';
 
@@ -21,7 +22,7 @@ const NOISE_SIZE = 64;
 export function prebuildAsk(config: PipelineConfig, seed: number, layout: Parameters<typeof cloudFitInput>[1], level: Parameters<typeof cloudFitInput>[3]): PrebuildAsk {
   return {
     seed, vapourSize: VAPOUR.noise.size, noiseSize: NOISE_SIZE, blueSize: VAPOUR.blueTile, fit: cloudFitInput(config, layout, false, level, fitStartHeightM(config)),
-    slots: { counts: slotCountsHeld(config, layout, false, level), ...SLOT_REST },
+    slots: { counts: slotCountsHeld(config, layout, false, level), ...SLOT_REST, picks: flightPickAsks(config, layout, false, level) },
   };
 }
 
@@ -41,7 +42,12 @@ export function prebuildWorld(ask: PrebuildAsk): Promise<void> {
     worker.onmessage = (event: MessageEvent<PrebuildAnswer>) => {
       const answer = event.data;
       if (answer.part === 'fit') primeCloudFit(ask.fit, answer.fit);
-      else if (answer.part === 'slots') primeSlots(answer.key, { a: answer.a, b: answer.b, list: slotsOfFlat(answer.flat) });
+      else if (answer.part === 'slots') {
+        // The list's runs are kept by the list itself (the object the pipeline's `buildSlots` is handed), so no other list's are taken for them.
+        const made = { a: answer.a, b: answer.b, list: slotsOfFlat(answer.flat) };
+        primeSlots(answer.key, made);
+        for (const { ask: of, runs } of answer.picks) primePicks(made, of, runs);
+      }
       else if (answer.part === 'blue') primeBlueTile(ask.seed, ask.blueSize, answer.bytes);
       else if (answer.part === 'noise') primeNoiseData(ask.seed, ask.noiseSize, answer.bytes);
       else if (answer.part === 'vapour') primeVapourNoiseData(ask.seed, ask.vapourSize, answer.bytes);

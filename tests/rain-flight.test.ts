@@ -18,6 +18,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { boxedAirShare, rainHeld, rainUniforms, updateRainUniforms, updateRainWeather } from '../src/world/weather/setup';
 import { RAIN } from '../src/world/weather/settings';
 import { slotInUse } from '../src/world/weather/slots';
+import { makePicks, type PickKeep } from '../src/world/weather/picks';
 import { stream } from '../src/world/shared/seed';
 
 const count = 4096, parts = 64;
@@ -136,6 +137,19 @@ describe('the drops in flight', () => {
   // setting), and no level makes more runs than `high` makes (the lead's ruling 2 of that hour).
   it('pins the runs by level through the pipeline\'s own path, for the strokes, the mirror\'s strokes and the crowns, on every size: the rule\'s count, and at no level more than at high', () => {
     const text = readFileSync('src/world/pipeline.ts', 'utf8'), config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
+    // READ AGAIN Dec 29, 2026 (the app's smoothness, a visitor's page: no task of the page's thread over about 50 ms).
+    // The numbers of `inst` (which slots a list keeps, the cut, each run's share of the two attributes) moved, as they
+    // stood, to src/world/weather/picks.ts (`makePicks`), so the worker that makes a page's lists makes its runs too
+    // and the pipeline takes them (`picksOf`); a capture and a page with no worker make them by the same function.
+    // A rule is named, not a function (`PickKeep`), so it can cross to the worker: the mirror's and the crowns' two
+    // are the same comparisons. This test walks `makePicks` itself now, beside the way the lines stood before, and
+    // the table below is the table as it was.
+    const picksText = readFileSync('src/world/weather/picks.ts', 'utf8');
+    for (const line of [
+      "const kept = (id: number): boolean => keep === null || ('sizeMm' in keep ? slots.list[id].sizeMm >= keep.sizeMm : slots.a[id * 4 + 3] >= keep.w);",
+      'const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && kept(id));',
+      'return flightParts(ids.map((id) => slots.a[id * 4]), ask.parts, ask.triangles).map((part) => {',
+    ]) expect(picksText, line).toContain(line);
     // the pipeline's lines this test walks, as they stand: a change of any of them fails here and is read again
     for (const line of [
       "const levelsHeld: readonly Level[] = capture ? [level] : ['high', 'medium', 'low'];",
@@ -146,18 +160,22 @@ describe('the drops in flight', () => {
       'const inUseHeld = [...new Set(levelsHeld.map((at) => countAt(at).inUse))];',
       'const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));',
       'const count = listOf.get(inUse)!, slots = slotsBy.get(count)!;',
-      'const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));',
-      'const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {',
-      'return flightParts(ids.map((id) => slots.a[id * 4]), parts, base).map((part) => {',
-      'const unit = new THREE.PlaneGeometry(1, 1);',
-      'const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);',
+      'const inst = (base: THREE.BufferGeometry, inUse: number, keep: PickKeep = null, parts: number = RAIN.flight.parts) => {',
+      'return picksOf(slots, { inUse, count, keep, parts, triangles: markTriangles(base) }).map(({ part, a, b }) => {',
+      'const keepMirror = (): PickKeep => ({ sizeMm: RAIN.mirror.fromMm }), keepCrown = (): PickKeep => ({ w: Math.fround(Number(CROWN.fromMm.toFixed(3))) });',
+      'const rainCard = (): THREE.PlaneGeometry => new THREE.PlaneGeometry(1, 1), crownTube = (): THREE.CylinderGeometry => new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);',
+      'const unit = rainCard();',
+      'const cyl = crownTube();',
       'const rainGeo = byInUse((inUse) => inst(unit, inUse));',
-      'const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));',
+      'const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, keepMirror()));',
       // the water's seam (the lead's word of Dec 7, 2026, 4:29 AM MT): a live iPad or iPhone draws the crowns as cards, in the water's own count of runs
       'const seaCards = seaLight(layout, capture);',
       'const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;',
-      'const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture));',
+      'const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, keepCrown(), seaCards ? SEA_COST.crownRuns : undefined), capture));',
     ]) expect(text, line).toContain(line);
+    const keepMirror = (): PickKeep => ({ sizeMm: RAIN.mirror.fromMm }), keepCrown = (): PickKeep => ({ w: Math.fround(Number(CROWN.fromMm.toFixed(3))) });
+    // the rules as functions, as the pipeline's lines had them before: the named rules must keep the same slots
+    const asBefore = (keep: PickKeep): ((id: number, of: Slots) => boolean) => (keep === null ? () => true : 'sizeMm' in keep ? (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm : (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))));
     const loopSec = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds, lobes: Lobe[] = [[0, 0.4, 0, 0.3]];
     const unit = new THREE.PlaneGeometry(1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
     const got: Record<string, number[]> = {}, live: Record<string, number[]> = {};
@@ -177,10 +195,19 @@ describe('the drops in flight', () => {
       const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));
       const seaCards = seaLight(layout, false), crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl; // the live page's crowns
       expect(seaCards).toBe(layout !== 'desktop');
-      const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {
-        const count = listOf.get(inUse)!, slots = slotsBy.get(count)!;
+      const inst = (base: THREE.BufferGeometry, inUse: number, named: PickKeep = null, parts: number = RAIN.flight.parts) => {
+        const count = listOf.get(inUse)!, slots = slotsBy.get(count)!, keep = asBefore(named);
         const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));
-        const cut = flightParts(ids.map((id) => slots.a[id * 4]), parts, base);
+        // the pipeline's own path, and the lines as they stood before it: the same runs, and each run's two shares the same numbers
+        const runs = makePicks(slots, { inUse, count, keep: named, parts, triangles: markTriangles(base) });
+        const cut = runs.map((run) => run.part);
+        expect(cut, `${layout} ${inUse}: the cut as before`).toEqual(flightParts(ids.map((id) => slots.a[id * 4]), parts, base));
+        for (const run of runs) for (const [got, from] of [[run.a, slots.a], [run.b, slots.b]] as const) {
+          expect(got.length).toBe((run.part.to - run.part.from) * 4);
+          let same = true;
+          for (let n = run.part.from, o = 0; n < run.part.to && same; n++, o += 4) for (let c = 0; c < 4; c++) same &&= Object.is(got[o + c], from[ids[n] * 4 + c]);
+          expect(same, `${layout} ${inUse}: a run's share`).toBe(true);
+        }
         // the rule, of the list and of the further lists apart
         const own = ids.filter((id) => slots.a[id * 4] < 1).length, rule = (n: number) => (n === 0 ? 0 : Math.max(1, Math.min(parts, Math.floor(n / Math.max(RAIN.flight.runTriangles / markTriangles(base), RAIN.flight.runMarks)))));
         expect(cut.filter((run) => run.tier === undefined), `${layout} ${inUse}: the list`).toHaveLength(rule(own));
@@ -189,10 +216,10 @@ describe('the drops in flight', () => {
       };
       const lists = [
         byInUse((inUse) => inst(unit, inUse)),
-        byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm)),
-        byInUse((inUse) => inst(cyl, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))))), // the crowns as Desktop and every capture cut them: the fall's own count
+        byInUse((inUse) => inst(unit, inUse, keepMirror())),
+        byInUse((inUse) => inst(cyl, inUse, keepCrown())), // the crowns as Desktop and every capture cut them: the fall's own count
       ];
-      const crownsLive = byInUse((inUse) => inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined)); // as the live page cuts them
+      const crownsLive = byInUse((inUse) => inst(crownBase, inUse, keepCrown(), seaCards ? SEA_COST.crownRuns : undefined)); // as the live page cuts them
       for (const level of levelsHeld) live[`${layout} ${level}`] = crownsLive.get(countAt(level).inUse)!;
       for (const level of levelsHeld) got[`${layout} ${level}`] = lists.flatMap((by) => by.get(countAt(level).inUse)!); // the scenes a step of level names: the count's own
     }
