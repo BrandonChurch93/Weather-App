@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askAtOnceWord, programsWay, visitorWarmPlans, WARM_PIPELINE } from '../src/app/warm';
+import { ASK_AT_ONCE, askAtOnceHeld, askAtOnceWord, programsWay, visitorWarmPlans, WARM_PIPELINE } from '../src/app/warm';
 
 // How a visitor's page comes by its programs (src/app/warm.ts): by the card off the page's thread where it can,
 // by the frame alone where it cannot; and what each way lists before the first frame and behind the page at rest.
@@ -26,6 +26,18 @@ describe('the way a visitor page makes its programs', () => {
     expect(askAtOnceWord('?ask=9')).toBeNull();
     expect(askAtOnceWord('?ask=12')).toBeNull();
     expect(askAtOnceWord('?task=4')).toBeNull();
+  });
+  it('holds the number at two with no word, at a word\'s own, and finds it by the display by `ask=find` alone', () => {
+    expect(ASK_AT_ONCE).toBe(2);
+    expect(askAtOnceHeld('')).toBe(2);
+    expect(askAtOnceHeld('?place=here')).toBe(2);
+    expect(askAtOnceHeld('?moves=film')).toBe(2);
+    expect(askAtOnceHeld('?ask=1')).toBe(1);
+    expect(askAtOnceHeld('?graphics=force&ask=4')).toBe(4);
+    expect(askAtOnceHeld('?ask=find')).toBeNull();
+    expect(askAtOnceHeld('?x=1&ask=find#/map')).toBeNull();
+    expect(askAtOnceHeld('?ask=finder')).toBe(2);
+    expect(askAtOnceHeld('?task=find')).toBe(2);
   });
 });
 

@@ -69,7 +69,7 @@ import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
 import { seedNumbersAhead } from '../world/early';
 import type { Camera, Material, Mesh, Object3D } from 'three';
-import { askAtOnceWord, coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
+import { askAtOnceHeld, coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createMapFingers, laidBy, MAP_LABEL, type MapHand } from './mapFingers';
@@ -208,8 +208,8 @@ const address: Address = store.address();
   // the runtime is made). `moves=film` in the address keeps the film's move on a visitor's page, to compare the two.
   // A capture and the film in the page are no visitor's page: their moves are the film's, as ever.
   const quickMoves = visitor && !/[?&]moves=film(?:&|#|$)/.test(window.location.search);
-  /** A check's word in the address (`ask=N`, src/app/warm.ts), read here for the same reason: how many programs the card is asked for at once is held at N; null (no word): found by the display's ticks (`askAtOnce`). */
-  const askFixed = visitor ? askAtOnceWord(window.location.search) : null;
+  /** How many programs the card is asked for at once behind the simple picture, held: two, or a check's word's own (`ask=N`, src/app/warm.ts, `askAtOnceHeld`), read here for the same reason; null (`ask=find`, and no visitor's page): found by the display's ticks (`askAtOnce`). */
+  const askFixed = visitor ? askAtOnceHeld(window.location.search) : null;
   const preloaderRuns = address.mode === 'live' && frameGateOn && !visitor;
   const lastVisit = !visitor && address.mode === 'live' ? kept.get(KEPT_VISITED) : null;
   const opening = !visitor && address.mode === 'live'
@@ -2198,7 +2198,7 @@ function resetVisitorGraphics() {
      */
     const ASK_AT_ONCE_MOST = 2, CARD_GAP_MS = 200;
     let askAtOnce = 1, askCeiling = ASK_AT_ONCE_MOST, builtAtTick = false, builtSlow = false, askedMost = 1;
-    // A check's word in the address (`askFixed`, read where the page starts): the number is held at it.
+    // The number is held (`askFixed`, read where the page starts: two, or a check's word's own); the finding below is `ask=find` alone.
     if (askFixed !== null) askAtOnce = askCeiling = askFixed;
     /** The page's own work in turns of the browser since the last tick, ms (`chain`): a wait between two ticks it explains is not the card's. */
     let chainMs = 0;

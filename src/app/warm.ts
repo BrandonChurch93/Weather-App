@@ -217,10 +217,10 @@ export function programsWay(parallel: boolean, search: string): ProgramsWay {
 /**
  * A CHECK'S WORD FOR HOW MANY PROGRAMS THE CARD IS ASKED FOR AT ONCE: `ask=N` in the address, 1 to 8 (the lead's
  * order of Dec 29, 2026, 6:47 AM MST: a first visit on a card whose driver keeps nothing, 51 to 63 s to the 3D
- * picture on a rented Tesla T4, "compile in stages ... use KHR_parallel_shader_compile"). With no word (null) the
- * page finds the number by itself, as before (src/app/main.tsx, `askAtOnce`): 1, doubled to 2 while the display
- * ticks on, halved for good by one held tick; on that card it has been 1 from the second program on, so how the
- * card builds several side by side with nothing kept was never measured. The word holds the number at N, whatever
+ * picture on a rented Tesla T4, "compile in stages ... use KHR_parallel_shader_compile"). The page found the number
+ * by itself (src/app/main.tsx, `askAtOnce`): 1, doubled to 2 while the display ticks on, halved for good by one held
+ * tick; on that card it had been 1 from the second program on, so how the card builds several side by side with
+ * nothing kept had not been measured (it since was: `ASK_AT_ONCE`). The word holds the number at N, whatever
  * the display does, for the other tabs' doors behind the simple picture, the only place the page asks for more than
  * one (the arriving view's own tries and the changes of view ask for one at a time, as before). Nothing a visitor
  * sees is changed by it.
@@ -228,6 +228,21 @@ export function programsWay(parallel: boolean, search: string): ProgramsWay {
 export function askAtOnceWord(search: string): number | null {
   const word = /[?&]ask=([1-8])(?:&|#|$)/.exec(search)?.[1];
   return word === undefined ? null : Number(word);
+}
+
+/**
+ * HOW MANY PROGRAMS THE CARD IS ASKED FOR AT ONCE BEHIND THE SIMPLE PICTURE: TWO, HELD (the lead's order of Dec 29,
+ * 2026, 8:12 AM MST, from its run of that morning on a rented Tesla T4 with nothing kept by the driver, a phone:
+ * the 3D picture after 52.4 and 53.0 s where the page found the number by itself, 48.7 s held at 2, 48.5 s held at
+ * 4; the longest hold of the display 1650 and 1683 ms against 1733 and 1750 ms; with the driver's programs kept, 0.4
+ * to 1.6 s sooner at 2 and no longer a hold. "ask=4 adds nothing over 2, so do not go higher."). The check's word
+ * `ask=N` holds another number; `ask=find` is the way before (null): 1, doubled to 2 while the display ticks on,
+ * halved for good by one held tick.
+ */
+export const ASK_AT_ONCE = 2;
+export function askAtOnceHeld(search: string): number | null {
+  if (/[?&]ask=find(?:&|#|$)/.test(search)) return null;
+  return askAtOnceWord(search) ?? ASK_AT_ONCE;
 }
 
 /**
