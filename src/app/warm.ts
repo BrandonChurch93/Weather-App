@@ -215,6 +215,22 @@ export function programsWay(parallel: boolean, search: string): ProgramsWay {
 }
 
 /**
+ * A CHECK'S WORD FOR HOW MANY PROGRAMS THE CARD IS ASKED FOR AT ONCE: `ask=N` in the address, 1 to 8 (the lead's
+ * order of Dec 29, 2026, 6:47 AM MST: a first visit on a card whose driver keeps nothing, 51 to 63 s to the 3D
+ * picture on a rented Tesla T4, "compile in stages ... use KHR_parallel_shader_compile"). With no word (null) the
+ * page finds the number by itself, as before (src/app/main.tsx, `askAtOnce`): 1, doubled to 2 while the display
+ * ticks on, halved for good by one held tick; on that card it has been 1 from the second program on, so how the
+ * card builds several side by side with nothing kept was never measured. The word holds the number at N, whatever
+ * the display does, for the other tabs' doors behind the simple picture, the only place the page asks for more than
+ * one (the arriving view's own tries and the changes of view ask for one at a time, as before). Nothing a visitor
+ * sees is changed by it.
+ */
+export function askAtOnceWord(search: string): number | null {
+  const word = /[?&]ask=([1-8])(?:&|#|$)/.exec(search)?.[1];
+  return word === undefined ? null : Number(word);
+}
+
+/**
  * A VISITOR'S LISTS. First, whole: what the arriving view draws (`first`), so its frame links no program and fills
  * no texture in sight. After: the parts one tap away (`soon`: the tabs' views for the weather in hand), whole, a slice
  * a call; the slabs last, as in `warmPlans`. A part no list names is met at the change of view that first draws it,

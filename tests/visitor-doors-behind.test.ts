@@ -31,6 +31,12 @@ describe("the other tabs' doors behind the simple picture", () => {
     expect(main).toContain('let askAtOnce = 1, askCeiling = ASK_AT_ONCE_MOST');
     expect(main).toContain('const waits = unread || (fenced && left >= (left > 0 && tabsDue() ? askAtOnce : 1));');
   });
+  it('keep the number they find by the display unless a check word in the address holds it', () => {
+    expect(main).toContain('const askFixed = visitor ? askAtOnceWord(window.location.search) : null;');
+    expect(main).toContain('if (askFixed !== null) askAtOnce = askCeiling = askFixed;');
+    expect(main).toContain('if (askFixed === null && builtAtTick && !visitorFrameReady &&');
+    expect(main).toContain('if (!builtSlow && askFixed === null) askAtOnce = Math.min(askCeiling, askAtOnce * 2);');
+  });
   it('set the fence of a reading as the asking ends', () => {
     expect(main).toContain('if (fenced && !waits && unreadAny()) fenceRead();');
   });

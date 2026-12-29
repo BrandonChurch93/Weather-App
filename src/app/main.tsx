@@ -69,7 +69,7 @@ import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
 import { seedNumbersAhead } from '../world/early';
 import type { Camera, Material, Mesh, Object3D } from 'three';
-import { coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
+import { askAtOnceWord, coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createMapFingers, laidBy, MAP_LABEL, type MapHand } from './mapFingers';
@@ -208,6 +208,8 @@ const address: Address = store.address();
   // the runtime is made). `moves=film` in the address keeps the film's move on a visitor's page, to compare the two.
   // A capture and the film in the page are no visitor's page: their moves are the film's, as ever.
   const quickMoves = visitor && !/[?&]moves=film(?:&|#|$)/.test(window.location.search);
+  /** A check's word in the address (`ask=N`, src/app/warm.ts), read here for the same reason: how many programs the card is asked for at once is held at N; null (no word): found by the display's ticks (`askAtOnce`). */
+  const askFixed = visitor ? askAtOnceWord(window.location.search) : null;
   const preloaderRuns = address.mode === 'live' && frameGateOn && !visitor;
   const lastVisit = !visitor && address.mode === 'live' ? kept.get(KEPT_VISITED) : null;
   const opening = !visitor && address.mode === 'live'
@@ -2196,6 +2198,8 @@ function resetVisitorGraphics() {
      */
     const ASK_AT_ONCE_MOST = 2, CARD_GAP_MS = 200;
     let askAtOnce = 1, askCeiling = ASK_AT_ONCE_MOST, builtAtTick = false, builtSlow = false, askedMost = 1;
+    // A check's word in the address (`askFixed`, read where the page starts): the number is held at it.
+    if (askFixed !== null) askAtOnce = askCeiling = askFixed;
     /** The page's own work in turns of the browser since the last tick, ms (`chain`): a wait between two ticks it explains is not the card's. */
     let chainMs = 0;
     /** The programs the card has not said are built; none where it links on the page's thread. */
@@ -3041,12 +3045,12 @@ function resetVisitorGraphics() {
         // How many programs the card is asked for at once (`askAtOnce`): by whether the display ticked on while it built.
         const builds = cardBuilds();
         if (tasksSinceTick !== null) takeTasks();
-        if (builtAtTick && !visitorFrameReady && sinceTick * 1000 - Math.max(tasksSinceTick?.ms ?? 0, chainMs) > CARD_GAP_MS) {
+        if (askFixed === null && builtAtTick && !visitorFrameReady && sinceTick * 1000 - Math.max(tasksSinceTick?.ms ?? 0, chainMs) > CARD_GAP_MS) {
           builtSlow = true;
           if (askCeiling > 1 || askAtOnce > 1) uxNote(`the card held the display ${Math.round(sinceTick * 1000)} ms while it built (asked for ${askAtOnce} at once): ${Math.max(1, askAtOnce >> 1)} at once from here`);
           askCeiling = Math.max(1, askAtOnce >> 1); askAtOnce = askCeiling;
         }
-        if (builtAtTick && !builds) { if (!builtSlow) askAtOnce = Math.min(askCeiling, askAtOnce * 2); builtSlow = false; }
+        if (builtAtTick && !builds) { if (!builtSlow && askFixed === null) askAtOnce = Math.min(askCeiling, askAtOnce * 2); builtSlow = false; }
         builtAtTick = builds;
       }
       chainMs = 0;

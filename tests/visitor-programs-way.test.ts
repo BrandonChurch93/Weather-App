@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { programsWay, visitorWarmPlans, WARM_PIPELINE } from '../src/app/warm';
+import { askAtOnceWord, programsWay, visitorWarmPlans, WARM_PIPELINE } from '../src/app/warm';
 
 // How a visitor's page comes by its programs (src/app/warm.ts): by the card off the page's thread where it can,
 // by the frame alone where it cannot; and what each way lists before the first frame and behind the page at rest.
@@ -15,6 +15,17 @@ describe('the way a visitor page makes its programs', () => {
     expect(programsWay(false, '?doors=card')).toBe('ask');
     expect(programsWay(true, '?doors=card&x=1')).toBe('card');
     expect(programsWay(true, '?indoors=walk')).toBe('ask');
+  });
+  it('holds how many programs the card is asked for at once by a check word alone, 1 to 8', () => {
+    expect(askAtOnceWord('')).toBeNull();
+    expect(askAtOnceWord('?graphics=force')).toBeNull();
+    expect(askAtOnceWord('?ask=4')).toBe(4);
+    expect(askAtOnceWord('?graphics=force&ask=1&x=1')).toBe(1);
+    expect(askAtOnceWord('?ask=8#/map')).toBe(8);
+    expect(askAtOnceWord('?ask=0')).toBeNull();
+    expect(askAtOnceWord('?ask=9')).toBeNull();
+    expect(askAtOnceWord('?ask=12')).toBeNull();
+    expect(askAtOnceWord('?task=4')).toBeNull();
   });
 });
 
