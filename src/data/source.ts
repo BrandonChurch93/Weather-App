@@ -297,6 +297,14 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   let selected = options.visitor ? options.livePlaces?.[0] ?? null : null;
   let generation = 0;
   let visitorRound = 0;
+  /**
+   * THE VISITOR'S READINGS WAIT FOR THEIR STATIONS (D55, as `filling` and the first round do). The visitor's round wrote
+   * each reply as it landed, so the first station to answer named the sky and the nearest one changed it when it came.
+   * MEASURED Dec 28, 2026, 8:20 PM MT, Denver, the nearest station's replies held 5 s: the page read "30° Clear" (KAPA)
+   * and 4.8 s later "32° Mostly cloudy" (KBKF); two visits at one moment could read two skies by the order their
+   * replies came in. While a place's station calls are out and its round is younger than 2.0 s, its readings wait.
+   */
+  let visitorHold: { id: string; hold: boolean } | null = null;
   const failedFiles = new Set<string>();
   /**
    * The files whose call has ended for the round, every try made (src/data/load.ts, `onSettled`). A file is told
@@ -758,6 +766,14 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const before = held.get(key);
     let fallback = isHeld(before) ? before.raw : null;
     let latest: RawSet = { manifest: liveManifest([place]), files: {} };
+    const waits = { id: place.id, hold: true };
+    visitorHold = waits;
+    void options.wait(STATION_HOLD_MS).then(() => {
+      if (visitorHold !== waits) return;
+      visitorHold = null;
+      cache = null;
+      tell();
+    });
     const regional: RawSet['files'] = {};
     const publish = () => {
       if (!current() || unsupported) return;
@@ -1957,7 +1973,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // Live: the place of the address is being filled (`filling`): no forecast is called down yet, and its readings wait for their stations.
     const fill = live ? filling.get(address.place) : undefined;
     const whole = setAt(found, clock);
-    const set = fill === undefined ? whole : whileFilling(whole, address.place, fill.hold && stationsInFlight(found.raw, address.place));
+    const waiting = live && fill === undefined && visitorHold !== null && visitorHold.hold && visitorHold.id === address.place && stationsInFlight(found.raw, address.place);
+    const set = fill !== undefined ? whileFilling(whole, address.place, fill.hold && stationsInFlight(found.raw, address.place)) : waiting ? withheld(whole, [address.place]) : whole;
     // The rain's and the field's stamps are of files of the set's own hour: under a clock they are named as far on as the clock is.
     const on = clock === null ? 0 : clock - set.instantMs;
     // Showcase covers only a few cities. An explicit city outside that sample
@@ -2100,7 +2117,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // stands before the device's answer (`location-off`, `outside-us`), which has no word on Places.
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
-      state: address.state ?? (pending ? 'loading' : live && (offline || cutOff) ? 'offline' : quiet || (address.route === 'now' && place === null && indexedCity !== undefined) ? 'source-down' : nothingShown ? 'no-places' : fill !== undefined && slot.get('now.temp') === undefined ? 'loading' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
+      state: address.state ?? (pending ? 'loading' : live && (offline || cutOff) ? 'offline' : quiet || (address.route === 'now' && place === null && indexedCity !== undefined) ? 'source-down' : nothingShown ? 'no-places' : (fill !== undefined || waiting) && slot.get('now.temp') === undefined ? 'loading' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
       // With no connection the Updated words give the time of the oldest reading on screen, whatever its age (SCREENS 5, `offline`).
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? ((live && (offline || cutOff)) || address.state === 'offline' ? place?.readTime : null) ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
       // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
