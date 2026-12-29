@@ -2151,11 +2151,31 @@ function resetVisitorGraphics() {
     const askedBy = new Map<number, string>();
     /** The programs asked for since the display last ticked, with who asked: for a check's note of a held display (`builtFor`). A door met in a turn of the browser asks between two ticks. */
     const askedSince: string[] = [];
+    /**
+     * A program's name for a check's note. One with no name of its own is told by its material's kind and the length
+     * of its two texts in thousands of characters: on a first visit to a card that had never built them four such
+     * took 3.5 to 4.4 s each and the note said "unnamed" of all four (the lead's run of Dec 29, 2026, 10:46 AM MST,
+     * a rented Tesla T4). A NAME GIVEN TO THE MATERIAL WOULD BE WRITTEN INTO THE PROGRAM'S TEXT (three's
+     * `#define SHADER_NAME`), and the card would build every one anew; so nothing is named. The texts are read
+     * from what the page handed over, not from the card. Nothing a visitor sees.
+     */
+    const programNames = new Map<number, string>();
+    const programName = (program: { id: number; name: string; type?: string; vertexShader?: WebGLShader; fragmentShader?: WebGLShader }): string => {
+      if (program.name) return program.name;
+      let name = programNames.get(program.id);
+      if (name === undefined) {
+        const card = live.renderer.gl;
+        const length = (shader: WebGLShader | undefined): number => { try { return shader ? card.getShaderSource(shader)?.length ?? 0 : 0; } catch { return 0; } };
+        name = `unnamed ${program.type ?? ''} ${Math.round(length(program.vertexShader) / 1000)}k+${Math.round(length(program.fragmentShader) / 1000)}k`.replace(/ +/g, ' ');
+        programNames.set(program.id, name);
+      }
+      return name;
+    };
     const tellAskedBy = (who: string): void => {
       for (const one of three.info.programs ?? []) {
         if (askedBy.has(one.id)) continue;
         askedBy.set(one.id, who);
-        if (askedSince.length < 6) askedSince.push(`${one.name || 'unnamed'} for ${who}`);
+        if (askedSince.length < 6) askedSince.push(`${programName(one)} for ${who}`);
       }
     };
     const programsOf = (material: Material): { id: number; isReady(): boolean }[] => {
@@ -2261,7 +2281,7 @@ function resetVisitorGraphics() {
       const whose: string[] = [];
       for (const program of three.info.programs ?? []) {
         if ((program as unknown as { isReady(): boolean }).isReady()) continue;
-        const who = `${program.name || 'unnamed'} for ${askedBy.get(program.id) ?? 'a door'}`;
+        const who = `${programName(program)} for ${askedBy.get(program.id) ?? 'a door'}`;
         if (!whose.includes(who)) whose.push(who);
       }
       return whose.slice(0, 4).join(', ');
@@ -3545,7 +3565,7 @@ function resetVisitorGraphics() {
       uxNote(`programs: ${way === 'frame' ? 'each frame links its own' : way === 'card' ? 'asked of the card ahead, built off the page' : way === 'ask' ? 'each frame asks the card for its own before it draws, a fence after each asking' : 'doors first'}`);
       visitorWarmShare = () => { const read = warm.cover.read(); return read.listed.length === 0 ? 0 : read.done / read.listed.length; };
       // The readout of a visitor's page for a check (tools/ux-measure.mjs): the walk, the frames, the card's rate and level.
-      Object.assign(window.drawn as object, { visitor: () => ({ ...steady, way: fenced ? 'ask' : kicks ? 'card' : direct ? 'frame' : 'doors', kicked: { ...kicked }, unlinked: unlinked(), programsMade: three.info.programs?.length ?? 0, keptPrograms: keptPrograms(), programKeys: () => { tellAskedBy('frame'); return (three.info.programs ?? []).map((one) => [one.id, one.name, askedBy.get(one.id) ?? '', (one.program as unknown as { drawnBy?: number }).drawnBy ?? null, one.cacheKey]); }, log: uxNotes, doors: [...uxDoors].map(([part, d]) => ({ part, ...d })), programs: (live.drawn.info() as { pipeline?: { programs?: number } }).pipeline?.programs ?? null, walkingNow: walking, meetDue, metKey, graphics: graphics?.read() ?? null, level: graphics?.mode() ?? null, covering: covering !== null, sceneShown, curtain: curtain.read(), frameReady: visitorFrameReady, lacking: partsLacking(live.drawn.info()) }) });
+      Object.assign(window.drawn as object, { visitor: () => ({ ...steady, way: fenced ? 'ask' : kicks ? 'card' : direct ? 'frame' : 'doors', kicked: { ...kicked }, unlinked: unlinked(), programsMade: three.info.programs?.length ?? 0, keptPrograms: keptPrograms(), programKeys: () => { tellAskedBy('frame'); return (three.info.programs ?? []).map((one) => [one.id, programName(one), askedBy.get(one.id) ?? '', (one.program as unknown as { drawnBy?: number }).drawnBy ?? null, one.cacheKey]); }, log: uxNotes, doors: [...uxDoors].map(([part, d]) => ({ part, ...d })), programs: (live.drawn.info() as { pipeline?: { programs?: number } }).pipeline?.programs ?? null, walkingNow: walking, meetDue, metKey, graphics: graphics?.read() ?? null, level: graphics?.mode() ?? null, covering: covering !== null, sceneShown, curtain: curtain.read(), frameReady: visitorFrameReady, lacking: partsLacking(live.drawn.info()) }) });
       meetDue = true;
       queueTick();
     } else if (address.mode === 'live' && levelWord === null && gate.read().mode !== 'off') {
