@@ -71,7 +71,9 @@ describe('a visitor\'s taps on the tabs', () => {
   it('names the page of the next tab in the bar\'s order, Now after Places: the one view made behind the page at rest', () => {
     expect(['now', 'tonight', 'week', 'map', 'places', 'search'].map(nextTabPage)).toEqual(['tonight', 'map', 'map', 'places', 'now', 'tonight']);
     const main = readFileSync('src/app/main.tsx', 'utf8');
-    expect(main).toContain('const route = nextTabPage(here);');
+    // In sight: the next tab alone. Behind the simple picture: every other tab, in the bar's order, before the 3D picture is shown.
+    expect(main).toContain('const tabs = visitor && sceneShown && !visitorFrameReady ? 3 : 1;');
+    expect(main).toContain('for (let at = 0; at < tabs; at += 1, route = nextTabPage(route)) {');
     expect(main).not.toContain("for (const route of ['tonight', 'week', 'map', 'places', 'now'] as const)");
   });
 
@@ -233,7 +235,10 @@ describe('a visitor\'s taps on the tabs', () => {
     expect(main).toContain("for (const kind of ['wheel', 'touchmove', 'scroll'] as const) document.addEventListener(kind, pressed");
     // The tries after a tap are not the card's rate at a level.
     expect(main).toContain('if ((walking || tryDue) && judgedFrom !== null) judgedFrom = wallMs();');
-    expect(main).toContain('readingsWait === null && visitorStill(STILL_BEFORE_HANDOVER_MS)');
+    // The two pictures change places once every tab's view is made behind the simple one, the visitor still.
+    expect(main).toContain('readingsWait === null && tabsMade && visitorStill(STILL_BEFORE_HANDOVER_MS)');
+    // A program the card has built is read with the card at rest, not behind a frame's draws.
+    expect(main).toContain('if (visitor && fenced && !walking && !tryDue && !cardBuilds() && unreadAny() && !readBuilt())');
     // The tab lit is the tab tapped from the tap on (the lead's order of 7:53 PM MST), else the tab of the address.
     expect(main).toContain('const selected: VisitorTab = tabTaps.lit(at.route);');
     // Where the 3D picture is in sight the page tapped is made ready behind it, and the readings come from the half of the move.
