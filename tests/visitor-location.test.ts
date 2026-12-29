@@ -137,6 +137,50 @@ describe('Visitor launch, independent of film and renderer', () => {
     expect(receive).toHaveBeenCalledTimes(1);
     expect(frames.size).toBe(0);
   });
+  it('goes on with the device\'s answer where its town\'s name is not in soon (the towns\' file on a slow link)', async () => {
+    const receive = vi.fn();
+    locate(clock, receive);
+    // The device answers after 2 s; the name is read from the towns' file, which is still on its way.
+    paint(2);
+    geo.mock.calls[0]![0]({ coords: point });
+    paint(3.499);
+    expect(receive).not.toHaveBeenCalled();
+    paint(3.5);
+    expect(receive).toHaveBeenCalledTimes(1);
+    expect(receive).toHaveBeenCalledWith({ ...point, id: 'here', name: 'My location', state: null, isCurrent: true });
+    // The name that comes after is not a second answer, and nothing is left waiting.
+    await devicePlace(point);
+    await Promise.resolve();
+    paint(10);
+    expect(receive).toHaveBeenCalledTimes(1);
+    expect(frames.size).toBe(0);
+  });
+  it('takes the town\'s name where it is in soon, and a device that answers after the limit is late as before', async () => {
+    const receive = vi.fn();
+    locate(clock, receive);
+    geo.mock.calls[0]![0]({ coords: point });
+    await devicePlace(point);
+    await Promise.resolve();
+    expect(receive).toHaveBeenCalledTimes(1);
+    expect(receive).toHaveBeenCalledWith(here);
+    expect(frames.size).toBe(0);
+    locate(clock, receive);
+    clock.set(30);
+    geo.mock.calls[1]![0]({ coords: point });
+    expect(receive).toHaveBeenCalledTimes(2);
+    expect(receive).toHaveBeenLastCalledWith(expect.stringContaining('long'));
+  });
+  it('a hidden page with the device\'s answer in hand goes on with it at the limit', () => {
+    const controller = new AbortController();
+    vi.stubGlobal('AbortSignal', { timeout: vi.fn(() => controller.signal) });
+    const receive = vi.fn();
+    locate(clock, receive);
+    geo.mock.calls[0]![0]({ coords: point });
+    controller.abort();
+    expect(receive).toHaveBeenCalledTimes(1);
+    expect(receive).toHaveBeenCalledWith({ ...point, id: 'here', name: 'My location', state: null, isCurrent: true });
+    expect(frames.size).toBe(0);
+  });
   it('measures search debounce with the live clock and cancels superseded work', () => {
     const first = vi.fn(), second = vi.fn();
     const cancel = afterFrames(clock, 70, first);

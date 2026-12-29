@@ -7,6 +7,8 @@ export const DENIED = 'Location access is off. Allow it in your browser’s site
 const TIMEOUT = 'Finding your location took too long. Try again or enter a city or ZIP code.';
 const FAILED = 'Your location is unavailable. Try again or enter a city or ZIP code.';
 const LIMIT = 10_000;
+/** How long the device's answer waits for its town's name, ms. */
+const NAME_LIMIT = 1_500;
 
 export async function permission(): Promise<PermissionStatus | null> {
   try { return await navigator.permissions.query({ name: 'geolocation' }); }
@@ -39,21 +41,33 @@ export function afterFrames(clock: InjectedClock, ms: number, run: () => void): 
 
 // Browsers cannot cancel getCurrentPosition or guarantee the native timeout
 // includes permission wait. Bound the whole operation and ignore late replies.
+//
+// The limit is the device's. With its answer in hand, the nearby town's name still on its way is no failure: the
+// name is a label read from the towns' file (./lookup.ts), and on a slow link that file was not in by the limit, so
+// a visitor whose device had answered at once was told that finding the location took too long (MEASURED Dec 29,
+// 2026, the published page on a link of 500 kbit/s: the device answered at 6.8 s, the file was in at 21.6 s). The
+// name is waited for `NAME_LIMIT` and no longer; the point then goes on under the words a failed lookup had already,
+// and the page names it by the weather service's own city for the point as it does every device's place
+// (src/data/load.ts, `byPoint`).
 export function locate(clock: InjectedClock, receive: (result: LivePlace | string) => void): () => void {
   let pending = true;
+  /** The device's answer in time, kept while its town's name is looked up. */
+  let point: LivePlace | null = null;
+  let stopName = (): void => {};
   const deadline = clock.seconds() + LIMIT / 1000;
   const signal = deviceTimer(LIMIT); // Covers a hidden tab with no animation frames.
-  const expire = () => finish(TIMEOUT);
+  const expire = () => finish(point ?? TIMEOUT);
   const stopFrames = afterFrames(clock, LIMIT, expire);
   const cancel = () => {
     pending = false;
     stopFrames();
+    stopName();
     signal?.removeEventListener('abort', expire);
   };
   const finish = (result: LivePlace | string) => {
     if (!pending) return;
     cancel();
-    receive(clock.seconds() >= deadline ? TIMEOUT : result);
+    receive(typeof result === 'string' && clock.seconds() >= deadline ? TIMEOUT : result);
   };
   signal?.addEventListener('abort', expire, { once: true });
   try {
@@ -66,7 +80,10 @@ export function locate(clock: InjectedClock, receive: (result: LivePlace | strin
           finish(FAILED);
           return;
         }
-        void devicePlace(coords).then(finish, () => finish({ id: 'here', name: 'My location', state: null, latitude, longitude, isCurrent: true }));
+        if (clock.seconds() >= deadline) { finish(TIMEOUT); return; }
+        point = { id: 'here', name: 'My location', state: null, latitude, longitude, isCurrent: true };
+        stopName = afterFrames(clock, NAME_LIMIT, () => finish(point!));
+        void devicePlace(coords).then(finish, () => finish(point!));
       },
       error => finish(error.code === 1 ? DENIED : error.code === 3 ? TIMEOUT : FAILED),
       { enableHighAccuracy: false, maximumAge: 60_000, timeout: LIMIT },
