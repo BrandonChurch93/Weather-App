@@ -54,11 +54,24 @@ function ordered(feed: Periods | null, from: number, until: number): Period[] {
     .filter((p, i, all) => i === 0 || p.start !== all[i - 1].start);
 }
 
-function period(p: Period, at: number, zone: string, hourly: boolean): ForecastPeriod {
+/**
+ * AN HOUR OF THE NIGHT DOES NOT READ "SUNNY" (the lead's review of Dec 28, 2026: the Forecast said 44° "Sunny" at
+ * 5 PM in Denver, after the 4:43 PM sunset). The weather service names an hour by its own clock, day from 6 AM to
+ * 6 PM, whatever the sun does; the page's sky is the sun's. Where the sun is down at the middle of the hour, the
+ * service's day words are written as its own night words for the same sky: Sunny is Clear, Mostly Sunny is Mostly
+ * Clear, Partly Sunny is Partly Cloudy. Every other word stands as the service wrote it.
+ */
+export function nightWords(summary: string): string {
+  return summary.replace(/\bMostly Sunny\b/g, 'Mostly Clear').replace(/\bPartly Sunny\b/g, 'Partly Cloudy').replace(/\bSunny\b/g, 'Clear');
+}
+
+function period(p: Period, at: number, zone: string, hourly: boolean, isDay?: ((ms: number) => boolean) | null): ForecastPeriod {
   const local = zoneParts(at, zone);
   const date = [local.year, local.month, local.day].map(n => String(n).padStart(2, '0')).join('-');
   const clock = local.minute ? writeClock : writeHour;
   const overnight = !hourly && at !== p.start;
+  let dark = false;
+  if (hourly && isDay) { try { dark = !isDay((p.start + p.end) / 2); } catch { dark = false; } }
   const label = hourly ? clock(at, zone) : overnight ? 'Overnight' :
     p.name?.trim() || (p.isDaytime === null ? clock(at, zone) : p.isDaytime ? 'Day' : 'Night');
   return {
@@ -68,12 +81,12 @@ function period(p: Period, at: number, zone: string, hourly: boolean): ForecastP
     isDaytime: p.isDaytime, tempF: degrees(p.temperature), pop: percent(p.pop),
     humidity: percent(p.relativeHumidity), dewpointF: degrees(p.dewpoint),
     wind: [p.windDirectionText?.trim(), p.windSpeedText?.trim()].filter(Boolean).join(' ') || null,
-    summary: p.shortForecast?.trim() || null, detail: p.detailedForecast?.trim() || null, icon: p.icon,
+    summary: (dark ? nightWords(p.shortForecast?.trim() ?? '') : p.shortForecast?.trim()) || null, detail: p.detailedForecast?.trim() || null, icon: p.icon,
   };
 }
 
 /** Inputs are the selected place's age-checked NWS products, never station readings or Now slots. */
-export function forecastView(hourly: Periods | null, forecast: Periods | null, zone: string, instantMs: number, todayGridHighF?: number | null): ForecastView {
+export function forecastView(hourly: Periods | null, forecast: Periods | null, zone: string, instantMs: number, todayGridHighF?: number | null, isDay?: ((ms: number) => boolean) | null): ForecastView {
   const view: ForecastView = {
     zone, hourlyUpdatedMs: hourly?.updateTime ?? null, dailyUpdatedMs: forecast?.updateTime ?? null,
     hours: [], days: [],
@@ -84,7 +97,7 @@ export function forecastView(hourly: Periods | null, forecast: Periods | null, z
   const labels = new Map<string, ForecastPeriod>();
   for (const p of ordered(hourly, instantMs, instantMs + FORECAST_HORIZON_MS)) {
     if (p.start < instantMs) continue;
-    const hour = period(p, p.start, zone, true);
+    const hour = period(p, p.start, zone, true, isDay);
     const key = hour.date + hour.label;
     const prior = labels.get(key);
     if (prior) {

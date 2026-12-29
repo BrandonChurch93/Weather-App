@@ -26,6 +26,7 @@ import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, withHeldReplies, withRecordsSeen, withLatestSeen, deviceSeed, deviceWrites, type Past3Reading, type ReplyStore, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, CEILING_TIMES, CEILING_WINDOW_MS, ROW_CALLS, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { createEaser } from './easeLive';
 import { forecastView, type ForecastView } from './forecastView';
+import { sky as theSky } from './sky';
 import { createFader } from './fadeLive';
 import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellKindCountry, tellMadeClock, type FieldDoor, type KindCountry, type MapHour } from './fieldDoor';
 import { farGate, isFarPlace, pressureStepsWithFar } from './farPressure';
@@ -1906,7 +1907,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (!data) return {};
     let forecast = forecasts.get(data);
     if (!forecast) {
-      forecast = forecastView(data.hourly, data.daily, place.zone, place.instantMs, data.todayGridHighF);
+      // The sun's own day and night at the place, for the hours' words (src/data/forecastView.ts, `nightWords`).
+      const lat = place.values['place.lat']?.raw, lon = place.values['place.lon']?.raw;
+      const sun = typeof lat === 'number' && typeof lon === 'number' ? (ms: number) => theSky.isDay(ms, { latitude: lat, longitude: lon }) : null;
+      forecast = forecastView(data.hourly, data.daily, place.zone, place.instantMs, data.todayGridHighF, sun);
       forecasts.set(data, forecast);
     }
     const temp = place.values['now.temp'];
