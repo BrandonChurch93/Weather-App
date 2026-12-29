@@ -68,7 +68,7 @@ import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
 import type { Camera, Material, Mesh, Object3D } from 'three';
-import { coverFollows, createWarmPlan, programsWay, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
+import { coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createMapFingers, laidBy, MAP_LABEL, type MapHand } from './mapFingers';
@@ -1924,6 +1924,14 @@ function resetVisitorGraphics() {
     const fences: { fence: WebGLSync; upTo: number }[] = [];
     /** 'ask': every program made up to this one (three numbers them as it makes them) is built, by the word of a fence passed. */
     let builtUpTo = -1;
+    /**
+     * The programs a drawn frame linked itself (it drew by them, so they are built): no fence was ever set after
+     * them, and a try that met one waited for a fence that was not coming. MEASURED Dec 28, 2026, software drawing,
+     * Map then Now: "the card was waited for 3007 ms (0 left)", the whole of `VIEW_WALK_MOST_SECONDS`, for a program
+     * the Map's last frame had linked; the lead's T4 run of 7:04 PM MST shows the same 3 s on a Now tap.
+     */
+    const frameBuilt = new Set<number>();
+    const mostProgram = (): number => (three.info.programs ?? []).reduce((most, one) => Math.max(most, one.id), -1);
     const fencesLeft = (): number => {
       const card = live.renderer.gl;
       for (let at = fences.length - 1; at >= 0; at -= 1) {
@@ -2439,6 +2447,26 @@ function resetVisitorGraphics() {
     const TRY_ENDS = new Error('the card builds first');
     let tryDue = false, tryFrom = 0, tries = 0, triesAsked = 0;
     /**
+     * THE ARRIVING VIEW'S DOORS, BEFORE ITS MOVE BEGINS (the lead's order of Dec 28, 2026: "hold the previous view
+     * whole until the next is ready, then swap"; "first visit to each tab still costs 0.5 to 2 s with a dip"). A try
+     * runs the frame at the time the picture stands at, which at a tap is still the view being left: it found nothing
+     * to ask for, and the frames of the move then linked the arriving view's programs themselves, each holding the
+     * page (MEASURED Dec 28, 2026, software drawing, 3D forced: 2 programs linked by frames on the first Map visit, 9
+     * on the first Places visit, none of them asked for ahead). So in sight the arriving view's parts are met first,
+     * each by its door for that view's frame at rest (`part@route`, as the second list meets the views one tap away),
+     * asked of the card and waited for with the picture standing; then the frame is tried and the move begins. Parts
+     * the second list met at rest answer at once. The land's slabs are left to their own read-ahead, as in the lists.
+     */
+    let arriving: Warm | null = null, arrivingFrom = 0, arrivingBefore = 0;
+    const ARRIVING_TICK_MS = 4;
+    const arrivingList = (): Warm | null => {
+      const route = store.address().route;
+      let parts: string[] = [];
+      try { parts = live.partsOf(); } catch { return null; }
+      const items = parts.filter((part) => part !== WARM_PIPELINE && registered.includes(part) && !part.endsWith('-slab')).map((part): WarmItem => ({ part: awayItem(part, route), step: 'frame' }));
+      return items.length > 0 ? listOf(items) : null;
+    };
+    /**
      * The world's heavy numbers are made off the page's thread before the first try (src/world/prebuild.ts): the try
      * that first makes the world took the page's thread 3 s with the first page already in sight (MEASURED Dec 28,
      * 2026, dev build, this sandbox). Until they are kept the tries wait and the page goes on as it stands.
@@ -2471,7 +2499,7 @@ function resetVisitorGraphics() {
       const count = (): number => three.info.programs?.length ?? 0;
       /** A program the card was asked for and has not said is built: a draw by it would hold the page for the card. */
       const waits = (worn: Set<Material>): boolean => {
-        for (const material of worn) for (const program of programsOf(material)) if ((fenced && program.id > builtUpTo) || !program.isReady()) return true;
+        for (const material of worn) for (const program of programsOf(material)) if ((fenced && program.id > builtUpTo && !frameBuilt.has(program.id)) || !program.isReady()) return true;
         return false;
       };
       if (fenced) fencesLeft();
@@ -2504,6 +2532,8 @@ function resetVisitorGraphics() {
       afterOver = false;
       if (asksFirst) {
         tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0;
+        arriving = fenced && visitorFrameReady ? arrivingList() : null;
+        arrivingFrom = wallMs(); arrivingBefore = live.renderer.three.info.programs?.length ?? 0;
         if (!visitorFrameReady && !drawnSmall) { drawnSmall = true; resizeDue = true; }
       }
       if (direct) {
@@ -2622,6 +2652,19 @@ function resetVisitorGraphics() {
         const unseen = !visitorFrameReady;
         const builds = cardBuilds();
         if (builds && !late && !unseen) { heldTicks += 1; queueTick(); return; }
+        if (late || unseen) arriving = null;
+        else if (arriving !== null) {
+          // The card is at rest: the next doors of the arriving view, a few ms of them, until one asks the card for something.
+          const from = wallMs();
+          let slice = arriving.slice();
+          while (slice !== null && slice.said !== 'wait' && !cardBuilds() && wallMs() - from < ARRIVING_TICK_MS) slice = arriving.slice();
+          if (slice === null) {
+            arriving = null;
+            const asked = (live.renderer.three.info.programs?.length ?? 0) - arrivingBefore;
+            if (asked > 0) uxNote(`arriving view met: asked the card for ${asked} in ${Math.round(wallMs() - arrivingFrom)} ms`);
+          }
+          if (arriving !== null || cardBuilds()) { heldTicks += 1; queueTick(); return; }
+        }
         let whole = late;
         if (unseen && asksFirst && prebuilt !== 'kept') {
           if (prebuilt === 'no') {
@@ -2681,7 +2724,9 @@ function resetVisitorGraphics() {
       pictureClock!.frame();
       const at = pictureClock!.seconds();
       const drawFrom = visitor ? wallMs() : 0, programsBefore = visitor ? live.renderer.three.info.programs?.length ?? 0 : 0;
+      const mostBefore = visitor && fenced ? mostProgram() : -1;
       drawOne();
+      if (visitor && fenced) for (const one of three.info.programs ?? []) if (one.id > mostBefore) frameBuilt.add(one.id);
       if (runtimeEvents.signal.aborted || disposed) return;
       if (visitor) { owed.out += 1; judgeCard(); }
       if (runtimeEvents.signal.aborted || disposed || runtime !== live) return;
@@ -2810,6 +2855,8 @@ function resetVisitorGraphics() {
     if (visitor) {
       // Nothing is drawn that was not made first: the doors of what the first frame draws are walked before it.
       visitorMeet = () => { if (ownsRuntime()) meetDue = true; };
+      // The live frames are handed to the card and not waited for (src/capture/drawn.ts, `liveUnwaited`); `finish=wait` in the address is a check's word for the way before, to compare the two on one card.
+      if (!/[?&]finish=wait(?:&|#|$)/.test(window.location.search)) live.unwaitLive();
       const way = programsWay(three.extensions.has('KHR_parallel_shader_compile'), window.location.search);
       direct = way === 'frame' || way === 'ask';
       kicks = way === 'card' || way === 'ask';

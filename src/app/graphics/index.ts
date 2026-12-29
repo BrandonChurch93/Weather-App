@@ -23,9 +23,16 @@ const budget = {
  */
 export const PROBE_SECONDS = 0.35;
 
-export function visitorRatio(level: Level, width: number, height: number, dpr: number): number {
+/**
+ * `handheld` (a phone or a tablet: a coarse pointer and no hover): the picture is drawn in no more pixels than the
+ * middle level's, whatever the level (the lead's orders of Dec 28, 2026, 5:21 and 6:18 PM MST: "cap device pixel
+ * ratio on phones and tablets"). A phone's display counts three pixels a point and a tablet's two, and its card is a
+ * fraction of a desktop's: at the heavy level a 393 by 852 phone was drawn in 1.34 million pixels and an 820 by 1180
+ * tablet in 2.1 million; capped they are 0.61 and 1.1 million. Type, layout and the simple pictures are not the canvas's.
+ */
+export function visitorRatio(level: Level, width: number, height: number, dpr: number, handheld = false): number {
   const w = Math.max(1, width), h = Math.max(1, height);
-  const { pixels, dpr: cap } = budget[level];
+  const { pixels, dpr: cap } = handheld && level === 'high' ? budget.medium : budget[level];
   return Math.min(dpr > 0 ? dpr : 1, cap, 4096 / Math.max(w, h), Math.sqrt(pixels / (w * h)));
 }
 
@@ -74,6 +81,8 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
   const device = doc.defaultView?.navigator as (Navigator & { deviceMemory?: number }) | undefined;
   const memory = device?.deviceMemory ?? Infinity;
   const cores = device?.hardwareConcurrency || Infinity;
+  let handheld = false;
+  try { handheld = doc.defaultView?.matchMedia?.('(pointer: coarse) and (hover: none)').matches === true; } catch { /* No media queries: not held in a hand, as far as the page can tell. */ }
   let level: Level = memory <= 2 || cores <= 2 ? 'low' : memory <= 4 || cores <= 4 ? 'medium' : 'high';
   let reason: GraphicsFallback | null = simple ? 'asked' : !gl ? 'no-webgl2' : gl.isContextLost() ? 'context-lost' : !forced && software(gl) ? 'software' : null;
   // A canvas that will not be drawn on gives its context back at once: a software drawer holds a whole drawing
@@ -177,8 +186,8 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
     },
     /** Whether the first frames have been judged (the start probe): true for good after the first window, and where nothing is drawn by the card. */
     judged: () => judged || mode() === 'light',
-    ratio: (width: number, height: number, dpr: number) => visitorRatio(level, width, height, dpr),
-    read: () => ({ mode: mode(), reason, rate, changes, measured, longFrames, judged, probeStep }),
+    ratio: (width: number, height: number, dpr: number) => visitorRatio(level, width, height, dpr, handheld),
+    read: () => ({ mode: mode(), reason, rate, changes, measured, longFrames, judged, probeStep, handheld }),
     dispose() {
       if (disposed) return;
       disposed = true;

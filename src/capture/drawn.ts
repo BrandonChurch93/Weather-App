@@ -309,6 +309,8 @@ export interface Runtime {
   drawn: Drawn;
   /** Live: draws at the injected clock's time. */
   drawLive(): void;
+  /** A visitor's page: the live frames from here on are handed to the card and not waited for (`liveUnwaited`). */
+  unwaitLive(): void;
   /**
    * Live: the times of a frame at the injected clock's time, and nothing drawn (`drawLive` is this and the draw). For
    * a visitor's page whose canvas is out of sight while the card builds its programs (src/app/main.tsx, `tryFrame`):
@@ -1321,7 +1323,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   };
   // What a drawer asked for and draws nothing without (the Map's land, `World.settled` of src/world/index.ts): wait and draw again, so no frame handed out depends on when a file came.
   const settledDraw = async (): Promise<void> => { while (world?.unsettled()) { await world.settled(); draw(); } };
-  const draw = () => {
+  /**
+   * A visitor's live frames are not waited for (`liveUnwaited`): `gl.finish()` holds the page's thread until the card
+   * has drawn the whole frame, every frame, so a finger pressed meanwhile is answered a frame of the card's later
+   * (the lead's T4 run of Dec 28, 2026, 7:04 PM MST: 45 to 53 frames a second at rest in 3D, worst frame 167 to
+   * 300 ms). The page's frame gate already keeps one frame in flight by the card's own fence (src/app/frameGate.ts).
+   * A capture, a builder's page and every call that answers with a promise wait as before.
+   */
+  let liveUnwaited = false;
+  const draw = (wait = true) => {
     if (built === INTERFACE_VIEW) {
       renderer.three.setRenderTarget(null);
       renderer.three.setClearColor(INTERFACE_VIEW_COLOUR, 1);
@@ -1332,7 +1342,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The `standins` view is the world's: the stand-in drawer paints its own pixels in the flat colour.
       paintWorld();
     }
-    renderer.gl.finish();
+    if (wait) renderer.gl.finish();
     framesDrawn += 1;
   };
   /**
@@ -1686,8 +1696,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     drawLive() {
       if (!clock) return;
       passLive();
-      draw();
+      draw(!liveUnwaited);
     },
+    unwaitLive() { liveUnwaited = true; },
     passLive,
     prebuild: () => prebuildWorld(prebuildAsk(config as unknown as PipelineConfig, random.seed, layout(), level)),
     drawAutopilot() {
