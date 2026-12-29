@@ -42,6 +42,8 @@ describe("the other tabs' doors behind the simple picture", () => {
   });
   it('tell the watch for a card that stopped answering of each door met and each frame of a move come back', () => {
     expect(main).toContain('else { tabTicks.met += 1; graphics?.answered(); }');
-    expect(main).toMatch(/graphics\?\.answered\(\);\n\s+while \(more\) \{ cardHanded \+= 1; more = tryMove\(\)/);
+    expect(main).toMatch(/graphics\?\.answered\(\);\n\s+if \(!movesInTurns\) while \(more\) \{ cardHanded \+= 1; more = tryMove\(\)/);
+    // A check's word (`tries=turns`): the same watch is told before the frames of a turn.
+    expect(main).toMatch(/graphics\?\.answered\(\);\n\s+const from = wallMs\(\);\n\s+let whole = true;\n\s+do \{ cardHanded \+= 1; whole = tryMove\(\) && movesDue\(\); \}/);
   });
 });

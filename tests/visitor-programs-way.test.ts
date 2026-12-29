@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ASK_AT_ONCE, askAtOnceHeld, askAtOnceWord, programsWay, visitorWarmPlans, WARM_PIPELINE } from '../src/app/warm';
+import { readFileSync } from 'node:fs';
+import { ASK_AT_ONCE, askAtOnceHeld, askAtOnceWord, programsWay, triesInTurns, visitorWarmPlans, WARM_PIPELINE } from '../src/app/warm';
 
 // How a visitor's page comes by its programs (src/app/warm.ts): by the card off the page's thread where it can,
 // by the frame alone where it cannot; and what each way lists before the first frame and behind the page at rest.
@@ -38,6 +39,25 @@ describe('the way a visitor page makes its programs', () => {
     expect(askAtOnceHeld('?x=1&ask=find#/map')).toBeNull();
     expect(askAtOnceHeld('?ask=finder')).toBe(2);
     expect(askAtOnceHeld('?task=find')).toBe(2);
+  });
+  it('tries the changes of view in turns of the browser by a check word alone, the card never more than a step behind', () => {
+    expect(triesInTurns('')).toBe(false);
+    expect(triesInTurns('?place=here')).toBe(false);
+    expect(triesInTurns('?tries=turns')).toBe(true);
+    expect(triesInTurns('?graphics=force&tries=turns#/map')).toBe(true);
+    expect(triesInTurns('?tries=turnstile')).toBe(false);
+    expect(triesInTurns('?retries=turns')).toBe(false);
+    const main = readFileSync(new URL('../src/app/main.tsx', import.meta.url), 'utf8');
+    // With no word the frames are tried a tick of the display at a time, as before.
+    expect(main).toContain('if (!movesInTurns) while (more) { cardHanded += 1; more = tryMove() && movesDue() && wallMs() - from < MOVES_TICK_MS; }');
+    expect(main).toContain('else if (!chained && moveStep()) chain(moveStep, movesTurnDue);');
+    // A step in a turn is not tried while the card has more than one step's frames before it.
+    expect(main).toContain('if (movesWithCard() > 1 || cardBuilds() || !readBuilt()) return false;');
+  });
+  it('says in a check\'s note of a held display whose programs the card was at', () => {
+    const main = readFileSync(new URL('../src/app/main.tsx', import.meta.url), 'utf8');
+    expect(main).toContain("builtFor = builds && kicks ? buildingFor() : '';");
+    expect(main).toContain("${builtFor === '' ? '' : `, the card was at ${builtFor}`}");
   });
 });
 
