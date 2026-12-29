@@ -39,7 +39,7 @@ export function noGlassInSea(): boolean {
 /** The count of soft masses the bodies of few masses share under the word. */
 export const SHARED_MASSES = 8;
 /** A mass of no size far from any body: nothing of it reaches a pixel (shaders.ts, milkBody: its share is the exponent of minus its distance squared over its size squared). */
-const NO_MASS: readonly [number, number, number, number] = [0, 1e4, 0, 1e-4];
+const NO_MASS: readonly [number, number, number, number] = [0, 1e6, 0, 1e-4];
 
 /** A body's soft masses as the text is handed them: under either word a list of `SHARED_MASSES` or fewer is filled to that count with masses of no size; with no word, and a longer list, the list itself. */
 export function sharedMasses(lobes: readonly (readonly [number, number, number, number])[]): readonly (readonly [number, number, number, number])[] {
