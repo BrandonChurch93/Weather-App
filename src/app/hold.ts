@@ -59,6 +59,12 @@ export function paceCap(gaps: readonly number[]): number {
 export interface HeldClock extends InjectedClock {
   /** A frame is about to be drawn: the clock goes on to it. Nothing while it stands, and nothing where no `advance` was given. */
   frame(): void;
+  /**
+   * Goes on by `seconds` more with no frame drawn, in pieces of the kit's cap: for a change of view that runs out of
+   * sight (src/app/main.tsx, behind the simple picture), which nobody watches and nothing waits out. Nothing while it
+   * stands, before its first frame, or where no `advance` was given.
+   */
+  pass(seconds: number): void;
   /** Stands at `atSeconds` (a time this clock has already said) until `release()`. */
   hold(atSeconds: number): void;
   /** Goes on from where it stood. Nothing where it runs. */
@@ -100,6 +106,15 @@ export function createHeldClock(base: InjectedClock, advance?: (seconds: number,
         if (gaps.length > PACE_FRAMES) gaps.shift();
       }
       last = at;
+    },
+    pass(seconds) {
+      if (!advance || stands !== null || now === null) return;
+      let left = seconds;
+      while (left > 1e-9) {
+        const piece = Math.min(left, LIVE_FRAME_CAP_SECONDS);
+        now = advance(now, piece);
+        left -= piece;
+      }
     },
     hold(atSeconds) { stands = atSeconds; },
     release() {

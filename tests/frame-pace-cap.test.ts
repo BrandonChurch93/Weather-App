@@ -2,6 +2,7 @@
 // reader's own steady pace (src/app/hold.ts, `paceCap`). MEASURED before, LIVE WINDOW 667x375, a reader at 1.1 to 1.2
 // frames a second: a touch on Map after the cover left Now's page on the screen for 18 s under a tab pill that
 // already said Map, and the Map was whole 33 s after the touch; with the cap following the pace, whole at 9.9 s.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PACE_FRAMES, PACE_FRAMES_LEAST, PACE_MOST_SECONDS, PACE_SLACK, createHeldClock, liveAdvance, paceCap } from '../src/app/hold';
 import { LIVE_FRAME_CAP_SECONDS, REDUCED_FADE_BEATS } from '../src/motion/settings';
@@ -116,5 +117,51 @@ describe('the terms of D829', () => {
       const paced = walked(walls, true);
       for (let index = 1; index < walls.length; index += 1) expect(paced[index] - paced[index - 1]).toBeLessThanOrEqual(walls[index] - walls[index - 1] + 1e-6);
     }
+  });
+});
+
+// A change of view behind the simple picture (src/app/main.tsx): nobody watches it, so its length is not waited out.
+// MEASURED Dec 28, 2026 (software drawing, 393 by 852 at 2, Forecast, Map, Places, Now, Map, Now on the default
+// link): a frame drawn part-way through such a move linked 19 programs in one task of 8339 ms; the lead's run on a
+// rented Tesla T4 the same evening had one of 6,075 ms.
+describe('the picture\'s clock, taken on with no frame drawn', () => {
+  it('goes on by what it is passed, in pieces of the kit\'s cap, and the next frame goes on from there', () => {
+    let wall = 0;
+    const clock = createHeldClock({ seconds: () => wall }, liveAdvance, paceCap);
+    clock.frame();
+    const from = clock.seconds();
+    clock.pass(LIVE_FRAME_CAP_SECONDS);
+    expect(clock.seconds() - from).toBeCloseTo(LIVE_FRAME_CAP_SECONDS, 6);
+    clock.pass(5);
+    expect(clock.seconds() - from).toBeCloseTo(5 + LIVE_FRAME_CAP_SECONDS, 4);
+    wall = 0.016;
+    clock.frame();
+    expect(clock.seconds() - from).toBeCloseTo(5 + LIVE_FRAME_CAP_SECONDS + 0.016, 4);
+  });
+  it('does nothing before the first frame, while the clock stands, or on a clock that is not stepped by frames', () => {
+    let wall = 3;
+    const clock = createHeldClock({ seconds: () => wall }, liveAdvance, paceCap);
+    clock.pass(1);
+    clock.frame();
+    const first = clock.seconds();
+    clock.hold(first);
+    clock.pass(1);
+    expect(clock.seconds()).toBe(first);
+    const plain = createHeldClock({ seconds: () => wall });
+    plain.pass(1);
+    expect(plain.seconds()).toBe(3);
+  });
+  it('is how the page passes a change of view that runs out of sight: nothing of it is tried or drawn', () => {
+    const main = readFileSync('src/app/main.tsx', 'utf8');
+    const at = main.indexOf('OUT OF SIGHT NO MOVE IS DRAWN');
+    expect(at).toBeGreaterThan(0);
+    const rule = main.slice(at, main.indexOf('if (visitor && tryDue) {', at));
+    expect(rule).toContain('!visitorFrameReady && !handingOver && sceneShown && !covering && live.moveNow() !== null');
+    expect(rule).toContain('pictureClock!.pass(LIVE_FRAME_CAP_SECONDS); live.passLive();');
+    expect(rule).toContain('wallMs() - from < ARRIVING_TICK_MS');
+    // The page arrived at is tried anew before a frame of it is drawn.
+    expect(rule).toMatch(/if \(movedUnseen\) \{[^}]*tryDue = true;/);
+    expect(rule).not.toContain('drawOne(');
+    expect(rule).not.toContain('tryFrame(');
   });
 });

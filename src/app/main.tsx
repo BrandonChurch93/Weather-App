@@ -2484,6 +2484,8 @@ function resetVisitorGraphics() {
     /** What a try throws to end the frame where the card must build first. Never seen outside `tryFrame`. */
     const TRY_ENDS = new Error('the card builds first');
     let tryDue = false, tryFrom = 0, tries = 0, triesAsked = 0;
+    /** A change of view runs behind the simple picture: no frame of it is tried or drawn. */
+    let movedUnseen = false;
     /**
      * THE ARRIVING VIEW'S DOORS, BEFORE ITS MOVE BEGINS (the lead's order of Dec 28, 2026: "hold the previous view
      * whole until the next is ready, then swap"; "first visit to each tab still costs 0.5 to 2 s with a dip"). A try
@@ -2731,6 +2733,33 @@ function resetVisitorGraphics() {
         resizeDue = false;
         const width = frameWidth(), height = frameHeight();
         live.resize(width, height, visitorRatio(width, height, window.devicePixelRatio), false);
+      }
+      // OUT OF SIGHT NO MOVE IS DRAWN (the lead's run of Dec 28, 2026, 8:38 PM MST, a rented Tesla T4, the default
+      // link: "a 6,075 ms long task on the last Now tap", and 920 to 1,267 ms ones at other taps, the simple picture
+      // in sight throughout). A try asks the card for what the frame in hand draws; a frame drawn after it, further
+      // into a change of view, draws the arriving page's bodies, which no try had asked for, and links their programs
+      // on the page's thread. MEASURED the same day (software drawing, 393 by 852 at 2, the same walk): "frame 1 drawn
+      // in 8334 ms, programs 25 to 44", one task of 8339 ms, the frame before it tried at 0.49 of the move with 5
+      // objects and this one drawn at 0.54 with 36. Nobody sees a move behind the simple picture: its times pass
+      // (`passLive`), nothing is tried or drawn, and the page arrived at is tried anew once the move is over.
+      if (visitor && asksFirst && !visitorFrameReady && !handingOver && sceneShown && !covering && live.moveNow() !== null) {
+        if (!movedUnseen) { movedUnseen = true; uxNote('a change of view out of sight is not drawn: its times pass'); }
+        graphics?.reset();
+        if (judgedFrom !== null) judgedFrom = wallMs();
+        // The move's own length (some 5 s of motion time from one page to the next) is not waited out either: the
+        // clock is taken on through it by steps of the kit's cap, a few ms of them a tick.
+        pointerFrame(); pictureClock!.frame();
+        const from = wallMs();
+        do { pictureClock!.pass(LIVE_FRAME_CAP_SECONDS); live.passLive(); } while (live.moveNow() !== null && wallMs() - from < ARRIVING_TICK_MS);
+        takeShown(live); takeTime(live); takeLand(live);
+        const heldWent = heldMoved;
+        heldMoved = false;
+        if (heldWent) flushSync(render);
+        heldTicks += 1; queueTick(); return;
+      }
+      if (movedUnseen) {
+        movedUnseen = false;
+        if (visitor && asksFirst && !visitorFrameReady && !handingOver) { tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0; steadyAnew(); }
       }
       if (visitor && tryDue) {
         const late = wallMs() - tryFrom >= walkMost() * 1000;
