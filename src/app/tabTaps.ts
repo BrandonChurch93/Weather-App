@@ -28,6 +28,12 @@ export function pageOfTab(tab: VisitorTab, route: string): TabPage {
   return tab === 'forecast' ? (route === 'week' ? 'week' : 'tonight') : tab;
 }
 
+/** The page of the tab after the one `route` is under, in the bar's order (Now, Forecast, Map, Places; Now after Places). */
+export function nextTabPage(route: string): TabPage {
+  const order: readonly VisitorTab[] = ['now', 'forecast', 'map', 'places'];
+  return pageOfTab(order[(order.indexOf(tabOfRoute(route)) + 1) % order.length], route);
+}
+
 export interface TabTapsOptions {
   /** The route the address stands on. */
   route: () => string;

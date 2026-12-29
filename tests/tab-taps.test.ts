@@ -8,7 +8,7 @@
 // and that the page lays the tab, the page and the Map's land by one address.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createTabTaps, pageOfTab, tabOfRoute, type TabPage } from '../src/app/tabTaps';
+import { createTabTaps, nextTabPage, pageOfTab, tabOfRoute, type TabPage } from '../src/app/tabTaps';
 import type { VisitorTab } from '../src/ui/frame/VisitorNavigation';
 
 const OUT_MS = 170;
@@ -65,6 +65,13 @@ describe('a visitor\'s taps on the tabs', () => {
     expect(pageOfTab('forecast', 'now')).toBe('tonight');
     expect(pageOfTab('forecast', 'week')).toBe('week'); // the one of its two the visitor left it on
     expect((['now', 'map', 'places'] as const).map((tab) => pageOfTab(tab, 'tonight'))).toEqual(['now', 'map', 'places']);
+  });
+
+  it('names the page of the next tab in the bar\'s order, Now after Places: the one view made behind the page at rest', () => {
+    expect(['now', 'tonight', 'week', 'map', 'places', 'search'].map(nextTabPage)).toEqual(['tonight', 'map', 'map', 'places', 'now', 'tonight']);
+    const main = readFileSync('src/app/main.tsx', 'utf8');
+    expect(main).toContain('const route = nextTabPage(here);');
+    expect(main).not.toContain("for (const route of ['tonight', 'week', 'map', 'places', 'now'] as const)");
   });
 
   it('lights the tab tapped at the tap, and holds the page until the readings have left', () => {

@@ -11,7 +11,7 @@ import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
 import { geography as lightMapGeography } from '../ui/lightMap/raster';
 import { createVisitorGraphics, forcedPictureAsked, simplePicturesAsked } from './graphics';
-import { createTabTaps } from './tabTaps';
+import { createTabTaps, nextTabPage } from './tabTaps';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { awayItem, awayOf, visitorWarmPlans } from './warm';
@@ -871,7 +871,7 @@ const source = createSource(config, address, {
         watch();
         if (read) {
           handingOver = true;
-          uxNote('simple picture hands over: readings out');
+          uxNote(`simple picture hands over: readings out (the card held ${owner.read().rate?.toFixed(1) ?? 'no rate'} frames a second at ${mode} out of sight; ${Math.round(handoverLeastFps(displayFps))} asked)`);
           curtain.out();
           after(READINGS_OUT_MS, () => {
             handingOver = false;
@@ -1930,13 +1930,17 @@ function resetVisitorGraphics() {
       }
       return out;
     };
-    /** A visitor's page: for each view one tap away (not the one in hand), the parts it draws, as `part@route` (src/app/warm.ts, `awayItem`). */
+    /**
+     * A visitor's page: the parts the NEXT TAB's view draws, as `part@route` (src/app/warm.ts, `awayItem`). The next
+     * tab alone (the lead's order of Dec 28, 2026, 7:53 PM MST: "narrow the idle prewarm to the next tab only"): the
+     * one after the tab in sight in the bar's order, Now after Places. Every view one tap away was made behind the
+     * page at rest before (MEASURED by the lead on a rented Tesla T4: 62 to 70 programs after a walk of the tabs); a
+     * tab tapped that was not made ahead is made behind the page in sight, which stays whole meanwhile (`visitorAhead`).
+     */
     const awayParts = (): string[] => {
       const out: string[] = [], here = store.address().route;
-      for (const route of ['tonight', 'week', 'map', 'places', 'now'] as const) {
-        if (route === here) continue;
-        try { for (const part of live.partsAt(route)) out.push(awayItem(part, route)); } catch { /* As `soonParts`. */ }
-      }
+      const route = nextTabPage(here);
+      try { for (const part of live.partsAt(route)) out.push(awayItem(part, route)); } catch { /* As `soonParts`. */ }
       return out;
     };
     // THE CARD LINKS OFF THE PAGE'S THREAD (KHR_parallel_shader_compile; `kicks`, set where a visitor's page begins).
