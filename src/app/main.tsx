@@ -520,6 +520,22 @@ const source = createSource(config, address, {
   let readingsWait: { from: number; stoodAt: number | null; alone: number } | null = null;
   /** The cover still stands over the page made beneath it, waiting for the display's pace (`revealScene`). */
   let coverWaitsPace = false;
+  /**
+   * THE WORDS OF THE FORECAST AND OF THE MAP ARE DRAWN ONCE BENEATH THE COVER (`wordsAhead`). A display draws a kind
+   * of thing slowly the first time it meets it: MEASURED Dec 29, 2026 (software drawing, draws of the 3D picture
+   * left out, a phone's window at 3x, the quick moves): the first coming of the Forecast's words left 233 to 450 ms
+   * between two ticks of the display and the Map's 350 to 367 ms, with nothing of 50 ms or more on the page's
+   * thread; their second coming left 0 to 100 ms; and words first drawn at 4 thousandths of their strength left
+   * their next coming as quick as a second one. The lead's Tesla T4 gave a frame of 333 ms at the simple Forecast's
+   * first coming with no long task. So while the cover is a thousandth less than opaque and waits for the display's
+   * pace (`revealScene`, ./boot.ts `evenPace`), the two pages' words stand beneath it too, inert and unread; they
+   * stand a few ticks of the display (`WORDS_AHEAD_TICKS`, no longer than `WORDS_AHEAD_MOST_MS`) and are taken away
+   * before the pace is judged, so the cover waits for the page it will show and no longer than it did. The Map
+   * stands there with its land and its towns and no weather asked. What a visitor's own card gains is UNKNOWN.
+   */
+  let wordsAhead = false;
+  /** How many ticks of the display the words drawn ahead stand beneath the cover, and the most they stand, ms. */
+  const WORDS_AHEAD_TICKS = 4, WORDS_AHEAD_MOST_MS = 800;
   // The taps on the tabs (./tabTaps.ts): the readings leave, then the page moves; the last tap in the wait is the one kept.
   const tabTaps = createTabTaps({
     route: () => store.address().route,
@@ -729,6 +745,10 @@ const source = createSource(config, address, {
     if (!visitor || sceneShown) return;
     covering = { id: place.id, from: wallMs(), forecastAt: null };
     uxNote('place chosen');
+    // The Map's land is asked for behind the cover, so that it is there for the Map drawn ahead (`wordsAhead`) and
+    // for the first tap on the Map: about 400 KB that the Map's page would ask at that tap (`lightMapSoon` asked it
+    // once the readings were in).
+    void lightMapGeography().catch(() => undefined);
     curtain.hold();
     // The device's own place takes its name from its forecast point, which has not answered yet: the nearest town
     // of the list may be another name ("Glendale" at Denver), so the cover names no town for it.
@@ -756,11 +776,23 @@ const source = createSource(config, address, {
     }
     // The simple pictures have no such word: the cover leaves once the display keeps pace with the page beneath it
     // (./boot.ts, `evenPace`), and the readings' wait is counted from then.
-    const paced = evenPace(wallMs());
+    const madeAt = wallMs();
+    let paced = evenPace(madeAt), aheadTicks = 0;
     const leave = (): void => {
       // A cover raised anew meanwhile (another place chosen) is not this wait's to lift.
-      if (covering) { coverWaitsPace = false; return; }
-      if (!paced(wallMs())) { appFrame(leave); return; }
+      if (covering) { coverWaitsPace = false; if (wordsAhead) { wordsAhead = false; render(); } return; }
+      // The words drawn ahead stand a few ticks of the display and no longer than their most, and are then taken
+      // away: the pace is judged anew on the page alone (the cover's most is still counted from the page's making),
+      // so a slow display is not held under the cover by three pages where it will show one.
+      if (wordsAhead && ((aheadTicks += 1) >= WORDS_AHEAD_TICKS || wallMs() - madeAt >= WORDS_AHEAD_MOST_MS)) {
+        wordsAhead = false;
+        uxNote(`words ahead stood ${aheadTicks} ticks`);
+        render();
+        paced = evenPace(madeAt);
+        appFrame(leave);
+        return;
+      }
+      if (wordsAhead || !paced(wallMs())) { appFrame(leave); return; }
       uxNote('cover fades');
       coverWaitsPace = false;
       // Whatever wait the readings are in (a place's name may have come meanwhile), it is counted from the fade.
@@ -769,6 +801,8 @@ const source = createSource(config, address, {
     };
     coverWaitsPace = true;
     firstCover.thin();
+    wordsAhead = true;
+    render();
     appFrame(leave);
     watch();
   }
@@ -1396,7 +1430,7 @@ function resetVisitorGraphics() {
   }
   const unsubscribeRoute = store.subscribe(showRoute);
 
-  const visitorNavigationForFrame = (): { navigation: VisitorNavigation; forecast?: React.ReactNode; lightMap?: React.ReactNode } => {
+  const visitorNavigationForFrame = (): { navigation: VisitorNavigation; forecast?: React.ReactNode; lightMap?: React.ReactNode; ahead?: React.ReactNode } => {
     const at = store.address();
     const values = valuesNow();
     const forecast = at.route === 'tonight' || at.route === 'week';
@@ -1436,6 +1470,16 @@ function resetVisitorGraphics() {
             store.address().route !== (mode === 'daily' ? 'week' : 'tonight')) return;
             setForecastPreview(period);
           }} />
+      ) : undefined,
+      ahead: wordsAhead && place && !choosing && at.place === place.id ? (
+        <div data-words-ahead="" inert aria-hidden="true" style={{ display: 'contents' }}>
+          {at.route !== 'tonight' && at.route !== 'week' && values.forecast
+            ? <Forecast key={'ahead:' + place.id} data={values.forecast} place={values.get('place.name')?.text ?? place.name ?? undefined} status={values.forecastStatus} frame={frame} onNow={() => undefined} />
+            : null}
+          {at.route !== 'map'
+            ? <LightMap ahead address={at} values={values} nav={store.nav} frame={frame} state={stateView(at, values)} />
+            : null}
+        </div>
       ) : undefined,
       // The Map's own page (its land with its words) stands by the address, as the Forecast's does: both leave and
       // come under the readings' curtain (src/app/visitor.css), so the land is never cut away from under its words.
@@ -1529,6 +1573,7 @@ function resetVisitorGraphics() {
           />
         {visitorForecast && visitorFrame?.forecast}
         {visitorFrame?.lightMap}
+        {visitorFrame?.ahead}
           </>
         )}
     </Shell>

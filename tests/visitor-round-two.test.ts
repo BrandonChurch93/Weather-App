@@ -166,7 +166,9 @@ describe("the cover leaves at the display's pace", () => {
   it('the 3D picture keeps its own word on its frames; the simple pictures wait for the pace', () => {
     const main = read('../src/app/main.tsx');
     expect(main).toContain("if (visitorFrameReady && graphicsState === 'webgl') {");
-    expect(main).toContain('const paced = evenPace(wallMs());');
+    // The pace is counted from the page's making, and judged anew once the words drawn ahead are gone (tests/words-ahead.test.ts).
+    expect(main).toContain('const madeAt = wallMs();');
+    expect(main).toContain('let paced = evenPace(madeAt), aheadTicks = 0;');
     expect(main).toContain('firstCover.thin();');
   });
 });

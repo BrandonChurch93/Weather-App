@@ -249,7 +249,13 @@ export function visitorWarmPlans(registered: readonly string[], first: readonly 
     // 'ask': each frame asks the card for exactly what it draws and is not drawn until those are built, so nothing a
     // part could ever wear is made ahead: only what the views one tap away wear now (MEASURED Dec 28, 2026: the whole
     // list took a page from 36 programs to 70 and more, most of them never drawn by).
-    if (way === 'ask') return { cover: [], after: next };
+    // A slab one tap away, 'ask' alone: what of it needs no file and asks none (`'empty'`: its kept pictures' storage
+    // and its holders' programs, the towns' lights among them). A frame asks for what it draws, and the towns' lights
+    // are drawn only once the land's files are in, about two seconds into the Map's first visit: MEASURED Dec 29, 2026
+    // (software drawing, 390 by 844 at 3, a clear night): their program was linked by a draw in sight 1.7 s after the
+    // tap, the one program made in sight in a walk of the tabs.
+    const slabs = away.filter((listed, at) => { const { part } = awayOf(listed); return known(part) && slab(part) && away.indexOf(listed) === at; }).map((part): WarmItem => ({ part, step: 'empty' }));
+    if (way === 'ask') return { cover: [], after: [...next, ...slabs] };
     return {
       cover: way === 'card' ? first.map((part): WarmItem => ({ part, step: 'frame' })) : [],
       after: [...whole.slice(0, head), ...next, ...whole.slice(head)],

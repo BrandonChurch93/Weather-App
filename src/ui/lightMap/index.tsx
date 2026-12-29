@@ -9,7 +9,13 @@ import styles from './map.module.css';
 
 import { rainFile, stampWords } from '../screens/group3/map';
 
-type Props = Pick<ScreenProps, 'address' | 'nav' | 'values' | 'state'> & Partial<Pick<ScreenProps, 'frame'>>;
+type Props = Pick<ScreenProps, 'address' | 'nav' | 'values' | 'state'> & Partial<Pick<ScreenProps, 'frame'>> & {
+  /**
+   * Drawn ahead of its page beneath the cover, for the display to have met it (src/app/main.tsx, `wordsAhead`): the
+   * land, the towns and the words as the page has them, and no weather asked.
+   */
+  ahead?: boolean;
+};
 const layers = ['rain', 'temperature', 'wind', 'cloud'] as const;
 const bound = (v: number, n: number) => Math.max(-n, Math.min(n, v));
 
@@ -26,7 +32,7 @@ function after(seconds: number, run: () => void) {
   return () => cancelAnimationFrame(request);
 }
 
-export function LightMap({ address, values, nav, frame, state }: Props) {
+export function LightMap({ address, values, nav, frame, state, ahead }: Props) {
   const { layer, step, kind, data, place } = address;
   const ms = values.get('place.time')?.raw;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -100,7 +106,7 @@ export function LightMap({ address, values, nav, frame, state }: Props) {
     }
     let forecast = false;
     return requestPainting(after, {
-      selection, painted, bare, offline, clear,
+      selection, painted, bare: bare || !!ahead, offline, clear,
       load: () => weather(layer, ms, step, data === 'showcase', kind),
       draw: read => {
         const ok = paint(base, layer, read, image.data);
@@ -115,7 +121,7 @@ export function LightMap({ address, values, nav, frame, state }: Props) {
         else setStatus(missing);
       },
     });
-  }, [base, layer, step, ms, data, kind, bare, offline, selection]);
+  }, [base, layer, step, ms, data, kind, bare, ahead, offline, selection]);
 
   const ratio = base ? base.lines.width / base.lines.height : 1;
   const w = Math.min(size.w, size.h * ratio) * view.zoom, h = w / ratio;

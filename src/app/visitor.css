@@ -56,6 +56,19 @@ html[data-readings-sudden] [data-part='visitor-forecast'],
 html[data-readings-sudden] [data-part='visitor-map'] {
   transition: none;
 }
+/*
+ * The words drawn ahead beneath the cover (src/app/main.tsx, `wordsAhead`): the curtain does not hide them from the
+ * display, the cover does from the eye; they take no finger and are read by no one. A hundredth less than whole, so
+ * the display draws them as it draws words coming in by the curtain's fade (a group drawn apart, then laid in).
+ */
+html[data-readings] [data-words-ahead] [data-part='visitor-forecast'],
+html[data-readings] [data-words-ahead] [data-part='visitor-map'],
+[data-words-ahead] [data-part='visitor-forecast'],
+[data-words-ahead] [data-part='visitor-map'] {
+  opacity: 0.99 !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
 /* The light scene leaves by a fade where the canvas takes its place in sight. */
 html[data-light-leaving] [data-light-scene] {
   opacity: 0;

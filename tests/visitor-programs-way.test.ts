@@ -39,10 +39,10 @@ describe('the lists of a visitor page', () => {
     expect(names(plans.cover)).toEqual(first.map((part) => `${part}:frame`));
     expect(names(plans.after)).toEqual([WARM_PIPELINE, 'sky', 'tube', 'icon-boxes', 'water', 'sunny-orb', 'map-slab']);
   });
-  it('lists nothing before the frame that asks for its own, and after it only what the views one tap away wear', () => {
+  it('lists nothing before the frame that asks for its own, and after it only what the views one tap away wear, a slab among them for what needs no file', () => {
     const plans = visitorWarmPlans(registered, first, soon, 'ask', ['tube@week', 'map-slab@map', 'not-registered@map', 'sky@week', 'tube@week']);
     expect(plans.cover).toEqual([]);
-    expect(names(plans.after)).toEqual(['tube@week:frame', 'sky@week:frame']);
+    expect(names(plans.after)).toEqual(['tube@week:frame', 'sky@week:frame', 'map-slab@map:empty']);
   });
   it('lists nothing for a view that draws nothing', () => {
     expect(visitorWarmPlans(registered, [], soon, 'card')).toEqual({ cover: [], after: [] });
