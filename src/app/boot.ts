@@ -29,6 +29,13 @@ export const READINGS_OUT_MS = 170;
 export const READINGS_IN_MS = 280;
 /** The artwork stands alone this long before its readings come, ms. */
 export const ARTWORK_ALONE_MS = 140;
+/**
+ * The longest the page in sight stands whole for the page a tab's tap asked for, ms (src/app/tabTaps.ts, `ahead`): a
+ * card that has not built the arriving view's programs by then is waited for with the address moved, as before.
+ * MEASURED Dec 28, 2026 (software drawing, 393 by 852, Map then Now): made ahead between frames the arriving view's
+ * 14 programs took 30 s, where the same asking with no frame drawn took 3 s; a real card's time is UNKNOWN here.
+ */
+export const AHEAD_MOST_MS = 5_000;
 /** After the cover begins to leave the artwork stands alone this long, ms: the cover's own fade is 550. */
 export const ARTWORK_AFTER_COVER_MS = 380;
 /**

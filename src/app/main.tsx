@@ -11,11 +11,11 @@ import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
 import { geography as lightMapGeography } from '../ui/lightMap/raster';
 import { createVisitorGraphics, forcedPictureAsked, simplePicturesAsked } from './graphics';
-import { createTabTaps, tabOfRoute } from './tabTaps';
+import { createTabTaps } from './tabTaps';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { awayItem, awayOf, visitorWarmPlans } from './warm';
-import { bootCover, evenPace, readingsCurtain, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, STILL_BEFORE_HANDOVER_MS, SIMPLE_WALK_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
+import { bootCover, evenPace, readingsCurtain, AHEAD_MOST_MS, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, STILL_BEFORE_HANDOVER_MS, SIMPLE_WALK_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
@@ -523,6 +523,10 @@ const source = createSource(config, address, {
     render: () => { render(); },
     after: (ms, step) => { after(ms, step); },
     outMs: READINGS_OUT_MS,
+    // The 3D picture in sight: the page tapped is made ready behind it (`visitorAhead`, set where the runtime begins).
+    ahead: (page) => visitorAhead?.(page) ?? null,
+    now: () => wallMs(),
+    mostMs: AHEAD_MOST_MS,
   });
   /**
    * THE 3D PICTURE IS MADE WHILE THE VISITOR IS STILL (the lead's review of Dec 28, 2026, 7:04 PM MST, a rented Tesla
@@ -570,6 +574,16 @@ const source = createSource(config, address, {
   let resizeDue = false;
   /** Told by the page: what the canvas is about to draw may have changed, so its doors are walked before the next frame. */
   let visitorMeet: (() => void) | undefined;
+  /**
+   * THE PAGE TAPPED IS MADE READY BEHIND THE ONE IN SIGHT (the lead's review of Dec 28, 2026, 7:53 PM MST, a rented
+   * Tesla T4: "the page in between is empty ... the old picture is not being held"). Where the 3D picture is the one
+   * in sight, a tap on a tab asks the card for the programs of that tab's view while the page in sight goes on being
+   * drawn, readings and all; the address moves once the card has built them (src/app/tabTaps.ts, `ahead`), and the
+   * view's own move begins on a frame that waits for nothing. Before this the readings left at the tap, the address
+   * moved 170 ms later, and the picture then stood still and wordless while the card built the arriving view.
+   * Given the page tapped: begins, and answers whether it is ready. Null where nothing is made ahead (no 3D picture in sight).
+   */
+  let visitorAhead: ((page: string) => (() => boolean) | null) | undefined;
   /** The share of the first list met, 0 to 1, for the cover's bar. */
   let visitorWarmShare: (() => number) | undefined;
   let watching = false;
@@ -621,7 +635,8 @@ const source = createSource(config, address, {
     // The frame made what it drew: one such frame finished by the card is the picture whole. After a walk: two drawn, and the card's word on them.
     if (direct ? steady.drawn < 1 || steady.completed < 1 : steady.drawn < 2 || steady.completed < (whole ? 3 : 2)) return false;
     const moving = live.moveNow();
-    if (moving !== null && (whole || moving.state.share < 0.8)) return false;
+    // The readings come with the bodies of the page arrived at: from the half of the move, where the picture changes hands (`takeShown`).
+    if (moving !== null && (whole || moving.state.share < MOVE_HALF)) return false;
     return sceneInHand(live.drawn.info());
   };
   // The waits of a visitor's page are counted in ticks of the display against the one live clock: src/ holds no browser
@@ -1349,10 +1364,11 @@ function resetVisitorGraphics() {
     const at = store.address();
     const values = valuesNow();
     const forecast = at.route === 'tonight' || at.route === 'week';
-    // THE TAB LIT IS THE PAGE IN SIGHT (the lead's order of Dec 28, 2026, 6:18 PM MST: "the tab highlight never runs
-    // ahead of the page"): the pill is laid by the address the interface is laid by (`shownAddress`), so it moves
-    // in the frame the page changes and not at the tap. What answers the tap at once is the readings, which leave.
-    const selected: VisitorTab = tabOfRoute(shownAddress().route);
+    // THE TAB LIT IS THE TAB TAPPED, FROM THE TAP (the lead's order of Dec 28, 2026, 7:53 PM MST: "the tapped tab
+    // lights at the tap (within one frame)"; it takes the place of the order of 6:18 PM, "the tab highlight never
+    // runs ahead of the page", under which the pill stood a page behind the address through every 3D move). The
+    // pill is the one drawn before, moved at the tap: no new look. With no tap waiting it is the tab of the address.
+    const selected: VisitorTab = tabTaps.lit(at.route);
     const onTab = (tab: VisitorTab): void => { pressed(); tabTaps.tap(tab); };
   const place = currentPlace;
   const width = frameWidth(), height = frameHeight();
@@ -2467,6 +2483,27 @@ function resetVisitorGraphics() {
       return items.length > 0 ? listOf(items) : null;
     };
     /**
+     * The page a tab's tap waits for (`visitorAhead`): its view's doors, each handed that view's frame at rest, walked
+     * a few ms at a time in turns of their own between the frames of the page in sight (a turn gives way to the
+     * display and to the visitor's hand); while the card builds what a door asked for, the next is asked after the
+     * frame that follows. Null list once every door has answered.
+     */
+    let ahead: { route: string; list: Warm | null; from: number; before: number; turning: boolean } | null = null;
+    const aheadSlices = (): void => {
+      if (ahead !== null) ahead.turning = false;
+      if (!ownsRuntime() || ahead === null || ahead.list === null || tabTaps.waiting() === null || cardBuilds()) return;
+      const from = wallMs();
+      let slice = ahead.list.slice();
+      while (slice !== null && slice.said !== 'wait' && !cardBuilds() && wallMs() - from < ARRIVING_TICK_MS) slice = ahead.list.slice();
+      if (slice === null) {
+        ahead.list = null;
+        uxNote(`${ahead.route} made ready behind the page in sight: asked the card for ${(live.renderer.three.info.programs?.length ?? 0) - ahead.before} in ${Math.round(wallMs() - ahead.from)} ms`);
+      }
+      // A slice that held the page is not a slow card (as the second list's).
+      if (wallMs() - from >= SLICE_COUNTS_MS) graphics?.reset();
+      if (ahead.list !== null && !cardBuilds()) { ahead.turning = true; turn(aheadSlices); }
+    };
+    /**
      * The world's heavy numbers are made off the page's thread before the first try (src/world/prebuild.ts): the try
      * that first makes the world took the page's thread 3 s with the first page already in sight (MEASURED Dec 28,
      * 2026, dev build, this sandbox). Until they are kept the tries wait and the page goes on as it stands.
@@ -2502,7 +2539,13 @@ function resetVisitorGraphics() {
         for (const material of worn) for (const program of programsOf(material)) if ((fenced && program.id > builtUpTo && !frameBuilt.has(program.id)) || !program.isReady()) return true;
         return false;
       };
-      if (fenced) fencesLeft();
+      if (fenced) {
+        // A program made with no fence set after it (not by a try's asking, nor by a frame drawn) is waited for by a
+        // fence of its own: with none standing, no word of it would ever come, and the try waited out the walk's
+        // whole time (MEASURED Dec 28, 2026, software drawing, Map then Now: "the card was waited for 3068 ms (0 left)"
+        // twice, the picture standing still mid-move with its readings out).
+        if (fencesLeft() === 0 && (three.info.programs ?? []).some((one) => one.id > builtUpTo && !frameBuilt.has(one.id))) setFence();
+      }
       let asked = 0, whole = true;
       three.render = (scene: Object3D, camera: Camera): void => {
         const before = count();
@@ -2606,6 +2649,12 @@ function resetVisitorGraphics() {
       const owner = graphics;
       // A walk of the doors draws no frame: the watch for a card that stopped answering is not run against it.
       if (owner && (walking || tryDue)) owner.reset();
+      // IN SIGHT THE CARD IS JUDGED AT REST ONLY (the lead's run of Dec 28, 2026, 7:53 PM MST, a rented Tesla T4:
+      // "tablet and desktop step high -> medium -> low during the walk", and at the low level a desktop at rest then
+      // drew 30 frames a second). The frames of a change of view, and those drawn while the card builds programs
+      // asked behind the page, say nothing of the rate the card holds the picture at; and a step of level in a change
+      // of view asked the card for the new level's programs with the picture standing mid-move and its readings out.
+      else if (owner && visitorFrameReady && (tabTaps.waiting() !== null || readingsWait !== null || live.moveNow() !== null || cardBuilds())) owner.recount();
       if (!owner || !owner.active(began) || graphics !== owner || runtime !== live) return;
       // Behind the simple picture, the visitor at a tab or just off one (`visitorStill`): the page is theirs. Nothing
       // is walked, tried or drawn, the time stood is not the card's (`judgeCard`) nor a try's.
@@ -2815,6 +2864,11 @@ function resetVisitorGraphics() {
           });
         } else starved += 1;
       }
+      // A tab was tapped (`visitorAhead`): its view's doors, after the frame of the page in sight is handed over.
+      if (visitor && ahead !== null) {
+        if (tabTaps.waiting() === null) ahead = null;
+        else if (ahead.list !== null && !ahead.turning) { ahead.turning = true; turn(aheadSlices); }
+      }
       heldTicks = 0;
       queueTick();
     };
@@ -2855,6 +2909,20 @@ function resetVisitorGraphics() {
     if (visitor) {
       // Nothing is drawn that was not made first: the doors of what the first frame draws are walked before it.
       visitorMeet = () => { if (ownsRuntime()) meetDue = true; };
+      visitorAhead = (page) => {
+        // Only where the 3D picture is the one in sight, and the card is asked ahead of a frame ('ask', on every card unless a check names another way).
+        if (!ownsRuntime() || !visitorFrameReady || !fenced || !graphics || graphics.mode() === 'light') return null;
+        if (ahead === null || ahead.route !== page) {
+          let parts: string[] = [];
+          try { parts = live.partsAt(page as Address['route']); } catch { /* A view that cannot be staged yet is met at the change of view (`meetArriving`). */ }
+          const items = parts.filter((part) => part !== WARM_PIPELINE && registered.includes(part) && !part.endsWith('-slab')).map((part): WarmItem => ({ part: awayItem(part, page), step: 'frame' }));
+          ahead = { route: page, list: items.length > 0 ? listOf(items) : null, from: wallMs(), before: live.renderer.three.info.programs?.length ?? 0, turning: ahead?.turning ?? false };
+          uxNote(`tab tapped: ${page} is made ready behind the page in sight (${items.length} doors)`);
+          if (ahead.list !== null && !ahead.turning) { ahead.turning = true; turn(aheadSlices); }
+        }
+        const mine = ahead;
+        return () => !ownsRuntime() || !visitorFrameReady || ahead !== mine || (mine.list === null && !cardBuilds());
+      };
       // The live frames are handed to the card and not waited for (src/capture/drawn.ts, `liveUnwaited`); `finish=wait` in the address is a check's word for the way before, to compare the two on one card.
       if (!/[?&]finish=wait(?:&|#|$)/.test(window.location.search)) live.unwaitLive();
       const way = programsWay(three.extensions.has('KHR_parallel_shader_compile'), window.location.search);

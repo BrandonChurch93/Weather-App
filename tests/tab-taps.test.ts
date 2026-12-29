@@ -13,8 +13,13 @@ import type { VisitorTab } from '../src/ui/frame/VisitorNavigation';
 
 const OUT_MS = 170;
 
-/** A page of one address, one clock and the readings' curtain: what the taps are given by src/app/main.tsx. */
-function page(shown = true) {
+const MOST_MS = 5000;
+
+/**
+ * A page of one address, one clock and the readings' curtain: what the taps are given by src/app/main.tsx.
+ * `madeAhead`: the 3D picture is the one in sight, so the page tapped is made ready behind it; `made` says which are.
+ */
+function page(shown = true, madeAhead: { made: Set<TabPage>; asked: TabPage[] } | null = null) {
   let route = 'now', nowMs = 0, alive = true;
   const went: TabPage[] = [], waits: { at: number; step: () => void }[] = [];
   let left = 0, drawn = 0;
@@ -25,8 +30,11 @@ function page(shown = true) {
     alive: () => alive,
     leave: () => { left += 1; },
     render: () => { drawn += 1; },
-    after: (ms, step) => { waits.push({ at: nowMs + ms, step }); },
+    after: (ms, step) => { waits.push({ at: nowMs + Math.max(ms, 1), step }); },
     outMs: OUT_MS,
+    ahead: (to) => { if (madeAhead === null) return null; madeAhead.asked.push(to); return () => madeAhead.made.has(to); },
+    now: () => nowMs,
+    mostMs: MOST_MS,
   });
   /** The clock goes on `ms`: the waits that fall due are run, in order. */
   const pass = (ms: number): void => {
@@ -41,8 +49,8 @@ function page(shown = true) {
   return {
     taps, pass, went,
     route: () => route,
-    /** The tab the bar lights: the page laid by the address, never the tab tapped. */
-    lit: () => tabOfRoute(route),
+    /** The tab the bar lights: the tab tapped from the tap on, else the tab of the address. */
+    lit: () => taps.lit(route),
     left: () => left, drawn: () => drawn,
     move: (to: string) => { route = to; },
     end: () => { alive = false; },
@@ -59,31 +67,73 @@ describe('a visitor\'s taps on the tabs', () => {
     expect((['now', 'map', 'places'] as const).map((tab) => pageOfTab(tab, 'tonight'))).toEqual(['now', 'map', 'places']);
   });
 
-  it('holds the page, and the tab lit with it, until the readings have left; then moves both in one step', () => {
+  it('lights the tab tapped at the tap, and holds the page until the readings have left', () => {
     const p = page();
     p.taps.tap('map');
     expect(p.left()).toBe(1);
-    expect([p.route(), p.lit(), p.taps.waiting()]).toEqual(['now', 'now', 'map']);
+    expect([p.route(), p.lit(), p.taps.waiting()]).toEqual(['now', 'map', 'map']);
+    expect(p.drawn()).toBe(1); // drawn again in the tap's own turn: the pill moves in the frame of the tap
     p.pass(OUT_MS - 1);
-    expect([p.route(), p.lit()]).toEqual(['now', 'now']);
+    expect([p.route(), p.lit()]).toEqual(['now', 'map']);
     p.pass(1);
     expect([p.route(), p.lit(), p.taps.waiting()]).toEqual(['map', 'map', null]);
     expect(p.went).toEqual(['map']);
   });
 
   it('settles on Now after Forecast, Map, Places, Now, Map, Now, however fast or slow the taps come', () => {
-    for (const gapMs of [0, 1, 16, 60, 169, 170, 171, 240, 400, 2500]) {
-      const p = page();
+    for (const ahead of [false, true]) for (const gapMs of [0, 1, 16, 60, 169, 170, 171, 240, 400, 2500]) {
+      const p = page(true, ahead ? { made: new Set<TabPage>(['now', 'tonight', 'map', 'places']), asked: [] } : null);
       for (const tab of SIX) {
         p.taps.tap(tab);
-        // At every instant the tab lit is the tab of the page the address stands on.
-        expect(p.lit()).toBe(tabOfRoute(p.route()));
+        // At every instant the tab lit is the tab tapped last.
+        expect(p.lit()).toBe(tab);
         p.pass(gapMs);
-        expect(p.lit()).toBe(tabOfRoute(p.route()));
+        expect(p.lit()).toBe(tab);
       }
       p.pass(10_000);
       expect([gapMs, p.route(), p.lit(), p.taps.waiting()]).toEqual([gapMs, 'now', 'now', null]);
     }
+  });
+
+  it('where pages are made ahead (the 3D picture in sight): the page in sight stays whole, readings and all, until the one tapped is ready', () => {
+    const made = new Set<TabPage>(), asked: TabPage[] = [];
+    const p = page(true, { made, asked });
+    p.taps.tap('map');
+    expect([p.route(), p.lit(), p.left(), asked]).toEqual(['now', 'map', 0, ['map']]); // the tab at once; the readings do not leave
+    p.pass(1200);
+    expect([p.route(), p.left(), p.taps.waiting()]).toEqual(['now', 0, 'map']); // however long the card takes, short of `mostMs`
+    made.add('map');
+    p.pass(2);
+    expect([p.route(), p.lit(), p.left(), p.taps.waiting()]).toEqual(['map', 'map', 0, null]);
+    expect(p.went).toEqual(['map']);
+  });
+
+  it('where pages are made ahead: a tap in the wait has ITS page made, one move is made, and a page never ready is gone to after the longest wait', () => {
+    const made = new Set<TabPage>(), asked: TabPage[] = [];
+    const p = page(true, { made, asked });
+    p.taps.tap('forecast'); p.pass(100);
+    p.taps.tap('map'); p.pass(100);
+    p.taps.tap('places');
+    expect([p.route(), p.lit(), asked]).toEqual(['now', 'places', ['tonight', 'map', 'places']]);
+    made.add('tonight'); made.add('map'); // the pages tapped before are ready: not what is waited for
+    p.pass(500);
+    expect(p.went).toEqual([]);
+    made.add('places');
+    p.pass(2);
+    expect(p.went).toEqual(['places']);
+    // Never ready (a card that does not answer): the address moves after `mostMs`, counted from the first tap of the wait.
+    const q = page(true, { made: new Set<TabPage>(), asked: [] });
+    q.taps.tap('map');
+    q.pass(MOST_MS - 5);
+    expect(q.route()).toBe('now');
+    q.pass(10);
+    expect([q.route(), q.lit(), q.left()]).toEqual(['map', 'map', 0]);
+    // Called off: the tab of the page in sight is lit again and nothing moves.
+    const r = page(true, { made: new Set<TabPage>(), asked: [] });
+    r.taps.tap('map'); r.pass(50); r.taps.tap('now');
+    expect([r.lit(), r.taps.waiting()]).toEqual(['now', null]);
+    r.pass(10_000);
+    expect(r.went).toEqual([]);
   });
 
   it('makes one move for taps that come inside one wait: to the tab tapped last', () => {
@@ -135,9 +185,11 @@ describe('a visitor\'s taps on the tabs', () => {
     // Behind the simple picture the 3D picture is made, and takes its place, only while the visitor is still.
     expect(main).toContain('(readingsWait !== null || !visitorStill(REST_BEFORE_3D_MS))');
     expect(main).toContain('readingsWait === null && visitorStill(STILL_BEFORE_HANDOVER_MS)');
-    // The tab lit follows the page laid, not the tap.
-    expect(main).toContain('const selected: VisitorTab = tabOfRoute(shownAddress().route);');
-    expect(main).not.toMatch(/selected: VisitorTab = (?:pendingTab|tabTaps\.waiting\(\))/);
+    // The tab lit is the tab tapped from the tap on (the lead's order of 7:53 PM MST), else the tab of the address.
+    expect(main).toContain('const selected: VisitorTab = tabTaps.lit(at.route);');
+    // Where the 3D picture is in sight the page tapped is made ready behind it, and the readings come from the half of the move.
+    expect(main).toContain('ahead: (page) => visitorAhead?.(page) ?? null,');
+    expect(main).toContain('if (moving !== null && (whole || moving.state.share < MOVE_HALF)) return false;');
     // The Map's land stands by the address as its words do: not by the tab tapped.
     expect(main).not.toContain("selected === 'map' && !choosing");
     expect(main.split("at.route === 'map' && !choosing && !canvasGlass").length - 1).toBe(2);

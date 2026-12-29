@@ -172,6 +172,12 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
   }
   return {
     mode, level: () => level, reset, active, completed,
+    /**
+     * The frames drawn now are not the card's rate at rest (a change of view; programs being built behind the page):
+     * the window in hand is dropped and the next begins at the next frame finished. Unlike `reset`, the watch for a
+     * card that stopped answering goes on from the last frame it finished (`active`).
+     */
+    recount: () => { last = null; gaps = []; elapsed = 0; },
     /** The page's own verdict (src/app/main.tsx, `judgeCard`): the simple pictures from here on, as for any later failure. Never under `graphics=force`. */
     leave: (why: GraphicsFallback) => { if (!forced) fallback(why); },
     /** The page's own step down, for good (`judgeCard`: a level the card draws above its floor and under the rate the page asks before it shows the picture). False at the lightest level, and under `graphics=force`. */
