@@ -71,7 +71,7 @@ import { layoutNumbersAhead, seedNumbersAhead } from '../world/early';
 import { fetchProgramAhead, programLate } from './ahead';
 import { stagingOf } from '../scenes/staging';
 import type { Camera, Material, Mesh, Object3D } from 'three';
-import { askAtOnceHeld, triesInTurns, coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
+import { askAtOnceHeld, coverFollows, createWarmPlan, programsWay, WARM_PIPELINE, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmAnswer, type WarmItem, type WarmRead, type WarmStep } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createMapFingers, laidBy, MAP_LABEL, type MapHand } from './mapFingers';
@@ -212,8 +212,6 @@ const address: Address = store.address();
   const quickMoves = visitor && !/[?&]moves=film(?:&|#|$)/.test(window.location.search);
   /** How many programs the card is asked for at once behind the simple picture, held: two, or a check's word's own (`ask=N`, src/app/warm.ts, `askAtOnceHeld`), read here for the same reason; null (`ask=find`, and no visitor's page): found by the display's ticks (`askAtOnce`). */
   const askFixed = visitor ? askAtOnceHeld(window.location.search) : null;
-  /** A check's word (`tries=turns`, src/app/warm.ts, `triesInTurns`): the changes of view are tried in turns of the browser, not a tick at a time. */
-  const movesInTurns = visitor && triesInTurns(window.location.search);
   // Read here, with the other checks' words: the page's address is rewritten before the first page stands (./store.ts).
   const programAhead = visitor && !programLate(window.location.search);
   const preloaderRuns = address.mode === 'live' && frameGateOn && !visitor;
@@ -3053,37 +3051,6 @@ function resetVisitorGraphics() {
         if (more && !runtimeEvents.signal.aborted && !disposed) chain(step, due);
       });
     };
-    /** A check's word (`movesInTurns`): the changes of view go on in turns while the tick's own rule for them holds. */
-    const movesTurnDue = (): boolean => !tryDue && covering === null && readingsWait === null && tabTaps.waiting() === null && movesDue() && tabsFrom !== null && wallMs() - tabsFrom < SIMPLE_WALK_MOST_SECONDS * 1000;
-    /**
-     * The fences set behind the frames tried in turns, the oldest first. A TURN DOES NOT WAIT FOR THE CARD AS A TICK
-     * OF THE DISPLAY DOES: MEASURED Dec 29, 2026 (software drawing, its draws drawn, 390 by 844 at 3), the frames
-     * handed over turn after turn with nothing between: "tonight>now@0.72 held the page's thread 8067 ms (whole)", the
-     * card seconds behind. So a step is tried only while the card has at most one step's frames before it.
-     */
-    const moveFences: WebGLSync[] = [];
-    const movesWithCard = (): number => {
-      const card = live.renderer.gl;
-      while (moveFences.length > 0) {
-        let ended = true;
-        try { ended = card.isContextLost() || card.getSyncParameter(moveFences[0], card.SYNC_STATUS) === card.SIGNALED; } catch { /* A lost context holds no fence. */ }
-        if (!ended) break;
-        try { card.deleteSync(moveFences[0]); } catch { /* As above. */ }
-        moveFences.shift();
-      }
-      return moveFences.length;
-    };
-    /** `MOVES_TICK_MS` of the frames of a change of view, the card at rest and read. True: the last was whole and the list is not over. */
-    const moveStep = (): boolean => {
-      if (movesWithCard() > 1 || cardBuilds() || !readBuilt()) return false;
-      graphics?.answered();
-      const from = wallMs();
-      let whole = true;
-      do { cardHanded += 1; whole = tryMove() && movesDue(); } while (whole && wallMs() - from < MOVES_TICK_MS);
-      const card = live.renderer.gl;
-      try { const fence = card.isContextLost() ? null : card.fenceSync(card.SYNC_GPU_COMMANDS_COMPLETE, 0); if (fence !== null) { moveFences.push(fence); card.flush(); } } catch { /* No fence: the step is not counted. */ }
-      return whole;
-    };
     const tabsTurnDue = (): boolean => !tryDue && covering === null && readingsWait === null && tabTaps.waiting() === null && live.moveNow() === null && tabsDue();
     /** The other tabs' doors, `BEHIND_SLICES_MS` of them. True: the list is not over and its last door did not wait for the card. */
     const tabsStep = (): boolean => {
@@ -3272,13 +3239,14 @@ function resetVisitorGraphics() {
           // NOT IN TURNS OF THE BROWSER, as the other tabs' doors are (`chain`): MEASURED Dec 29, 2026 (software
           // drawing, 820 by 1180 at 2): the 180 frames in 4.0 to 4.1 s against 4.8 s, and the simple picture in sight
           // drawn 28.5 times a second meanwhile against 37. A frame here is the world's whole staging, not a door.
+          // And on a card of its own, MEASURED by the lead the same day (a rented Tesla T4, a tablet, a check's
+          // word `tries=turns`): the 3D in sight after 14.7 and 14.1 s in turns against 13.95 and 13.9 s a tick at
+          // a time. The word and its way are taken out.
           const from = wallMs();
           let more = true;
           // The card is at rest and read: it answered what the frame before asked of it (`answered`; no frame is drawn here either).
           graphics?.answered();
-          if (!movesInTurns) while (more) { cardHanded += 1; more = tryMove() && movesDue() && wallMs() - from < MOVES_TICK_MS; }
-          // A check's word: a frame a turn of the browser, until one asks the card for something (the tick after begins again).
-          else if (!chained && moveStep()) chain(moveStep, movesTurnDue);
+          while (more) { cardHanded += 1; more = tryMove() && movesDue() && wallMs() - from < MOVES_TICK_MS; }
         }
         if (runtimeEvents.signal.aborted || disposed) return;
         takeShown(live); takeTime(live); takeLand(live);

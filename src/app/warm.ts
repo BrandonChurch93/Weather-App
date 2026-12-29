@@ -246,20 +246,6 @@ export function askAtOnceHeld(search: string): number | null {
 }
 
 /**
- * A CHECK'S WORD FOR THE CHANGES OF VIEW TRIED IN TURNS OF THE BROWSER: `tries=turns` in the address. Behind the
- * simple picture the frames of every change of view are tried a tick of the display at a time (src/app/main.tsx,
- * `tryMove`), so a frame that took 20 ms of the page's thread is followed by 13 ms of nothing. MEASURED on the lead's
- * rented Tesla T4, Dec 29, 2026 (a tablet, the driver's programs kept): 180 frames in 6172 ms, 60 of them 30 to 74 ms
- * of the page's thread and the rest under 30, and the card asked for 9 programs in all. In software drawing the same
- * frames in turns were slower (4.8 s against 4.0 to 4.1 s: there the card is the processor), so the way is not
- * changed: the word tries a frame after a frame in turns of the browser while nothing is asked of the card, for a
- * check on a card of its own. Nothing a visitor sees is changed by it.
- */
-export function triesInTurns(search: string): boolean {
-  return /[?&]tries=turns(?:&|#|$)/.test(search);
-}
-
-/**
  * A VISITOR'S LISTS. First, whole: what the arriving view draws (`first`), so its frame links no program and fills
  * no texture in sight. After: the parts one tap away (`soon`: the tabs' views for the weather in hand), whole, a slice
  * a call; the slabs last, as in `warmPlans`. A part no list names is met at the change of view that first draws it,
