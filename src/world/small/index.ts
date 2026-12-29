@@ -1265,6 +1265,8 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
 export function createDomeWeatherDrawer(context: PartContext, part: string, arrives = false, share = 1): PartDrawer {
   const shop = workshop(context), base = new Matrix4(), glintAt = new Matrix4(), glintSize = new Matrix4();
   let last: Readout[] = [];
+  /** The door's holder of the glint's star: its dress at any width (a width writes no text, ./door.ts). */
+  const glintWears: readonly (() => readonly Wear[])[] = [() => [{ opts: glintWear(1), pieced: false }]];
   // `arrives` (Tonight's hours, settings: TONIGHT_HOURS_PART): each is drawn at the grade its arrival hands (./arrival.ts), as an hour of the ring, and not at all while nothing of it stands. `share`: the icon's width as a share of the box's (settings: TONIGHT_HOURS_SHARE).
   const walk = (pass: PartPass): Readout[] => pass.objects.flatMap((body) => {
     const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0] * share, grade = arrives ? gradeOf(body.arrival) : WHOLE;
@@ -1301,7 +1303,10 @@ export function createDomeWeatherDrawer(context: PartContext, part: string, arri
     warmBuffers(_renderer, layout: Layout, frame, step) {
       if (step === FILL) return false;
       const pass = frame && frame.format.layout === layout ? doorPass(frame, part) : null;
-      return shop.door(pass && (() => { walk(pass); }), []);
+      // THE GLINT'S STAR HAS A HOLDER OF ITS OWN (as the night bodies' glint has, ./night.ts). The walk above meets the star only where the frame it is handed has one lit, a part of
+      // a loop: MEASURED Dec 29, 2026 on a rented Tesla T4 (the lead's log of a first visit): the rehearsal behind the cover ended at 57 programs in one visit and at 59 in two, and
+      // the visit of 57 made the star's two in sight at the first arrival at Tonight, "frame 21 drawn in 1400 ms, programs 57 to 59". So the door asks for them by name, lit or not.
+      return shop.door(pass && (() => { walk(pass); }), arrives ? glintWears : []);
     },
     dispose: () => shop.dispose(),
   };
