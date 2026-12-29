@@ -261,6 +261,21 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
         if (dress.draw(pass, glintAt.makeTranslation(at(x + (body.middle[0] + one.x) * spanM, 0), at(y + (body.middle[1] + one.y) * spanM, 1), at(z, 2)).scale(scale.set(size, size, size))) && pass.name === 'glass') glintedNow += 1;
       }
     };
+    // ONE BUILD A BODY, NOT ONE A WIDTH (MEASURED Dec 28, 2026, on a page whose draws were left out so the page's own time
+    // is read alone: in a change of view a body's width is another nearly every frame, and each width built its mesh anew,
+    // 180 of the 205 ms this drawer's dresses took in the 4 s of a move from the Map to Now). A night body's mesh is its
+    // width times one shape: MEASURED in node for every body of `NIGHT_BODIES` at six widths from a quarter to eight times
+    // another's: the places and the radii differ by 4 parts in 100 million of the width at most (the rounding of a 32 bit
+    // number), the normals and the indices not at all. So the first width asked is built and every other is that mesh
+    // times the ratio of the widths.
+    let built: { mesh: FamilyMesh; spanM: number } | null = null;
+    const meshAt = (spanM: number): FamilyMesh => {
+      if (!built || !(built.spanM > 0) || !(spanM > 0)) { const mesh = nightMesh(body, spanM); built ??= { mesh, spanM }; return mesh; }
+      const k = spanM / built.spanM, from = built.mesh, positions = new Float32Array(from.positions.length), radius = new Float32Array(from.radius.length);
+      for (let i = 0; i < positions.length; i++) positions[i] = from.positions[i]! * k;
+      for (let i = 0; i < radius.length; i++) radius[i] = from.radius[i]! * k;
+      return { ...from, positions, radius };
+    };
     const wearOf = (spanM: number, px: number, grade: Grade): GlassDressOptions => arrivalDress(nightDress(body, spanM), grade, spanM, px);
     // A body's dress at a width and a grade. Every dress of one width is on one mesh (the glass shares a mesh's buffers among its dresses).
     // `leaves`: the leaving body's dress in a crossing (settings: CROSSING).
@@ -270,7 +285,7 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
       if (!one) {
         let mesh: FamilyMesh | undefined;
         for (const other of kept.values()) if (other.span === span) mesh = other.mesh;
-        mesh ??= nightMesh(body, spanM);
+        mesh ??= meshAt(spanM);
         const opts: GlassDressOptions = leaves ? leavingDress(body, spanM, px, grade) : wearOf(spanM, px, grade);
         one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, milk: opts.milk, mesh, span, pin: pinned(opts) }; kept.set(key, one);
       }

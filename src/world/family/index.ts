@@ -571,6 +571,28 @@ export function rungsAhead(icon: WorldObject, code: string, plateWidthM: number,
 }
 
 /**
+ * How wide the sun's ball of an icon is, metres, for `sunLights`: the `acrossM` of the icon's piece at the sun's place, or
+ * null where it has none. READ ONCE A CODE, A SPAN AND A SCALE (MEASURED Dec 28, 2026, on a page whose draws were left out
+ * so the page's own time is read alone, Now at rest with suns in the hours: `sunLights` asked `iconPieces` for every sunny
+ * icon in each of its three calls a frame, and `iconPieces` builds every mesh of the icon (the sun's rays, the cloud) to
+ * hand back this one number: 1,569 of the 5,006 ms of the page's thread in 5.5 s). The number is the one `iconPieces`
+ * gives, to the bit: it is asked the first time and kept.
+ */
+const SUN_ACROSS = new Map<string, number | null>(), SUN_ACROSS_MOST = 512;
+function sunAcrossM(code: PlateCode, span: number, scale: Scale): number | null {
+  const key = `${code}|${scale}|${span}`;
+  let across = SUN_ACROSS.get(key);
+  if (across === undefined) {
+    if (SUN_ACROSS.size >= SUN_ACROSS_MOST) SUN_ACROSS.clear();
+    across = iconPieces(code, span, scale).find((piece) => piece.place === 'sun' && piece.fire && piece.acrossM)?.acrossM ?? null;
+    SUN_ACROSS.set(key, across);
+  }
+  return across;
+}
+/** How many times `sunAcrossM` has asked `iconPieces` (the readout's and the tests'). */
+export const sunAcrossInfo = (): { kept: number } => ({ kept: SUN_ACROSS.size });
+
+/**
  * The suns of the frame as the scene's small lights (the lead's D127 item 6, D165 item 4, D199 item 5: the bodies take the
  * world's `near`, now in light()): each sun's ball where the icons' drawer stands it, its radius, and its colour at its own
  * surface, which is no number of its own: the inner light (`SUN.glow`) through the amber as the glass leads it out of the
@@ -590,9 +612,9 @@ export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
     const at = (PLACES[code as PlateCode] as Readonly<Record<string, readonly [number, number, number]>>).sun;
     if (!at) continue;
     const { grow, span, scale, x, y, z } = standOf(icon, code, plates, frame, loop), drawn = span * grow;
-    const sun = iconPieces(code as PlateCode, span, scale).find((piece) => piece.place === 'sun' && piece.fire && piece.acrossM);
-    if (!sun) continue;
-    lights.push({ centreM: [x + at[0] * drawn + leanAcross(icon, at[2] * drawn), y + at[1] * drawn, z + at[2] * drawn], radiusM: (sun.acrossM! / 2) * grow, colour: lit === 1 ? colour : (colour.map((c) => c * lit) as [number, number, number]) });
+    const acrossM = sunAcrossM(code as PlateCode, span, scale);
+    if (acrossM === null) continue;
+    lights.push({ centreM: [x + at[0] * drawn + leanAcross(icon, at[2] * drawn), y + at[1] * drawn, z + at[2] * drawn], radiusM: (acrossM / 2) * grow, colour: lit === 1 ? colour : (colour.map((c) => c * lit) as [number, number, number]) });
   }
   return lights;
 }

@@ -152,7 +152,7 @@ export function offFrame(camera: Camera | undefined, at: ArrayLike<number>, over
 /** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size. */
 export function mapCloudPart(kind: MapCloudKind): PartFactory {
   return (context): PartDrawer => {
-    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number }>();
+    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number; whole: ReturnType<typeof mapCloudMesh> | null; frame: number }>();
     const rest = MAP_CLOUDS[kind].milk, from = MAP_CLOUDS[kind].milkFrom, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
     const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(-MAP_CLOUDS[kind].leanDeg * RAD), move = new Matrix4(), turned = new Matrix4();
     const passes = passesOfACloud(), corners = new Float32Array(24);
@@ -165,20 +165,46 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       drawnSize(context.renderer, size);
       bolt!.set({ seed: context.seed, startBars: B.shape, top, foot: [cell.at.position[0] + B.foot[0] * widthM, cell.at.position[1] - B.underM, cell.at.position[2] + B.foot[1] * widthM], share, grown: B.grown, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
     };
+    // ONE BUILD A KIND OF BODY, NOT ONE A FRAME (MEASURED Dec 28, 2026, on a page whose draws were left out so the page's own
+    // time is read alone: a move between the Map and another view hands the cloud a box whose width goes over about 0.6% in
+    // the move's frames, a new width nearly every frame, so `bodyOf` made a whole body 18 to 26 times a move, each about
+    // 45 ms of the page's thread (a cell's about 160 ms in node) and each kept for good with its buffers). The body's
+    // builder is similar in its width: MEASURED in node, a body built at a width against the body of a width within 5% of it
+    // times their ratio: its places differ by 6 millionths of its width at most, its normals by 4 parts in 10,000. So a
+    // width within `SIMILAR` of a body that was built whole takes that body's mesh times the ratio, and its own dress
+    // made for its own width as before (`mapCloudDress`). A mesh made so is let go when a frame of the part passes that did
+    // not ask for it; the bodies built whole are kept, as they were. The box's height is in the key only where the kind's
+    // height is the box's (`MAP_CLOUDS[kind].height`): no other kind reads it in its mesh or its dress.
+    const SIMILAR = 0.02, byHeight = MAP_CLOUDS[kind].height === 'box';
+    let frames = 0;
+    const times = (base: ReturnType<typeof mapCloudMesh>, k: number): ReturnType<typeof mapCloudMesh> => {
+      const positions = new Float32Array(base.positions.length), radius = new Float32Array(base.radius.length);
+      for (let i = 0; i < positions.length; i++) positions[i] = base.positions[i]! * k;
+      for (let i = 0; i < radius.length; i++) radius[i] = base.radius[i]! * k;
+      return { positions, normals: base.normals, radius, indices: base.indices, triangles: base.triangles, lobes: base.lobes.map((L): Lobe => [L[0] * k, L[1] * k, L[2] * k, L[3] * k]), sizeM: [base.sizeM[0] * k, base.sizeM[1] * k, base.sizeM[2] * k] };
+    };
     const bodyOf = (widthM: number, heightM: number) => {
-      const key = `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}`;
+      const key = byHeight ? `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}` : `${Math.round(widthM * 1e5)}`;
       let one = kept.get(key);
       if (!one) {
-        const mesh = mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
-        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1 };
+        let near: { whole: ReturnType<typeof mapCloudMesh>; widthM: number } | null = null;
+        if (!byHeight) for (const other of kept.values()) if (other.whole && Math.abs(widthM / other.widthM - 1) <= SIMILAR && (!near || Math.abs(widthM - other.widthM) < Math.abs(widthM - near.widthM))) near = { whole: other.whole, widthM: other.widthM };
+        const mesh = near ? times(near.whole, widthM / near.widthM) : mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
+        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1, whole: near ? null : mesh, frame: frames };
         kept.set(key, one);
       }
+      one.frame = frames;
       return one;
+    };
+    /** A frame of the part begins: the meshes made from another's (`times`) that the frame before did not ask for are let go. */
+    const begin = (): void => {
+      frames += 1;
+      for (const [key, one] of kept) if (!one.whole && one.frame < frames - 1) { one.dress.dispose(); kept.delete(key); }
     };
     return {
       passes,
       draw(pass) {
-        if (pass.name === passes[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; }
+        if (pass.name === passes[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; begin(); }
         for (const object of pass.objects) {
           const come = cloudCome(object.arrival);
           // Not there yet (or gone): nothing of it is drawn.
@@ -241,7 +267,7 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
         warmScene(context.renderer, bolt.scene);
         return true;
       },
-      info: () => ({ bodies, draws, triangles, kept: kept.size }),
+      info: () => ({ bodies, draws, triangles, kept: kept.size, whole: [...kept.values()].filter((one) => one.whole).length }),
       dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); bolt?.dispose(); },
     };
   };

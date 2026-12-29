@@ -357,9 +357,15 @@ export function zoneReads(zone: string): boolean {
 const MONTHS: readonly string[] = copy.month;
 /** The wall-clock parts of an instant in a zone. */
 export function zoneParts(ms: number, zone: string): Parts {
+  // READ ONCE A SECOND AND A ZONE (MEASURED Dec 28, 2026, on a page whose draws were left out: a live frame asks this of
+  // the same instant in the same zone many times, each a `formatToParts`, 124 to 135 ms of the page's thread in the 4 s of
+  // a change of view). The parts are the whole second's (the formatter names nothing finer), so every instant of one
+  // second in one zone has the same parts; each caller is handed its own copy.
+  const second = Math.floor(Math.trunc(ms) / 1000), key = `${zone}|${second}`, kept = PARTS.get(key);
+  if (kept) return { ...kept };
   const got: Record<string, string> = {};
   for (const part of formatter(zone).formatToParts(new Date(ms))) got[part.type] = part.value;
-  return {
+  const parts: Parts = {
     year: Number(got.year),
     month: MONTHS.indexOf(got.month) + 1,
     day: Number(got.day),
@@ -370,7 +376,10 @@ export function zoneParts(ms: number, zone: string): Parts {
     monthName: got.month,
     zoneLetters: got.timeZoneName,
   };
+  if (Number.isFinite(second)) { if (PARTS.size >= PARTS_MOST) PARTS.clear(); PARTS.set(key, parts); }
+  return { ...parts };
 }
+const PARTS = new Map<string, Parts>(), PARTS_MOST = 256;
 /** Minutes east of UTC at an instant in a zone. */
 export function zoneOffsetMinutes(ms: number, zone: string): number {
   const p = zoneParts(ms, zone);
