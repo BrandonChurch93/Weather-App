@@ -974,7 +974,7 @@ const skySaid = (icon: unknown): boolean => {
 };
 /** OBSDATED: one record of a station by its own time, as the service's own records name themselves. */
 export const obsDatedAddress = (station: string, timeMs: number): string => `${NWS}/stations/${station}/observations/${new Date(timeMs).toISOString().replace(/\.\d{3}Z$/, '+00:00')}`;
-/** How long a round waits for a record asked by its own time (`skyAsk`); one that lands later is kept for the next round. */
+/** How long a round waits for a record asked by its own time (`skyAsk`) where the page names no end of its own (`skyBy`); one that lands later is kept for the next round. */
 export const SKY_WAIT_MS = 2500;
 /**
  * A STATION'S NEWEST RECORD IS ASKED ONCE MORE, BY ITS OWN TIME, WHERE IT SAYS NO SKY. The condition now is the sky of
@@ -1233,6 +1233,12 @@ export interface LiveOptions {
    * and changed a moment later. Always told in pairs.
    */
   onSky?: (placeId: string, out: boolean) => void;
+  /**
+   * The sky is waited for until this ends, and no longer: the end of the hold of the readings (`STATION_HOLD_MS`),
+   * where the round shows its replies as they land. A record that lands after it is kept for the next round and
+   * does not change a sky the page already shows. Left out: `SKY_WAIT_MS` from the asking.
+   */
+  skyBy?: Promise<unknown>;
   /** True: STORMS and the aurora grid are read from the data repo (6.6). */
   dataRepo?: boolean;
   /** The id of the place in view: it is asked first and alone, the others after it (`PLACES_AT_ONCE`). Left out, or the id of no place asked: the first of the list. */
@@ -1473,7 +1479,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       try {
         await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id), place.id), take(path.obsList(station.id), obsListAddress(station.id), place.id)]));
         // THE FIRST STATION'S NEWEST RECORD, ASKED BY ITS OWN TIME WHERE IT SAYS NO SKY (`skyAsk`): one call more, tried
-        // once, never the call that meets the ceiling, and waited for no longer than `SKY_WAIT_MS` (the place's hours,
+        // once, never the call that meets the ceiling, and waited for no longer than the readings are held (the place's hours,
         // week and grid are asked beside this, so the round is seldom the longer for it). The record that says the
         // sky stands in for the station's newest: it is the same record, whole. The order is the list's own, with the
         // place's height where the hours are in already (values.ts, `ladderOrder`).
@@ -1488,7 +1494,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
               skies?.set(sky.address, given);
               return given;
             });
-            record = await Promise.race([asked, wait(SKY_WAIT_MS).then(() => undefined)]);
+            record = await Promise.race([asked, (options.skyBy ?? wait(SKY_WAIT_MS)).then(() => undefined)]);
           }
           if (record != null) files[path.obs(sky.station)] = record;
         }

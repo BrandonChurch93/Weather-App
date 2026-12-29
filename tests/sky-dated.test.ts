@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
-import { CALLS_A_PLACE, SKIES_A_PLACE, SKY_WAIT_MS, WINDOWS_A_PLACE, lawfulMinute, NWS_HOST, obsDatedAddress, path, skyAsk, skyRecord } from '../src/data/load';
+import { CALLS_A_PLACE, SKIES_A_PLACE, SKY_WAIT_MS, STATION_HOLD_MS, WINDOWS_A_PLACE, lawfulMinute, NWS_HOST, obsDatedAddress, path, skyAsk, skyRecord } from '../src/data/load';
 import { createSource, type SourceValues } from '../src/data/source';
 import { RECORDED } from './dataSet';
 
@@ -47,19 +47,23 @@ type Dated = 'fails' | 'throws' | 'late' | 'slow' | Reading;
 /** A Live page of Denver. Its first station's newest record and its list say no sky; the record's own address answers as `dated` says. */
 function page(dated: Dated, most = 1000, newest: Reading = reading(0)) {
   const called: string[] = [];
-  // A wait of the app runs short here, and a call answers at once: only the late record outlasts the round's wait.
-  const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, Math.min(ms, ms === SKY_WAIT_MS ? 40 : 1)));
+  // A wait of the app runs short here, and a call answers at once: only the late record outlasts the hold of the
+  // readings (the first round's wait for the sky) and the wait of a later round, 40 ms each here.
+  const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, Math.min(ms, ms === SKY_WAIT_MS || ms === STATION_HOLD_MS ? 40 : 1)));
+  /** The station's newest record: a later round can find a newer one (`newer`). */
+  const now = { newest, back: 0 };
   const outside = async (asked: string): Promise<unknown | null> => {
     called.push(asked);
-    if (asked === LATEST) return newest;
-    if (asked === LIST) return listOf([newest, reading(20), reading(40)]);
-    if (asked === DATED) {
+    if (asked === LATEST) return now.newest;
+    if (asked === LIST) return listOf([now.newest, reading(now.back + 20), reading(now.back + 40)]);
+    if (asked === obsDatedAddress(STATION, SHOWN - now.back * MINUTE)) {
       if (dated === 'fails') return null;
       if (dated === 'throws') throw new Error('no reply');
       if (dated === 'late' || dated === 'slow') {
         // Late: past the round's wait for it (40 ms here). Slow: inside it.
+        const back = now.back;
         await new Promise((done) => setTimeout(done, dated === 'late' ? 120 : 20));
-        return reading(0, 'Partly Cloudy');
+        return reading(back, 'Partly Cloudy');
       }
       return dated;
     }
@@ -74,7 +78,9 @@ function page(dated: Dated, most = 1000, newest: Reading = reading(0)) {
     return source.values(address, ms);
   };
   const skies = (): string[] => called.filter((asked) => /\/observations\/\d{4}-/.test(asked));
-  return { called, source, read, skies };
+  /** The station has a newer record, so many minutes after the first, and it says no sky either. */
+  const newer = (minutes: number): void => { now.back = -minutes; now.newest = reading(-minutes); };
+  return { called, source, read, skies, newer };
 }
 /** The condition now as the page words it, and the code of the picture it is drawn with. */
 const said = (values: SourceValues): { words: string | undefined; raw: unknown } => {
@@ -156,6 +162,28 @@ describe('a Live page whose first station\'s newest record says no sky', () => {
       // In time: the record's own sky, and nothing before it. Given up on: the next station's, as before, and nothing before it.
       expect(seen, how).toEqual([undefined, how === 'slow' ? 'Partly cloudy' : 'Clear']);
     }
+  });
+
+  it('a later round holds nothing back: the readings the page already shows stay while a newer record\'s sky is asked for', async () => {
+    const p = page('slow');
+    expect(said(await p.read(NOW))).toEqual(OWN);
+    p.newer(20);
+    const later = NOW + 25 * MINUTE;
+    const seen: (string | undefined)[] = [];
+    p.source.values(address, later);
+    const loading = p.source.load(address, later);
+    for (let i = 0; i < 60; i += 1) {
+      await new Promise((done) => setTimeout(done, 1));
+      const now = p.source.values(address, later);
+      expect(now.get('now.temp'), `${i}`).toBeDefined();
+      const words = now.get('now.condition')?.text;
+      if (seen.length === 0 || seen[seen.length - 1] !== words) seen.push(words);
+    }
+    await loading;
+    expect(p.skies()).toEqual([DATED, obsDatedAddress(STATION, SHOWN + 20 * MINUTE)]);
+    // The sky is the first record's until the round is whole, and the newer record's own after it: never none.
+    expect(seen).toEqual(['Partly cloudy']);
+    expect(said(p.source.values(address, later))).toEqual(OWN);
   });
 
   it('a record is asked so once a visit: the rounds after hold what it gave', async () => {
