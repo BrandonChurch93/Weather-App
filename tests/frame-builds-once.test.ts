@@ -63,6 +63,16 @@ describe('the Map\'s cloud in a change of view', () => {
     frame(0.9, 0.4);
     expect(info().whole).toBe(2);
   });
+
+  it('is built whole at every width in capture, so a computed frame never turns on the frames drawn before it', () => {
+    const drawer = mapCloudPart('cloud')({ renderer: {}, config: { motion: { liveBeatSeconds: 1 } }, seed: 1 } as never);
+    const frame = (widthM: number): void => { for (const name of drawer.passes!) drawer.draw({ name, objects: [cloud(widthM, 0.22)], frame: { motionBars: 0, reducedMotion: false, format: { capture: true } } } as never); };
+    for (const widthM of [0.3624, 0.3618, 0.3609, 0.36017]) frame(widthM);
+    const { kept, whole } = drawer.info!() as { kept: number; whole: number };
+    expect(kept).toBe(4);
+    expect(whole).toBe(4);
+    expect(read('src/world/small/night.ts')).toContain('if (exact || !built ||');
+  });
 });
 
 describe('a night body\'s mesh', () => {

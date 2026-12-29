@@ -268,9 +268,12 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
     // another's: the places and the radii differ by 4 parts in 100 million of the width at most (the rounding of a 32 bit
     // number), the normals and the indices not at all. So the first width asked is built and every other is that mesh
     // times the ratio of the widths.
+    // In capture each width is built whole, as it always was, so a computed frame's pixels never turn on the frames drawn
+    // before it; so is any width asked before a frame has said which page this is.
+    let exact = true;
     let built: { mesh: FamilyMesh; spanM: number } | null = null;
     const meshAt = (spanM: number): FamilyMesh => {
-      if (!built || !(built.spanM > 0) || !(spanM > 0)) { const mesh = nightMesh(body, spanM); built ??= { mesh, spanM }; return mesh; }
+      if (exact || !built || !(built.spanM > 0) || !(spanM > 0)) { const mesh = nightMesh(body, spanM); built ??= { mesh, spanM }; return mesh; }
       const k = spanM / built.spanM, from = built.mesh, positions = new Float32Array(from.positions.length), radius = new Float32Array(from.radius.length);
       for (let i = 0; i < positions.length; i++) positions[i] = from.positions[i]! * k;
       for (let i = 0; i < radius.length; i++) radius[i] = from.radius[i]! * k;
@@ -390,6 +393,7 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
     return {
       passes: GLASS_PASSES,
       draw(pass: PartPass) {
+        exact = (pass.frame as { format?: { capture?: boolean } }).format?.capture === true;
         const rows = walk(pass, null), later = LATER.get(`${pass.name}|${part}`);
         if (later) { LATER.delete(`${pass.name}|${part}`); if (later.frame === pass.frame) later.draw(); }
         if (pass.name !== 'glass') return;

@@ -176,6 +176,11 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
     // not ask for it; the bodies built whole are kept, as they were. The box's height is in the key only where the kind's
     // height is the box's (`MAP_CLOUDS[kind].height`): no other kind reads it in its mesh or its dress.
     const SIMILAR = 0.02, byHeight = MAP_CLOUDS[kind].height === 'box';
+    // In capture every body is built whole, as it always was: a computed frame's pixels may not turn on which frame was
+    // drawn before it (MEASURED Dec 28, 2026, on the software card at 820 by 1180: a body made from another's differs from
+    // the one built whole on 111 to 430 of 995,796 pixels of a frame, by one level of 255 on nearly all, 8 at most). Until
+    // a frame is drawn the part does not know which page it is on, and builds whole.
+    let exact = true;
     let frames = 0;
     const times = (base: ReturnType<typeof mapCloudMesh>, k: number): ReturnType<typeof mapCloudMesh> => {
       const positions = new Float32Array(base.positions.length), radius = new Float32Array(base.radius.length);
@@ -188,7 +193,7 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       let one = kept.get(key);
       if (!one) {
         let near: { whole: ReturnType<typeof mapCloudMesh>; widthM: number } | null = null;
-        if (!byHeight) for (const other of kept.values()) if (other.whole && Math.abs(widthM / other.widthM - 1) <= SIMILAR && (!near || Math.abs(widthM - other.widthM) < Math.abs(widthM - near.widthM))) near = { whole: other.whole, widthM: other.widthM };
+        if (!byHeight && !exact) for (const other of kept.values()) if (other.whole && Math.abs(widthM / other.widthM - 1) <= SIMILAR && (!near || Math.abs(widthM - other.widthM) < Math.abs(widthM - near.widthM))) near = { whole: other.whole, widthM: other.widthM };
         const mesh = near ? times(near.whole, widthM / near.widthM) : mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
         one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1, whole: near ? null : mesh, frame: frames };
         kept.set(key, one);
@@ -204,7 +209,7 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
     return {
       passes,
       draw(pass) {
-        if (pass.name === passes[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; begin(); }
+        if (pass.name === passes[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; exact = (pass.frame as { format?: { capture?: boolean } }).format?.capture === true; begin(); }
         for (const object of pass.objects) {
           const come = cloudCome(object.arrival);
           // Not there yet (or gone): nothing of it is drawn.
