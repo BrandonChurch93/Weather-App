@@ -149,7 +149,7 @@ declare global {
   interface Window {
     drawn: Drawn;
     /** A visitor's page, for a measuring tool: what draws the picture in sight and how fast (see `wxRead`). */
-    __wx?: { tier: 'simple' | '3d'; level: string | null; ready: boolean; fps: number | null; programs: number };
+    __wx?: { tier: 'simple' | '3d'; level: string | null; ready: boolean; fps: number | null; programs: number; uxLog: readonly [number, string][]; lastWhy: string };
   }
 }
 
@@ -567,7 +567,14 @@ const source = createSource(config, address, {
   const wxRead = (): NonNullable<Window['__wx']> => {
     const ready = visitorFrameReady && graphicsState === 'webgl', now = wallMs();
     while (wxDone.length > 0 && now - wxDone[0]! > 1000) wxDone.shift();
-    return { tier: ready ? '3d' : 'simple', level: graphics?.mode() ?? null, ready, fps: ready ? wxDone.length : null, programs: runtime?.renderer.three.info.programs?.length ?? 0 };
+    // `uxLog`: the page's own notes, [ms of the page's clock, words] each, the same list `window.uxLog()` gives;
+    // `lastWhy`: the words of the newest one (the lead's run of 9:16 PM MST read both here and found neither).
+    // Read by name; neither is listed with the five above, so a tool that writes the whole of `__wx` down at every
+    // sample does not write the notes down each time.
+    const read = { tier: ready ? '3d' : 'simple', level: graphics?.mode() ?? null, ready, fps: ready ? wxDone.length : null, programs: runtime?.renderer.three.info.programs?.length ?? 0 } as NonNullable<Window['__wx']>;
+    Object.defineProperty(read, 'uxLog', { enumerable: false, value: uxNotes });
+    Object.defineProperty(read, 'lastWhy', { enumerable: false, value: uxNotes.length > 0 ? uxNotes[uxNotes.length - 1]![1] : '' });
+    return read;
   };
   if (typeof window !== 'undefined') Object.defineProperty(window, '__wx', { configurable: true, get: wxRead });
   /** The canvas owes a change of size for a new level: taken in the tick that draws the next frame. */
@@ -645,7 +652,7 @@ const source = createSource(config, address, {
   const wallMs = (): number => (uxWall === null ? 0 : uxWall.seconds() * 1000);
   /** A check's readout (tools/ux-measure.mjs): what a visitor's page did and when, ms of the live clock; each door's calls and seconds. */
   const uxNotes: [number, string][] = [];
-  const uxNote = (word: string): void => { if (uxWall !== null && uxNotes.length < 600) uxNotes.push([Math.round(wallMs()), word]); };
+  const uxNote = (word: string): void => { if (uxWall !== null && uxNotes.length < 2000) uxNotes.push([Math.round(wallMs()), word]); };
   // A check reads the notes on a page that shows its simple pictures too (`window.drawn.visitor` exists only with the 3D picture).
   if (visitor) (window as unknown as { uxLog?: () => readonly [number, string][] }).uxLog = () => uxNotes;
   const uxDoors = new Map<string, { calls: number; waits: number; seconds: number; longest: number }>();
@@ -1667,6 +1674,11 @@ function resetVisitorGraphics() {
         devicePixelRatio: visitor && !capture ? Math.min(window.devicePixelRatio, TRY_SHORT_SIDE_PX / Math.max(1, Math.min(frameWidth(), frameHeight()))) : window.devicePixelRatio,
         clock: wall,
         motionClock: pictureClock,
+        // A CHECK'S WORD, `moves=quick` (not the page's way: how a change of view looks is Brandon's to say). The quick
+        // moves written for a visitor (src/motion/visitor.ts: 0.42 s, or 0.74 s to and from the Map and the Forecast,
+        // by the wall clock) were never switched on, here or on main: no caller passed `visitorMotion`, so a change
+        // of view in the 3D picture is the film's move of 4 beats of 1 s, its readings out for the first half.
+        visitorMotion: visitor && !capture && /[?&]moves=quick(?:&|#|$)/.test(window.location.search),
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
         bars: null,
@@ -2742,7 +2754,11 @@ function resetVisitorGraphics() {
       // in 8334 ms, programs 25 to 44", one task of 8339 ms, the frame before it tried at 0.49 of the move with 5
       // objects and this one drawn at 0.54 with 36. Nobody sees a move behind the simple picture: its times pass
       // (`passLive`), nothing is tried or drawn, and the page arrived at is tried anew once the move is over.
-      if (visitor && asksFirst && !visitorFrameReady && !handingOver && sceneShown && !covering && live.moveNow() !== null) {
+      // NOR THE FRAME A MOVE BEGINS ON (`moveDue`: the address followed is not yet the one headed for). A move begins
+      // at the times of the next frame, so the tick after a tap drew the move's first frame before this rule saw a
+      // move: MEASURED Dec 28, 2026 (the same walk, the build of 00c4786): "frame 0 drawn in 155 ms ... move
+      // "screen-to-screen" 0.02" out of sight at the last tap, in a task of 721 ms.
+      if (visitor && asksFirst && !visitorFrameReady && !handingOver && sceneShown && !covering && (live.moveNow() !== null || live.moveDue())) {
         if (!movedUnseen) { movedUnseen = true; uxNote('a change of view out of sight is not drawn: its times pass'); }
         graphics?.reset();
         if (judgedFrom !== null) judgedFrom = wallMs();
@@ -2851,11 +2867,15 @@ function resetVisitorGraphics() {
       if (visitor && drawnSmall && (!covering || forecastIn(covering.id))) {
         drawnSmall = false;
         const width = frameWidth(), height = frameHeight();
+        const from = wallMs();
         live.resize(width, height, visitorRatio(width, height, window.devicePixelRatio), false);
         steadyAnew();
         graphics?.reset();
         judgedFrom = wallMs();
-        uxNote('canvas takes its own size');
+        uxNote(`canvas takes its own size (${Math.round(wallMs() - from)} ms)`);
+        // The size in a tick of its own, the frame in the next: MEASURED Dec 28, 2026 (software drawing, 393 by 852
+        // at 2, the default link), the two were one task of 721 to 732 ms. Out of sight only (`drawnSmall`).
+        if (!visitorFrameReady) { heldTicks += 1; queueTick(); return; }
       }
       pointerFrame();
       pictureClock!.frame();

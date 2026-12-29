@@ -156,7 +156,7 @@ describe('the picture\'s clock, taken on with no frame drawn', () => {
     const at = main.indexOf('OUT OF SIGHT NO MOVE IS DRAWN');
     expect(at).toBeGreaterThan(0);
     const rule = main.slice(at, main.indexOf('if (visitor && tryDue) {', at));
-    expect(rule).toContain('!visitorFrameReady && !handingOver && sceneShown && !covering && live.moveNow() !== null');
+    expect(rule).toContain('!visitorFrameReady && !handingOver && sceneShown && !covering && (live.moveNow() !== null || live.moveDue())');
     expect(rule).toContain('pictureClock!.pass(LIVE_FRAME_CAP_SECONDS); live.passLive();');
     expect(rule).toContain('wallMs() - from < ARRIVING_TICK_MS');
     // The page arrived at is tried anew before a frame of it is drawn.

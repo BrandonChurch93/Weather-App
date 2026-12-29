@@ -321,27 +321,49 @@ export async function decodePng(bytes: Uint8Array): Promise<Picture> {
   const line = width * channels;
   if (raw.length < (line + 1) * height) throw new ShapeError('FIELDS', 'a PNG cut short');
   const data = new Uint8Array(line * height);
+  // The rows' filters undone, a loop for each filter (PNG's five), not one that asks the filter at every byte.
+  // MEASURED Dec 28, 2026: the land's first sheet (512 by 302 at 4) in Node, the first call 9 ms before and 5 ms so,
+  // later calls 4 to 5 ms and 1 to 3 ms; under a profile on a busy rig with software drawing the loop that stood
+  // here was 277 to 334 ms of one task on the page's thread. A byte array keeps the low 8 bits of a sum by itself.
   for (let row = 0; row < height; row += 1) {
     const filter = raw[row * (line + 1)]!;
     const from = row * (line + 1) + 1;
     const to = row * line;
-    for (let i = 0; i < line; i += 1) {
-      const left = i >= channels ? data[to + i - channels]! : 0;
-      const up = row > 0 ? data[to + i - line]! : 0;
-      const corner = row > 0 && i >= channels ? data[to + i - line - channels]! : 0;
-      let add = 0;
-      if (filter === 1) add = left;
-      else if (filter === 2) add = up;
-      else if (filter === 3) add = (left + up) >> 1;
-      else if (filter === 4) {
-        const p = left + up - corner;
-        const dl = Math.abs(p - left);
-        const du = Math.abs(p - up);
-        const dc = Math.abs(p - corner);
-        add = dl <= du && dl <= dc ? left : du <= dc ? up : corner;
+    const top = row === 0;
+    if (filter === 0 || (filter === 2 && top)) data.set(raw.subarray(from, from + line), to);
+    else if (filter === 1) {
+      for (let i = 0; i < channels; i += 1) data[to + i] = raw[from + i]!;
+      for (let i = channels; i < line; i += 1) data[to + i] = raw[from + i]! + data[to + i - channels]!;
+    } else if (filter === 2) {
+      for (let i = 0; i < line; i += 1) data[to + i] = raw[from + i]! + data[to + i - line]!;
+    } else if (filter === 3) {
+      if (top) {
+        for (let i = 0; i < channels; i += 1) data[to + i] = raw[from + i]!;
+        for (let i = channels; i < line; i += 1) data[to + i] = raw[from + i]! + (data[to + i - channels]! >> 1);
+      } else {
+        for (let i = 0; i < channels; i += 1) data[to + i] = raw[from + i]! + (data[to + i - line]! >> 1);
+        for (let i = channels; i < line; i += 1) data[to + i] = raw[from + i]! + ((data[to + i - channels]! + data[to + i - line]!) >> 1);
       }
-      data[to + i] = (raw[from + i]! + add) & 255;
-    }
+    } else if (filter === 4) {
+      if (top) {
+        // No row above: the predictor is the byte to the left.
+        for (let i = 0; i < channels; i += 1) data[to + i] = raw[from + i]!;
+        for (let i = channels; i < line; i += 1) data[to + i] = raw[from + i]! + data[to + i - channels]!;
+      } else {
+        // No byte to the left: the predictor is the byte above.
+        for (let i = 0; i < channels; i += 1) data[to + i] = raw[from + i]! + data[to + i - line]!;
+        for (let i = channels; i < line; i += 1) {
+          const left = data[to + i - channels]!;
+          const up = data[to + i - line]!;
+          const corner = data[to + i - line - channels]!;
+          const p = left + up - corner;
+          const dl = p > left ? p - left : left - p;
+          const du = p > up ? p - up : up - p;
+          const dc = p > corner ? p - corner : corner - p;
+          data[to + i] = raw[from + i]! + (dl <= du && dl <= dc ? left : du <= dc ? up : corner);
+        }
+      }
+    } else data.set(raw.subarray(from, from + line), to);
   }
   return { width, height, channels, data };
 }

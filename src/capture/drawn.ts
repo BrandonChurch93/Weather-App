@@ -14,7 +14,7 @@ import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, World
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, moveTold, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
-  mapStepAlone, moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, ringClock, setReducedMotion as moverReducedMotion,
+  mapStepAlone, moveNow, moverAt, sameShown, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, ringClock, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
@@ -330,6 +330,8 @@ export interface Runtime {
   setReducedMotion(reducedMotion: boolean): void;
   /** The move the last frame drawn was in, for the interface's own parts. Null when none runs. */
   moveNow(): MoveNow | null;
+  /** True where the address followed is not the one headed for: the next frame's times begin a move, or take the address at once. */
+  moveDue(): boolean;
   /**
    * Values that land late (O20, D222): how the page's clock has taken the values of a state, on the frame drawn last. `taken` false: the
    * page met the state without its values and their beat has not come; the world is staged without them and the interface's numbers are
@@ -1738,6 +1740,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       mover = moverReducedMotion(mover, reducedMotion);
     },
     moveNow: () => moveNow(mover, motionBars),
+    moveDue: () => !sameShown(moverTarget(mover), shownOf(address)),
     late: (one) => lateNumbers(lateBy.get(formatAddress(one)), motionBars),
     hours,
     timeBar,
