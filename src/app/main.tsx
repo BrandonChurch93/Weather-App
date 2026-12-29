@@ -2680,6 +2680,37 @@ function resetVisitorGraphics() {
         turn(one);
       });
     };
+    // A CHECK'S READOUT OF THE PICTURE IN SIGHT (the lead's run of Dec 28, 2026, 9:16 PM MST, a rented Tesla T4: a
+    // desktop at rest in 3D drew 30 frames a second at the high level and at the low one alike, with 24 tasks of
+    // over 50 ms in 6 s). For every 2 s the canvas is in sight, one note: the ticks of the display and how many came
+    // late, the frames drawn, what a tick and a draw took of the page's thread, the ticks the gate held back and what
+    // the card took for a frame. It says which of the two, the page's thread or the card, bounds the rate. Nothing seen.
+    const rest = { from: -1, ticks: 0, late: 0, gap: 0, tickMs: 0, tickWorst: 0, over: 0, drawn: 0, drawMs: 0, drawWorst: 0, held: 0, busy: 0, notes: 0 };
+    // The browser's own count of tasks of 50 ms or more on the page's thread, where it keeps one (not Safari): a task
+    // outside the ticks (a slice of a view made ahead, the interface drawn again) is in it too.
+    const longTasks = { count: 0, ms: 0, worst: 0 };
+    if (visitor && typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes ?? []).includes('longtask')) {
+      const watch = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) { longTasks.count += 1; longTasks.ms += entry.duration; longTasks.worst = Math.max(longTasks.worst, entry.duration); }
+      });
+      watch.observe({ entryTypes: ['longtask'] });
+      runtimeEvents.signal.addEventListener('abort', () => watch.disconnect());
+    }
+    const restTicked = (ms: number): void => {
+      if (!visitor || !visitorFrameReady || runtime !== live) { rest.from = -1; return; }
+      const now = wallMs();
+      if (rest.from >= 0) {
+        rest.tickMs += ms; rest.tickWorst = Math.max(rest.tickWorst, ms); if (ms >= 50) rest.over += 1;
+        if (now - rest.from < 2000) return;
+        if (rest.notes < 60) {
+          rest.notes += 1;
+          const read = gate.read(), ticks = Math.max(rest.ticks, 1), drawn = Math.max(rest.drawn, 1);
+          uxNote(`${Math.round(now - rest.from)} ms in sight (${graphics?.mode() ?? 'no level'}, ${rest.busy === 0 ? 'at rest' : `${rest.busy} ticks in a change of view or a build`}): ${rest.ticks} ticks, ${rest.late} late (longest wait ${Math.round(rest.gap * 1000)} ms); ${rest.drawn} frames drawn; the page's thread: a tick ${(rest.tickMs / ticks).toFixed(1)} ms (worst ${Math.round(rest.tickWorst)}, ${rest.over} of 50 ms or more), a draw ${(rest.drawMs / drawn).toFixed(1)} ms (worst ${Math.round(rest.drawWorst)}); ${rest.held} ticks held by the gate (the card took ${read.tookSeconds === null ? '?' : Math.round(read.tookSeconds * 1000)} ms for a frame, ${read.inFlight} in flight); tasks of 50 ms or more: ${longTasks.count}, ${Math.round(longTasks.ms)} ms, worst ${Math.round(longTasks.worst)}`);
+        }
+      }
+      Object.assign(longTasks, { count: 0, ms: 0, worst: 0 });
+      Object.assign(rest, { from: now, ticks: 0, late: 0, gap: 0, tickMs: 0, tickWorst: 0, over: 0, drawn: 0, drawMs: 0, drawWorst: 0, held: 0, busy: 0 });
+    };
     const queueTick = () => {
       if (!ownsRuntime() || tickQueued) return;
       if (visitor && document.hidden) { tickPaused = true; tickAway = true; return; }
@@ -2687,7 +2718,9 @@ function resetVisitorGraphics() {
       tickQueued = true;
       runtimeFrame(() => {
         tickQueued = false;
+        const from = visitor ? wallMs() : 0;
         tick();
+        if (visitor) restTicked(wallMs() - from);
       });
     };
     const tick = () => {
@@ -2695,6 +2728,10 @@ function resetVisitorGraphics() {
       if (visitor && document.hidden) { tickPaused = true; tickAway = true; return; }
       const began = liveClock!.seconds(), sinceTick = tickBefore === null ? 0 : began - tickBefore;
       tickBefore = began;
+      if (visitor && visitorFrameReady && rest.from >= 0) {
+        rest.ticks += 1; if (sinceTick > 0.025) rest.late += 1; rest.gap = Math.max(rest.gap, sinceTick);
+        if (tabTaps.waiting() !== null || readingsWait !== null || live.moveNow() !== null || cardBuilds()) rest.busy += 1;
+      }
       // A check's readout: a wait of over 100 ms between two ticks of the display, with its time, among the notes of
       // what the page was at (the lead's run of Dec 28, 2026, 7:53 PM MST, a rented Tesla T4: "one 850 ms frame" at rest).
       if (tickAway) tickAway = false; // the page was not shown: that wait is not the page's
@@ -2734,6 +2771,7 @@ function resetVisitorGraphics() {
       }
       // A walk of the first list at a step of layout: no frame either, so motion time stands (MOTION 2.1, line 111).
       if (!may || walking) {
+        if (!may) rest.held += 1;
         heldTicks += 1;
         queueTick();
         return;
@@ -2898,7 +2936,7 @@ function resetVisitorGraphics() {
       if (visitor && (covering || readingsWait || !visitorFrameReady) && !frameWhole()) steadyAnew(); else steady.drawn += 1;
       // A frame that linked programs held the page, not the card: the watch for a card that stopped answering, and its rate, begin anew.
       if (visitor && wallMs() - drawFrom >= 250) graphics?.reset();
-      if (visitor) { const took = Math.round(wallMs() - drawFrom), programs = live.renderer.three.info.programs?.length ?? 0; if (uxNotes.length < 60 || took >= 50 || programs !== programsBefore) { const last = (live.drawn.info().world as { last?: { objects: number; builtParts: string[]; calls: number } | null } | null)?.last; uxNote(`frame ${steady.drawn} drawn in ${took} ms, programs ${programsBefore} to ${programs}; ${last?.objects} objects, ${last?.calls} calls, move ${JSON.stringify(live.moveNow()?.move.name ?? null)} ${live.moveNow()?.state.share.toFixed(2) ?? ''}; built ${last?.builtParts.join(" ")}`); } }
+      if (visitor) { const took = Math.round(wallMs() - drawFrom), programs = live.renderer.three.info.programs?.length ?? 0; rest.drawn += 1; rest.drawMs += wallMs() - drawFrom; rest.drawWorst = Math.max(rest.drawWorst, wallMs() - drawFrom); if (uxNotes.length < 60 || took >= 50 || programs !== programsBefore) { const last = (live.drawn.info().world as { last?: { objects: number; builtParts: string[]; calls: number } | null } | null)?.last; uxNote(`frame ${steady.drawn} drawn in ${took} ms, programs ${programsBefore} to ${programs}; ${last?.objects} objects, ${last?.calls} calls, move ${JSON.stringify(live.moveNow()?.move.name ?? null)} ${live.moveNow()?.state.share.toFixed(2) ?? ''}; built ${last?.builtParts.join(" ")}`); } }
       firstDrawSeconds ??= liveClock!.seconds() - began;
       // While the opening runs the page looks at each frame it drew (src/app/hold.ts, `holdsAtFrame`). One that holds a
       // part which cannot draw yet is not shown: the picture before it is drawn again in its place, the clock stands
