@@ -990,15 +990,43 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return values;
   }
 
+  /**
+   * THE LAST MINUTES READ ARE KEPT. The set is read again at each new minute of the instant it is asked at (`values`),
+   * and the page asks at more than one clock: the picture's frame at the instant its tick began, the page and the stage
+   * at the instant of the call. For the length of a tick that spans the turn of a minute they stand on its two sides,
+   * and each ask read the whole set again at its own minute, back and forth. MEASURED Dec 30, 2026 (software drawing,
+   * 820 by 1180 at 2, the live set, a Now tap): one tick read it 5 times, 309 ms of the page's thread; one reading
+   * alone took 42 ms at a Forecast tap. So a minute read is kept with what it was read from (the same replies, the same
+   * options but the instant), the last `MINUTES_KEPT` of them, and asked again it is laid back as it was read: the same
+   * values, never a mix. A warning past its end in a kept minute is read anew, as before.
+   */
+  const MINUTES_KEPT = 3;
+  let minutesRead: { raw: RawSet; made: SetOptions; values: SetValues }[] = [];
+  const sameButInstant = (a: SetOptions, b: SetOptions): boolean => {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof SetOptions)[]);
+    for (const k of keys) if (k !== 'instantMs' && a[k] !== b[k]) return false;
+    return true;
+  };
+  const endedBy = (values: SetValues, worldMs: number): boolean => values.storms.some(s => s.endsIso && Date.parse(s.endsIso) <= worldMs);
+
   /** Live, every minute: the same replies read at the new instant, so the time and the times until tick. No call is made. */
   function readAgain(key: string, worldMs: number, change: Partial<SetOptions> = {}, files: Record<string, unknown> | null = null): void {
     const found = held.get(key);
     if (!isHeld(found) || found.way !== 'live') return;
     const raw = files === null ? found.raw : { ...found.raw, files };
     const made: SetOptions = { ...found.made, ...change, instantMs: worldMs };
-    try {
-      held.set(key, { ...found, raw, values: remember(setValues(raw, 'live', made)), made });
+    const minute = Math.floor(worldMs / MINUTE_MS);
+    const kept = minutesRead.find((one) => one.raw === raw && Math.floor((one.made.instantMs ?? Number.NaN) / MINUTE_MS) === minute && sameButInstant(one.made, made) && !endedBy(one.values, worldMs));
+    if (kept) {
+      held.set(key, { ...found, raw, values: remember(kept.values), made: kept.made });
       cache = null;
+      return;
+    }
+    try {
+      const values = remember(setValues(raw, 'live', made));
+      held.set(key, { ...found, raw, values, made });
+      cache = null;
+      minutesRead = [{ raw, made, values }, ...minutesRead.filter((one) => one.raw === raw)].slice(0, MINUTES_KEPT);
     } catch (error) {
       log(`live: ${String((error as Error).message)}`);
     }

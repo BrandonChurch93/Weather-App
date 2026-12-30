@@ -13,6 +13,19 @@ function towns() {
   }).catch(error => { directory = undefined; throw error; });
 }
 
+/**
+ * THE TOWNS' FILE IS ASKED FOR AS THE PAGE STARTS where the page will need it for its first place: the device's
+ * answer waits for its town's name (./device.ts, `NAME_LIMIT`), a place named by the link or by an older visit is
+ * looked up in it, and the picker searches it. Asked only when the device's answer came, it was on the way of the
+ * first forecast. MEASURED Dec 30, 2026 (software drawing, 820 by 1180 at 2, a page served from this machine, the
+ * device's answer at once): the file (600 kB packed, 1.9 MB) was asked 253 ms after the page's start and the first
+ * call to the weather service went 163 ms later, when it was in and read. Nothing changes but when it is asked: the
+ * same file, read once (`towns`), whatever asks it first.
+ */
+export function townsAhead(): void {
+  void towns().catch(() => undefined);
+}
+
 function town(list: Places, i: number): LivePlace {
   const name = list.name[i]!, state = list.state[i]!;
   return { id: placeId(name, state), name, state, latitude: list.latitude[i]!, longitude: list.longitude[i]! };

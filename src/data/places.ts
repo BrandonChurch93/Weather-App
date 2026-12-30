@@ -108,6 +108,35 @@ export function milesBetween(lat1: number, lon1: number, lat2: number, lon2: num
   const a = Math.sin(((lat2 - lat1) * RAD) / 2) ** 2 + Math.cos(lat1 * RAD) * Math.cos(lat2 * RAD) * Math.sin(((lon2 - lon1) * RAD) / 2) ** 2;
   return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(a)));
 }
+/**
+ * The test `milesBetween(latitude, longitude, lat, lon) <= miles` for many points about one place, with the same answer
+ * for every point. Most points of a long list (the rain's cells across the country) are farther north or south, or east
+ * or west, than the miles can reach, and are left out by a subtraction before the whole sum is worked:
+ * the miles along the ground are never fewer than the miles north or south (hav θ = hav Δφ + cos φ1 cos φ2 hav Δλ, every
+ * term at least 0), nor than the east-west part with the nearer parallel's cosine at its least. Each bound is taken a
+ * hundredth of a mile wide, so a point the whole sum would keep is never left out by the rounding of the quick one.
+ * MEASURED Dec 30, 2026 (software drawing, 820 by 1180 at 2, the live set): the whole sum for every cell was 141 ms of
+ * the 309 ms the page's thread spent re-reading the set in one tap's tick.
+ */
+export function withinMilesOf(latitude: number, longitude: number, miles: number): (lat: number, lon: number) => boolean {
+  const wide = miles + 0.01;
+  const latSpan = wide / (EARTH_RADIUS_MILES * RAD);
+  // The least cosine a point inside the north-south band can have, beside the place's own.
+  const nearer = Math.min(90, Math.abs(latitude) + latSpan);
+  const k = Math.cos(latitude * RAD) * Math.cos(nearer * RAD);
+  const reach = Math.sin(wide / EARTH_RADIUS_MILES / 2) ** 2;
+  // No east-west bound where the band reaches a pole, or where the miles span the whole of the parallel.
+  const lonSpan = k > 0 && reach < k ? (2 * Math.asin(Math.sqrt(reach / k))) / RAD : null;
+  return (lat: number, lon: number): boolean => {
+    if (!(Math.abs(lat - latitude) <= latSpan)) return false;
+    if (lonSpan !== null) {
+      let apart = Math.abs(lon - longitude) % 360;
+      if (apart > 180) apart = 360 - apart;
+      if (apart > lonSpan) return false;
+    }
+    return milesBetween(latitude, longitude, lat, lon) <= miles;
+  };
+}
 /** The compass bearing from the first point to the second, 0 to 360 degrees. */
 export function bearingDeg(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const y = Math.sin((lon2 - lon1) * RAD) * Math.cos(lat2 * RAD);

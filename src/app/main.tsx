@@ -2,7 +2,7 @@
 // one renderer and hand `window.drawn` to whoever asks.
 
 import { flushSync } from 'react-dom';
-import { LocationPicker, rememberLocation, readLocation, lookupPlace, watchRevocation } from './location/index';
+import { LocationPicker, rememberLocation, readLocation, lookupPlace, townsAhead, watchRevocation } from './location/index';
 import { locatesAtStart } from './location/start';
 import { legacyPreference } from './location/preference';
 import { placeSelection } from './location/selection';
@@ -454,10 +454,14 @@ const address: Address = store.address();
   window.addEventListener('error', () => { preloader.end(0); coverLeft?.(); }, { signal: appEvents.signal });
   // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
   let pictureClock: HeldClock | null = null;
+  // The page's own calls answered 400 or more, for a check's note (`refusedNote`, below, where the notes begin): the
+  // weather service's among them, whose answers the browser's own list of requests gives no status for.
+  const refusedEarly: string[] = [];
+  let refusedNote = (word: string): void => { if (refusedEarly.length < 20) refusedEarly.push(word); };
 const source = createSource(config, address, {
   visitor,
     ...browserOptions({
-      fetch: (at, init) => fetch(at, init),
+      fetch: (at, init) => fetch(at, init).then((reply) => { if (visitor && reply.status >= 400) refusedNote(`a request came back ${reply.status}: ${at}`); return reply; }),
       root: document.baseURI,
       clock: liveClock,
     nextFrame: liveClock ? (step) => appFrame(step) : null,
@@ -497,6 +501,10 @@ const source = createSource(config, address, {
   const savedPlace = visitor && !requestedPlace ? readLocation() : null;
   const legacyId = visitor && !requestedPlace && !savedPlace ? legacyPreference() : null;
   let restoringLocation = Boolean(savedPlace || legacyId);
+  // A first place that is not kept on the device is found through the towns' file (the device's answer and its
+  // town's name, a link's place, an older visit's, the picker's search): it is asked for now, not when that answer
+  // comes (./location/lookup.ts, `townsAhead`). A kept place asks nothing of it.
+  if (visitor && !savedPlace) townsAhead();
   let locationGeneration = 0;
   let currentPlace: LivePlace | undefined;
   let disposed = false;
@@ -757,6 +765,28 @@ const source = createSource(config, address, {
   const uxNote = (word: string): void => { if (uxWall !== null && uxNotes.length < 2000) uxNotes.push([Math.round(wallMs()), word]); };
   // A check reads the notes on a page that shows its simple pictures too (`window.drawn.visitor` exists only with the 3D picture).
   if (visitor) (window as unknown as { uxLog?: () => readonly [number, string][] }).uxLog = () => uxNotes;
+  // A CHECK'S NOTE OF EVERY REQUEST THAT CAME BACK REFUSED (the lead's ask of Dec 30, 2026: one "Failed to load
+  // resource: 404" on the console of a return visit on a rented Tesla T4, the file UNKNOWN): the status and the address
+  // the browser gives for each of the page's requests answered 400 or more, as the page's own word. Nothing a visitor
+  // sees, and nothing is ruled by it. A browser that gives no status for a request says nothing of it here.
+  // The page's own calls (above, the source's `fetch`) are noted with the status their reply gives, the weather
+  // service's too; the browser's list adds what the page asks for by other ways (its scripts, pictures and files).
+  // Each address and status is noted once.
+  if (visitor) {
+    const noted = new Set<string>();
+    refusedNote = (word: string): void => { if (!noted.has(word)) { noted.add(word); uxNote(word); } };
+    for (const word of refusedEarly.splice(0)) refusedNote(word);
+  }
+  if (visitor && typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes ?? []).includes('resource')) {
+    try {
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const status = (entry as PerformanceEntry & { responseStatus?: number }).responseStatus;
+          if (typeof status === 'number' && status >= 400) refusedNote(`a request came back ${status}: ${entry.name}`);
+        }
+      }).observe({ type: 'resource', buffered: true });
+    } catch { /* No note. */ }
+  }
   const uxDoors = new Map<string, { calls: number; waits: number; seconds: number; longest: number }>();
   function after(ms: number, step: () => void): void {
     const due = wallMs() + ms;

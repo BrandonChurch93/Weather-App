@@ -17,7 +17,7 @@ import { MAP_PLACES } from '../ui/screens/group3/mapPlaces';
 import { TYPE_ROLES } from '../ui/type';
 import { typeWidth } from '../ui/type/width';
 import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldUnder, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import { rainSeatsOf, regionOfState, regionWords, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
@@ -522,8 +522,11 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
         underWarning: new Set([...options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id), ...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : []))]),
       };
       // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
-      Object.assign(mapWords, mapFieldWords(wordsRead, context), rain !== null ? { rain } : {});
-      Object.assign(named, mapFieldNamed(wordsRead, context), stormCityId !== null ? { rain: [stormCityId] } : {});
+      // The words and the cities they name come of one reading of the field (`mapFieldUnder`): read once for both, as
+      // the view's own are, not twice over at each minute's reading of the set.
+      const field = mapFieldUnder(wordsRead, context, null);
+      Object.assign(mapWords, field.words, rain !== null ? { rain } : {});
+      Object.assign(named, field.named, stormCityId !== null ? { rain: [stormCityId] } : {});
       mapParts = { read: wordsRead, context };
     }
     // A SET WITH NO MAP FIELD OF ITS OWN (a kind, 10.1: one authored place and no picture of the country; the type seat's

@@ -7,7 +7,7 @@
 // left out, never filled.
 
 import { FIELD_RAIN_MOST_MMH, readLayerNow, readLayersAtSteps, readRain, valueAt, windOfLayer, type LayerRead, type ReadFieldBytes, type ReadFieldJson, type WindAt } from './fields';
-import { bearingDeg, cityRows, milesBetween, placeId, type Places } from './places';
+import { bearingDeg, cityRows, milesBetween, placeId, withinMilesOf, type Places } from './places';
 import { REGION_CELLS_LEAST, cellsMeeting, cellsMeetingInTurns, middleOfCells, regionOfCells, regionOfCity, regionWords, type Breath, type CellsMet, type StateLines } from './regions';
 import * as u from './units';
 import type { Written } from './values';
@@ -361,7 +361,8 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     // said over another region they are untrue. "Rain over {region}." stands alone then.
     const at = context.current && typeof context.current.latitude === 'number' && typeof context.current.longitude === 'number' ? { latitude: context.current.latitude, longitude: context.current.longitude } : null;
     const here = at !== null && holds(at.latitude, at.longitude) ? at : null;
-    const near = (latitude: number, longitude: number): boolean => here !== null && milesBetween(here.latitude, here.longitude, latitude, longitude) <= RAIN_MOTION_WITHIN_MILES;
+    // The same test as the whole sum for every cell, made quick for the country's cells (`withinMilesOf`).
+    const near = here === null ? (): boolean => false : withinMilesOf(here.latitude, here.longitude, RAIN_MOTION_WITHIN_MILES);
     const [from, to] = [here && whole.rain.older ? middleOfCells(whole.rain.older, near) : null, here ? middleOfCells(whole.rain.cells, near) : null];
     const mph = from && to && whole.rain.betweenMs > 0 ? Math.round(milesBetween(from.latitude, from.longitude, to.latitude, to.longitude) / (whole.rain.betweenMs / MS_PER_HOUR)) : 0;
     const toward = from && to && mph >= 1 ? u.pointWord(u.pointOf(bearingDeg(from.latitude, from.longitude, to.latitude, to.longitude))) : null;

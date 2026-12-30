@@ -8,7 +8,7 @@ import { startLocation } from './start';
 import './location.css';
 
 export { watchRevocation } from './device';
-export { lookupPlace, findLocations } from './lookup';
+export { lookupPlace, findLocations, townsAhead } from './lookup';
 export { rememberLocation, readLocation } from './preference';
 
 interface LocationPickerProps {
