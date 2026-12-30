@@ -2941,6 +2941,70 @@ function resetVisitorGraphics() {
     const MOVE_MOST_TRIES = 6;
     /** The most of them in a tick, ms of the wall: the next frame is not begun after it. */
     const MOVES_TICK_MS = 10;
+    /**
+     * A FRAME IN SIGHT THAT MEETS A MATERIAL NEVER ASKED FOR IS NOT DRAWN: IT IS TRIED. The changes of view are tried
+     * once, behind the simple picture, for the level, the weather and the hours in hand then (`movesDue`). What a
+     * frame of a move wears after any of those changed was first met by that frame, which linked it on the page's
+     * thread with the picture in sight. MEASURED Dec 29, 2026 (software drawing, 390 by 844 at 3, a walk of the tabs):
+     * "level to high" after 33 to 54 s, and at the next coming of the Forecast "frame 1 drawn in 32 ms, programs 52
+     * to 53", the sea's image of a solid glass body that the level before did not draw; 2 of 2 walks with a change of
+     * level, and none of 14 taps before it. The same on the page published before (round 28).
+     * So each draw of a frame in sight is looked at first (`neverAsked`: a walk of what it would show, one look in the
+     * card's own table for each; no word is written and no key made). Where one wears a material with no program, the
+     * card is asked for what the draw shows (`askSeen`); where that made a program, the
+     * frame ends there as a try does (`TRY_ENDS`: into a target of the page's own; the canvas is drawn as ever), the
+     * picture drawn last stands, and the frame is tried from the next tick (`tryDue`): the card links off the page's
+     * thread, and the frame is drawn when nothing is waited for. The frame after a try is not looked at, so a
+     * material the try could not ask for is linked by its frame, as before, and nothing is tried twice over.
+     * MEASURED with it (the same walk, the level changed with the Now in sight, then the Forecast): the program came
+     * by the card ("try 1"), no frame in sight made one (55 to 56 by the try), the picture stood 107 ms between two
+     * ticks with no task of 50 ms or more on the page's thread, and a change of view drew 106 to 115 frames in 2 s as
+     * before it. What the wait is on a visitor's own machine: UNKNOWN.
+     */
+    const neverAsked = (scene: Object3D, camera: Camera): Material | null => {
+      let found: Material | null = null;
+      const walk = (one: Object3D): void => {
+        if (found !== null || !one.visible) return;
+        const mesh = one as Mesh & { isPoints?: boolean; isLine?: boolean; isSprite?: boolean };
+        const material = mesh.material;
+        if (material && (mesh.isMesh || mesh.isPoints || mesh.isLine || mesh.isSprite) && one.layers.test(camera.layers)) {
+          for (const each of Array.isArray(material) ? material : [material]) {
+            if (each.visible && (three.properties.get(each) as { currentProgram?: unknown }).currentProgram === undefined) { found = each; return; }
+          }
+        }
+        for (const child of one.children) walk(child);
+      };
+      walk(scene);
+      return found;
+    };
+    /** The frames in sight that ended so, for the notes; and whether the tick's frame comes from a try (it is not looked at). */
+    let metUnasked = 0;
+    /** Draws the frame in hand. False: a draw of it wore a material never asked for; nothing reached the canvas, and the frame is to be tried. */
+    const drawLooked = (): boolean => {
+      const render = three.render, into = three.getRenderTarget();
+      let met: Material | null = null;
+      three.render = (scene: Object3D, camera: Camera): void => {
+        if (three.getRenderTarget() !== null) {
+          const fresh = neverAsked(scene, camera);
+          if (fresh !== null) {
+            // A material made anew is most often another dress of a text the card has (a body part-way in a move, the
+            // mark's swell): the card's own key says so, and the draw goes on. MEASURED Dec 29, 2026 (software drawing):
+            // ended at every material without a program, a change of view drew 63 frames in 2 s where it drew 109.
+            const before = three.info.programs?.length ?? 0;
+            askSeen(scene, camera);
+            if ((three.info.programs?.length ?? 0) > before) { met = fresh; throw TRY_ENDS; }
+          }
+        }
+        render.call(three, scene, camera);
+      };
+      try { drawOne(); return true; } catch (error) {
+        if (error !== TRY_ENDS) throw error;
+        three.setRenderTarget(into);
+        metUnasked += 1;
+        if (metUnasked <= 12) uxNote(`a frame in sight met a material never asked for (${(met as Material | null)?.name || 'no name'}): the card is asked, the picture stands`);
+        return false;
+      } finally { three.render = render; }
+    };
     /** The frames to try, the one in hand, and what they are for (the address less its screen, the level, the size); null before the list is written. */
     let moves: { list: (readonly [Address['route'], Address['route'], number])[]; at: number; tries: number; asked: number; from: number; key: string } | null = null;
     /** The moves tried whole on this page: `key from>to@share`. */
@@ -3307,6 +3371,7 @@ function resetVisitorGraphics() {
         if (heldWent) flushSync(render);
         heldTicks += 1; queueTick(); return;
       }
+      const triedNow = visitor && tryDue;
       if (visitor && tryDue) {
         const late = wallMs() - tryFrom >= walkMost() * 1000;
         // In sight (a change of view, the readings out): no frame while the card is at what the try before asked
@@ -3414,7 +3479,13 @@ function resetVisitorGraphics() {
       const at = pictureClock!.seconds();
       const drawFrom = visitor ? wallMs() : 0, programsBefore = visitor ? live.renderer.three.info.programs?.length ?? 0 : 0;
       const mostBefore = visitor && fenced ? mostProgram() : -1;
-      drawOne();
+      if (visitor && fenced && asksFirst && visitorFrameReady && !triedNow) {
+        if (!drawLooked()) {
+          cardHanded += 1;
+          tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0; tryTicks.builds = tryTicks.reads = 0; arriving = null;
+          heldTicks += 1; queueTick(); return;
+        }
+      } else drawOne();
       cardHanded += 1;
       if (visitor && fenced) for (const one of three.info.programs ?? []) if (one.id > mostBefore) frameBuilt.add(one.id);
       if (runtimeEvents.signal.aborted || disposed) return;
