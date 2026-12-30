@@ -39,7 +39,9 @@ describe('the sky meets every program of its own at the door', () => {
     door(pano, renderer);
     const texts = new Set(drawn.map((one) => one.text));
     expect(drawn.length).toBe(5);
-    expect(texts.size).toBe(5);
+    // The lights' pass and the sky are one program (R45): four texts in five draws.
+    expect(texts.size).toBe(4);
+    expect(drawn[3]!.text).toBe(SHADE_LIGHTS_FRAG);
     // The lights' pass is drawn into its own texels, first; the two met early are drawn into the two texels and
     // nowhere else; the map itself is not drawn over.
     expect([drawn[0]!.text, drawn[0]!.width, drawn[0]!.height]).toEqual([SHADE_LIGHTS_FRAG, SHADE_LIGHTS.width, SHADE_LIGHTS.height]);
@@ -65,10 +67,11 @@ describe('the sky meets every program of its own at the door', () => {
         texts.push(drawn.map((one) => one.text));
       }
       expect(texts.map((one) => one.length)).toEqual([1, 1, 1, most, 1]);
-      // Each call draws one text no earlier call drew, and five in all.
+      // Each call draws at most one text no earlier call drew: the fourth's sky is the first's own program (R45), four in all.
       const seen = new Set<string>();
-      for (const one of texts) { expect(one.filter((text) => !seen.has(text)).length).toBe(1); for (const text of one) seen.add(text); }
-      expect(seen.size).toBe(PANORAMA_DOOR_SCENES);
+      const fresh = texts.map((one) => { const n = one.filter((text) => !seen.has(text)).length; for (const text of one) seen.add(text); return n; });
+      expect(fresh).toEqual([1, 1, 1, 0, 1]);
+      expect(seen.size).toBe(PANORAMA_DOOR_SCENES - 1);
     }
     bound.dispose();
     pano.dispose();

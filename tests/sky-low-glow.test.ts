@@ -144,7 +144,7 @@ describe('the authored low glow', () => {
     expect(blend).toContain('float nearer = 1.0 - smoothstep(');
     expect(LOW_GLOW.hideFromKm).toBeLessThan(LOW_GLOW.farKm);
     const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
-    expect(src).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
+    expect(src).toContain('vec4 body = skyBody(up, 0.0, pass);');
   });
 
   it('runs longer to the left where the layout says so, and is crossed by no authored bar: the bars and wisps are out', () => {
@@ -171,14 +171,18 @@ describe('the authored low glow', () => {
 
   it('is in the panorama too, so the glass and the rain see what the sea sees', () => {
     const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
-    expect(src).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
+    expect(src).toContain('vec4 body = skyBody(up, 0.0, pass);');
     expect(src).toContain("'uLowGlow', 'uLowGlowGain', 'uLowGlowHide'");
   });
 
   it('is one sky (D158): the panorama stores what the per ray sky draws, but for the disc of the sun', () => {
     const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
-    const frag = src.slice(src.indexOf('const PANO_FRAG'), src.indexOf('const SKY_NAMES'));
-    expect(frag).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
+    // One program for the lights' pass and the panorama's sky (R45): the sky's own pass writes the body as it stands.
+    expect(src).toContain('const PANO_FRAG = SHADE_LIGHTS_FRAG;');
+    const frag = src.slice(src.indexOf('export const SHADE_LIGHTS_FRAG'), src.indexOf('export const SHADE_NEED_FRAG'));
+    expect(frag).toContain('vec4 body = skyBody(up, 0.0, pass);');
+    expect(frag).toContain('gl_FragColor = body;');
+    expect(frag.split('skyBody(').length - 1).toBe(1);
     expect(frag).not.toMatch(/skyAir\(|skyCloud\(|skyLow\(|skyGlow\(/);
     const blend = SKY.slice(SKY.indexOf('vec3 skyBlendWith('), SKY.indexOf('vec3 skyColor('));
     expect(blend).toContain('vec4 body = skyBody(up, soft, pass);');

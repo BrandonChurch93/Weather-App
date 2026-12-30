@@ -6,9 +6,11 @@ import * as THREE from 'three';
 import { COPY_FRAG, FULLSCREEN_VERT, GUARD } from '../shared/glsl';
 import { GRADE } from '../light/settings';
 import { SHADE_BLOCKS_MOST, SHADE_GLSL } from '../shared/shade';
-import { AURORA_MAP, PANORAMA, SHADE_NEED } from './constants';
+import { AIR, AURORA_MAP, PANORAMA, SHADE_NEED } from './constants';
 import { SHADE_FIT_GLSL } from './shade';
 import { AURORA_CURTAINS, SKY } from './shaders';
+
+const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
 export interface SkyPanorama {
   /** Spread these beside the one light's uniforms in every shader that includes ENV_PANO. */
@@ -58,17 +60,6 @@ export function panoramaStrip(i: number): [number, number, number, number] {
   return [Math.round(i * w), 0, Math.round((i + 1) * w) - Math.round(i * w), PANORAMA.height];
 }
 
-const PANO_FRAG = /* glsl */ `${GUARD}${SKY}
-varying vec2 vUv;
-void main(){
-  float y = clamp(vUv.y, 0.0, 1.0), r = sqrt(max(1.0 - y * y, 0.0)), a = (vUv.x - 0.5) * 6.28318530718;
-  vec3 d = vec3(sin(a) * r, y, cos(a) * r);
-  d = skyTurn(d); // the stage's line into the sky's rest frame (fault 180), as skyBlendWith turns it
-  // The one sky of skyBlend but for the sun's disc, which the reader adds where the cloud's cover lets it through.
-  vec3 pass;
-  gl_FragColor = skyBody(d, 0.0, pass);
-}`;
-
 /**
  * The soft shade's three numbers a frame (SHADE_NEED, SHADE_FORM): one texel, the depth of the scene's one field at
  * the frame's top (red), the size of its pool of light as a share of the most (green) and the horizon's depth as a
@@ -100,22 +91,49 @@ export const SHADE_LIGHTS = { width: SHADE_NEED.across * SHADE_NEED.down, height
  */
 export const SHADE_LIGHTS_FRAG = /* glsl */ `${GUARD}${SKY}${SHADE_CAM}
 uniform vec4 uSoftShadeTurn; // the cosine and the sine of the camera's yaw, then of its pitch down
+uniform float uSkyPass;      // 1 for the lights' pass, 0 for the panorama's own sky (one program serves both)
+varying vec2 vUv;
 // The ray of a place of the frame, CSS px from its top left: the camera's own, pitched down and then turned.
 vec3 shadeRay(vec2 p){
   vec3 c = vec3(p.x - uSoftShadeCam.y, uSoftShadeCam.z - p.y, -uSoftShadeCam.x);
   c = vec3(c.x, c.y * uSoftShadeTurn.z + c.z * uSoftShadeTurn.w, c.z * uSoftShadeTurn.z - c.y * uSoftShadeTurn.w);
   return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));
 }
+// The sky's two passes are one program with one call of skyBody: the card makes the sky's text once and not twice
+// (R45: each of the two was a wait of its own as the page opened, MEASURED Dec 30, 2026 on the T4, 11:56 AM MT).
 void main(){
-  vec4 r = uSoftShadeBlocks[int(gl_FragCoord.y)];
-  float a = floor(gl_FragCoord.x / ${SHADE_NEED.down}.0), b = floor(gl_FragCoord.x) - a * ${SHADE_NEED.down}.0;
-  vec3 d = shadeRay(r.xy + r.zw * vec2(a * ${(1 / (SHADE_NEED.across - 1)).toFixed(6)}, b * ${(1 / (SHADE_NEED.down - 1)).toFixed(6)}));
-  // Under the horizon: the sky the sea mirrors there, the sea's share taken as 1.
-  vec3 lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;
-  // The power of two the brightest channel stands under, written from the middle of a byte.
-  float power = ceil(log2(max(max(lit.r, max(lit.g, lit.b)), 1e-9)));
-  gl_FragColor = vec4(lit * exp2(-power), (power + 128.0) / 255.0);
+  vec3 d;
+  if(uSkyPass > 0.5){
+    vec4 r = uSoftShadeBlocks[int(gl_FragCoord.y)];
+    float a = floor(gl_FragCoord.x / ${SHADE_NEED.down}.0), b = floor(gl_FragCoord.x) - a * ${SHADE_NEED.down}.0;
+    d = shadeRay(r.xy + r.zw * vec2(a * ${(1 / (SHADE_NEED.across - 1)).toFixed(6)}, b * ${(1 / (SHADE_NEED.down - 1)).toFixed(6)}));
+    // Under the horizon: the sky the sea mirrors there, the sea's share taken as 1.
+    d = vec3(d.x, abs(d.y), d.z);
+  } else {
+    // The panorama's place: across is the bearing, up the sine of the height.
+    float y = clamp(vUv.y, 0.0, 1.0), r = sqrt(max(1.0 - y * y, 0.0)), a = (vUv.x - 0.5) * 6.28318530718;
+    d = vec3(sin(a) * r, y, cos(a) * r);
+  }
+  d = skyTurn(d); // the stage's line into the sky's rest frame (fault 180), as skyBlendWith turns it
+  vec3 up = uSkyPass > 0.5 ? vec3(d.x, max(d.y, 0.0), d.z) : d;
+  vec3 pass;
+  vec4 body = skyBody(up, 0.0, pass);
+  if(uSkyPass > 0.5){
+    // skyBlendWith's own light with no softness and no stars: the body and the sun's disc where the cover lets it through.
+    float mu = max(dot(d, skySun()), 0.0);
+    vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu);
+    vec3 lit = (body.rgb + disc * pass) * uSoftShadeCam.w;
+    // The power of two the brightest channel stands under, written from the middle of a byte.
+    float power = ceil(log2(max(max(lit.r, max(lit.g, lit.b)), 1e-9)));
+    gl_FragColor = vec4(lit * exp2(-power), (power + 128.0) / 255.0);
+  } else {
+    // The one sky of skyBlend but for the sun's disc, which the reader adds where the cloud's cover lets it through.
+    gl_FragColor = body;
+  }
 }`;
+
+/** The panorama's own sky: the same text as the lights' pass, so the card makes one program for both (uSkyPass 0). */
+const PANO_FRAG = SHADE_LIGHTS_FRAG;
 
 export const SHADE_NEED_FRAG = /* glsl */ `
 #include <common>
@@ -201,6 +219,8 @@ const auroraMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, frag
 const needMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: SHADE_NEED_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
 // The lights' pass reads by the amount's own holders: the one set serves both.
 const lightsMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: SHADE_LIGHTS_FRAG, uniforms: needMat.uniforms, depthTest: false, depthWrite: false });
+// Its program is the panorama's sky's too (PANO_FRAG): the pass is told by uSkyPass, 1 here and 0 in the sky's own.
+lightsMat.uniforms.uSkyPass = { value: 1 };
 
 /** The scenes the door draws, one a call (`draw`, `door`). */
 export const PANORAMA_DOOR_SCENES = 5;
@@ -213,7 +233,7 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const quad = new THREE.PlaneGeometry(2, 2);
   const scene = (m: THREE.ShaderMaterial) => { m.toneMapped = false; const mesh = new THREE.Mesh(quad, m); mesh.frustumCulled = false; const s = new THREE.Scene(); s.add(mesh); return s; };
-  const skyMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: PANO_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
+  const skyMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: PANO_FRAG, uniforms: { uSkyPass: { value: 0 } }, depthTest: false, depthWrite: false });
   const copyMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, uniforms: { uTex: { value: sharp.texture } }, depthTest: false, depthWrite: false });
   const sSky = scene(skyMat), sCopy = scene(copyMat);
   // The leaving end's panorama in a cross-over, kept through the move: its target is made here, never in a move.
