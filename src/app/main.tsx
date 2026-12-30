@@ -457,6 +457,8 @@ const address: Address = store.address();
   window.addEventListener('error', () => { preloader.end(0); coverLeft?.(); }, { signal: appEvents.signal });
   // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
   let pictureClock: HeldClock | null = null;
+  /** P13a: the clock a visitor's moves are timed by: the wall's, held while a change of weather in sight is tried (`holdMove`). */
+  let moveClock: HeldClock | null = null;
   // The page's own calls answered 400 or more, for a check's note (`refusedNote`, below, where the notes begin): the
   // weather service's among them, whose answers the browser's own list of requests gives no status for.
   const refusedEarly: string[] = [];
@@ -1964,6 +1966,7 @@ function resetVisitorGraphics() {
       const wall = capture ? null : createLiveClock();
       const stepped = (frameGateOf(window.location.href) ?? FRAME_GATE) === 'off';
       pictureClock = wall === null ? null : createHeldClock(wall, stepped || address.mode === 'autopilot' ? undefined : liveAdvance, paceCap);
+      moveClock = wall === null || !visitor ? null : createHeldClock(wall);
       runtime = createRuntime({
         config,
         canvas,
@@ -1986,6 +1989,7 @@ function resetVisitorGraphics() {
         devicePixelRatio: visitor && !capture ? Math.min(window.devicePixelRatio, TRY_SHORT_SIDE_PX / Math.max(1, Math.min(frameWidth(), frameHeight()))) : window.devicePixelRatio,
         clock: wall,
         motionClock: pictureClock,
+        moveClock,
         // THE QUICK MOVES ARE A VISITOR'S (Brandon's word, Dec 28, 2026: see `quickMoves`). The moves written for a
         // visitor (src/motion/visitor.ts: 0.42 s, or 0.74 s to and from the Map and the Forecast, by the wall clock)
         // take the place of the film's move of 4 beats of 1 s on a visitor's page; `moves=film` keeps the film's.
@@ -3158,6 +3162,67 @@ function resetVisitorGraphics() {
         return false;
       } finally { three.render = render; }
     };
+    /**
+     * THE MOVE PLAYS WHOLE FROM ITS START (P13a; root's order of Dec 30, 2026, 1:55 PM MT). A visitor's moves run by the
+     * wall's clock (src/motion/visitor.ts), so a change of weather begun by a try ran on while its picture stood for the
+     * card. MEASURED Dec 30, 2026 (a rented Tesla T4 with nothing kept by the driver, the visitor's page, Denver to
+     * Thunderstorm, the page before this): the picture stood 16.8 s and the storm came at rest, without its move. So a
+     * change of weather or place in sight (`weatherMove`) is timed by a clock of its own (`moveClock`), held at the
+     * instant its move began while its frame is tried; and the frames of that move at `MOVE_SHARES` of it are tried too
+     * (`legRun`): a sweep asks the card for all they wear, side by side with what the frame asked (off the page; with
+     * fences, one frame at a time), the card is waited for, and the frames that asked are tried again. Only then does
+     * the clock go on, from the move's start. A change of view keeps the wall's clock, as before.
+     */
+    let moveHeld = false, moveHeldFrom = 0;
+    /** The running move's frames: those left in this sweep, those to try again once the card is at rest, the sweeps made. */
+    let legRun: { key: string; left: number[]; again: number[]; sweeps: number; waits: boolean; asked: number; from: number } | null = null;
+    /** The moves whose frames were tried: their two ends, the level and the size. */
+    const legsTried = new Set<string>();
+    /** A change of weather or of place: the moves `holdMove` holds. */
+    const weatherMove = (): boolean => { const name = live.moveNow()?.move.name; return name === 'kind-to-kind' || name === 'place-to-place'; };
+    const holdMove = (at: number): void => {
+      if (moveHeld || moveClock === null || !quickMoves) return;
+      moveClock.hold(at);
+      moveHeld = true; moveHeldFrom = wallMs();
+    };
+    const releaseMove = (why: string): void => {
+      legRun = null;
+      if (!moveHeld) return;
+      moveClock?.release();
+      moveHeld = false;
+      uxNote(`the move's clock held ${Math.round(wallMs() - moveHeldFrom)} ms (${why})`);
+    };
+    /** The running move's frames are owed a sweep, once a move. */
+    const legStart = (): void => {
+      const now = live.moveNow();
+      if (legRun !== null || !moveHeld || now === null || !weatherMove()) return;
+      const key = `${JSON.stringify(now.from)}>${JSON.stringify(now.to)}|${now.move.name}|${graphics?.mode() ?? ''}|${frameWidth()}x${frameHeight()}`;
+      if (legsTried.has(key)) return;
+      const left = MOVE_SHARES.filter((one) => one > now.state.share && one <= 1.01);
+      if (left.length === 0) { legsTried.add(key); return; }
+      legRun = { key, left, again: [], sweeps: 1, waits: false, asked: 0, from: wallMs() };
+    };
+    /** A few ms of the sweep, each frame tried as the frame is; off the page the card is not waited for between them. */
+    const legTries = (): void => {
+      const run = legRun!;
+      const from = wallMs();
+      while (run.left.length > 0 && wallMs() - from < MOVES_TICK_MS) {
+        const share = run.left.shift()!, before = three.info.programs?.length ?? 0;
+        let whole = true;
+        try { whole = tryFrame(() => { live.rehearseMove(share); }, `the move at ${share}`); } catch { whole = true; }
+        run.asked += (three.info.programs?.length ?? 0) - before;
+        if (!whole) { run.again.push(share); if (!offPage) break; }
+      }
+      if (run.left.length > 0 && (offPage || run.again.length === 0)) return;
+      if (run.again.length > 0 && run.sweeps < MOVE_MOST_TRIES) {
+        if (run.left.length === 0) run.sweeps += 1;
+        run.left = [...run.again, ...run.left]; run.again = []; run.waits = true;
+        return;
+      }
+      legsTried.add(run.key);
+      legRun = null;
+      uxNote(`the move's frames tried before it plays: the card asked for ${run.asked} in ${Math.round(wallMs() - run.from)} ms, ${run.sweeps} sweeps`);
+    };
     /** The frames to try, the one in hand, and what they are for (the address less its screen, the level, the size); null before the list is written. */
     let moves: { list: (readonly [Address['route'], Address['route'], number])[]; at: number; tries: number; asked: number; from: number; key: string } | null = null;
     /** The moves tried whole on this page: `key from>to@share`. */
@@ -3342,6 +3407,7 @@ function resetVisitorGraphics() {
       if (!visitorFrameReady) { tabsMade = false; tabsFrom = null; tabTicks.builds = tabTicks.reads = tabTicks.met = 0; }
       if (asksFirst) {
         tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0; tryTicks.builds = tryTicks.reads = 0;
+        legRun = null;
         arriving = fenced && visitorFrameReady ? arrivingList() : null;
         arrivingFrom = wallMs(); arrivingBefore = live.renderer.three.info.programs?.length ?? 0;
         if (!visitorFrameReady && !drawnSmall) { drawnSmall = true; resizeDue = true; }
@@ -3543,6 +3609,8 @@ function resetVisitorGraphics() {
       // Nor behind the simple picture while the other tabs are made (`tabsMade`): the card's rate is counted after them.
       else if (owner && behindSimple() && probeOver && !tabsMade) owner.recount();
       sightTick = false;
+      // P13a: the move's clock is held only while a stand in sight is under way.
+      if (moveHeld && (!tryDue || !visitorFrameReady)) releaseMove(tryDue ? 'out of sight' : 'no stand');
       if (!owner || !owner.active(began) || graphics !== owner || runtime !== live) return;
       // Behind the simple picture, the visitor at a tab or just off one (`visitorStill`): the page is theirs. Nothing
       // is walked, tried or drawn, the time stood is not the card's (`judgeCard`) nor a try's.
@@ -3683,6 +3751,13 @@ function resetVisitorGraphics() {
         // for, and motion time stands, so the view's move begins on the frame that is drawn.
         const unseen = !visitorFrameReady;
         const builds = cardBuilds();
+        if (late || unseen) releaseMove(late ? 'the walk\'s time up' : 'out of sight');
+        if (!late && !unseen && legRun !== null && !legRun.waits && (offPage || !builds)) {
+          // P13a: a sweep of the running move's frames asks the card while it builds what the frame asked.
+          legTries();
+          if (runtimeEvents.signal.aborted || disposed) return;
+          heldTicks += 1; queueTick(); return;
+        }
         if (builds && !late && !unseen) { heldTicks += 1; queueTick(); return; }
         if (late || unseen) arriving = null;
         else if (arriving !== null) {
@@ -3697,6 +3772,12 @@ function resetVisitorGraphics() {
             if (asked > 0) uxNote(`arriving view met: asked the card for ${asked} in ${Math.round(wallMs() - arrivingFrom)} ms`);
           }
           if (arriving !== null || cardBuilds()) { heldTicks += 1; queueTick(); return; }
+        }
+        if (!late && !unseen && legRun !== null) {
+          // P13a: the card at rest after a sweep that asked: once its programs are read, the frames that asked are tried again.
+          if (!readBuilt()) { tryTicks.reads += 1; heldTicks += 1; queueTick(); return; }
+          legRun.waits = false;
+          heldTicks += 1; queueTick(); return;
         }
         let whole = late;
         if (unseen && asksFirst && prebuilt !== 'kept') {
@@ -3747,8 +3828,11 @@ function resetVisitorGraphics() {
           else {
             const from = wallMs(), before = live.renderer.three.info.programs?.length ?? 0;
             cardHanded += 1;
+            const movedAt = moveClock?.seconds() ?? 0;
             whole = tryFrame();
             if (runtimeEvents.signal.aborted || disposed) return;
+            // P13a: a change of weather or place in sight stands at the instant its move began, and its frames are owed a sweep.
+            if (!unseen && weatherMove()) { holdMove(movedAt); legStart(); } else if (moveHeld) releaseMove('not a change of weather');
             const asked = (live.renderer.three.info.programs?.length ?? 0) - before;
             if (asked > 0) { tries += 1; if (tries <= 3 || wallMs() - from >= 50) uxNote(`try ${tries}: asked the card for ${asked} in ${Math.round(wallMs() - from)} ms`); }
           }
@@ -3762,8 +3846,10 @@ function resetVisitorGraphics() {
           }
           heldTicks += 1; queueTick(); return;
         }
+        if (!late && !unseen && legRun !== null) { heldTicks += 1; queueTick(); return; }
         tryDue = false;
         triedLate = late;
+        releaseMove(late ? 'the walk\'s time up' : 'the frame tried whole');
         uxNote(late ? `the card was waited for ${Math.round(wallMs() - tryFrom)} ms (${unlinked()} left): the frame links the rest` : `frame asked for: ${triesAsked} programs in ${tries} tries, ${Math.round(wallMs() - tryFrom)} ms (ticks: ${tryTicks.builds} the card built, ${tryTicks.reads} read)`);
       }
       // The frame the visitor is to see (the place's forecast is in it, and nothing is left to ask the card for): at its own size.
@@ -3794,6 +3880,7 @@ function resetVisitorGraphics() {
         if (!drawLooked()) {
           cardHanded += 1;
           tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0; tryTicks.builds = tryTicks.reads = 0; arriving = null;
+          if (weatherMove()) holdMove(moveClock?.seconds() ?? 0);
           heldTicks += 1; queueTick(); return;
         }
       } else drawOne();

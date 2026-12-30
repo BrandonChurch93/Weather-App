@@ -242,6 +242,11 @@ export interface RuntimeOptions {
    * the page's own, which goes on by the time between two drawn frames and by no more than the cap). World time is always read from `clock`.
    */
   motionClock?: InjectedClock | null;
+  /**
+   * Live, a visitor's page: the clock its quick moves are timed by (src/motion/visitor.ts), where it is not `clock` itself.
+   * P13a: the page holds it while the programs of a change in sight are built, so the move plays whole from its start.
+   */
+  moveClock?: InjectedClock | null;
   /** Opt-in only for an interactive, non-stepped visitor. */
   visitorMotion?: boolean;
   /** The real instant at start, for Live data only. */
@@ -405,6 +410,11 @@ export interface Runtime {
    * of two frames at rest), or no move between the two.
    */
   rehearse(from: Address['route'], to: Address['route'], share: number): boolean;
+  /**
+   * P13a: a frame of the visitor's move RUNNING NOW, at `share` of it (past 1: the arrived screen at rest), staged as
+   * `rehearse` stages one: nothing of the page's own state is kept from it. False where no visitor's move runs.
+   */
+  rehearseMove(share: number): boolean;
   warmPart(part: string, step?: 'empty' | 'fill' | 'frame', route?: Address['route']): 'done' | 'more' | 'wait';
   renderer: CoreRenderer;
 }
@@ -1694,7 +1704,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Stepped checks and recordings retain the original beat-locked path.
     const underFinger = hand !== null && hand.dragging;
     mover = options.visitorMotion && address.mode === 'live'
-      ? followVisitor(mover, shownOf(address), motionBars, { elapsedMs: seconds * 1000, first: liveFramesDrawn === 0, underFinger })
+      ? followVisitor(mover, shownOf(address), motionBars, { elapsedMs: (options.moveClock ?? clock).seconds() * 1000, first: liveFramesDrawn === 0, underFinger })
       : moverOfLiveFrame(mover, shownOf(address), motionBars, liveFramesDrawn === 0, { underFinger });
     liveFramesDrawn += 1;
     nowMs = worldStartNow() + seconds * 1000;
@@ -1854,6 +1864,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // All that a drawn frame leaves behind it is put back: the next frame is drawn as if this one had not been.
       const now = { mover, motionBars, address, faceDrawn, eventMoves: eventMoves.map((one) => ({ ...one })), events, eventsDrawn, openingTold, needleTold, objectsDrawn, seenDrawn };
       mover = begun; motionBars = bars; address = { ...next.address, mode: address.mode };
+      try {
+        world.draw(drawnFrame());
+      } finally {
+        ({ mover, motionBars, address, faceDrawn, eventMoves, events, eventsDrawn, openingTold, needleTold, objectsDrawn, seenDrawn } = now);
+      }
+      return true;
+    },
+    rehearseMove: (share) => {
+      if (!world || !clock || built === INTERFACE_VIEW || address.mode !== 'live' || mover.reducedMotion) return false;
+      const leg = mover.legs[mover.legs.length - 1];
+      if (!leg || !leg.visitor) return false;
+      const begun: Mover = share >= 1 ? moverAt(leg.to) : { ...mover, legs: [...mover.legs.slice(0, -1), { ...leg, visitor: { ...leg.visitor, share: Math.max(share, 0) } }] };
+      const now = { mover, motionBars, address, faceDrawn, eventMoves: eventMoves.map((one) => ({ ...one })), events, eventsDrawn, openingTold, needleTold, objectsDrawn, seenDrawn };
+      mover = begun;
       try {
         world.draw(drawnFrame());
       } finally {
