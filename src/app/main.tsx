@@ -70,6 +70,7 @@ import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
 import { layoutNumbersAhead, seedNumbersAhead } from '../world/early';
 import { fetchProgramAhead, programAheadAsked } from './ahead';
 import { visitorGlassWord } from '../world/glass/word';
+import { MAP_LAND_WORD, visitorMapLandWord } from '../scenes/map/page';
 import { skyWordAsked } from '../data/skyword';
 import { stagingOf } from '../scenes/staging';
 import type { Camera, Material, Mesh, Object3D } from 'three';
@@ -227,6 +228,12 @@ const address: Address = store.address();
   // The glass's word (../world/glass/word.ts: `share` on a visitor's page, `?glass=light` a check's, `?glass=own` none): written once here, on a visitor's page alone, before any glass is made. A capture and the film: nothing is written.
   const glassWordNow = visitor ? visitorGlassWord(window.location.search) : null;
   if (glassWordNow) (globalThis as { __glassWord?: string }).__glassWord = glassWordNow;
+  // THE MAP'S LAND IS THE PAGE'S OWN (../scenes/map/page.ts; the lead's order of Dec 30, 2026: "One map only on phone
+  // Map"): written once here, on a visitor's page alone, before any frame is staged. The page's flat map (`lightMap`)
+  // is the one map at every level, and the canvas stages the sky and the sea under it. `?land=slab`, a check's word,
+  // writes nothing: the 3D land is staged under the flat map as before. A capture and the film: nothing is written.
+  const mapLandWordNow = visitor ? visitorMapLandWord(window.location.search) : null;
+  if (mapLandWordNow) (globalThis as Record<string, unknown>)[MAP_LAND_WORD] = mapLandWordNow;
   // A check's word for the sky now (`?sky=cloudy`; ../data/skyword.ts): written once here, on a visitor's page alone, before any value is made.
   const skyWordNow = visitor ? skyWordAsked(window.location.search) : null;
   if (skyWordNow) (globalThis as { __skyWord?: string }).__skyWord = skyWordNow;
@@ -591,6 +598,17 @@ const source = createSource(config, address, {
   let wordsAhead = false;
   /** The words drawn ahead stand a hundredth less than whole (a check's words alone: `?words=faint`, `?words=both`). */
   let wordsAheadFaint = false;
+  /**
+   * THE MOST THE WORDS DRAWN AHEAD STAND BENEATH THE COVER, ms from the page's making: the most they stood until Dec 29,
+   * 2026 (then with a count of 4 ticks beside it). With the display's pace their only end (round 34) they stood to the
+   * cover's own most where the display did not keep pace with them, and the cover with them. STATED by the lead's
+   * measure of round 34 on a rented Tesla T4 (return visits, one run each, ms to the Forecast tab taking a finger):
+   * tablet 2,291 and desktop 1,887, where round 33 (the count of ticks) gave 1,734 and 1,435; the phones 1,944 and
+   * 1,563, where it gave 2,044 and 1,781. They stand whole, and until the display keeps pace with them, as round 34
+   * has it, but no longer than this: a display that keeps pace is not held one tick longer than in round 34, and a
+   * slow one no longer than in round 33. What the T4 gives with it is UNKNOWN until it is measured there.
+   */
+  const WORDS_AHEAD_MOST_MS = 800;
   // The taps on the tabs (./tabTaps.ts): the readings leave, then the page moves; the last tap in the wait is the one kept.
   const tabTaps = createTabTaps({
     route: () => store.address().route,
@@ -860,10 +878,10 @@ const source = createSource(config, address, {
       if (covering) endWaitTasks();
       // A cover raised anew meanwhile (another place chosen) is not this wait's to lift.
       if (covering) { coverWaitsPace = false; if (wordsAhead) { wordsAhead = false; render(); } return; }
-      // The words drawn ahead stand until the display keeps pace with them (it has drawn them) and no longer than the
-      // cover's own most, and are then taken away: the pace is judged anew on the page alone (the cover's most is
+      // The words drawn ahead stand until the display keeps pace with them (it has drawn them) and no longer than
+      // `WORDS_AHEAD_MOST_MS`, and are then taken away: the pace is judged anew on the page alone (the cover's most is
       // still counted from the page's making), so the cover fades over the page it shows.
-      if (wordsAhead && (aheadTicks += 1) > 0 && aheadPaced(wallMs())) {
+      if (wordsAhead && (aheadTicks += 1) > 0 && (aheadPaced(wallMs()) || wallMs() - madeAt >= WORDS_AHEAD_MOST_MS)) {
         // A check's word (`?words=both`): a hundredth less than whole first, then whole, each until the pace is even.
         if (wordsBoth && wordsAheadFaint) {
           wordsAheadFaint = false;
@@ -2444,7 +2462,7 @@ function resetVisitorGraphics() {
       warmWrites += 1;
       // A visitor's page: what the arriving view draws, whole, before its frame; then the views one tap away (the
       // four tabs, for the weather in hand), behind the cover while its budget lasts and behind the page after it.
-      const plans = visitor && warmPlan === 'first' ? visitorWarmPlans(registered, warmFor, soonParts(), fenced ? 'ask' : direct ? 'frame' : kicks ? 'card' : 'doors', awayParts(), sceneShown && !visitorFrameReady) : warmPlans(registered, warmFor, warmPlan);
+      const plans = visitor && warmPlan === 'first' ? visitorWarmPlans(registered, warmFor, soonParts(), fenced ? 'ask' : direct ? 'frame' : kicks ? 'card' : 'doors', awayParts(), sceneShown && !visitorFrameReady && mapLandWordNow === null) : warmPlans(registered, warmFor, warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
       preloader.list([...preloaderOwn, ...warm.cover.read().listed, ...preloaderLast]);
     };

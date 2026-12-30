@@ -25,8 +25,9 @@ describe('the words drawn ahead beneath the cover', () => {
     expect(main.split('wordsAhead = true').length - 1).toBe(1);
     expect(main).toContain('if (covering) { coverWaitsPace = false; if (wordsAhead) { wordsAhead = false; render(); } return; }');
     // They stand until the display keeps pace with them (a drawing taken away sooner was not drawn by the display),
-    // by the cover's own judge and no longer than its most (src/app/boot.ts, `evenPace`).
-    const off = main.indexOf('if (wordsAhead && (aheadTicks += 1) > 0 && aheadPaced(wallMs())) {');
+    // by the cover's own judge (src/app/boot.ts, `evenPace`), and no longer than 800 ms from the page's making, the
+    // most they stood in round 33 (the lead's round-34 measure: a later finger on the tablet and the desktop).
+    const off = main.indexOf('if (wordsAhead && (aheadTicks += 1) > 0 && (aheadPaced(wallMs()) || wallMs() - madeAt >= WORDS_AHEAD_MOST_MS)) {');
     expect(off).toBeGreaterThan(0);
     expect(off).toBeLessThan(thin);
     const wait = main.slice(off, thin);
@@ -35,6 +36,7 @@ describe('the words drawn ahead beneath the cover', () => {
     expect(wait).toContain('if (wordsAhead || !paced(wallMs())) { appFrame(leave); return; }');
     expect(wait.indexOf('if (wordsAhead || !paced(wallMs()))')).toBeLessThan(wait.indexOf('firstCover.lift();'));
     expect(main).toContain('let aheadPaced = evenPace(madeAt);');
+    expect(main).toContain('const WORDS_AHEAD_MOST_MS = 800;');
     expect(main).not.toContain('WORDS_AHEAD_TICKS');
   });
 

@@ -39,6 +39,7 @@ import { rainLandCame } from '../../world/weather/setup';
 import { mapGroundOfPlane, mapSlabStaged, mapStagingOf } from './chips';
 import { fallHeardLeft, fallHeardNext, fallSeenIn, hearFall, mapFallHeard } from './fall';
 import { LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, RIDERS_FROM_SHARE, RIDES_THE_SLAB, SLAB_PART, UNDER_SUN_STEP_MS } from './settings';
+import { mapLandIsPage } from './page';
 
 export { mapFallHeard };
 
@@ -324,7 +325,8 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
       // (./fall.ts, THE WAY BACK).
       if (!frame.objects.some((object) => object.part === SLAB_PART)) { share = 1; hearFall(fallHeardLeft(frame.objects, mapFallHeard(), frame.motionBars)); }
       reduced = frame.reducedMotion;
-      if (begun || frame.format.capture) return;
+      // A page whose Map's land is its own flat map (./page.ts) never draws this land: nothing of it is read ahead or made.
+      if (begun || frame.format.capture || mapLandIsPage(frame.format)) return;
       // The rest is told by the motion's own time, not by a count of frames: a slow screen rests as long as a fast one.
       if (!frameAtRest(frame)) { restFrames = 0; restSinceBars = null; return; }
       restFrames += 1;

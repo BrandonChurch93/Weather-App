@@ -14,6 +14,7 @@ import { worldWeather } from './now/weather';
 import { airOfValues } from './now/stage';
 import { isDay } from '../data/astro';
 import { closeupOf } from './closeup';
+import { mapLandIsPage } from './map/page';
 import { airOf, fallsOn } from './shared';
 import { fallByCloud, fallOpen, heldMoment, mapFallHeard } from './map/fall';
 import { shadeDepth, shadeOf } from './shade';
@@ -213,7 +214,9 @@ export function stageFrame(given: SceneInput): WorldFrame {
   const shown = hasScene(input) ? staged.objects : NO_SCENE_KEEPS_WORLD ? staged.objects.filter((object) => object.id.startsWith(WORLD_ID_START)) : [];
   // The world's falls are held where the world is staged at all. The world's rain says the carry's word on every screen: open
   // here, boxed where the Map's own staging said so already (./map/fall.ts, `fallOpen`).
-  const held = (hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown, hasScene(input) ? scene.fallOf : undefined) : shown).map(fallOpen);
+  const heldAll = (hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown, hasScene(input) ? scene.fallOf : undefined) : shown).map(fallOpen);
+  // The Map whose land is the page's own (./map/page.ts, a visitor's page alone) holds no fall of a kind that ended either: it has no cloud to fall from.
+  const held = unit === ROUTE_UNITS.map && mapLandIsPage(input.format) ? heldAll.filter((object) => !falls(object)) : heldAll;
   // No weather known (NO_WEATHER, D591): the sky and the sea, and a screen's own where it is not a kind's; no hero, no fall, no bow.
   const none = noWeatherKnown(given);
   const objects = none ? withoutWeather(input, held) : held;

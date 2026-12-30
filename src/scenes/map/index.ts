@@ -15,6 +15,7 @@ import { cloudSizeAt, fallsAt, mapHourTold } from './hour';
 import { mapCamera, mapGround, mapSeenBox, mapSlabStaged, mapStagingOf, mapViewAsked } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, worldOf } from '../shared';
+import { mapLandIsPage } from './page';
 import { CELL_HANDED } from '../../motion/travellers';
 import { LAND_HIGH_SHARE } from '../../world/land/settings';
 import { STORM_BODY } from '../../world/stage/settings';
@@ -58,6 +59,31 @@ export default defineScene({
     const seat = cloudSeat(input);
     const cloudWidth = seat.widthM;
 
+    // The camera looks down at Denver's spot on the slab's top face along its line of sight, `sightM` over the layout's share
+    // from the land (the iPhone picture has Denver's dot 12 px under the frame's middle row).
+    // It is `mapCamera` of `./chips.ts`, the one the cities' points are projected by, and it follows the address's view.
+    const seenBy = mapCamera(config, format, view);
+    const worldCamera: WorldCamera = {
+      position: seenBy.position,
+      yawDeg: 0,
+      pitchDeg: seenBy.pitchDeg,
+      headingDeg: MAP_HEADING_DEG,
+      focalPx: seenBy.focalPx,
+      axisX: seenBy.axisX,
+      horizonY: null,
+      // The axis row of `mapCamera`: the frame's middle row, and on a short phone the scaled reference's own (./chips.ts, `rest`).
+      midRowY: seenBy.axisY,
+      near: CAMERA_NEAR_M,
+      far: CAMERA_FAR_M,
+      farSoftPx: camera.farSoftPx[layout] * k,
+    };
+    // THE MAP'S LAND IS THE PAGE'S OWN (./page.ts; a visitor's page alone): the world's sky and sea under the Map's camera,
+    // and nothing of the Map's own (no slab, no banks, no cloud or cell, and no fall under a cloud that is not there).
+    if (mapLandIsPage(format)) {
+      const bare = worldOf(input).filter((object) => object.part === 'sky' || object.part === 'water');
+      return { camera: worldCamera, air: mapAir(airOf(address, config), bare), objects: bare };
+    }
+
     // The world's own, and what falls of it by Denver's cloud (./fall.ts): held back where the land is late until that cloud's
     // weather is born. A whole land and every capture page: as staged.
     const heard = mapFallHeard();
@@ -100,24 +126,6 @@ export default defineScene({
       });
     }
 
-    // The camera looks down at Denver's spot on the slab's top face along its line of sight, `sightM` over the layout's share
-    // from the land (the iPhone picture has Denver's dot 12 px under the frame's middle row).
-    // It is `mapCamera` of `./chips.ts`, the one the cities' points are projected by, and it follows the address's view.
-    const seenBy = mapCamera(config, format, view);
-    const worldCamera: WorldCamera = {
-      position: seenBy.position,
-      yawDeg: 0,
-      pitchDeg: seenBy.pitchDeg,
-      headingDeg: MAP_HEADING_DEG,
-      focalPx: seenBy.focalPx,
-      axisX: seenBy.axisX,
-      horizonY: null,
-      // The axis row of `mapCamera`: the frame's middle row, and on a short phone the scaled reference's own (./chips.ts, `rest`).
-      midRowY: seenBy.axisY,
-      near: CAMERA_NEAR_M,
-      far: CAMERA_FAR_M,
-      farSoftPx: camera.farSoftPx[layout] * k,
-    };
     // The Map's air is still, so what falls under its cloud is plumb (`mapAir`, ./fall.ts).
     return { camera: worldCamera, air: mapAir(airOf(address, config), objects), objects };
   },

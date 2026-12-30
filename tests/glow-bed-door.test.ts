@@ -40,8 +40,9 @@ describe("the glow's bed's own door", () => {
   it('has one name in the app and in the world', () => {
     expect(WORLD_GLOW_BED).toBe(WARM_GLOW_BED);
   });
-  it("is asked for by a visitor's page alone, while the simple picture stands", () => {
-    expect(main).toContain("awayParts(), sceneShown && !visitorFrameReady)");
+  it("is asked for by a visitor's page alone, while the simple picture stands, and not where the Map's land is the page's own", () => {
+    // With the word of src/scenes/map/page.ts no frame of a visitor's page draws the Map's land, so none draws the bed.
+    expect(main).toContain("awayParts(), sceneShown && !visitorFrameReady && mapLandWordNow === null)");
     expect(main.split('visitorWarmPlans(').length).toBe(2);
     expect(main.slice(main.indexOf('const plans = visitor && warmPlan'), main.indexOf('visitorWarmPlans(')).trim().endsWith("'first' ?")).toBe(true);
   });
