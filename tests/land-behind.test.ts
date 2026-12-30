@@ -17,7 +17,8 @@ const between = (from: string, to: string): string => {
 
 describe('the land one tap away, made behind the simple picture', () => {
   it('is due only for a visitor whose frames ask first, behind the simple picture, after the tabs and the moves', () => {
-    expect(main).toContain('const landDue = (): boolean => visitor && fenced && asksFirst && behindSimple() && afterOver && !tabsMade && !landOver && !movesDue() && landItem() !== null;');
+    // Restated R37: the slab one tap away as before, or under `?land=3d` the Map's own slab in sight (`landHere`; tests/map-land-3d.test.ts).
+    expect(main).toContain('const landDue = (): boolean => visitor && fenced && asksFirst && behindSimple() && afterOver && !movesDue() && ((!tabsMade && !landOver && landItem() !== null) || landHere() !== null);');
   });
   it('names a slab the page in sight does not draw, from the list of what is one tap away', () => {
     const item = between('const landItem = (): string | null => {', '/** True: the slab one tap away');

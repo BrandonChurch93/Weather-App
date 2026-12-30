@@ -87,6 +87,17 @@ export function sceneInHand(info: unknown): boolean {
   return partsLacking(info).length === 0;
 }
 
+/**
+ * Whether the land in the frame drawn last shows its small first body (`first` in the land's readout,
+ * src/world/land/index.ts): the country's own is still to be built, a few slices a frame. False where the land is
+ * not in that frame, or its read failed. Under `?land=3d` (src/app/main.tsx, R37) the 3D picture does not come in
+ * sight on the Map while it does, so the first body is never what is seen and the country's own never comes after.
+ */
+export function landFirstInFrame(info: unknown): boolean {
+  const land = partsInFrame(info)[LAND_PART];
+  return isRecord(land) && land.first === true && !failed(land);
+}
+
 /** Whether a part of a screen stands on the land: the Map's chips (each with its dot), a chip that leaves, and the storm pointers. */
 export function standsOnLand(route: string, part: { name: string; group?: string }): boolean {
   if (route !== 'map') return false;

@@ -250,7 +250,8 @@ describe('a visitor\'s taps on the tabs', () => {
     expect(main).toContain('if (moving !== null && (whole || moving.state.share < MOVE_HALF)) return false;');
     // The Map's land stands by the address as its words do: not by the tab tapped.
     expect(main).not.toContain("selected === 'map' && !choosing");
-    expect(main.split("at.route === 'map' && !choosing && !canvasGlass").length - 1).toBe(2);
+    // Restated R37 (was: `!canvasGlass` for `mapIsPages()`): the flat map is the page's by one rule, which `?land=3d` adds to (tests/map-land-3d.test.ts).
+    expect(main.split("at.route === 'map' && !choosing && mapIsPages()").length - 1).toBe(2);
     // A 3D picture out of sight does not lay the interface, and one let go leaves nothing of its last frame.
     expect(main).toContain('const unseenBehind = (): boolean => visitor && !visitorFrameReady;');
     expect(main).toContain('const shownAddress = (): Readonly<Address> => shownSeen() ?? store.address();');

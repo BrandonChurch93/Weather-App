@@ -20,9 +20,26 @@ export const MAP_LAND_WORD = '__mapLandWord';
 
 export type MapLandWord = 'page';
 
-/** The word a visitor's page writes: `page`, unless its address says `land=slab` (a check's word: the 3D land as before). */
+/**
+ * The word a visitor's page writes: `page`, unless its address says `land=slab` (a check's word: the 3D land as before)
+ * or `land=3d` (`visitorMapLand3d`, below).
+ */
 export function visitorMapLandWord(search: string): MapLandWord | null {
-  return /[?&]land=slab(?:&|#|$)/.test(search) ? null : 'page';
+  return /[?&]land=(?:slab|3d)(?:&|#|$)/.test(search) ? null : 'page';
+}
+
+/**
+ * THE MAP'S OWN 3D LAND, BEHIND A CHECK'S WORD (`?land=3d`; the lead's order of Dec 30, 2026, 2:12 AM MST: "build the
+ * 3D land back behind a NEW flag ?land=3d: the relief, the glass Denver cloud, the Atlanta storm, all chips and the
+ * headline, with exactly one map at every size and no flat slab under or over it"; the default is not turned to it
+ * before the lead's word). With it no word is written, so the Map stages its own land, its glass cloud and its cells as
+ * a capture does (./index.ts); and where the 3D picture is in sight the page lays no flat map of its own
+ * (src/app/main.tsx, `mapIsPages`): the Map's screen (src/ui/screens/map.tsx: its title, its chips, its headline, its
+ * time bar) stands over the world's land as the other screens stand over theirs. Where the 3D picture is not in sight
+ * (the simple pictures, or before the picture comes) the flat map stays the one map, as without the word.
+ */
+export function visitorMapLand3d(search: string): boolean {
+  return /[?&]land=3d(?:&|#|$)/.test(search);
 }
 
 /** Whether the Map's land is the page's own for a frame staged with this format: a live page that wrote the word. */

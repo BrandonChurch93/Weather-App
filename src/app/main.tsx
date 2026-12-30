@@ -59,7 +59,7 @@ import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, keepingWord, windowHost, type SavedPlacesAct } from './store';
-import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLacking, sceneInHand } from '../ui/frame/land';
+import { LAND_PART, createLandFade, landFirstInFrame, landShare, landStrengthStill, partsCanDraw, partsLacking, sceneInHand } from '../ui/frame/land';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
 import { addressDrawn, stateView } from '../ui/frame/states';
 import { crossOther } from '../ui/frame/cross';
@@ -70,7 +70,7 @@ import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
 import { layoutNumbersAhead, seedNumbersAhead } from '../world/early';
 import { fetchProgramAhead, programAheadAsked } from './ahead';
 import { visitorGlassWord } from '../world/glass/word';
-import { MAP_LAND_WORD, visitorMapLandWord } from '../scenes/map/page';
+import { MAP_LAND_WORD, visitorMapLand3d, visitorMapLandWord } from '../scenes/map/page';
 import { skyWordAsked } from '../data/skyword';
 import { stagingOf } from '../scenes/staging';
 import type { Camera, Material, Mesh, Object3D } from 'three';
@@ -234,6 +234,9 @@ const address: Address = store.address();
   // writes nothing: the 3D land is staged under the flat map as before. A capture and the film: nothing is written.
   const mapLandWordNow = visitor ? visitorMapLandWord(window.location.search) : null;
   if (mapLandWordNow) (globalThis as Record<string, unknown>)[MAP_LAND_WORD] = mapLandWordNow;
+  // `?land=3d` (../scenes/map/page.ts, `visitorMapLand3d`; a check's word, R37): no word is written, as with `land=slab`,
+  // and where the 3D picture is in sight the Map is the world's own land under the Map's screen, not the flat map.
+  const mapLand3d = visitor && visitorMapLand3d(window.location.search);
   // A check's word for the sky now (`?sky=cloudy`; ../data/skyword.ts): written once here, on a visitor's page alone, before any value is made.
   const skyWordNow = visitor ? skyWordAsked(window.location.search) : null;
   if (skyWordNow) (globalThis as { __skyWord?: string }).__skyWord = skyWordNow;
@@ -1083,7 +1086,8 @@ const source = createSource(config, address, {
     // The canvas comes in sight on a frame that held the whole page (`frameWhole`), finished by the card; under the cover, not before the place's forecast is in it.
     // And where the simple picture stands in sight: not before the card has shown, on frames of the picture's own size
     // drawn behind it, that it holds `HANDOVER_LEAST_FPS` (`cardHolds`), and the scene is at rest with every file in hand.
-    if (!visitorFrameReady && !handingOver && !drawnSmall && mode !== 'light' && !steady.walking && steady.drawn > 0 && steady.completed > 0 && (!covering || forecastIn(covering.id)) && (!sceneShown || covering !== null || (cardHolds(owner) && runtime !== null && runtime.moveNow() === null && sceneInHand(runtime.drawn.info()) && readingsWait === null && tabsMade && visitorStill(STILL_BEFORE_HANDOVER_MS)))) {
+    // `?land=3d` (R37): nor on a frame whose land is the small first body (`landFirstInFrame`; the Map's own slab in sight, `landHere`).
+    if (!visitorFrameReady && !handingOver && !drawnSmall && mode !== 'light' && !steady.walking && steady.drawn > 0 && steady.completed > 0 && (!covering || forecastIn(covering.id)) && !(mapLand3d && runtime !== null && landFirstInFrame(runtime.drawn.info())) && (!sceneShown || covering !== null || (cardHolds(owner) && runtime !== null && runtime.moveNow() === null && sceneInHand(runtime.drawn.info()) && readingsWait === null && tabsMade && visitorStill(STILL_BEFORE_HANDOVER_MS)))) {
       const show = (): void => {
         visitorFrameReady = true;
         uxNote('canvas in sight');
@@ -1263,6 +1267,14 @@ function resetVisitorGraphics() {
   // Who draws the panels' glass (METHOD part 15): the canvas, or the page's own fill (the named fallback) where the
   // stand-in drawer draws the picture and where no picture can be drawn at all.
   let canvasGlass = glassByCanvas(drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
+  /**
+   * Whether a visitor's Map is the page's own flat map (`lightMap`): where the canvas draws no glass, as ever, but
+   * under `?land=3d` (`mapLand3d`) not while the 3D picture is in sight, where the Map's screen stands over the world's
+   * own land and nothing else is laid over it.
+   */
+  function mapIsPages(): boolean {
+    return !canvasGlass && !(mapLand3d && visitorFrameReady);
+  }
   /**
    * A step of layout on a live page (the lead's ruling of Dec 8, 2026, 11:50 AM MT): from the step to the first frame
    * of the new layout no frame is drawn and the canvas's buffer, sized anew, is empty. The last frame's own sky stands in the
@@ -1527,7 +1539,7 @@ function resetVisitorGraphics() {
     // reads `Face.shadeBlocks` and makes the shade from it (`shadeWithBlocks`, src/capture/drawn.ts).
     const shadeBlocks = shadeFor(frame, at, values, instant.motionBars, instant.worldMinutes, instant.move, instant.opening, other, panels);
   if (visitor) {
-    const external = at.route === 'tonight' || at.route === 'week' || (at.route === 'map' && !canvasGlass);
+    const external = at.route === 'tonight' || at.route === 'week' || (at.route === 'map' && mapIsPages());
     if (external) return { panels: [], icons: [], shadeBlocks: [] };
     return { panels: panelsForCanvas(panels.filter(panel => !/^(?:was:)?tab-pill(?::|$)/.test(panel.id))), icons, shadeBlocks };
   }
@@ -1624,7 +1636,7 @@ function resetVisitorGraphics() {
       navigation: {
         selected, onTab,
         forecast: forecast && !!place && !choosing,
-        lightMap: at.route === 'map' && !choosing && !canvasGlass,
+        lightMap: at.route === 'map' && !choosing && mapIsPages(),
       },
       forecast: forecast && place && !choosing ? (
         <Forecast key={place.id}
@@ -1652,14 +1664,14 @@ function resetVisitorGraphics() {
           {at.route !== 'tonight' && at.route !== 'week' && values.forecast
             ? <Forecast key={'ahead:' + place.id} data={values.forecast} place={values.get('place.name')?.text ?? place.name ?? undefined} status={values.forecastStatus} frame={frame} onNow={() => undefined} />
             : null}
-          {at.route !== 'map'
+          {at.route !== 'map' && mapIsPages()
             ? <LightMap ahead address={at} values={values} nav={store.nav} frame={frame} state={stateView(at, values)} />
             : null}
         </div>
       ) : undefined,
       // The Map's own page (its land with its words) stands by the address, as the Forecast's does: both leave and
       // come under the readings' curtain (src/app/visitor.css), so the land is never cut away from under its words.
-      lightMap: at.route === 'map' && !choosing && !canvasGlass
+      lightMap: at.route === 'map' && !choosing && mapIsPages()
           ? <LightMap address={at} values={values} nav={store.nav} frame={frame} state={stateView(at, values)} />
         : undefined,
     };
@@ -3270,11 +3282,22 @@ function resetVisitorGraphics() {
       }
       return landOf.item;
     };
-    /** True: the slab one tap away is still to be made before the pictures change places. */
-    const landDue = (): boolean => visitor && fenced && asksFirst && behindSimple() && afterOver && !tabsMade && !landOver && !movesDue() && landItem() !== null;
+    /**
+     * `?land=3d` (R37): THE MAP'S OWN SLAB IN SIGHT BEHIND THE SIMPLE PICTURE. Its frames show the land's small first
+     * body until the country's own is built, a few slices a frame, so a page on the Map when the pictures changed places
+     * would show the first body and the country's own after it. Under the word it is met by its whole door here, as the
+     * slab one tap away is, while the land in the frame drawn last is the first body (`landFirstInFrame`); and the 3D
+     * picture does not take the simple one's place while it is (`completeVisitorFrame`). The default and `land=slab`:
+     * none (their Map lays the page's own flat map over the slab or draws none).
+     */
+    let landHereOver = false;
+    const landHere = (): string | null => (mapLand3d && !landHereOver && store.address().route === 'map' && landFirstInFrame(infoOf(live)) ? awayItem(LAND_PART, 'map') : null);
+    /** True: the slab one tap away, or under `?land=3d` the Map's own in sight, is still to be made before the pictures change places. */
+    const landDue = (): boolean => visitor && fenced && asksFirst && behindSimple() && afterOver && !movesDue() && ((!tabsMade && !landOver && landItem() !== null) || landHere() !== null);
     /** A few ms of the slab's door; ends the making where the door says done, waits for its files, or the time is over. */
     const landStep = (): void => {
-      const item = landItem();
+      const here = landHere();
+      const item = here ?? landItem();
       if (item === null) return;
       const from = wallMs();
       landRun ??= { from, calls: 0, work: 0, longest: 0, before: three.info.programs?.length ?? 0 };
@@ -3289,7 +3312,7 @@ function resetVisitorGraphics() {
       }
       const over = wallMs() - landRun.from >= LAND_BEHIND_MOST_MS;
       if (said === 'more' && !over) return;
-      landOver = true;
+      if (here !== null) landHereOver = true; else landOver = true;
       const programs = three.info.programs?.length ?? 0;
       uxNote(`the Map's land ${said === 'done' ? 'made' : said === 'wait' ? 'left to the Map, its files are not in,' : 'not all made'} behind the simple picture: ${landRun.calls} calls of its door, ${Math.round(landRun.work)} ms of work in ${Math.round(wallMs() - landRun.from)} ms, the longest ${Math.round(landRun.longest)} ms (programs ${landRun.before} to ${programs})`);
       landRun = null;
@@ -3913,6 +3936,13 @@ function resetVisitorGraphics() {
           let parts: string[] = [];
           try { parts = live.partsAt(page as Address['route']); } catch { /* A view that cannot be staged yet is met at the change of view (`meetArriving`). */ }
           const items = parts.filter((part) => part !== WARM_PIPELINE && registered.includes(part) && !part.endsWith('-slab')).map((part): WarmItem => ({ part: awayItem(part, page), step: 'frame' }));
+          // `?land=3d` (R37): the Map's own land is made whole here, behind the page in sight, by its whole door (no step
+          // named, as `landStep` meets it behind the simple picture): its body, its lighter bodies, its pictures, its towns
+          // and its programs. Left to the Map's first frames, its small first body stood in sight with the readings in and
+          // the country's own came after them (MEASURED R37, software drawing, 1440 by 900: the first body at the readings,
+          // the country's own 174 slices later). Already made: the door says done at once. Files not in: the wait is
+          // `AHEAD_MOST_MS` at the most, as for every tap.
+          if (mapLand3d && page === 'map' && parts.includes(LAND_PART) && registered.includes(LAND_PART)) items.push({ part: awayItem(LAND_PART, page) });
           ahead = { route: page, list: items.length > 0 ? listOf(items) : null, from: wallMs(), before: live.renderer.three.info.programs?.length ?? 0, turning: ahead?.turning ?? false };
           uxNote(`tab tapped: ${page} is made ready behind the page in sight (${items.length} doors)`);
           if (ahead.list !== null && !ahead.turning) { ahead.turning = true; turn(aheadSlices); }
