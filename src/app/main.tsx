@@ -3018,13 +3018,16 @@ function resetVisitorGraphics() {
         } catch { readFence = null; /* No fence: read as before. */ }
       }
       const from = wallMs();
+      let building = false;
       for (const program of three.info.programs ?? []) {
         if (read.has(program)) continue;
+        // P13b: no program is read before the card says it is built (COMPLETION_STATUS, `isReady`): the read would wait for its link.
+        if (!(program as unknown as { isReady(): boolean }).isReady()) { building = true; continue; }
         if (wallMs() - from >= (visitorFrameReady ? ARRIVING_TICK_MS : UNSEEN_READ_MS)) return false;
         read.add(program);
         try { const one = program as unknown as { getUniforms(): unknown; getAttributes(): unknown }; one.getUniforms(); one.getAttributes(); } catch { /* A program that did not link says so at its first draw. */ }
       }
-      return wallMs() - from < ARRIVING_TICK_MS;
+      return !building && wallMs() - from < ARRIVING_TICK_MS;
     };
     /** One try of the frame in hand. True: it asked the card for nothing, so the frame can be drawn. */
     const tryFrame = (draw: () => void = drawOne, who: string | null = null): boolean => {
@@ -3046,15 +3049,21 @@ function resetVisitorGraphics() {
       three.render = (scene: Object3D, camera: Camera): void => {
         const before = count();
         const worn = askSeen(scene, camera);
-        asked += count() - before;
-        if (asked === 0 && !waits(worn)) {
-          // Nothing of this draw is waited for: into a target of the page's own it is drawn, as ever. The canvas is never drawn to in a try.
+        const now = count() - before;
+        asked += now;
+        if (now === 0 && !waits(worn)) {
+          // Nothing of this draw is new or waited for: into a target of the page's own it is drawn, as ever. The canvas is never drawn to in a try.
           if (three.getRenderTarget() !== null) render.call(three, scene, camera);
           return;
         }
+        // ALL OF A FRAME'S MISSING PROGRAMS AT ONCE (P13b; root's order of Dec 30, 2026, 1:55 PM MT). The try no longer
+        // ends at the first draw into a target that asked: it goes on to the end of the frame, every draw asking the card
+        // for what it shows, so the card builds them side by side. A draw that asked, or wears a program the card has not
+        // said is built, is not drawn; the others are, as before (the canvas never). MEASURED Dec 30, 2026 (a rented Tesla
+        // T4 with nothing kept by the driver, the visitor's page, Denver to Thunderstorm, the page before this): 8 programs
+        // in 7 tries and 16.8 to 17.5 s of standing picture; four of a body's vapour asked at once and polled were built
+        // in 7.2 s, where one at a time took 11.4 s.
         whole = false;
-        // The canvas: asked for, never drawn in a try. A target of the page's own: the try ends here.
-        if (three.getRenderTarget() !== null) throw TRY_ENDS;
       };
       three.clear = (color?: boolean, depth?: boolean, stencil?: boolean): void => { if (three.getRenderTarget() !== null) clear.call(three, color, depth, stencil); };
       try { draw(); } catch (error) { if (error !== TRY_ENDS) throw error; } finally { three.render = render; three.clear = clear; three.setRenderTarget(into); }
@@ -3109,7 +3118,9 @@ function resetVisitorGraphics() {
         const material = mesh.material;
         if (material && (mesh.isMesh || mesh.isPoints || mesh.isLine || mesh.isSprite) && one.layers.test(camera.layers)) {
           for (const each of Array.isArray(material) ? material : [material]) {
-            if (each.visible && (three.properties.get(each) as { currentProgram?: unknown }).currentProgram === undefined) { found = each; return; }
+            // P13b: a program asked for and not yet built (`isReady`) is met as one never asked for: a draw by it would wait for its link.
+            const held = three.properties.get(each) as { currentProgram?: { isReady(): boolean } };
+            if (each.visible && (held.currentProgram === undefined || !held.currentProgram.isReady())) { found = each; return; }
           }
         }
         for (const child of one.children) walk(child);
@@ -3131,8 +3142,10 @@ function resetVisitorGraphics() {
             // mark's swell): the card's own key says so, and the draw goes on. MEASURED Dec 29, 2026 (software drawing):
             // ended at every material without a program, a change of view drew 63 frames in 2 s where it drew 109.
             const before = three.info.programs?.length ?? 0;
-            askSeen(scene, camera);
+            const worn = askSeen(scene, camera);
             if ((three.info.programs?.length ?? 0) > before) { met = fresh; throw TRY_ENDS; }
+            // P13b: nor is a draw drawn that wears a program the card has not said is built: it would wait for the link.
+            if ([...worn].some((material) => programsOf(material).some((program) => !program.isReady()))) { met = fresh; throw TRY_ENDS; }
           }
         }
         render.call(three, scene, camera);
