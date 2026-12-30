@@ -3090,6 +3090,76 @@ function resetVisitorGraphics() {
       return whole;
     };
     /**
+     * AFTER A CHANGE OF LEVEL IN SIGHT, THE CHANGES OF VIEW FROM THE PAGE IN SIGHT ARE TRIED AGAIN, AT REST. The moves
+     * are tried once behind the simple picture, for the level in hand then (`movesDue`); the doors of the other tabs are
+     * met again at rest for a new level (`meetArriving`, the second list), and what a body wears between two views, or
+     * in the sea's image, is not a door's: it was first met by a frame of the next change of view, which stood while
+     * the card made it (`drawLooked`). MEASURED Dec 29, 2026 (software drawing, 390 by 844 at 3, the page published
+     * as round 33): "level to high" with the Now in sight, then the Forecast, 3 of 3 visits: "a frame in sight met a
+     * material never asked for (dress-glass-solid-full): the card is asked, the picture stands", 390 ms into the
+     * move, 60 to 61 programs; with the level changed on the Forecast itself, none. STATED by the lead the same day (a
+     * rented Tesla T4): the display stood 450 and 517 ms in the first Forecast tap of two visits.
+     * So with the canvas in sight, the page at rest, no finger on it and the second list over: the frames of each move
+     * from the page in sight to another tab, at `MOVE_SHARES`, are tried as behind the simple picture (`rehearse`:
+     * nothing is drawn to the canvas, and all a frame leaves is put back), ONE A TICK, ahead of the page's own frame,
+     * which is drawn in the same tick as ever. The card makes what a try asked for off the page's thread while the
+     * picture stands at rest, not mid-move. A tap ends it; it begins again from the page arrived at. The level a visit
+     * came in sight at is not tried again. The ticks it runs in are not the card's rate (`recount`).
+     * ONCE A CHANGE OF LEVEL, FROM ONE PAGE, not from every page come to after it. MEASURED the same day (the same
+     * build, tried from all four pages, 181 and 226 frames): a try took 7.0 and 7.3 ms of the page's thread, the tick
+     * with it 10.8 and 11.5 ms (15 and 18 of them over 16.7 ms, 0 and 3 over 33, the worst 88), and of the 180 frames
+     * at "high" one asked the card for anything: now>tonight@0.56, the program above. The 45 from the page of the
+     * change hold it and every other tab's arrival; what the other pages' leaving bodies wear mid-move is left to
+     * the look (`drawLooked`), as before. With it, 3 of 3 visits (a phone twice, one tapped 0.3 s after the change;
+     * a tablet): "the card asked for 1" at rest 0.3 s after the level changed, and the first Forecast tap linked
+     * nothing (no "met a material never asked for"); a desktop that began at "low" was asked for 1 the same way at
+     * its step to "medium". A level come back to is not tried twice.
+     * What the card's wait is at rest on a visitor's own machine: UNKNOWN.
+     */
+    const SIGHT_MOVES_STILL_MS = 600;
+    let sightLevel: string | null = null, sightOwed = false, sightTick = false;
+    /** The moves tried in sight (`level from>to@share`), and the levels whose list is over (the one the canvas came in sight at among them). */
+    const sightTried = new Set<string>(), sightLevels = new Set<string>();
+    let sightMoves: { list: (readonly [Address['route'], Address['route'], number])[]; at: number; tries: number; asked: number; from: number; level: string; here: Address['route'] } | null = null;
+    const sightMovesDue = (): boolean => {
+      if (!visitor || !fenced || !asksFirst || !visitorFrameReady || !graphics) return false;
+      const level = graphics.mode();
+      if (level === 'light') return false;
+      // The level the canvas came in sight at: its moves were tried behind the simple picture.
+      if (sightLevel === null) { sightLevel = level; sightLevels.add(level); return false; }
+      // A level come back to, its moves tried already, owes nothing.
+      if (level !== sightLevel) { sightLevel = level; sightOwed = !sightLevels.has(level); }
+      if (!sightOwed) return false;
+      const here = store.address().route as Address['route'];
+      if (sightMoves === null || sightMoves.level !== level || sightMoves.here !== here) {
+        const pages: Address['route'][] = [here];
+        for (let at = 0; at < 3; at += 1) pages.push(nextTabPage(pages[pages.length - 1]) as Address['route']);
+        const list: (readonly [Address['route'], Address['route'], number])[] = [];
+        for (const to of pages) if (to !== here) for (const share of MOVE_SHARES) if (!sightTried.has(`${level} ${here}>${to}@${share}`)) list.push([here, to, share]);
+        sightMoves = { list, at: 0, tries: 0, asked: 0, from: wallMs(), level, here };
+      }
+      return sightMoves.at < sightMoves.list.length;
+    };
+    const trySightMove = (): void => {
+      const run = sightMoves!, [from, to, share] = run.list[run.at];
+      const began = wallMs(), before = three.info.programs?.length ?? 0;
+      let whole = true;
+      try { whole = tryFrame(() => { live.rehearse(from, to, share); }, `move ${from}>${to}`); } catch { whole = true; }
+      const asked = (three.info.programs?.length ?? 0) - before;
+      run.asked += asked;
+      run.tries += 1;
+      sightTick = true;
+      if (asked > 0) uxNote(`a change of view tried behind the page in sight: ${from}>${to}@${share} asked the card for ${asked}`);
+      if (whole || run.tries >= MOVE_MOST_TRIES) { sightTried.add(`${run.level} ${from}>${to}@${share}`); run.at += 1; run.tries = 0; }
+      heavySlice('a change of view tried behind the page in sight', { part: `${from}>${to}@${share}`, said: whole ? 'whole' : 'asked' }, wallMs() - began);
+      if (run.at >= run.list.length) {
+        // Once a change of level, from the page it ended on (see above): the moves from the other pages are left to their own frames.
+        sightOwed = false;
+        sightLevels.add(run.level);
+        uxNote(`the changes of view from ${run.here} tried behind the page in sight (${run.level}): ${run.list.length} frames, the card asked for ${run.asked}, ${Math.round(wallMs() - run.from)} ms (${three.info.programs?.length ?? 0} programs)`);
+      }
+    };
+    /**
      * THE MAP'S LAND IS MADE BEHIND THE SIMPLE PICTURE TOO. A tab one tap away is made there by asking the card for
      * its programs (`visitorWarmPlans`, 'ask'), and a slab one tap away was met for what needs no file alone
      * (`'empty'`): the land's body, its lighter bodies, its pictures and its buffers were made by the Map's first
@@ -3346,9 +3416,10 @@ function resetVisitorGraphics() {
       // drew 30 frames a second). The frames of a change of view, and those drawn while the card builds programs
       // asked behind the page, say nothing of the rate the card holds the picture at; and a step of level in a change
       // of view asked the card for the new level's programs with the picture standing mid-move and its readings out.
-      else if (owner && visitorFrameReady && (tabTaps.waiting() !== null || readingsWait !== null || live.moveNow() !== null || cardBuilds())) owner.recount();
+      else if (owner && visitorFrameReady && (tabTaps.waiting() !== null || readingsWait !== null || live.moveNow() !== null || cardBuilds() || sightTick)) owner.recount();
       // Nor behind the simple picture while the other tabs are made (`tabsMade`): the card's rate is counted after them.
       else if (owner && behindSimple() && probeOver && !tabsMade) owner.recount();
+      sightTick = false;
       if (!owner || !owner.active(began) || graphics !== owner || runtime !== live) return;
       // Behind the simple picture, the visitor at a tab or just off one (`visitorStill`): the page is theirs. Nothing
       // is walked, tried or drawn, the time stood is not the card's (`judgeCard`) nor a try's.
@@ -3576,6 +3647,11 @@ function resetVisitorGraphics() {
         // The size in a tick of its own, the frame in the next: MEASURED Dec 28, 2026 (software drawing, 393 by 852
         // at 2, the default link), the two were one task of 721 to 732 ms. Out of sight only (`drawnSmall`).
         if (!visitorFrameReady) { heldTicks += 1; queueTick(); return; }
+      }
+      // At rest in sight after a change of level: one frame of a change of view from here is tried, ahead of the page's own (`sightMovesDue`).
+      if (visitor && visitorFrameReady && !triedNow && afterOver && covering === null && readingsWait === null && ahead === null && live.moveNow() === null && !live.moveDue() && visitorStill(SIGHT_MOVES_STILL_MS) && sightMovesDue() && !cardBuilds() && readBuilt()) {
+        trySightMove();
+        if (runtimeEvents.signal.aborted || disposed) return;
       }
       pointerFrame();
       pictureClock!.frame();
