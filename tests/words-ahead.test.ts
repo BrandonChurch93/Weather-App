@@ -12,6 +12,11 @@ const map = readFileSync(new URL('../src/ui/lightMap/index.tsx', import.meta.url
 const css = readFileSync(new URL('../src/app/visitor.css', import.meta.url), 'utf8');
 
 describe('the words drawn ahead beneath the cover', () => {
+  it('are left out under a check\'s word alone (`?words=late`), a visitor\'s page only', () => {
+    expect(main).toContain("const wordsLate = visitor && /[?&]words=late(?:&|$)/.test(window.location.search);");
+    expect(main).toContain('wordsAhead = true;\n    if (wordsLate) wordsAhead = false;');
+    expect(main.split('wordsLate').length - 1).toBe(2);
+  });
   it('stand only while the thin cover waits for the pace of the display', () => {
     const thin = main.indexOf('firstCover.thin();');
     expect(thin).toBeGreaterThan(0);

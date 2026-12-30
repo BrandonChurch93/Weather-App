@@ -216,6 +216,9 @@ const address: Address = store.address();
   const askFixed = visitor ? askAtOnceHeld(window.location.search) : null;
   // Read here, with the other checks' words: the page's address is rewritten before the first page stands (./store.ts).
   const programAhead = visitor && programAheadAsked(window.location.search);
+  // A check's word, `?words=late`: the Forecast's and the Map's words are not drawn beneath the cover (`wordsAhead`), so
+  // a check can read the cover's wait and a tab's first coming with and without them. No word: as before.
+  const wordsLate = visitor && /[?&]words=late(?:&|$)/.test(window.location.search);
   // The glass's word (../world/glass/word.ts: `share` on a visitor's page, `?glass=light` a check's, `?glass=own` none): written once here, on a visitor's page alone, before any glass is made. A capture and the film: nothing is written.
   const glassWordNow = visitor ? visitorGlassWord(window.location.search) : null;
   if (glassWordNow) (globalThis as { __glassWord?: string }).__glassWord = glassWordNow;
@@ -875,6 +878,7 @@ const source = createSource(config, address, {
     coverWaitsPace = true;
     firstCover.thin();
     wordsAhead = true;
+    if (wordsLate) wordsAhead = false;
     render();
     appFrame(leave);
     watch();
