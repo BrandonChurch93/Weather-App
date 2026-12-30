@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
-import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, NIGHT_TURN, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -544,8 +544,11 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           // pops, the largest 0.061): the old body thins to `KIND_BODIES.thin` of itself while its glass clouds over and from there to its least in its
           // turn; the new one gathers from the least to `thin` in its turn and is whole when its glass has cleared.
           const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = KIND_BODIES.least / thin, leaves = moves.share < turn;
-          const opacity = leaves ? (1 - (1 - thin) * leaving) * (1 - (1 - low) * (moves.share / turn)) : (thin + (1 - thin) * arriving) * (low + (1 - low) * ((moves.share - turn) / (1 - turn)));
-          objects.push(withArrival(leaves ? old : next, { way: 'cloud', share: state.share, vapour: 1, glass: leaves === late ? 0 : glass, opacity, weatherBorn: true }));
+          // A night body (`NIGHT_TURN`): each share rounded once, its glass and its opacity read off the same rounded share. Every other body: the shares as they run.
+          const fine = NIGHT_TURN.parts.some((part) => part === (leaves ? old : next).part) ? (share: Share): Share => Math.round(share * NIGHT_TURN.steps) / NIGHT_TURN.steps : (share: Share): Share => share;
+          const leaves1 = fine(leaving), arrives1 = fine(arriving), glass1 = 1 - (late ? 1 - arrives1 : leaves1);
+          const opacity = leaves ? (1 - (1 - thin) * leaves1) * (1 - (1 - low) * fine(moves.share / turn)) : (thin + (1 - thin) * arrives1) * (low + (1 - low) * fine((moves.share - turn) / (1 - turn)));
+          objects.push(withArrival(leaves ? old : next, { way: 'cloud', share: state.share, vapour: 1, glass: leaves === late ? 0 : glass1, opacity, weatherBorn: true }));
           continue;
         }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));

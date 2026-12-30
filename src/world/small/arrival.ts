@@ -2,6 +2,7 @@
 // fade under reduced motion; the frame's `WorldArrival`). The three grades the frame hands are all drawn: how far the
 // glass is clear, how far the vapour stands, and the opacity. Pure numbers and dress options; nothing here draws.
 import type { WorldArrival } from '../../core/frame';
+import { NIGHT_TURN } from '../../motion/travellers';
 import type { GlassDressOptions } from '../glass/dress';
 import { ARRIVAL } from './settings';
 
@@ -26,6 +27,18 @@ export function gradeOf(arrival: WorldArrival | undefined, fine = false): Grade 
   // Whole eighths; for the ring's things (`fine`) under one eighth the share is kept in parts of an eighth (LAST.steps), so the last eighth leaves and comes over its own frames and not in one.
   const eighths = unit(arrival.vapour) * unit(arrival.opacity) * ARRIVAL.levels, here = fine && eighths < 1 ? Math.round(eighths * LAST.steps) / LAST.steps : Math.round(eighths);
   return here === 0 ? null : { glass: Math.round(unit(arrival.glass) * ARRIVAL.levels), here };
+}
+/**
+ * A night body's grades (./night.ts; the moon mend, src/motion/travellers.ts `NIGHT_TURN`): in `NIGHT_TURN.steps` parts of
+ * the whole (32: quarter eighths, still counted in eighths, so a grade's dress is read as before), the glass and the share
+ * that stands alike, where `gradeOf` keeps whole eighths and only the last eighth in parts. Under one eighth the parts are
+ * the last eighth's own (`LAST.steps` parts of an eighth, 32 of the whole: the same grid), so `arrivalDress` thins the last
+ * eighth as it did. Whole and nothing are where they were: whole at rest, null where nothing of it stands.
+ */
+export function nightGradeOf(arrival: WorldArrival | undefined): Grade | null {
+  if (!arrival) return WHOLE;
+  const parts = NIGHT_TURN.steps / ARRIVAL.levels, here = Math.round(unit(arrival.vapour) * unit(arrival.opacity) * NIGHT_TURN.steps) / parts;
+  return here === 0 ? null : { glass: Math.round(unit(arrival.glass) * NIGHT_TURN.steps) / parts, here };
 }
 /**
  * The grades of an icon box from the one share the interface hands it (`WorldIcon.phase`, how much of it has arrived):

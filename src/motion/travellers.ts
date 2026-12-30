@@ -112,6 +112,20 @@ export const MAKES_GLASS_LEAST = 0.5;
  * names, the old part first. The glass does not cloud over: it goes whole from its old seat to its new one through the vapour's own beat.
  */
 export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], pairs: [['partly-cloudy-night-crescent', 'full-moon-sphere']], stays: [['partly-cloudy-night-small-stars', 'full-moon-small-stars']], wasGone: 24 / 60, willRest: 52 / 60, was: '.was', will: '.will', turn: 0.5, least: 1 / 60, thin: 0.5 } as const;
+/**
+ * THE NIGHT BODIES' TURN IN FINER STEPS (the moon mend: root's mail of Dec 30, 2026, 11:54 AM MT, on Brandon's words of
+ * 11:16 AM MT, that the moon "disappears reappears over and over really fast" as the scene changes into Northern Lights).
+ * MEASURED on live R37 (round 44's moon series, Clear Night to Northern Lights and back, phone, tablet and desktop): in a
+ * change of kind the moon's glass and the share of it that stands were each rounded to whole eighths on their own
+ * (src/world/small/arrival.ts), so the moon changed by a step 37 to 41 times a move, at 1 to 9 frames apart (4 at the
+ * median), the glass and the share stepping on frames of their own. For a body of `parts` (the night bodies, NIGHT_BODIES
+ * of src/world/small/settings.ts) each share its turn is read by (the old glass clouding over, the vapour's beat on each
+ * side of `KIND_BODIES.turn`, the new glass clearing) is rounded ONCE to `steps` parts, and its glass and the share of it
+ * that stands are both read off that one rounded share, so the two change on the same frame; the night drawer grades them
+ * in as many steps (src/world/small/arrival.ts, `nightGradeOf`). `KIND_BODIES` is not changed: its turn, least, thin and
+ * stays are the same numbers, and the turn falls on the same frame (it is read off the share as it runs).
+ */
+export const NIGHT_TURN = { parts: ['northern-lights-crescent', 'clear-night-crescent', 'clear-night-small-stars', 'partly-cloudy-night-crescent', 'partly-cloudy-night-small-stars', 'full-moon-sphere', 'full-moon-small-stars', 'stars-star', 'stars-small-stars'], steps: 32 } as const;
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];
