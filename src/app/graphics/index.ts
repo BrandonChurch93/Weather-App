@@ -36,6 +36,18 @@ const budget = {
  */
 export const PROBE_SECONDS = 0.35;
 /**
+ * A SECOND WINDOW JUST UNDER THE FLOOR ASKS FOR A THIRD (root's order of Dec 30, 2026, 6:52 AM MST, item 5). Where the
+ * probe's second window is under the level's floor by no more than `PROBE_BAND` (45 to under 49 a second at high, 33
+ * to under 37 at medium), one more `PROBE_SECONDS` window is taken behind the simple picture, and the level steps down
+ * only where that third window is under the floor too (by the same rule as the second: under 22 a second, to the
+ * lightest). Every other case is as before, and no level change is moved into sight: a load in the band spends one
+ * more window behind the simple picture. MEASURED on a rented Tesla T4 (round 38's default-map timing runs, AB39 to
+ * AB48, 95 loads with a start probe): all 10 warm start steps had a second window of 45.6 to 48.4 and each climbed
+ * back to high 12 to 67 s later; 8 of the 23 cold steps had 45.0 to 48.3. Not at the lightest level, where the probe
+ * steps nothing down.
+ */
+export const PROBE_BAND = 4;
+/**
  * THE CLIMB BACK. Frames at `CLIMB_FPS` or more, with no window under it between them, for so many seconds: the
  * level steps up one, where the standing rule has not left that level for good. After the probe's own step, a few
  * seconds (the lead, the same order: "a step back up to high once program building has finished and the frame rate
@@ -132,7 +144,7 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
   let rate: number | null = null;
   let longFrames = 0, measured = 0;
   let probing = true, judged = false, probeStep: Level | null = null;
-  /** The rates of the start probe's windows, in order: one, or two where the first was under the floor. */
+  /** The rates of the start probe's windows, in order: one, or two where the first was under the floor, or three where the second was just under it (`PROBE_BAND`). */
   const probeRates: number[] = [];
   /** The last change of level the frames made, for a check's notes: from which level, at what rate, by which rule. */
   let step: { from: Level; rate: number; by: 'probe' | 'rule' | 'climb' } | null = null;
@@ -201,6 +213,8 @@ export function createVisitorGraphics(canvas: HTMLCanvasElement, onFallback: (re
       probeRates.push(rate);
       // The probe's first window under the floor decides nothing, however far under: a second is asked (above).
       if (short && probeRates.length < 2) return false;
+      // A second window just under the floor decides nothing either: a third is asked (`PROBE_BAND`, above).
+      if (short && probeRates.length === 2 && level !== 'low' && rate >= budget[level].floor - PROBE_BAND) return false;
     }
     probing = false;
     judged = true;
