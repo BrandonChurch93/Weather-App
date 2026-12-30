@@ -1,31 +1,14 @@
-// Part 3, `opens`: frames 1097 to 1508. The app's first frame fills the
-// phone's pane; the first-launch opening, the rain and the bow are the app's
-// own. The film keeps its slow push. For the first beats the swollen icon (the
-// pane's blue with the cloud on it) still lies over the app and clears, so the
-// app's first frame comes up under it and the join is no cut.
+// Part 3, `opens`: frames 1097 to 1508. LAB, product first (D3470 film, Dec 18, 2026; look only, not passed): Now, for
+// the first time in the film, on the first kick. The app opens at iPad size (PRODUCT_FIRST.now): the page whole, as
+// tall as the film frame, on the frosted stage; no phone, no street, no hand. The first-launch opening, the rain and
+// the bow are the app's own. The frame does not move: the shot holds to `sizes:desktop` (a join, not a cut).
+// (Before, D1815 and D1922: the app opened at iPhone size, alone on the frosted stage. The first candidate,
+// 429ee51f: at desktop size, with a push in on the hours' list from 11.3.)
 
-import { cueFrame, shotAt } from '../timeline';
-import { HOME_DISTANCE_M, HOME_LENS_MM, HOME_MOTION } from '../settings';
-import { APP_STAND_IN, BEAT_FRAMES, addressOf, emptyLayer, phoneBody, share, sizeOf, state, type ShotState } from './common';
-import { cloudBreathAt, homePane } from './home';
-import { streetFrame } from './street';
-import { handFor } from './bodies';
+import { cueFrame } from '../timeline';
+import { type ShotState } from './common';
+import { nowState } from './screens';
 
 export function shotState(frame: number): ShotState {
-  const pane = homePane(frame);
-  const layer = emptyLayer();
-  layer.street = streetFrame(frame, true);
-  layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
-  const arrive = cueFrame('opens:arrive');
-  const cleared = share(frame, arrive, arrive + BEAT_FRAMES * HOME_MOTION.clearBeats);
-  // The clearing starts at speed and comes to rest (not slow, fast, slow): the app shows from its first frame on.
-  if (cleared < 1) layer.icon = { rect: pane, labelKey: 'app.shortName', glint: 0, swell: 1, press: 1, cover: (1 - cleared) ** 2, cloudBreath: cloudBreathAt(frame) };
-  layer.bodies = handFor(phoneBody(pane), pane);
-  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone solid'), 'phone solid', 'hand box', 'thumb point', APP_STAND_IN];
-  return state(frame, 'opens', shotAt(frame).shot, {
-    address: addressOf('now', { size: 'iphone' }),
-    appFrame: sizeOf('iphone'),
-    camera: { move: 'drift', lensMm: HOME_LENS_MM, distanceM: HOME_DISTANCE_M, share: share(frame, cueFrame('opens:arrive'), shotAt(frame).to_frame - 1), pane },
-    layer,
-  });
+  return nowState(frame, 'opens', cueFrame('opens:arrive'), cueFrame('hand:close'));
 }

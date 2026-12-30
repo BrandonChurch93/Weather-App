@@ -42,12 +42,21 @@ describe('film-moves', () => {
     expect(moves.motionBars(timeline.cueFrame('return:hold'))).toBe(timeline.CUTLIST.totals.bars);
   });
 
-  it('the widening is two size steps, each as long as the beats between its cues', () => {
-    const first = moves.moveAt(timeline.cueFrame('sizes:phone') + 10);
-    expect(first).toMatchObject({ what: 'size', cue: 'sizes:phone', from: '/now?size=iphone', to: '/now?size=ipad' });
-    const second = moves.moveAt(timeline.cueFrame('sizes:ipad'));
-    expect(second).toMatchObject({ what: 'size', cue: 'sizes:ipad', from: '/now?size=ipad', to: '/now?size=desktop' });
-    for (const move of [first, second]) {
+  it('no pane changes size before the Map: every change of screen in bars 1 to 22 is a cut; the size steps left are each as long as the beats between their cues', () => {
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): was "the widening is two
+    // size steps", `sizes:phone` (iPhone to iPad) and `sizes:ipad` (iPad to desktop). The product-first order has no
+    // widening: Now is held at one size from 9.1 to the cut on 17.1, and no move of any kind is made before the Map's hours.
+    for (let frame = 0; frame < timeline.cueFrame('tour:play'); frame += 1) expect(moves.moveAt(frame), `frame ${frame}`).toBeNull();
+    expect(shots.shotState(timeline.cueFrame('sizes:phone')).address).toBe(shots.shotState(timeline.cueFrame('opens:arrive')).address);
+    expect(shots.shotState(timeline.cueFrame('sizes:desktop') - 1).address).toBe(shots.shotState(timeline.cueFrame('opens:arrive')).address);
+    // The rule the two steps were held to is held on the three size steps the film still makes.
+    const first = moves.moveAt(timeline.cueFrame('closeups:desktop') + 10);
+    expect(first).toMatchObject({ what: 'size', cue: 'closeups:desktop', from: '/now?kind=rainbow&size=desktop', to: '/now?kind=rainbow&size=ipad' });
+    const second = moves.moveAt(timeline.cueFrame('closeups:ipad'));
+    expect(second).toMatchObject({ what: 'size', cue: 'closeups:ipad', from: '/now?kind=rainbow&size=ipad', to: '/now?kind=rainbow&size=iphone' });
+    const third = moves.moveAt(timeline.cueFrame('return:hand') + 10);
+    expect(third).toMatchObject({ what: 'size', cue: 'return:hand', from: '/now?kind=rainbow&size=iphone', to: '/now?kind=rainbow&size=desktop' });
+    for (const move of [first, second, third]) {
       expect(move?.lengthBeats).toBe(Math.max(2, move?.beatsToNextCue ?? 0));
       expect(move?.lengthBeats).toBeGreaterThanOrEqual(2);
     }
@@ -61,7 +70,9 @@ describe('film-moves', () => {
   });
 
   it('a cut is no move', () => {
-    for (const id of ['tour:night', 'tour:map', 'desk:dark', 'closeups:sunny', 'closeups:hurricane']) {
+    // RESTATED Dec 18, 2026 (the film seat, by the lead's word of 2:20 AM, D3470, for the lab; look only, not passed): was `tour:night` first, a
+    // cue the product-first order does not have. Every cut of bars 1 to 24 is asked now.
+    for (const id of ['street:rain', 'home:phone', 'home:glint', 'opens:arrive', 'sizes:desktop', 'tour:sun', 'tour:moon', 'tour:map', 'desk:dark', 'closeups:sunny', 'closeups:hurricane']) {
       expect(timeline.cue(id).cut).toBe(true);
       expect(moves.moveAt(timeline.cueFrame(id) + 5)).toBeNull();
     }

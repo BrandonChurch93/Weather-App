@@ -6,12 +6,13 @@
 
 import { loadStreet } from './street/draw';
 import { moveAt, moveEndBars, motionBars, pacedStart, beatsFromShare, type FilmMove } from './moves';
-import { echoSize } from './stage';
+import { echoSize, edgeCss, featherCss } from './stage';
+import { pointOnFrame, type PointerCamera } from '../motion/touch';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
 import { createLayer } from './layer';
-import { STAGE, HOME_SCREEN, appPixelRatio, snappedPane, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, FILM_SCOUT_RATIO, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
+import { LOOK, STAGE, HOME_SCREEN, appPixelRatio, snappedPane, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, FILM_SCOUT_RATIO, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
 import { interfaceShown, withCaptureNames } from './names';
 import { cuesForTheApp, filmEventCues, filmHand, filmHolds, type FilmEventCue, type FilmHand, type FilmHold } from './events';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
@@ -143,6 +144,171 @@ async function start(): Promise<void> {
     const pen = echo.getContext('2d');
     if (from === null || from.width === 0 || from.height === 0 || pen === null || appBox.style.visibility !== 'visible') return null;
     const { width, height } = echoSize();
+    const carry = LOOK.echo?.carry;
+    if (carry && paneShown) {
+      // LOOK SWITCH (D1998; LAB, look-only): the stage is the page's own sky and sea carried to the frame's sides. Each
+      // row of the pane stands at its own height on the frame; left of the pane's middle lies the pane's outer left
+      // strip (`carry` of its width) spread to the frame's side, right of it the outer right strip.
+      const past = 2 * STAGE.echo.blur;
+      const rows = LOOK.echo?.rows ?? 270;
+      echo.width = width;
+      echo.height = rows;
+      const kx = width / (FILM_PAGE.width + 2 * past);
+      const ky = rows / (FILM_PAGE.height + 2 * past);
+      const top = (paneShown.y + past) * ky;
+      const tall = paneShown.height * ky;
+      const mid = (paneShown.x + paneShown.width / 2 + past) * kx;
+      const strip = Math.max(1, from.width * carry);
+      pen.imageSmoothingEnabled = true;
+      pen.imageSmoothingQuality = 'high';
+      // The strips stand `inset` in from the canvas's own sides: in a change of size its last columns are not drawn.
+      const inset = Math.ceil(from.width * 0.01);
+      // D2089, 4 (LAB, look-only): the strip ended with the pane's own rows; where the pane's head or foot stands on
+      // the frame's edge the blur let it fall away inside the frame and the frosted ground showed through as a band
+      // of light on the frame's first and last rows. `beyond` given: each strip's first row is carried up to the
+      // canvas's head and its last row down to its foot (a row under the strip's own end, so no seam stands there).
+      const beyond = LOOK.echo?.beyond;
+      // D2092, 4 a (LAB, look-only): the carried strip is to hold no thing of the page, the sky and the sea alone. The
+      // week row's plates and the day's pictures over them are things of the world's own frame (`platforms`,
+      // `small-icons`), and at the phone's size the first and the last of them stand in the outer strips: the last
+      // day's picture, carried in the strip, was the band beside the pane (MEASURED, mail 580). `clear` given: the
+      // app is asked where they stand on the frame drawn last (its own projection, `pointOnFrame`); the rows of a
+      // strip that one of them crosses, with `clear` of its height more above and below, are left out, and take the
+      // strip's own colours of the clear rows above and below them, in a straight fall from the one to the other.
+      // The hour ring's marks (`hour-ring`) are NOT left out: tried (D2092, 4 a, try 2), and on frame 6236, where the
+      // pane widens to the frame and no ring is seen, marks of that part still cross the left strip from its head
+      // down, so the strip's head took the horizon's colour and stood as a pale band on the frame's head and left
+      // side (MEASURED: rows 0 to 7 at 62 against 19.5). A part is to be left out only where it is seen.
+      const clear = LOOK.echo?.clear;
+      const leftOut = (high: number): [Uint8Array, Uint8Array] | null => {
+        if (clear === undefined) return null;
+        const seen = window.drawn.readout('frame', 0) as { camera: PointerCamera } | null;
+        const format = window.drawn.info().format as { width: number; height: number };
+        if (seen === null) return null;
+        const marks: [Uint8Array, Uint8Array] = [new Uint8Array(high), new Uint8Array(high)];
+        const within: [number, number][] = [[inset / from.width, (inset + strip) / from.width], [1 - (inset + strip) / from.width, 1 - inset / from.width]];
+        for (const one of window.drawn.readout('objects', 0) as { part: string; at: { position: [number, number, number]; scale: [number, number, number] }; box: [number, number, number] }[]) {
+          if (one.part !== 'platforms' && one.part !== 'small-icons') continue;
+          let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+          for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) for (const k of [-0.5, 0.5]) {
+            const at = pointOnFrame([one.at.position[0] + i * one.box[0] * one.at.scale[0], one.at.position[1] + j * one.box[1] * one.at.scale[1], one.at.position[2] + k * one.box[2] * one.at.scale[2]], seen.camera, format.height);
+            if (at === null) continue;
+            [x0, x1, y0, y1] = [Math.min(x0, at.xPx / format.width), Math.max(x1, at.xPx / format.width), Math.min(y0, at.yPx / format.height), Math.max(y1, at.yPx / format.height)];
+          }
+          if (x0 > x1) continue;
+          const [padX, padY] = [(x1 - x0) * clear, (y1 - y0) * clear];
+          within.forEach(([a, b], side) => {
+            if (x1 + padX < a || x0 - padX > b) return;
+            for (let y = Math.max(0, Math.floor((y0 - padY) * high)); y <= Math.min(high - 1, Math.ceil((y1 + padY) * high)); y += 1) marks[side]![y] = 1;
+          });
+        }
+        return marks;
+      };
+      /** The rows marked, in a picture `wide` px wide: each column takes a straight fall between the clear rows above and below the run (the mean of three of them). */
+      const fillOut = (px: Uint8ClampedArray, wide: number, high: number, mark: Uint8Array): void => {
+        for (let y = 0; y < high; y += 1) {
+          if (mark[y] === 0) continue;
+          let end = y;
+          while (end + 1 < high && mark[end + 1] === 1) end += 1;
+          for (let x = 0; x < wide; x += 1) for (let c = 0; c < 3; c += 1) {
+            const mean = (first: number, last: number): number | null => {
+              let [sum, count] = [0, 0];
+              for (let k = Math.max(0, first); k <= Math.min(high - 1, last); k += 1) if (mark[k] === 0) { sum += px[(k * wide + x) * 4 + c]!; count += 1; }
+              return count > 0 ? sum / count : null;
+            };
+            const [above, below] = [mean(y - 3, y - 1), mean(end + 1, end + 3)];
+            if (above === null && below === null) continue;
+            for (let k = y; k <= end; k += 1) px[(k * wide + x) * 4 + c] = above === null ? below! : below === null ? above : above + ((below - above) * (k - y + 1)) / (end - y + 2);
+          }
+          y = end;
+        }
+      };
+      const calm = LOOK.echo?.calm;
+      if (calm) {
+        // D2024, 4 (LAB): a plate of the week's row stands in the outer strip and was spread to the frame's side as
+        // a pale streak. Each strip is taken as one column, a px per row, and each row is given the middle value
+        // (the median, each colour by itself) of the rows within `calm` of the pane's height above and below it:
+        // the sky's and the sea's own fall along the height stays, a thing shorter than that reach does not.
+        const high = Math.max(1, Math.round(tall));
+        const reach = Math.max(1, Math.round((high * calm) / 2));
+        const cap = LOOK.echo?.cap;
+        const sides: [number, number, number][] = [[inset, 0, mid], [from.width - inset - strip, mid, width - mid]];
+        const out = leftOut(high);
+        for (const [side, [sx, dx, dw]] of sides.entries()) {
+          const col = document.createElement('canvas');
+          col.width = 1;
+          col.height = high;
+          const ink = col.getContext('2d', { willReadFrequently: true });
+          if (ink === null) continue;
+          ink.imageSmoothingEnabled = true;
+          ink.imageSmoothingQuality = 'high';
+          ink.drawImage(from, sx, 0, strip, from.height, 0, 0, 1, high);
+          const data = ink.getImageData(0, 0, 1, high);
+          if (out) fillOut(data.data, 1, high, out[side]!);
+          const was = new Uint8ClampedArray(data.data);
+          const pile: number[] = [];
+          const middleOf = (y: number, value: (k: number) => number): number => {
+            pile.length = 0;
+            for (let k = Math.max(0, y - reach); k <= Math.min(high - 1, y + reach); k += 1) pile.push(value(k));
+            pile.sort((p, q) => p - q);
+            return pile[pile.length >> 1]!;
+          };
+          // `cap` given (D2037, 2 b): only a row that stands paler than its neighbourhood is evened. A row is such a
+          // row where its light stands over the neighbourhood's middle light by more than `cap` steps of 255 and by
+          // more than three times the neighbourhood's own middle distance from that middle (so the sea's own bands,
+          // which make that distance, stay); it and the two rows each side of it take the evened value. Every other
+          // row is as the strip gave it.
+          let paler: Uint8Array | null = null;
+          if (cap !== undefined) {
+            const light = (k: number) => 0.299 * was[k * 4]! + 0.587 * was[k * 4 + 1]! + 0.114 * was[k * 4 + 2]!;
+            paler = new Uint8Array(high);
+            for (let y = 0; y < high; y += 1) {
+              const middle = middleOf(y, light);
+              const spread = middleOf(y, (k) => Math.abs(light(k) - middle));
+              if (light(y) > middle + Math.max(cap, 3 * spread)) for (let k = Math.max(0, y - 2); k <= Math.min(high - 1, y + 2); k += 1) paler[k] = 1;
+            }
+          }
+          for (let y = 0; y < high; y += 1) {
+            if (paler !== null && paler[y] === 0) continue;
+            for (let c = 0; c < 3; c += 1) data.data[y * 4 + c] = middleOf(y, (k) => was[k * 4 + c]!);
+          }
+          ink.putImageData(data, 0, 0);
+          if (beyond) {
+            if (top > 0) pen.drawImage(col, 0, 0, 1, 1, dx, 0, dw, top + 1);
+            if (top + tall < rows) pen.drawImage(col, 0, high - 1, 1, 1, dx, top + tall - 1, dw, rows - (top + tall) + 1);
+          }
+          pen.drawImage(col, 0, 0, 1, high, dx, top, dw, tall);
+        }
+        return echo;
+      }
+      if (beyond) {
+        for (const [sx, dx, dw] of [[inset, 0, mid], [from.width - inset - strip, mid, width - mid]] as const) {
+          if (top > 0) pen.drawImage(from, sx, 0, strip, 1, dx, 0, dw, top + 1);
+          if (top + tall < rows) pen.drawImage(from, sx, from.height - 1, strip, 1, dx, top + tall - 1, dw, rows - (top + tall) + 1);
+        }
+      }
+      const out = leftOut(from.height);
+      if (out) {
+        // The strips as they are (no `calm`), each through a picture of its own px so that the rows left out can be filled.
+        const wide = Math.max(1, Math.round(strip));
+        for (const [side, [sx, dx, dw]] of ([[inset, 0, mid], [from.width - inset - strip, mid, width - mid]] as const).entries()) {
+          const own = document.createElement('canvas');
+          own.width = wide;
+          own.height = from.height;
+          const ink = own.getContext('2d', { willReadFrequently: true });
+          if (ink === null) continue;
+          ink.drawImage(from, sx, 0, strip, from.height, 0, 0, wide, from.height);
+          const data = ink.getImageData(0, 0, wide, from.height);
+          fillOut(data.data, wide, from.height, out[side]!);
+          ink.putImageData(data, 0, 0);
+          pen.drawImage(own, 0, 0, wide, from.height, dx, top, dw, tall);
+        }
+        return echo;
+      }
+      pen.drawImage(from, inset, 0, strip, from.height, 0, top, mid, tall);
+      pen.drawImage(from, from.width - inset - strip, 0, strip, from.height, mid, top, width - mid, tall);
+      return echo;
+    }
     echo.width = width;
     echo.height = height;
     pen.imageSmoothingEnabled = true;
@@ -331,8 +497,20 @@ async function start(): Promise<void> {
       // On the stage the pane has a line of light round its edge, a shadow under it and its own light round it.
       const perK = 1 / (pane.height / size.height);
       appBox.style.boxShadow = frost
-        ? `0 0 0 ${perK}px ${STAGE.edge},0 ${STAGE.shadow.down * perK}px ${STAGE.shadow.blur * perK}px ${STAGE.shadow.colour},0 0 ${STAGE.halo.blur * perK}px ${STAGE.halo.colour}`
+        ? `0 0 0 ${perK}px ${edgeCss(frost.line ?? 1)},0 ${STAGE.shadow.down * perK}px ${STAGE.shadow.blur * perK}px ${STAGE.shadow.colour},0 0 ${STAGE.halo.blur * perK}px ${STAGE.halo.colour}`
         : 'none';
+      // LAB (D1989, 4 b and d): on the stage the pane's edge is soft (STAGE.feather); the mask takes the lines too.
+      const feather = frost ? featherCss(paneShown ?? pane, pane.height / size.height, frost.fall) : null;
+      if (feather) {
+        appBox.style.boxShadow = 'none';
+        appBox.style.borderRadius = '0';
+      }
+      appBox.style.setProperty('-webkit-mask-image', feather ?? 'none');
+      appBox.style.setProperty('mask-image', feather ?? 'none');
+      appBox.style.setProperty('-webkit-mask-composite', feather ? 'source-in' : 'source-over');
+      appBox.style.setProperty('mask-composite', feather ? 'intersect' : 'add');
+      appBox.style.setProperty('-webkit-mask-repeat', 'no-repeat');
+      appBox.style.setProperty('mask-repeat', 'no-repeat');
       appBox.dataset.interface = state.interface ? 'on' : 'off';
       // In the dive the interface leaves by degrees (INTERFACE_LEAVES) and on the way back it is let through by
       // degrees (INTERFACE_RETURNS), a stand-in for the app's `unform` and `form`.
@@ -431,6 +609,17 @@ async function start(): Promise<void> {
         const touched = state.layer.touch && state.address !== null && state.appFrame !== null && state.camera.pane !== null
           ? ((app.info() as { touch?: { x: number | null; y: number | null } | null }).touch ?? null) : null;
         const ripple = over.querySelector<HTMLElement>('[data-film="touch"]');
+        // Before the tap the app marks no touch: the ring that closes on NOW is put on the word's own mark on the page.
+        if (state.layer.touch && (state.layer.touch.kind === 'gather' || state.layer.touch.kind === 'release') && ripple && appBox.style.visibility === 'visible') {
+          // Letting go of the ring's point, the film's ring stays on the point's own mark.
+          const word = appBox.querySelector<HTMLElement>(`[data-touch="${state.layer.touch.kind === 'gather' ? 'now' : 'ring'}"]`);
+          if (word) {
+            const [w, s] = [word.getBoundingClientRect(), stage.getBoundingClientRect()];
+            ripple.style.left = `${w.left + w.width / 2 - s.left - ripple.offsetWidth / 2}px`;
+            ripple.style.top = `${w.top + w.height / 2 - s.top - ripple.offsetHeight / 2}px`;
+            ripple.dataset.at = 'the app';
+          }
+        }
         if (touched && touched.x !== null && touched.y !== null && ripple && state.camera.pane && state.appFrame) {
           // The app measures on the page (src/app/main.tsx, bounding boxes), so its answer is already in film px
           // from the corner of its own frame, whatever the film's scale of the pane.

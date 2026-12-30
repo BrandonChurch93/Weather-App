@@ -1,6 +1,6 @@
 {
  "schema": "weather-app/animatic 1",
- "about": "Which picture the rough cut (npm run animatic, Preview 01) shows from each cue on. An entry starts on its cue and stands until the next entry. Change this table, never the code.",
+ "about": "Which picture the rough cut (npm run animatic, Preview 01) shows from each cue on. An entry starts on its cue and stands until the next entry. Change this table, never the code. LAB, product first (D3470 film, Dec 18, 2026; look only, not passed): the entries of bars 1 to 22 are restated to the product-first order of cut/cues.json; the entries from tour:map on are as they were (the three of the part return are still the cards of the street, which no cut shows since D1815).",
  "how": {
   "at": "a cue of cut/cues.json; its frame comes from cut/CUTLIST.json",
   "picture": "a path under references/approved/, as references/approved/MANIFEST.sha256 lists it; the picture is read, never changed",
@@ -19,101 +19,63 @@
  "entries": [
   {
    "at": "street:open",
-   "plate": "assets-src/street/Weather App - Street Plate Empty - 1672x941.png",
+   "picture": "screens/desktop/Weather App - Desktop 03 This Week - 2816x1584.png",
    "fit": "cover",
-   "why": "No clip of the walk passed in work.takesPerAsset (4) takes (assets-src/street/RECIPE.md), so the street takes the named fallback of kit/spec/FILM.md: the phone alone against a still street plate. This is the plate without the walker, in the light of the moment, staged for bars 1 to 4. Not drawn yet: the dark phone in front of it and the drops on its glass."
+   "why": "LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). The film opens on the product: the Week on desktop is the whole frame from frame 0: desktop-03. (Before: the plate of the street without the walker.)"
+  },
+  {
+   "at": "street:rain",
+   "picture": "screens/ipad/Weather App - iPad 02 Tonight - 2388x1668.png",
+   "fit": "contain",
+   "why": "LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). A cut on 3.1 to Tonight on iPad, the page whole: ipad-02, contained."
   },
   {
    "at": "home:phone",
-   "stand_in": "STAND-IN: the phone comes up into the frame, held in the hand, the street soft behind. Not made yet",
-   "why": "No approved picture of the phone in the hand or of the home screen exists."
-  },
-  {
-   "at": "home:wake",
-   "stand_in": "STAND-IN: the home screen lights. Dark glass icons, one icon in colour. Not made yet",
-   "why": "No approved picture of the phone in the hand or of the home screen exists."
+   "picture": "screens/desktop/Weather App - Desktop 05 Humidity - 2816x1584.png",
+   "fit": "cover",
+   "why": "LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). A cut on 5.1 to Humidity on desktop: desktop-05. No phone in a hand and no home screen is in this order. (Before: a stand-in card.)"
   },
   {
    "at": "home:glint",
-   "stand_in": "STAND-IN: the home screen. A glint crosses the icon of the app; the walk eases to rest",
-   "why": "No approved picture of the phone in the hand or of the home screen exists."
-  },
-  {
-   "at": "home:tap",
-   "stand_in": "STAND-IN: the thumb presses the icon. The icon swells until its blue fills the pane",
-   "why": "No approved picture of the phone in the hand or of the home screen exists. A fixed cue: the card changes on its frame."
+   "picture": "screens/desktop/Weather App - Desktop 06 Pressure - 2816x1584.png",
+   "fit": "cover",
+   "why": "LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). A cut on 7.1 to Pressure on desktop, held to the first kick: desktop-06. (Before: a stand-in card.)"
   },
   {
    "at": "opens:arrive",
-   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
+   "picture": "screens/ipad/Weather App - iPad 01 Now - 2388x1668.png",
    "fit": "contain",
-   "why": "The key of the part opens (iphone-01): the app in the hand, the whole phone pane, contained. The hand and street round it are not made yet."
+   "why": "LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). Fixed cue, the first kick: Now for the first and only time, at iPad size, the page whole: ipad-01, contained. (Before: iphone-01.)"
   },
   {
    "at": "hand:close",
-   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
+   "picture": "screens/ipad/Weather App - iPad 01 Now - 2388x1668.png",
    "fit": "contain",
-   "crop": [
-    0,
-    0.322,
-    1,
-    0.505
-   ],
-   "why": "Closer on the phone, over the thumb: the hour ring of iphone-01. The night the thumb turns to has no approved iPhone picture of Now, so the picture holds and the label names the cue."
-  },
-  {
-   "at": "hand:push",
-   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
-   "fit": "contain",
-   "crop": [
-    0,
-    0.18,
-    1,
-    0.72
-   ],
-   "why": "The film camera starts into the screen: a wider piece of iphone-01, on the way to the whole pane."
-  },
-  {
-   "at": "hand:drip",
-   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
-   "fit": "contain",
-   "crop": [
-    0,
-    0.07,
-    1,
-    0.9
-   ],
-   "why": "Nearly the whole pane as the screen fills the frame."
+   "why": "LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). The point of the ring of hours is taken and carried. The frame does not move and no part of the page is cut: ipad-01 whole again, so the picture holds and the label names the cue. (Before: a close part of iphone-01.)"
   },
   {
    "at": "sizes:phone",
-   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
-   "fit": "contain",
-   "why": "Fixed cue: the pane of the phone is the whole frame. iphone-01 whole, contained, not cropped."
-  },
-  {
-   "at": "sizes:ipad",
    "picture": "screens/ipad/Weather App - iPad 01 Now - 2388x1668.png",
    "fit": "contain",
-   "why": "The pane reaches iPad size: ipad-01, contained."
+   "why": "LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). Fixed cue, bar 16: Now at rest, the last bar of the shot that began on 9.1: ipad-01 whole. No pane changes size here. (Before: iphone-01 whole, the pane about to widen.)"
   },
   {
    "at": "sizes:desktop",
-   "picture": "screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png",
+   "picture": "screens/desktop/Weather App - Desktop 04 Wind - 2816x1584.png",
    "fit": "cover",
-   "why": "Fixed cue: the pane reaches desktop size on the drop: desktop-01, which is the shape of the frame."
+   "why": "LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). Fixed cue, the drop: a cut to Wind on desktop: desktop-04. (Before: desktop-01, the pane reaching desktop size.)"
   },
   {
-   "at": "tour:night",
-   "picture": "screens/ipad/Weather App - iPad 02 Tonight - 2388x1668.png",
+   "at": "tour:sun",
+   "picture": "screens/desktop/Weather App - Desktop 07 Sun - 2816x1584.png",
+   "fit": "cover",
+   "why": "LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). A cut on 19.1 to Sun on desktop: desktop-07."
+  },
+  {
+   "at": "tour:moon",
+   "picture": "screens/ipad/Weather App - iPad 08 Moon - 2388x1668.png",
    "fit": "contain",
-   "why": "The night ahead on iPad: ipad-02, contained."
-  },
-  {
-   "at": "tour:week",
-   "picture": "screens/desktop/Weather App - Desktop 03 This Week - 2816x1584.png",
-   "fit": "cover",
-   "why": "The week on desktop with the storm of Monday: desktop-03."
+   "why": "LAB, product first (D3470 film, Dec 18, 2026; look only, not passed). A cut on 21.1 to Moon on iPad, the page whole: ipad-08, contained."
   },
   {
    "at": "tour:map",

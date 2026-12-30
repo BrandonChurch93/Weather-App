@@ -21,6 +21,9 @@
 //                      recorded with --standins, so the look is still judged; the desk's two small panes are boxes in it
 //   --stills a,b       no file of the film: one 1920x1080 PNG of the film page on each of these cues, under out/work/stills/;
 //                      a whole number is a film frame (--stills 1850,sizes:gust). One page, no cue check, no Part 0
+//   --stills-size WxH  with --stills (LAB, D2070 5): 960x540 draws the stills at a preview's own size, half the drawn px to a
+//                      CSS px, as a preview's frames are recorded; 1920x1080 is as ever and as without the word. A look that
+//                      works on the drawn px (the carried strip of the film's sides) is then judged at the size it is watched
 //   --panes-of <dir>   with --stills: lay the desk's iPad and phone panes of an earlier recording into the stills, from
 //                      its panes folder (<dir>/ipad/f003400.jpg ...), read and never written; a frame it does not hold
 //                      keeps the stand-in box. A proof of the desk with lit panes without their own passes.
@@ -118,7 +121,7 @@ import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
 const FLAGS = ['check', 'cuts-only', 'prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'exact-joins', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'loop', 'help'];
-const VALUES = ['final', 'points', 'preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'without-prompt', 'out', 'music-at', 'turn', 'prompt-from', 'panes-of'];
+const VALUES = ['final', 'points', 'preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'without-prompt', 'out', 'music-at', 'turn', 'prompt-from', 'panes-of', 'stills-size'];
 
 /**
  * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
@@ -221,6 +224,9 @@ const STILLS = join(WORK, 'stills');
 const stillsWanted = arg('stills') ? arg('stills').split(',') : null;
 /** A pane's own still: `pane:<name>:<frame>`. */
 const PANE_STILL = /^pane:([a-z]+):(\d+)$/;
+// The stills' own size (`--stills-size`, LAB, D2070 5): the drawn px to a CSS px of the stills' page. Without the word 1, as ever.
+const STILL_SCALES = { '1920x1080': 1, '960x540': 0.5 };
+const stillSize = arg('stills-size') ?? '1920x1080';
 // The panes of an earlier recording, for stills alone (`--panes-of`).
 const PANES_OF = stillsWanted && arg('panes-of') ? resolve(arg('panes-of')) : null;
 const MUSIC = join(ROOT, cut.music.file);
@@ -243,6 +249,8 @@ if (shotsWanted) {
   const unknown = shotsWanted.filter((n) => !cut.shots.some((shot) => shot.shot === n));
   if (unknown.length > 0) refuse(`--shots names ${unknown.join(', ')}; the cut list has shots 1 to ${cut.shots.length}.`);
 }
+if (arg('stills-size') !== null && !stillsWanted) refuse('--stills-size goes with --stills alone.');
+if (!(stillSize in STILL_SCALES)) refuse(`--stills-size takes 1920x1080 or 960x540; it was given \`${stillSize}\`.`);
 if (stillsWanted) {
   // A still is asked by a cue's name or, as a whole number, by a film frame; `pane:<name>:<frame>` asks for a pane's
   // own picture of that frame (the app's frame at the pane's size, as a recording's pane pass draws it).
@@ -1088,7 +1096,7 @@ async function record() {
   };
   try {
     // The film page, opened fresh: a context and a page of its own that has drawn no frame yet. `scale` is the drawn
-    // pixels to a CSS px (SIZE.scale for the film's frames, 1 for stills and for the panes' own passes).
+    // pixels to a CSS px (SIZE.scale for the film's frames, 1 for the panes' own passes and for stills, or the `--stills-size`'s own).
     const openPage = async (scale) => {
       const context = await browser.newContext({ viewport: SIZE.page, deviceScaleFactor: scale });
       const page = await context.newPage();
@@ -1104,9 +1112,9 @@ async function record() {
     };
     if (stillsWanted) {
       mkdirSync(STILLS, { recursive: true });
-      // Stills draw their own cues' frames and nothing else: one page, one drawn pixel to a CSS px, no recording page,
+      // Stills draw their own cues' frames and nothing else: one page, one drawn pixel to a CSS px (or `--stills-size`'s), no recording page,
       // no cue check and no Part 0 before them (Dec 11, 2026: those came first and two stills took more than 165 s).
-      const { context: wholeContext, page: wholePage } = await openPage(1);
+      const { context: wholeContext, page: wholePage } = await openPage(STILL_SCALES[stillSize]);
       film = await wholePage.evaluate(() => window.drawn.film());
       if (film.frames !== cut.frames || film.fps !== cut.fps || film.shots.length !== cut.shots.length) throw new Error('The film page does not describe the film of cut/CUTLIST.json. Build again after `npm run cut`.');
       // The panes of an earlier recording, laid by frame number as a preview lays its own.
@@ -1140,7 +1148,7 @@ async function record() {
         if (!cue) throw new Error(`--stills names ${id}; cut/CUTLIST.json has no such cue.`);
         const drawnFrom = Date.now();
         await wholePage.evaluate((n) => window.drawn.frame(n), cue.frame);
-        const file = join(STILLS, `${config.name} - Film Still - ${id.replace(':', ' ')} - frame ${cue.frame} - ${SIZE.page.width}x${SIZE.page.height}.png`);
+        const file = join(STILLS, `${config.name} - Film Still - ${id.replace(':', ' ')} - frame ${cue.frame} - ${stillSize}.png`);
         await wholePage.screenshot({ path: file, type: 'png' });
         const state = await wholePage.evaluate((n) => { const s = window.drawn.filmState(n); return { part: s.part, shot: s.shot, address: s.address, standIns: s.layer.standIns }; }, cue.frame);
         made.push({ cue: id, frame: cue.frame, at: cue.at ?? null, file: relative(ROOT, file), sha256: sha256(readFileSync(file)), ...state });
@@ -1148,7 +1156,7 @@ async function record() {
       }
       const street = (await wholePage.evaluate(() => window.drawn.info())).street ?? null;
       if (errors.length > 0) throw new Error(`The page threw: ${errors.join('; ')}`);
-      writeJson(join(STILLS, `${config.name} - Film Stills.json`), { stills: made, street, build: buildHash, panesOf: PANES_OF ? { folder: PANES_OF, frames: Object.fromEntries(Object.entries(panesOf).map(([name, frames]) => [name, frames.length])) } : null, outsideCalls: outside, made: now() });
+      writeJson(join(STILLS, `${config.name} - Film Stills.json`), { stills: made, size: stillSize, street, build: buildHash, panesOf: PANES_OF ? { folder: PANES_OF, frames: Object.fromEntries(Object.entries(panesOf).map(([name, frames]) => [name, frames.length])) } : null, outsideCalls: outside, made: now() });
       await wholeContext.close();
       if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
       return;

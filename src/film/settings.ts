@@ -44,6 +44,60 @@ export const DRIFT_PER_BAR = 0.01;
 export const PHONE_RISE_BEATS = 2;
 /** Shot 20: the hand lowers the phone from `return:hand` to `return:bow`. */
 export const PHONE_LOWER_TO_CUE = 'return:bow';
+/**
+ * The end's framing (LAB, the lead's word of Dec 18, 2026, 10:32 AM MT, "improve the ending framing"; look only, not
+ * passed; DECIDED by the film seat, a starting number): from `return:bow`, where the pane meets the frame, to the
+ * last frame the frame closes on the cloud and its bow, the page growing about the frame's middle by `perBar` of its
+ * size a bar (the desk's own slow push, CAMERA.desk.pushPerBar), its speed risen from rest by `swell` over
+ * `easeBars`. Before, the 360 frames from 46.3 on were one framing that did not move. The kit's word for the end is
+ * "the shot holds" (kit/spec/FILM.md, Part 9): 0 here is that hold again, to the bit.
+ */
+export const END_PUSH = { perBar: 0.02, easeBars: 1 } as const;
+
+/**
+ * LAB (D1922, Dec 14, 2026): how a phone page stands in the film frame. A page as tall as the frame is 249 px wide
+ * of 960 and cannot be read at preview size, so where a phone page is what the shot shows it stands closer, about
+ * 386 to 448 px wide of 960, and the frame's top and foot fall in gaps of the page, never through a row.
+ * `rows`: the rows of iPhone Now as shares of the page's height (MEASURED on a still of frame 1400 at 1.8 times,
+ * Dec 14, 2026): the place and the search button, the temperature and its readings, the condition, the line "Feels
+ * like", the ring of hours with its labels, the week's row, the bar at the foot.
+ * `now`: the ruled framing of iPhone Now, from over the temperature to under the whole ring (page shares 0.124 to
+ * 0.769; the page is 386 px wide of 960; at 0.118 the top cut the foot of the date line and of the search button
+ * by 3 px of 1080, SEEN on the still of frame 1302). `week`: the framing at the page's foot, from over the ring to under the
+ * bar at the foot (0.321 to 0.99; 372 px), where the week's row is whole. `whole`: the page as tall as the frame.
+ * `travel`: in the one phone shot of 4 bars (the ring of hours), the frame travels once from the ring to `week`,
+ * eased at both ends: it starts `fromBeats` after `fromCue` (the bow is at rest there) and takes `beats`.
+ */
+/**
+ * LOOK SWITCH (D1998, D2014; LAB, look-only, never the film's own): a look's numbers, given at build time as JSON in
+ * VITE_FILM_LOOK. Not given (the default): every number is Preview 24's. Keys: `now`, `week`, `ring` (framings of
+ * shots 2 and 3), `end` (the Now framing of the film's end, shot 20 and the last widening; not given: `now`), `side`,
+ * `sidePage`, `drift`, `echo` (with `carry`: the pane's own outer strips carried to the frame's sides; `calm`: each
+ * strip evened along its height over that share of the pane's height, so a thing of the page that stands in a strip,
+ * such as a plate of the week's row, is not spread to the frame's side; with `cap` only the rows that stand paler
+ * than their neighbourhood by more than that many steps of 255 are evened, the rest of the strip is as it was; `beyond`
+ * (D2089, 4): each strip's first and last row carried past the pane's own rows to the frame's head and foot; `clear`
+ * (D2092, 4 a): the rows of a strip that a plate of the week's row or a day's picture over it crosses, and that share
+ * of its height more above and below, are left out of what is carried and filled from the clear rows about them),
+ * `line` (D2024, 3: the kit's line of light at that strength wherever the pane's side is hard, with the still line of
+ * the edge under it), `lineIn` (D2092, 4 b: with `line`, each of the pane's four sides carries the line only while it
+ * stands inside the frame, at full strength from that many film px inside and at none on the frame's own edge).
+ */
+export const LOOK: { now?: { scale: number; centreY: number }; end?: { scale: number; centreY: number }; week?: { scale: number; centreY: number }; ring?: { scale: number; centreY: number }; side?: number; echo?: Partial<{ width: number; blur: number; strength: number; light: number; saturate: number; carry: number; rows: number; calm: number; cap: number; beyond: number; clear: number }>; drift?: number; sidePage?: number; line?: number; lineIn?: number } = JSON.parse((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_FILM_LOOK || '{}');
+export const PHONE_FRAMING = {
+  rows: [[0.0746, 0.121], [0.1451, 0.2428], [0.2629, 0.287], [0.2963, 0.3107], [0.3369, 0.745], [0.773, 0.92], [0.92, 0.98]] as readonly (readonly [number, number])[],
+  // LAB (D1989, 4 a to c; Dec 15, 2026): on Preview 23 the framing of 1.55 began at the temperature (the place name
+  // was over the frame) and the frame's edges cut rows of type wherever the frame moved (frames 1870, 2074, 2092,
+  // 6000, 6192). Both framings are now the whole page, as tall as the frame: from the place name to the bar at the
+  // foot, the week's row whole, the ring's lowest hour far from the foot. The page is 249 px wide of 960. The one
+  // close framing left is the ring's (RING_CLOSE, src/film/shots/hand.ts).
+  now: (LOOK.now ?? { scale: 1, centreY: 0.5 }) as { scale: number; centreY: number },
+  week: (LOOK.week ?? { scale: 1, centreY: 0.5 }) as { scale: number; centreY: number },
+  /** The Now framing of the film's end (closeups' narrowing, the hold, the last widening): `now` unless a look gives its own. */
+  end: (LOOK.end ?? LOOK.now ?? { scale: 1, centreY: 0.5 }) as { scale: number; centreY: number },
+  whole: { scale: 1, centreY: 0.5 },
+  travel: { fromCue: 'hand:bow', fromBeats: 2, beats: 6 },
+} as const;
 
 /** Stand-in home screen: a grid of dark icons on the pane, one of them in colour. Pane units (CSS px of the iPhone frame). */
 export const HOME_SCREEN = {
@@ -82,7 +136,7 @@ export const HOME_SCREEN = {
   asleep: '#050506',
 } as const;
 
-/** `tour:night`: the iPad's pane keeps its own shape and fills the frame's height. Stand-in (Q9). */
+/** A shot of an iPad page (was `tour:night`): the iPad's pane keeps its own shape and fills the frame's height. Stand-in (Q9). */
 export const TOUR_IPAD_FILLS = 'height' as const;
 
 /** The desk, stand-in boxes in film px (Q10): the monitor carries the app; the iPad and the phone are flat boxes until three panes are ruled. */
@@ -267,6 +321,154 @@ export const ADDRESS_NAMES_IN_THE_APP = true;
  * twice, bare and whole, and crossed as one picture; a change of `ui` costs the app about 60 s a frame here.
  * The whole mend is the app's: the canvas's panels and icons carrying the share (`WorldPanel.phase`).
  */
+/**
+ * LAB, street-free (D1815, D1816): at the film's end the interface leaves over `leavesBeats` from `return:hand` by the
+ * app's own `unform` (`ui=<share>`), down to `share` and no further. The week's plates on the water are the world's
+ * and stay (measured Dec 14, 2026: they stand at `ui=0` and at `ui=0.001` alike). Starting numbers.
+ */
+export const BARE_WORLD = { share: 0.001, leavesBeats: 2 } as const;
+
+/**
+ * LAB (D1816, 4): the touch with no finger and no cursor. While the ring's point of light is carried, a soft glow
+ * stands on it: `radius` in shares of the pane's width from rest to its most, `strength` its most, `edge` the share
+ * of the carry over which it swells and goes, `taken` how much of it stands on the frame the point is taken (the cut
+ * of `hand:close`), so the taking is marked on its beat. Film only. Starting numbers.
+ */
+// (BEAD_GLOW, the soft glow on the carried point, is gone with D1901, a: see TOUCH_RING.)
+// D1851 (5), Dec 14, 2026: at 0.04 to 0.07 and 0.9 the glow was a blown white ball over the 10 PM seat that hid the
+// moon's icon (frames 1532 to 1576 of Preview 20's recording). It is now a thin soft ring round the app's own point:
+// `hollow` is the share of its radius that carries no light, so the film lays nothing on the point's own core nor on
+// an icon the point passes. The white core seen with no film light on it (frames 1578 to 1650) is the app's own point.
+
+/**
+ * LAB (D1851, 5): the tap on the word NOW, with no finger and no cursor. One soft ring of light opens round the word
+ * from the tap and is gone in `lasts` of the tap's run (the two beats from `hand:now` to `hand:bow`): `radius` in shares of the pane's width from the tap to its end, `strength` at
+ * the tap, `hollow` the share of its radius that carries no light, so the word stays whole. Film only. Starting numbers.
+ */
+export const NOW_TAP = { radius: [0.04, 0.1], strength: 0.6, lasts: 0.5, colour: '255,244,214', hollow: 0.62, gather: { radius: [0.11, 0.056], strength: 0.42, beats: 1 } } as const;
+// LAB (Preview 21's notes, Dec 14, 2026): frames 1577 to 1646, from the point's landing to the tap, were nearly one
+// picture, so the tap came from nowhere. `gather`: over the last `beats` before the tap a ring of the same light closes
+// on the word from `radius[0]` to `radius[1]` of the pane's width, from nothing to `strength`; the tap's ring then opens
+// from where it closed. No finger, no cursor; the app is told of no touch until the tap.
+
+/**
+ * LAB (D1900, 3; the lead's D1901, a): the touch mark of the ring close. A hollow ring, not a light: a thin clear
+ * line round nothing, drawn over the picture as it is (no screen blend, no glow), so it reads as a press and never
+ * as a white ball. On `hand:close` it presses: from `pressFrom` to `radius` (shares of the pane's width) over
+ * `pressBeats`; it is carried at `radius` on the app's own point; from `hand:turn` it lets go: out to `releaseTo`
+ * and gone over `releaseBeats`. On NOW the same ring closes over NOW_TAP.gather and opens with NOW_TAP. `line` is
+ * the line's width in shares of the pane's width, `fill` the share of the line's strength laid inside it (the app's
+ * point and any icon inside the ring stay as the app draws them), `shade` a hairline of dark on the line's two
+ * sides so it reads on a bright sky as well. Film only; the app's own white point is its owner's.
+ */
+export const TOUCH_RING = { radius: 0.034, pressFrom: 0.064, releaseTo: 0.07, pressBeats: 0.25, releaseBeats: 0.5, line: 0.0042, strength: 0.85, fill: 0.05, shade: 0.3, colour: '255,255,255' } as const;
+
+/**
+ * LAB (D1851, 3): the opening, bars 1 to 8, one move with no hold. `from` is frame 0: the Desktop frame `scale` times
+ * the film frame, the share `centre` of it on the frame's middle (the cloud stands right of the middle, its right
+ * lobes at the frame's edge). Bars 1 to 4 are the travel: the frame goes to `whole` (the cloud in the middle),
+ * quickest at the cut and still moving into 5.1 (`settles`), while the scale only begins to fall. Bars 5 to 8 are
+ * the pull back, from `whole.scale` to `to`, even: the same share every frame. The fall of bars 1 to 4 gathers so
+ * that it meets that even pace on 5.1 with no step (the power is worked out from the three scales). `to` ends with
+ * the frame's foot at 0.669 of the app's height: the week's plates begin at 0.689 (measured Dec 14, 2026 on frames
+ * 824 to 1096 of Preview 20's recording), so no plate is ever in the frame; its top is then at 0.003, so 1.5 is as
+ * wide as this frame goes. 2.08 is the most the Desktop frame is drawn at with no enlarging at 1920x1080
+ * (APP_PIXELS_MOST). First drawn with one even fall over all 8 bars (stills of 50995166, Dec 14, 2026): bars 5 to
+ * 8 then took the cloud from 0.56 to 0.47 of the frame's width only, too little to read as a pull back.
+ */
+export const OPENING = {
+  from: { scale: 2.08, centre: { x: 0.335, y: 0.39 } },
+  whole: { scale: 1.94, centre: { x: 0.478, y: 0.37 } },
+  to: { scale: 1.5, centre: { x: 0.478, y: 0.336 } },
+  settles: 1.25,
+  /** The week's plates begin here, in shares of the Desktop frame's height; the frame's foot stays above it. */
+  platesFrom: 0.689,
+} as const;
+
+/**
+ * LAB (D1900, 1 and 2; D1907, 1): the opening by the app's OWN travelling close view (`diag=closeup&closeup=<share>`,
+ * Q47), not by the Desktop frame enlarged. Frame 0 is share `from`: the close-up, the whole cloud inside the frame
+ * with a margin on every side. Through bars 1 to 8 the app's camera itself goes back along its sight to share `to`:
+ * the horizon and the water open under the cloud. `to` stops ABOVE the share at which the week's first plate begins
+ * to form (`platesFrom`, MEASURED on stills, Dec 14, 2026: nothing at shares 0.42 and 0.39, the first warm flecks of an
+ * icon at the frame's foot at 0.37 and 0.35, the first plate's pale shape at 0.31), so no plate, part of a plate or forming shape is in any
+ * frame (the lead's D1907: the forming at ui=0 is flat pale shapes larger than at rest and has no place here).
+ * `near`: on frame 0 the film's layer stands the app's frame `scale` times the film frame, the share `centre` of it
+ * (the middle of the cloud's glass, MEASURED on the still of frame 0: the glass from 0.29 to 0.755 of the width and
+ * 0.10 to 0.60 of the height) on the frame's middle, and lets go evenly with the app's travel, to the film frame
+ * itself on the last frame. The two are one pull back that slows all the way to the cut on 9.1: its pace falls
+ * evenly from `2 - slows` times the mean on frame 0 to `slows` times the mean on the last frame, so it never holds.
+ * The lead on Preview 21: the enlarged frame ended at about three quarters of its first size and read as one nearly
+ * held shot. The app is drawn at the size it is shown up to APP_PIXELS_MOST, so `near.scale` is no enlarging at
+ * 960x540 or 1920x1080; at 3840x2160 it is (1.4 times on frame 0): a term of the final (D1907, 2).
+ */
+export const OPENING_VIEW = { inTheApp: true, from: 1, to: 0.4, platesFrom: 0.37, slows: 0.45, near: { scale: 1.5, centre: { x: 0.525, y: 0.35 } } } as const;
+
+/**
+ * LAB, PRODUCT FIRST (D3470 film, Dec 18, 2026; look only, not passed, never the film's own until the lead rules): the
+ * film starts on the product. Frame 0 is a screen of the app with the forecast in the frame; no slow opening on the
+ * cloud, no street and no iPhone pane alone in the frame anywhere in bars 1 to 24. The part names of
+ * config/showcase.json (`film.parts`) and the nine fixed cues of kit/spec/FILM.md stand as they are and wait for the
+ * kit's correction; what each part shows is new.
+ * `screens`: the shots that are one screen of the app, held: the cue the shot starts on, the route and the size. A
+ * desktop page is the whole film frame; an iPad page keeps its own shape, fills the frame's height and stands on
+ * the frosted stage (as `tour:night` did). The shot of `tour:map` is not here: it is the real-data shot as before.
+ * No screen is here twice, and Now is not here: Now is shown once, in the shot of `opens:arrive` (bars 9 to 16).
+ * Places is not here: its Atlanta jar holds a standing bolt (the showcase's own place), and the film's first
+ * lightning is `desk:strike` on 29.1.
+ * `now`: the size of Now in bars 9 to 16. iPad: its layout has the ring of hours and the marks `data-touch="ring"`
+ * and `data-touch="now"` (src/ui/screens/now/ring.tsx), so the hour that is carried is seen on the ring and the
+ * film's touch mark rides the app's own point. The desktop layout has neither. The page is whole and as tall as the
+ * frame for all 8 bars: the frame does not move, so no edge of the frame ever crosses a word or a sculpture.
+ * (The first candidate, 429ee51f: desktop Now, with a push in to 1.4 times and an ease back. The moving frame cut the
+ * temperature and words at its left edge, the tops of the week's icons stood at its foot, no touch mark was drawn
+ * and the hours' list did not show the hour carried.)
+ */
+export const PRODUCT_FIRST = {
+  on: true,
+  screens: {
+    'street:open': { route: 'week', size: 'desktop' },
+    'street:rain': { route: 'tonight', size: 'ipad' },
+    'home:phone': { route: 'humidity', size: 'desktop' },
+    'home:glint': { route: 'pressure', size: 'desktop' },
+    'sizes:desktop': { route: 'wind', size: 'desktop' },
+    // Preview 27, the lead's word of Dec 19, 2026, 8:31 AM MT: was 'desktop'. The desktop page's own framing cuts the
+    // sun's reflection in the water at the page's foot (MEASURED on the stills of frames 2604 and 2740); the iPad
+    // page shows it whole. The page's framing is the app's (src/scenes, not the film's) and is left as it is.
+    'tour:sun': { route: 'sun', size: 'ipad' },
+    'tour:moon': { route: 'moon', size: 'ipad' },
+  } as Readonly<Record<string, { route: string; size: 'desktop' | 'ipad' }>>,
+  now: { size: 'ipad' },
+} as const;
+
+/**
+ * LAB (Preview 27, the lead's word of Dec 19, 2026, 8:31 AM MT, "remove the bare-blue interval in shot 5"; look only,
+ * not passed; DECIDED by the film seat, starting numbers): where the app's first-launch opening stands on the first
+ * frame of the shot of `opens:arrive`. The opening's first beats are the bare blue before the sky and the water swell
+ * (src/motion/opening.ts); asked from beat 0 on the cut of 9.1, the frame after a whole screen was blue with a
+ * temperature and a cloud (MEASURED on the stills of cec7bd82: bare at frame 1097, a faint horizon at 1140, 0.7 s
+ * on, the ring and the week faint at 1180, 1.4 s on; this seat's "about 3 seconds" of Preview 27 was too long).
+ * From `beat` the horizon, the ring and the week are already coming (MEASURED on the still of frame 1097, and on
+ * the recorded frames 1100 to 1236: the picture changes from the first frame, evenly, with no step where it joins).
+ * The opening then runs slow and evenly to its own beat `joins` on the film's
+ * beat `joins` after the cue, and one to one from there: the weather still comes on `opens:rain` (10.1) and the bow
+ * on `opens:bow` (11.1), as the cue sheet has them. `beat: 0` is the opening from its start again, to the bit.
+ */
+export const OPENING_STARTS = { beat: 2.5, joins: 4 } as const;
+
+/**
+ * LAB (Preview 27, the same word, "shot 21 crop and tornado top"; look only, not passed; DECIDED by the film seat, a
+ * starting number): how far towards the close-up the app's own close view stands in the shot of a kind
+ * (`closeup=<share>`, 1 the close-up, 0 the screen's own frame). A kind not here is the close-up itself, with no
+ * name added, as before. The tornado's close-up cut the cloud's top at the frame's top (MEASURED on the stills of
+ * frames 5488, 5552 and 5620), and so did 0.75 once the shot's push had grown (frames 5552 and 5620). At this share
+ * the cloud, the funnel and the spray at its foot stand whole in the frame to the shot's last frame, the push
+ * included: MEASURED on a still at 960x540 with the push of frame 5618, 16 px of sky over the cloud's top (9 px at
+ * 0.65, 22 px at 0.55). The close-up's own framing is the app's (src/scenes/closeup.settings.ts, not the film's) and
+ * is left as it is.
+ */
+export const CLOSE_VIEW_SHARE: Readonly<Record<string, number>> = { tornado: 0.6 };
+
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;
 
 /**
@@ -294,7 +496,23 @@ export const SET_MOVE_CARRIES_THE_FRAME = false;
 export const FILM_SCOUT_RATIO = 0.25;
 
 /** The hours the thumb carries the hour ring on from `hand:close` to `hand:turn` (kit/spec/FILM.md, part 4). */
-export const HAND_HOURS = 3;
+export const HAND_HOURS = 1.3;
+// LAB (the lead's word of Dec 18, 2026, 6:45 AM MT, for the product-first cut; look only, not passed): the point lands
+// ON a whole hour, so the time read, the hour's seat under the light, its icon and its reading are one hour's. The
+// capture's now is 7:42 PM (19.7); 1.3 hours on is 9:00 PM exactly (21), the first hour's seat past the 8:30 PM sunset,
+// so the sky still travels through the sunset on the way, and the point stops on the 9 PM seat and never reaches the
+// 10 PM moon (D1900). The app's own hand does the same when a finger lets go (src/motion/hand.ts: "the point settles on
+// the nearest whole hour"); the film's scripted hand lands where it is told, so the film tells it a whole hour.
+// Before, today 5:54 AM: 1.8, which rested at 9:30 PM (21.5), half way between two seats: the header's hour is the one
+// nearest the light, a tie there, and it read "10:00 PM" with the light a half hour short of it (MEASURED on stills).
+// Before that the kit's 3 (kit/spec/FILM.md, `hand:turn`; not edited): 10:42 PM (22.7), across the 10 PM moon.
+// The other whole hours past sunset are 2.3 (10 PM) and 3.3 (11 PM); neither is under tests/film-shots.test.ts's 21.75.
+// LAB (D2170, D2177), Dec 16, 2026 (no longer so, see above): Preview 25 was recorded with the kit's 3 hours (kit/spec/FILM.md, `hand:turn`), the
+// lead's default while Brandon has not answered; the other landings (1.8, 2.3, 3.3) stay stills. The note below is
+// why the lab stood at 1.8 before.
+// LAB (D1900, 3; D1901, a), Dec 14, 2026: 3 hours from the capture's 7:42 PM took the point across the 10 PM moon near
+// frame 1561 and rested it at 10:42 PM, hard by the 11 PM moon. 1.8 hours lands it at 9:30 PM, half way between the
+// 9 PM and the 10 PM icons: it never reaches the 10 PM moon. The spec's 3 hours stand for main; this is the lab's.
 
 /**
  * True: the app's `drawn` carries `setCues` and the film hands it the cue sheet's events once at ready
@@ -478,16 +696,42 @@ export const STAGE = {
   corner: { iphone: 47, ipad: 18, desktop: 10 },
   edge: 'rgba(255,255,255,0.14)',
   /**
+   * LAB (D1989, 4 b and d; Dec 15, 2026): the pane has no hard edge on the stage. Its sides fall to the stage over
+   * `side` film px (less where the frame's side is nearer: none where the pane meets the frame). Where the pane is
+   * taller than the frame, its picture falls to the stage over `end` film px at the frame's top and foot (less where
+   * the pane's own edge is nearer), so a row of type the frame passes over in a move fades and is not cut. With it
+   * the pane's still line, its shadow, its own light, its round corners and the line of light round it are not
+   * drawn. `endInTravel`: the fall at the frame's top and foot at the middle of the one move in which rows of the
+   * page pass the frame's edges (the ease back from the ring, src/film/shots/hand.ts). 0 and 0: the hard edge with
+   * its lines, as before.
+   */
+  feather: {
+    side: (LOOK.side ?? 28) as number,
+    end: 28,
+    endInTravel: 150,
+    /**
+     * In a change of size the app itself carries its bar of pages out past the page's foot and in past its top (or
+     * the other way), and the page's edge is the frame's: for those frames the frame's top and foot fall to the
+     * stage over `endInStep` film px, so the bar goes into the stage and comes out of it and is not cut by an edge.
+     * Each window is a cue and two counts of frames from it (measured Dec 15, 2026 on stills of every 2nd frame:
+     * the bar passes an edge on frames 2090 to 2102, 5982 to 5996 and 6218 to 6226); the fall comes and goes over
+     * `stepRamp` frames outside the window.
+     */
+    endInStep: 72,
+    stepRamp: 12,
+    steps: { sizes: ['sizes:phone', 31, 45], closeups: ['closeups:iphone', -52, -38], return: ['return:hand', 45, 57] },
+  },
+  /**
    * The echo of the app's colours in the frost (MOTION.md, 10: "a soft blurred echo of the app's colours, moving as
    * the app moves"). A first form, Dec 12, 2026: the app's own picture of the frame, taken `width` px wide, laid over
    * the whole stage (its rows keep their heights; its columns are spread to the frame's sides), blurred by `blur`
    * film px, at `light` of its brightness and `strength` over the frost. The stage was a still dark picture.
    */
-  echo: { width: 64, blur: 70, strength: 0.85, light: 0.74, saturate: 1.2 },
+  echo: { ...{ width: 64, blur: 70, strength: 0.85, light: 0.74, saturate: 1.2 }, ...(LOOK.echo ?? {}) },
   /** "A line of light runs round the pane's edge once per loop": one run of light, `share` of the way round, `width` film px wide, once round in `bars` bars. */
   line: { bars: 8, colour: '255,255,255', strength: 0.9, share: 0.14, width: 2.5 },
   /** "Slow drifts of light across the frost": one soft band, `width` of the frame wide to each side of its middle, across once in `bars` bars. */
-  drift: { bars: 8, colour: '168,186,240', strength: 0.07, width: 0.4 },
+  drift: { bars: 8, colour: '168,186,240', strength: (LOOK.drift ?? 0.07) as number, width: 0.4 },
 } as const;
 
 /**
