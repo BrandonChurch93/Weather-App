@@ -4,9 +4,10 @@
 // `keptPaint`) is painted by a worker (./paint.worker.ts) with the page's own `paintWhole` on the same numbers, so the
 // bytes are the same as the page's (the check of round 42: the SHA-256 of the picture either way). The page keeps the
 // bare land, the two kept pictures and `putImageData` as they were.
-//   - The worker is made at the first forecast picture asked for (`paintsAhead`, the Map's page), never at load, and
-//     only on a visitor's page whose address does not say `paint=page` (src/app/main.tsx): a capture, the film and a
-//     check that asks it paint every picture on the page as before.
+//   - The Map's first forecast picture is painted on the page, as in R37, and the worker is made in a task of its own
+//     once that picture is put (`paintsAfter`, round 43), never at load, and only on a visitor's page whose address
+//     does not say `paint=page` (src/app/main.tsx): a capture, the film and a check that asks it paint every picture on
+//     the page as before.
 //   - The land's lines go to it once, as its own copy: the page's are not handed over (the bare land paints from them).
 //   - The newest ask wins: one picture in flight and the newest waiting, each ask numbered. A late answer is kept, never
 //     drawn.
@@ -59,7 +60,21 @@ const tenths = (ms: number): number => Math.round(ms * 10) / 10;
 export function paintOffPage(setup: { page: boolean; note: (word: string) => void }): void {
   offPage = !setup.page;
   note = setup.note;
-  say(setup.page ? 'map paint: on the page (paint=page)' : 'map paint: off the page, the worker made at the first picture asked');
+  say(setup.page ? 'map paint: on the page (paint=page)' : 'map paint: off the page after the first picture, the worker made once it is put');
+}
+
+/**
+ * THE MAP'S FIRST PICTURE ON THE PAGE (round 43; root's Order 8, Dec 30, 2026, 8:56 AM MT: "the smallest change that
+ * brings pre-ask main-thread busy time back to R37's level"). MEASURED in round 43 (a rented Tesla T4, a phone's size,
+ * the network taken out, 5 runs each): the first Map tap's picture landed at a median 473 ms with the worker made at the
+ * first picture asked (round 42), 458 ms with it made at the press of the Map's tab, and 351 ms in R37; in 5 runs each of
+ * another session, painted on the page with no worker made (round 42 with `paint=page`) it landed a median 40 ms sooner
+ * than R37 by pairs. So the Map's first picture is painted on the page (./index.tsx: no worker is made before it), and
+ * the worker is made and given the land in a task of its own once it is put, for every later picture.
+ */
+export function paintsAfter(base: Base): void {
+  if (!offPage || left !== null || landOf === base) return;
+  setTimeout(() => paintsAhead(base), 0);
 }
 
 /** The Map's page asks for a forecast picture: the worker is made if it is not, and given this land if it has another. */
