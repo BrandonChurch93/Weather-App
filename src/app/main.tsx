@@ -528,6 +528,8 @@ const source = createSource(config, address, {
   const curtain = readingsCurtain(visitor, (ms, step) => after(ms, step));
   /** The place whose first scene the cover waits for, since when, and when its forecast was first seen; null: it waits for none. */
   let covering: { id: string; from: number; forecastAt: number | null } | null = null;
+  /** The condition's word last written to the log. */
+  let conditionNoted = '';
   /** Whether a scene of a place has been shown: from then on the cover is not raised again and the curtain keeps the order. */
   let sceneShown = false;
   /** What draws the artwork: not known yet, the light scene for good, or the canvas. */
@@ -1505,6 +1507,19 @@ function resetVisitorGraphics() {
   const visitorNavigationForFrame = (): { navigation: VisitorNavigation; forecast?: React.ReactNode; lightMap?: React.ReactNode; ahead?: React.ReactNode } => {
     const at = store.address();
     const values = valuesNow();
+    // THE CONDITION'S WORD, FOR THE LOG ALONE, A LINE A CHANGE. Every layout shows the one value `now.condition`
+    // (src/data/values.ts: the first station of the place's ladder whose record is fresh and whose sky is known, else
+    // the forecast's hour; the screen's value does not carry which). SEEN Dec 29, 2026, 5:36 PM MST: one machine read
+    // "Clear" while two read "Mostly cloudy" minutes apart. MEASURED 6:01 PM MST, Denver: the nearest station's record
+    // of 4:45 PM read Clear while the forecast's hours read Mostly Cloudy, and with the stations' replies held 6 s the
+    // page read "Mostly cloudy" at 2.9 s (the forecast in) and "Clear" at 6.5 s: the word is the forecast's until a
+    // station's record is in, and again once that record is 90 minutes old.
+    const condition = values.get('now.condition');
+    const conditionKey = condition?.text ? `${condition.text}|${String(condition.raw)}` : '';
+    if (conditionKey !== conditionNoted) {
+      conditionNoted = conditionKey;
+      if (condition?.text) uxNote(`the condition now reads "${condition.text}" (${String(condition.raw)})`);
+    }
     const forecast = at.route === 'tonight' || at.route === 'week';
     // THE TAB LIT IS THE TAB TAPPED, FROM THE TAP (the lead's order of Dec 28, 2026, 7:53 PM MST: "the tapped tab
     // lights at the tap (within one frame)"; it takes the place of the order of 6:18 PM, "the tab highlight never
