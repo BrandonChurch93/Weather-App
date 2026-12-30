@@ -85,7 +85,8 @@ interface Painting<T> {
   offline: boolean
   clear: () => void
   load: () => Promise<T>
-  draw: (value: T) => boolean
+  /** Drawn or not; or, round 42 (./offPage.ts), later, null where a newer picture was asked before this one was drawn. */
+  draw: (value: T) => boolean | null | Promise<boolean | null>
   report: (state: 'bare' | 'offline' | 'loading' | 'forecast' | 'missing') => void
 }
 
@@ -112,7 +113,10 @@ export function requestPainting<T>(after: After, job: Painting<T>): Cancel {
     try {
       const value = await load()
       if (!active) return
-      ok = draw(value)
+      const now = draw(value)
+      const drawn = now instanceof Promise ? await now : now
+      if (!active || drawn === null) return
+      ok = drawn
     } catch {
       if (!active) return
     }

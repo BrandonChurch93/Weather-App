@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createLiveClock } from '../../core/liveClock';
+import { flushSync } from 'react-dom';
+import { createLiveClock, timelineMs, timelineSpan } from '../../core/liveClock';
 import type { ScreenProps } from '../screens/contract';
 import { LEGEND_BAR, STEPS } from '../screens/group3/mapPlaces';
 import { copy } from '../copy';
-import { geography, locate, paint, weather, type Base } from './raster';
+import { geography, locate, weather, type Base } from './raster';
+import { paintBare, paintSoon, paintsAhead } from './offPage';
 import { createPlayback, requestPainting } from './controls';
 import styles from './map.module.css';
 
@@ -17,6 +19,12 @@ type Props = Pick<ScreenProps, 'address' | 'nav' | 'values' | 'state'> & Partial
   ahead?: boolean;
 };
 const layers = ['rain', 'temperature', 'wind', 'cloud'] as const;
+/** An hour's words on the Map: its layer's legend, its stamp, and each town's value, condition and storm. */
+interface HourWords {
+  layer: Props['address']['layer'];
+  stamp: string | undefined;
+  towns: Map<string, { value?: string; title?: string; storm?: string }>;
+}
 const bound = (v: number, n: number) => Math.max(-n, Math.min(n, v));
 
 // Visitor-only; a scrub cancels the pending read and background tabs do
@@ -70,6 +78,40 @@ export function LightMap({ address, values, nav, frame, state, ahead }: Props) {
   const date = values.get('place.date')?.text;
   const file = !bare && layer === 'rain' ? rainFile(values.updated?.('rain')) : undefined;
   const stamp = bare ? undefined : stampWords(step, clock, date, file);
+  // AN HOUR'S WORDS COME WITH ITS PICTURE (round 42; root's Order 7, Dec 30, 2026, 7:48 AM MT: "an hour's words and chip
+  // values can't show before that hour's picture"). At a step of the hour or a change of layer, the stamp, the legend and
+  // the towns' values, conditions and storms stay those of the picture on the canvas till the new picture is put there
+  // or the page says it has none (`landed`), and then come in the same task as it. The tabs and the hour's slider move
+  // at once, as before; a place, a minute of its clock or anything else changes the words at once, as before.
+  const shown = `${layer}|${step}`;
+  const [landed, setLanded] = useState(shown);
+  const held = useRef<HourWords | null>(null);
+  const holding = useRef(false);
+  const landedAt = useRef<number | null>(null);
+  const towns = new Map<string, { value?: string; title?: string; storm?: string }>();
+  if (base && !bare) {
+    const measure = layer === 'wind' || layer === 'cloud' ? layer : 'temp';
+    for (const id of values.ids('city')) {
+      towns.set(id, {
+        value: values.get(`city[${id}].${measure}`)?.text,
+        title: values.get(`city[${id}].condition`)?.text,
+        storm: values.ids('storm').find(s => values.get(`storm[${s}].city`)?.raw === id),
+      });
+    }
+  }
+  const live: HourWords = { layer, stamp, towns };
+  const hour = landed !== shown && held.current !== null ? held.current : live;
+  useLayoutEffect(() => {
+    if (landed !== shown && held.current !== null) {
+      if (!holding.current) { holding.current = true; landedAt.current = null; }
+      return;
+    }
+    if (holding.current) {
+      holding.current = false;
+      if (landedAt.current !== null) timelineSpan('wa:map-words', landedAt.current, { words: shown });
+    }
+    held.current = live;
+  });
 
   useLayoutEffect(() => {
     const node = pane.current!;
@@ -89,38 +131,49 @@ export function LightMap({ address, values, nav, frame, state, ahead }: Props) {
 
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext('2d');
+    const words = `${layer}|${step}`;
     if (!base) return;
-    if (!ctx) { setStatus('Map unavailable'); return; }
+    if (!ctx) { setStatus('Map unavailable'); setLanded(words); return; }
     const missing = copy.layer[layer] + ' map unavailable';
     let image: ImageData;
     const clear = () => {
       image = ctx.createImageData(base.lines.width, base.lines.height);
-      paint(base, layer, null, image.data);
+      paintBare(base, layer, image.data);
       ctx.putImageData(image, 0, 0);
     };
     if (typeof ms !== 'number' || !Number.isFinite(ms)) {
       painted.current = null;
       clear();
       setStatus(bare ? '' : missing);
+      setLanded(words);
       return;
     }
     let forecast = false;
-    return requestPainting(after, {
+    let asked = true;
+    const retire = requestPainting(after, {
       selection, painted, bare: bare || !!ahead, offline, clear,
-      load: () => weather(layer, ms, step, data === 'showcase', kind),
-      draw: read => {
-        const ok = paint(base, layer, read, image.data);
+      // The worker that paints the forecast pictures is made at the first one asked, ahead of its paint (./offPage.ts).
+      load: () => { paintsAhead(base); return weather(layer, ms, step, data === 'showcase', kind); },
+      draw: read => paintSoon(base, layer, read, image.data, () => asked, ok => {
         ctx.putImageData(image, 0, 0);
+        landedAt.current = timelineMs();
         forecast = !!read && (('from' in read && read.from === 'forecast') || ('family' in read && read.family === 'forecast'));
         return ok;
-      },
+      }),
       report: result => {
-        if (result === 'loading') setStatus('Loading ' + copy.layer[layer].toLowerCase() + '…');
-        else if (result === 'forecast') setStatus(!step && forecast ? 'Forecast' : '');
-        else if (result === 'bare') setStatus('');
-        else setStatus(missing);
+        const tell = () => {
+          if (result === 'loading') setStatus('Loading ' + copy.layer[layer].toLowerCase() + '…');
+          else if (result === 'forecast') setStatus(!step && forecast ? 'Forecast' : '');
+          else if (result === 'bare') setStatus('');
+          else setStatus(missing);
+          if (result !== 'loading') setLanded(words);
+        };
+        // The hour's words come in the task its picture was put in (or the page found none), not a frame after it.
+        if (result === 'forecast' || result === 'missing') flushSync(tell);
+        else tell();
       },
     });
+    return () => { asked = false; retire(); };
   }, [base, layer, step, ms, data, kind, bare, ahead, offline, selection]);
 
   const ratio = base ? base.lines.width / base.lines.height : 1;
@@ -141,23 +194,23 @@ export function LightMap({ address, values, nav, frame, state, ahead }: Props) {
     if (!Number.isFinite(u) || !Number.isFinite(v) || u < 0 || u > 1 || v < 0 || v > 1) return null;
     const cx = left + u * w, cy = top + v * h;
     if (cx < 0 || cx > size.w || cy < 0 || cy > size.h) return null;
-    const field = layer === 'wind' || layer === 'cloud' ? layer : 'temp';
-    const value = values.get(`city[${id}].${field}`)?.text;
+    const town = hour.towns.get(id);
+    const value = town?.value;
     const width = Math.min(175, 24 + (name.length + (value?.length ?? 0)) * 8);
     const bx = Math.max(width / 2, Math.min(size.w - width / 2, cx));
     const by = cy < 40 ? cy + 23 : cy - 23;
     if (seats.some(s => Math.abs(s.x - bx) < (width + s.width) / 2 + 6 && Math.abs(s.y - by) < 42)) return null;
     if (seats.length >= (size.w < 510 || size.h < 260 ? 4 : 11)) return null;
     seats.push({ x: bx, y: by, width });
-    const storm = values.ids('storm').find(s => values.get(`storm[${s}].city`)?.raw === id);
+    const storm = town?.storm;
     return <span key={id} className={styles.pin} style={{ left: cx, top: cy }} data-selected={place === id} data-warning={!!storm}>
-      <button style={{ left: bx - cx, top: by - cy, maxWidth: width }} title={values.get(`city[${id}].condition`)?.text}
+      <button style={{ left: bx - cx, top: by - cy, maxWidth: width }} title={town?.title}
         onClick={() => storm ? nav.go('storm', { storm }) : id === place ? nav.go('now') : nav.set({ place: id })}>
         {name}{value && <strong> {value}</strong>}
       </button>
     </span>;
   });
-  const legend = copy.legend[layer];
+  const legend = copy.legend[hour.layer];
   const bar = Math.max(44, 44 * (frame?.s ?? 1));
   const inset = frame && {
     top: frame.top + bar + 10,
@@ -170,7 +223,7 @@ export function LightMap({ address, values, nav, frame, state, ahead }: Props) {
       <div className={styles.tabs} data-layer-row="">
         {layers.map(l => <button key={l} aria-pressed={l === layer} onClick={() => { if (playing) playback.current?.toggle(); nav.set({ layer: l }); }}>{copy.layer[l]}</button>)}
       </div>
-      <div className={styles.legend}><i style={{ background: LEGEND_BAR[layer] }}/>
+      <div className={styles.legend}><i style={{ background: LEGEND_BAR[hour.layer] }}/>
         <span>{legend.low}</span><span>{legend.high}{'unit' in legend ? ' ' + legend.unit : ''}</span>
       </div>
     </header>
@@ -202,9 +255,9 @@ export function LightMap({ address, values, nav, frame, state, ahead }: Props) {
         <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d={playing ? 'M4 2h3v14H4zM11 2h3v14h-3z' : 'M4 2l12 7-12 7z'}/></svg>
       </button>
       <button onClick={() => playback.current?.now()}>{copy.nowLabel}</button>
-      <input type="range" aria-label="Forecast hour" min={0} max={max} step={1} value={step} aria-valuetext={stamp}
+      <input type="range" aria-label="Forecast hour" min={0} max={max} step={1} value={step} aria-valuetext={hour.stamp}
         disabled={bare} onChange={e => playback.current?.scrub(Number(e.target.value))}/>
-      {!bare && <output>{stamp}</output>}
+      {!bare && <output>{hour.stamp}</output>}
     </footer>
   </section>;
 }

@@ -10,6 +10,7 @@ import { Forecast } from '../ui/forecast';
 import { LightScene } from '../ui/lightScene';
 import { LightMap } from '../ui/lightMap';
 import { geography as lightMapGeography } from '../ui/lightMap/raster';
+import { paintOffPage } from '../ui/lightMap/offPage';
 import { createVisitorGraphics, forcedPictureAsked, levelFloor, simplePicturesAsked, CLIMB_FPS } from './graphics';
 import { createTabTaps, nextTabPage } from './tabTaps';
 import { startGraphicsLoad } from './graphicsRecovery';
@@ -220,6 +221,9 @@ const address: Address = store.address();
   // A check's word, `?words=late`: the Forecast's and the Map's words are not drawn beneath the cover (`wordsAhead`), so
   // a check can read the cover's wait and a tab's first coming with and without them. No word: as before.
   const wordsLate = visitor && /[?&]words=late(?:&|$)/.test(window.location.search);
+  // A check's word, `?paint=page` (round 42, ../ui/lightMap/offPage.ts): every Map picture is painted on the page's
+  // thread, as before R42. No word: a forecast picture not kept is painted by the Map's worker, made at the first asked.
+  const paintOnPage = visitor && /[?&]paint=page(?:&|$)/.test(window.location.search);
   // Two more checks' words on the same drawing, for a check to tell its strengths apart on a card of its own (nothing
   // a visitor meets): `?words=faint`, the words stand a hundredth less than whole and never whole (as they stood until
   // Dec 29, 2026); `?words=both`, they stand so first and whole after, each its own few ticks. No word: whole.
@@ -768,6 +772,8 @@ const source = createSource(config, address, {
   const uxNote = (word: string): void => { if (uxWall !== null && uxNotes.length < 2000) uxNotes.push([Math.round(wallMs()), word]); };
   // A check reads the notes on a page that shows its simple pictures too (`window.drawn.visitor` exists only with the 3D picture).
   if (visitor) (window as unknown as { uxLog?: () => readonly [number, string][] }).uxLog = () => uxNotes;
+  // The Map's forecast pictures off the page's thread, on a visitor's page alone (a capture and the film paint on the page).
+  if (visitor) paintOffPage({ page: paintOnPage, note: uxNote });
   // A CHECK'S NOTE OF EVERY REQUEST THAT CAME BACK REFUSED (the lead's ask of Dec 30, 2026: one "Failed to load
   // resource: 404" on the console of a return visit on a rented Tesla T4, the file UNKNOWN): the status and the address
   // the browser gives for each of the page's requests answered 400 or more, as the page's own word. Nothing a visitor

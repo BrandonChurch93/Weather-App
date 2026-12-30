@@ -1,8 +1,9 @@
 import type { Address } from '../../app/address';
 import { readLayerAtStep, readRainAtStep, readTempAtStep, readStepShown } from '../../data/fieldDoor';
-import { cellHeld, FIELD_RAIN_MOST_MMH, parseFieldsIndex, parseFieldsMeta, stepHourMs, type FieldGrid, type LayerRead } from '../../data/fields';
+import { parseFieldsIndex, parseFieldsMeta, stepHourMs, type FieldGrid, type LayerRead } from '../../data/fields';
 import { shippedPictureAddress, shippedReader, SHOWCASE_DAY } from '../../data/shipped';
 import { landGrid, rectangleOf, texelOf, type GridRectangle } from '../../world/land/projection';
+import { paintWhole } from './paintWhole';
 
 type Layer = Address['layer'];
 export interface Base { grid: FieldGrid; box: GridRectangle; lines: ImageData }
@@ -84,11 +85,6 @@ export async function weather(layer: Layer, ms: number, step: number, showcase: 
   return readLayerAtStep(layer, ms, step, json, bytes);
 }
 
-// Colour stops follow the interface legend. Wind is the magnitude of both
-// components, never the gust channel. Missing cells retain the base land.
-const temperature = [[63,113,213], [69,169,208], [195,205,148], [240,164,85], [220,84,62]];
-const clamp = (v: number) => Math.max(0, Math.min(1, v));
-
 /**
  * THE MAP'S PICTURE IS PAINTED ONCE FOR WHAT IT IS PAINTED FROM. The Map's page is made anew at each coming of the Map
  * and at each minute of the place's clock, and each time it painted its land bare and then, the field read, its land
@@ -112,66 +108,51 @@ const samePicture = (a: LayerRead['picture'], b: LayerRead['picture']): boolean 
 };
 
 export function paint(base: Base, layer: Layer, field: LayerRead | null, out: Uint8ClampedArray) {
-  const of = field ? JSON.stringify([field.meta.grid, field.meta.layers[layer === 'temperature' ? 'temp' : layer] ?? null]) : '';
-  const kept = field ? paintedField : paintedBare;
-  if (kept && kept.base === base && kept.out.length === out.length && (!field || (kept.layer === layer && kept.of === of && samePicture(kept.picture!, field.picture)))) {
+  const of = paintedOf(layer, field);
+  const kept = keptPaint(base, layer, field, of, out.length);
+  if (typeof kept !== 'string') {
     out.set(kept.out);
     return kept.ok;
   }
-  const ok = paintWhole(base, layer, field, out);
-  const painted: Painted = { base, layer, of, picture: field ? field.picture : null, out: out.slice(), ok };
-  if (field) paintedField = painted; else paintedBare = painted;
-  return ok;
+  return paintAnew(base, layer, field, of, out);
 }
 
-function paintWhole(base: Base, layer: Layer, field: LayerRead | null, out: Uint8ClampedArray) {
-  const { lines: { width, height, data }, box } = base;
-  const key = layer === 'temperature' ? 'temp' : layer;
-  const def = field?.meta.layers[key];
-  const grid = field?.meta.grid;
-  // Do not silently stretch a field from an incompatible projection.
-  const aligned = grid && (Object.keys(base.grid) as (keyof FieldGrid)[]).every(k => Math.abs(grid[k] - base.grid[k]) < 1e-6);
-  const dx = (box.east - box.west) / width, dy = (box.north - box.south) / height;
-  let samples = 0;
-  for (let i = 0; i < data.length; i += 4) {
-    const coast = Math.min(data[i] - 128, 128 - data[i + 2]);
-    if (coast < -12) { out[i + 3] = 0; continue; }
-    const x = (i / 4) % width, y = Math.floor(i / 4 / width);
-    const light = 1 - y / height;
-    let r = 27 + light * 32, g = 51 + light * 43, b = 88 + light * 48;
-    if (def && field && aligned && coast >= 0) {
-      const col = Math.round((box.west + (x + .5) * dx - def.centreOfFirstCell) / def.stride);
-      const row = Math.round((box.north - (y + .5) * dy - def.centreOfFirstCell) / def.stride);
-      const v = cellHeld(key, def, field.picture, col, row);
-      if (v !== null && (key !== 'rain' || (v >= 0 && v <= FIELD_RAIN_MOST_MMH))) {
-        samples++;
-        if (key === 'temp') {
-          const t = 4 * clamp((v - 20) / 85), j = Math.min(3, Math.floor(t)), a = temperature[j], c = temperature[j + 1];
-          r = a[0] + (c[0] - a[0]) * (t - j);
-          g = a[1] + (c[1] - a[1]) * (t - j);
-          b = a[2] + (c[2] - a[2]) * (t - j);
-        } else if (key === 'rain') {
-          if (v > 0) {
-            const t = clamp(Math.sqrt(v / 16));
-            r = 102 + 122 * t; g = 149 + 64 * t; b = 255;
-          }
-        } else {
-          const north = key === 'wind' ? cellHeld(key, def, field.picture, col, row, 1) : 0;
-          if (north === null) samples--;
-          else {
-            const t = key === 'cloud' ? clamp(v / 100) : clamp(Math.hypot(v, north) / 30);
-            r += (233 - r) * t; g += (245 - g) * t; b += (255 - b) * t;
-          }
-        }
-      }
-    }
-    const edge = clamp(1 - Math.abs(coast) / 20);
-    const state = clamp(1 - data[i + 1] / 38);
-    const contrast = r + g > 320 ? -95 : 87;
-    out[i] = r + edge * 133 + state * contrast;
-    out[i + 1] = g + edge * 148 + state * contrast;
-    out[i + 2] = b + edge * 155 + state * contrast;
-    out[i + 3] = 255 * clamp((coast + 12) / 15);
+/**
+ * Round 42 (root's Order 7, Dec 30, 2026, 7:48 AM MT): `paint` in its three parts, as it was, for the Map's worker
+ * (./offPage.ts) to share the two kept pictures with the page. What a field is painted from beyond its picture and the
+ * land: its grid and its layer's numbers, as words (`''` bare). Worked out once for each ask: every field read comes
+ * new from the field door (src/data/fieldDoor.ts), so a key kept by the field object would never be met again.
+ */
+export function paintedOf(layer: Layer, field: LayerRead | null): string {
+  return field ? JSON.stringify([field.meta.grid, field.meta.layers[layer === 'temperature' ? 'temp' : layer] ?? null]) : '';
+}
+
+/**
+ * The picture kept for these, or why none is (each miss is told by the first part of what it is painted from that is
+ * not the kept picture's): 'nothing kept', 'land', 'size', 'layer', 'grid or scale', 'picture'.
+ */
+export function keptPaint(base: Base, layer: Layer, field: LayerRead | null, of: string, length: number): { out: Uint8ClampedArray; ok: boolean } | string {
+  const kept = field ? paintedField : paintedBare;
+  if (!kept) return 'nothing kept';
+  if (kept.base !== base) return 'land';
+  if (kept.out.length !== length) return 'size';
+  if (field) {
+    if (kept.layer !== layer) return 'layer';
+    if (kept.of !== of) return 'grid or scale';
+    if (!samePicture(kept.picture!, field.picture)) return 'picture';
   }
-  return samples > 0;
+  return kept;
+}
+
+/** Keeps `out` as the picture painted from these: as it is, not copied (the worker's answer is the page's own). */
+export function keepPaint(base: Base, layer: Layer, field: LayerRead | null, of: string, out: Uint8ClampedArray, ok: boolean): void {
+  const painted: Painted = { base, layer, of, picture: field ? field.picture : null, out, ok };
+  if (field) paintedField = painted; else paintedBare = painted;
+}
+
+/** Paints the picture on the page's thread and keeps a copy of it: `paint` where nothing kept will do. */
+export function paintAnew(base: Base, layer: Layer, field: LayerRead | null, of: string, out: Uint8ClampedArray): boolean {
+  const ok = paintWhole(base, layer, field, out);
+  keepPaint(base, layer, field, of, out.slice(), ok);
+  return ok;
 }
