@@ -2,7 +2,7 @@
 // one renderer and hand `window.drawn` to whoever asks.
 
 import { flushSync } from 'react-dom';
-import { LocationPicker, rememberLocation, readLocation, lookupPlace, watchRevocation } from './location/index';
+import { LocationPicker, rememberLocation, readLocation, lookupPlace, watchRevocation, OUTSIDE, outsideForecast } from './location/index';
 import { locatesAtStart } from './location/start';
 import { legacyPreference } from './location/preference';
 import { placeSelection } from './location/selection';
@@ -485,6 +485,8 @@ const source = createSource(config, address, {
 
   // "Use my location": Live only. `here` opens Now on the device's place; any other answer is a state on the values.
   let pickerEpoch = 0;
+  /** The word the picker opens with: the device's place had no forecast (`leaveOutside`). Gone with the next place. */
+  let pickerSaid = '';
   let choosing = visitor;
   const requestedPlace = visitor ? new URL(window.location.href).searchParams.get('place') : null;
   const savedPlace = visitor && !requestedPlace ? readLocation() : null;
@@ -1139,6 +1141,7 @@ function resetVisitorGraphics() {
   function adoptLocation(place: LivePlace) {
     locationGeneration++;
     restoringLocation = false;
+    pickerSaid = '';
     currentPlace = place;
     watchSelectedLocation();
     source.selectPlace(place);
@@ -1626,6 +1629,7 @@ function resetVisitorGraphics() {
           clock={liveClock!}
           autoStart={!currentPlace && !restoringLocation}
           initialId={currentPlace ? null : new URL(window.location.href).searchParams.get('place')}
+          said={pickerSaid}
       onSelect={(place, restore) => {
         if (!choosing || epoch !== pickerEpoch) return;
         if (restore) restoreLocation(place);
@@ -1713,7 +1717,29 @@ function resetVisitorGraphics() {
   // A set that arrives or changes draws the interface again.
   source.onChange(render);
   // What arrived may name another sculpture: its doors are walked before the frame that draws it.
-  if (visitor) source.onChange(() => { runtime?.dataMoved(); visitorMeet?.(); if (covering || readingsWait) settleCover(); });
+  if (visitor) source.onChange(() => { if (leaveOutside()) return; runtime?.dataMoved(); visitorMeet?.(); if (covering || readingsWait) settleCover(); });
+  /**
+   * The device's place has no forecast (the weather service's word, `outside-us`): back to the picker with the reason,
+   * by the way a withdrawn leave already goes (`watchSelectedLocation`). Without it the visitor stood on a Now page
+   * with no word on it, at this visit and at every return (src/app/location/device.ts, `OUTSIDE`).
+   */
+  function leaveOutside(): boolean {
+    if (!visitor || disposed || currentPlace?.id !== HERE) return false;
+    let state: string | null = null;
+    try { state = source.values({ ...store.address(), place: HERE, route: 'now' }, realInstantMs()).state; } catch { return false; }
+    if (!outsideForecast(currentPlace.id, state)) return false;
+    stopWatchingDevice?.();
+    stopWatchingDevice = undefined;
+    currentPlace = undefined;
+    forecastPreview = null;
+    visitorFrameReady = false;
+    pickerEpoch++;
+    pickerSaid = OUTSIDE;
+    choosing = true;
+    uxNote('the device\'s place has no forecast: back to the picker');
+    render();
+    return true;
+  }
   // Keep the device permission listener scoped to the current choice. A
   // permission change must never displace a manual location selected later.
   let stopWatchingDevice: (() => void) | undefined;

@@ -4,6 +4,13 @@ import type { LivePlace } from '../../data/load';
 import { devicePlace } from './lookup';
 
 export const DENIED = 'Location access is off. Allow it in your browser’s site settings and try again, or enter a city or ZIP code.';
+// The device answered, and the weather service has no forecast for where it is (its POINT call answered 404, or a
+// marine point: src/data/source.ts, the state `outside-us`). MEASURED Dec 29, 2026 on the published page with a device
+// in London: the visitor stood on a Now page with no word on it (the one line that says why was inside Search), and
+// stood on it again at every return. The picker takes the visitor back and says so where its other device words go.
+export const OUTSIDE = 'No forecast for where you are. Enter a city or ZIP code instead.';
+/** Whether the page gives the device's place up for the picker: only the device's own place, only once the service has said it is outside. */
+export const outsideForecast = (placeId: string | null | undefined, state: string | null | undefined): boolean => placeId === 'here' && state === 'outside-us';
 const TIMEOUT = 'Finding your location took too long. Try again or enter a city or ZIP code.';
 const FAILED = 'Your location is unavailable. Try again or enter a city or ZIP code.';
 const LIMIT = 10_000;

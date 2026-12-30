@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { afterFrames, DENIED, locate, watchRevocation } from '../src/app/location/device';
+import { afterFrames, DENIED, locate, OUTSIDE, outsideForecast, watchRevocation } from '../src/app/location/device';
 import { createManualClock } from '../src/core/liveClock';
 import { findLocations, devicePlace, lookupPlace } from '../src/app/location/lookup';
 import { readLocation, rememberLocation } from '../src/app/location/preference';
@@ -207,6 +207,19 @@ describe('Visitor launch, independent of film and renderer', () => {
     end();
     status.dispatchEvent(new Event('change'));
     expect(revoked).toHaveBeenCalledOnce();
+  });
+});
+
+describe('A device where the weather service has no forecast', () => {
+  it('gives up only the device\'s own place, only on the service\'s word that it is outside', () => {
+    expect(outsideForecast('here', 'outside-us')).toBe(true);
+    for (const state of ['loading', 'offline', 'source-down', 'location-off', 'stale', null, undefined]) expect(outsideForecast('here', state)).toBe(false);
+    expect(outsideForecast('denver-co', 'outside-us')).toBe(false);
+    expect(outsideForecast('zip-80202', 'outside-us')).toBe(false);
+    expect(outsideForecast(null, 'outside-us')).toBe(false);
+  });
+  it('says why in the picker, and names no builder', () => {
+    expect(OUTSIDE).toBe('No forecast for where you are. Enter a city or ZIP code instead.');
   });
 });
 

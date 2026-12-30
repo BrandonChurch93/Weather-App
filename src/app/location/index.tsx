@@ -7,7 +7,7 @@ import { findLocations } from './lookup';
 import { startLocation } from './start';
 import './location.css';
 
-export { watchRevocation } from './device';
+export { watchRevocation, OUTSIDE, outsideForecast } from './device';
 export { lookupPlace, findLocations } from './lookup';
 export { rememberLocation, readLocation } from './preference';
 
@@ -15,11 +15,13 @@ interface LocationPickerProps {
   clock: InjectedClock;
   autoStart?: boolean;
   initialId?: string | null;
+  /** A word the picker opens with (the device's place had no forecast). With it nothing is asked of the device until the visitor asks. */
+  said?: string;
   onSelect: (place: LivePlace, restore?: boolean) => void;
   onClose?: () => void;
 }
 
-export function LocationPicker({ clock, autoStart = false, initialId, onSelect, onClose }: LocationPickerProps) {
+export function LocationPicker({ clock, autoStart = false, initialId, said = '', onSelect, onClose }: LocationPickerProps) {
   const input = useRef<HTMLInputElement>(null);
   const select = useRef(onSelect);
   select.current = onSelect;
@@ -29,7 +31,7 @@ export function LocationPicker({ clock, autoStart = false, initialId, onSelect, 
   const [rows, setRows] = useState<LivePlace[]>([]);
   const [active, setActive] = useState(-1);
   const [locating, setLocating] = useState(false);
-  const [message, say] = useState('');
+  const [message, say] = useState(said);
   const [retry, setRetry] = useState(false);
 
   function stop() {
@@ -54,6 +56,7 @@ export function LocationPicker({ clock, autoStart = false, initialId, onSelect, 
   }
   useEffect(() => {
     const current = ++epoch.current;
+    if (said) return () => { ++epoch.current; cancel.current(); };
     if (autoStart) void startLocation(initialId).then(result => {
       if (current !== epoch.current) return;
       if (result === 'locate') request();
@@ -64,7 +67,7 @@ export function LocationPicker({ clock, autoStart = false, initialId, onSelect, 
     });
     else input.current?.focus();
     return () => { ++epoch.current; cancel.current(); };
-  }, [autoStart, initialId]);
+  }, [autoStart, initialId, said]);
 
   function search(value: string) {
     stop();
