@@ -3337,6 +3337,51 @@ function resetVisitorGraphics() {
       }
     };
     /**
+     * THE WEATHER'S MOVES, WARMED BEHIND THE PAGE IN SIGHT (P13c; root's order of Dec 30, 2026, 1:55 PM MT). What a body
+     * wears part-way through a change of weather is met by no door and no change of view: MEASURED Dec 30, 2026 (a
+     * rented Tesla T4 with nothing kept by the driver, the visitor's page, Denver to Thunderstorm): four of a body's
+     * vapour, 15.8 s of the page's thread in R37, 16.8 to 17.5 s of standing picture in P12. So where the card builds
+     * off the page (KHR_parallel_shader_compile, `offPage`; without it nothing here runs), once the cover has handed over,
+     * the second list is over and the page is at rest with no finger on it, the frames of the change from the page in
+     * sight to each other weather (`WARM_KINDS`, at `MOVE_SHARES` up to the arrived page) are tried as a change of view
+     * is in sight (`trySightMove`): ONE A TICK, ahead of the page's own frame, nothing drawn to the canvas, the card
+     * polled (COMPLETION_STATUS) and not waited for, and no try while it builds. A tap ends it; it goes on from the page
+     * arrived at. Not met here: what a change of SIZE wears (another layout's targets and lists).
+     */
+    const WARM_KINDS: readonly string[] = ['sunny', 'partly_cloudy', 'cloudy', 'rain', 'showers', 'rainbow', 'heavy_rain', 'thunderstorm', 'snow', 'blizzard', 'ice', 'fog', 'haze', 'smoke', 'dust', 'windy', 'hot', 'cold', 'clear_night', 'stars', 'full_moon', 'northern_lights', 'partly_cloudy_night'];
+    const kindsTried = new Set<string>();
+    let kindsRun: { list: (readonly [string, number])[]; at: number; tries: number; asked: number; from: number; key: string; notes: number } | null = null;
+    const kindsKey = (): string => `${JSON.stringify(store.address())}|${graphics?.mode() ?? ''}|${frameWidth()}x${frameHeight()}`;
+    /** True: frames of a change of weather from the page in sight are still to be tried. Writes the list for a page at its first call. */
+    const kindsDue = (): boolean => {
+      if (!visitor || !fenced || !asksFirst || !offPage || !quickMoves || !visitorFrameReady || !afterOver || !graphics || graphics.mode() === 'light') return false;
+      const key = kindsKey();
+      if (kindsRun === null || kindsRun.key !== key) {
+        const here = store.address().kind;
+        const list: (readonly [string, number])[] = [];
+        for (const kind of WARM_KINDS) if (kind !== here) for (const share of MOVE_SHARES) if (share <= 1.01 && !kindsTried.has(`${key} ${kind}@${share}`)) list.push([kind, share]);
+        kindsRun = { list, at: 0, tries: 0, asked: 0, from: wallMs(), key, notes: 0 };
+      }
+      return kindsRun.at < kindsRun.list.length;
+    };
+    const tryKindMove = (): void => {
+      const run = kindsRun!, [kind, share] = run.list[run.at]!;
+      const began = wallMs(), before = three.info.programs?.length ?? 0;
+      let whole = true;
+      try { whole = tryFrame(() => { live.rehearseKind(kind, share); }, `weather ${kind}`); } catch { whole = true; }
+      const asked = (three.info.programs?.length ?? 0) - before;
+      run.asked += asked;
+      run.tries += 1;
+      sightTick = true;
+      if (whole || run.tries >= MOVE_MOST_TRIES) {
+        kindsTried.add(`${run.key} ${kind}@${share}`); run.at += 1; run.tries = 0;
+        const next = run.list[run.at];
+        if (next === undefined || next[0] !== kind) uxNote(`weather warmed behind the page in sight: ${kind} (${Math.round(wallMs() - run.from)} ms, the card asked for ${run.asked} so far, ${three.info.programs?.length ?? 0} programs)`);
+      }
+      heavySlice('a change of weather tried behind the page in sight', { part: `${kind}@${share}`, said: whole ? 'whole' : 'asked' }, wallMs() - began);
+      if (run.at >= run.list.length) uxNote(`the weather's moves from the page in sight warmed behind it: ${run.list.length} frames, the card asked for ${run.asked}, ${Math.round(wallMs() - run.from)} ms`);
+    };
+    /**
      * THE MAP'S LAND IS MADE BEHIND THE SIMPLE PICTURE TOO. A tab one tap away is made there by asking the card for
      * its programs (`visitorWarmPlans`, 'ask'), and a slab one tap away was met for what needs no file alone
      * (`'empty'`): the land's body, its lighter bodies, its pictures and its buffers were made by the Map's first
@@ -3869,6 +3914,11 @@ function resetVisitorGraphics() {
       // At rest in sight after a change of level: one frame of a change of view from here is tried, ahead of the page's own (`sightMovesDue`).
       if (visitor && visitorFrameReady && !triedNow && afterOver && covering === null && readingsWait === null && ahead === null && live.moveNow() === null && !live.moveDue() && visitorStill(SIGHT_MOVES_STILL_MS) && sightMovesDue() && !cardBuilds() && readBuilt()) {
         trySightMove();
+        if (runtimeEvents.signal.aborted || disposed) return;
+      }
+      // P13c: then the changes of weather from the page in sight (`kindsDue`), one a tick, the card at rest and read.
+      if (visitor && visitorFrameReady && !triedNow && !sightTick && afterOver && covering === null && readingsWait === null && ahead === null && live.moveNow() === null && !live.moveDue() && visitorStill(SIGHT_MOVES_STILL_MS) && !sightMovesDue() && kindsDue() && !cardBuilds() && readBuilt()) {
+        tryKindMove();
         if (runtimeEvents.signal.aborted || disposed) return;
       }
       pointerFrame();

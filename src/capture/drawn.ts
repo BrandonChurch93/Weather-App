@@ -401,6 +401,12 @@ export interface Runtime {
   /** The parts another screen of the address in hand draws at rest (the page's own layout, kind and place); empty where the view has no world. */
   partsAt(route: Address['route']): string[];
   /**
+   * P13c: a frame of a change of WEATHER from the page in hand to `kind` (its kind-to-kind move), `share` of the move's
+   * time gone (past 1: the weather arrived, at rest), staged as `rehearse` stages a change of view. False where there is
+   * nothing to hand, or the page already shows that kind.
+   */
+  rehearseKind(kind: string, share: number): boolean;
+  /**
    * A FRAME OF A CHANGE OF VIEW NOT YET ASKED FOR, handed to the world as a frame of that move would be (a live page
    * alone; src/app/main.tsx, `rehearsed`): from one screen of the address in hand to another, `share` of the move's
    * time gone. The page's own state (the mover, the motion time, the address, what the frame drawn last was) is set
@@ -1844,6 +1850,30 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     partsOf: () => (world ? [...new Set(warmFrames().flatMap((one) => one.parts))] : []),
     dataMoved: () => { warmHeld = null; },
     restParts: () => (world ? [...new Set((warmFrames()[0]?.frame.objects ?? []).map((object) => object.part))] : []),
+    rehearseKind: (kind, share) => {
+      if (!world || !clock || built === INTERFACE_VIEW || address.mode !== 'live' || mover.reducedMotion) return false;
+      const rest = shownOf(address);
+      if (rest.address.kind === kind) return false;
+      const next: Shown = { ...rest, address: { ...rest.address, kind } };
+      const at = Math.max(share, 0);
+      let begun = options.visitorMotion ? followVisitor(moverAt(rest), next, motionBars, { elapsedMs: 0, first: false, underFinger: false }) : moverOfLiveFrame(moverAt(rest), next, motionBars, false);
+      const leg = begun.legs[begun.legs.length - 1];
+      if (!leg) return false;
+      let bars = motionBars;
+      if (leg.visitor) begun = at >= 1 ? moverAt(next) : { ...begun, legs: [...begun.legs.slice(0, -1), { ...leg, visitor: { ...leg.visitor, share: at } }] };
+      else {
+        bars = leg.startedAtBars + at * (legState(leg, leg.startedAtBars).endBars - leg.startedAtBars);
+        if (at >= 1) begun = moverOfLiveFrame(begun, next, bars, false);
+      }
+      const now = { mover, motionBars, address, faceDrawn, eventMoves: eventMoves.map((one) => ({ ...one })), events, eventsDrawn, openingTold, needleTold, objectsDrawn, seenDrawn };
+      mover = begun; motionBars = bars; address = { ...next.address, mode: address.mode };
+      try {
+        world.draw(drawnFrame());
+      } finally {
+        ({ mover, motionBars, address, faceDrawn, eventMoves, events, eventsDrawn, openingTold, needleTold, objectsDrawn, seenDrawn } = now);
+      }
+      return true;
+    },
     // A visitor's page (src/app/main.tsx, `soonParts`): the parts another screen of the address in hand draws at rest, so
     // the views one tap away can be made before they are asked for. Staged without a face; nothing is made or drawn.
     rehearse: (from, to, share) => {
