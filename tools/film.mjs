@@ -238,7 +238,7 @@ if (checkWanted && (!Number.isInteger(checkPoints) || checkPoints < 2 || checkPo
 if (flag('cuts-only') && (!FINAL || shotsWanted !== null)) refuse('--cuts-only makes the final\'s two cuts: it goes with --final WxH and without --shots.');
 if (!Number.isInteger(every) || every < 1) refuse(`--every takes a whole number of film frames, 1 or more; it was given \`${arg('every')}\`.`);
 if (FINAL) {
-  for (const name of ['standins', 'pins-noted', 'prompt-fallback']) if (flag(name)) refuse(`--${name} is a preview's choice, never the final's.`);
+  for (const name of ['standins', 'prompt-fallback']) if (flag(name)) refuse(`--${name} is a preview's choice, never the final's.`);
   if (arg('prompt-from') !== null) refuse('--prompt-from takes a preview\'s Part 0; the final\'s is made by the skill at the final\'s own size.');
   if (arg('stills') !== null) refuse('--stills makes no film; it is not given with --final.');
   if (whole && !checkWanted && !existsSync(join(ROOT, cut.music.file))) refuse(`--final: ${cut.music.file} is not on this machine, and the final's two cuts carry it.`);
