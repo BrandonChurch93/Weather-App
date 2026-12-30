@@ -89,7 +89,42 @@ export async function weather(layer: Layer, ms: number, step: number, showcase: 
 const temperature = [[63,113,213], [69,169,208], [195,205,148], [240,164,85], [220,84,62]];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
+/**
+ * THE MAP'S PICTURE IS PAINTED ONCE FOR WHAT IT IS PAINTED FROM. The Map's page is made anew at each coming of the Map
+ * and at each minute of the place's clock, and each time it painted its land bare and then, the field read, its land
+ * with the field: every pixel of the picture worked out again on the page's thread, in the frames of the change of
+ * view. MEASURED Dec 29, 2026 (software drawing, 390 by 844 at 3, 820 by 1180 and 1440 by 900, the canvas's draws left
+ * out, a picture of 1024 by 603): the bare land 9 to 14 ms in the tick of the tap, the land with its field 20 to 34 ms
+ * some 140 to 360 ms after it, at every coming of the Map (3 of 3 on the phone, 1 of 1 on each of the others).
+ * What is painted turns on the land (`base`), the layer's name, the field's grid, the layer's numbers and the field's
+ * picture alone, so the last picture painted bare and the last painted with a field are kept, each with what it was
+ * painted from, and a painting from the same is those bytes laid again: the same to the byte (tests/light-map.test.ts).
+ * A field's picture is the same where it is the same object or holds the same bytes (a field read again is decoded
+ * again). Two pictures are kept, about 2.5 MB each at that size.
+ */
+interface Painted { base: Base; layer: Layer; of: string; picture: LayerRead['picture'] | null; out: Uint8ClampedArray; ok: boolean }
+let paintedBare: Painted | null = null, paintedField: Painted | null = null;
+const samePicture = (a: LayerRead['picture'], b: LayerRead['picture']): boolean => {
+  if (a === b) return true;
+  if (a.width !== b.width || a.height !== b.height || a.channels !== b.channels || a.data.length !== b.data.length) return false;
+  for (let i = 0; i < a.data.length; i++) if (a.data[i] !== b.data[i]) return false;
+  return true;
+};
+
 export function paint(base: Base, layer: Layer, field: LayerRead | null, out: Uint8ClampedArray) {
+  const of = field ? JSON.stringify([field.meta.grid, field.meta.layers[layer === 'temperature' ? 'temp' : layer] ?? null]) : '';
+  const kept = field ? paintedField : paintedBare;
+  if (kept && kept.base === base && kept.out.length === out.length && (!field || (kept.layer === layer && kept.of === of && samePicture(kept.picture!, field.picture)))) {
+    out.set(kept.out);
+    return kept.ok;
+  }
+  const ok = paintWhole(base, layer, field, out);
+  const painted: Painted = { base, layer, of, picture: field ? field.picture : null, out: out.slice(), ok };
+  if (field) paintedField = painted; else paintedBare = painted;
+  return ok;
+}
+
+function paintWhole(base: Base, layer: Layer, field: LayerRead | null, out: Uint8ClampedArray) {
   const { lines: { width, height, data }, box } = base;
   const key = layer === 'temperature' ? 'temp' : layer;
   const def = field?.meta.layers[key];

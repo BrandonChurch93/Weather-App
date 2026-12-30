@@ -46,4 +46,39 @@ describe('visitor map', () => {
       expect(out.every((v, i) => v === bare[i])).toBe(true);
     }
   });
+
+  // The picture painted last is kept with what it was painted from (src/ui/lightMap/raster.ts, `paint`): a painting
+  // from the same is the same bytes, and one from a field that differs by a byte is worked out anew.
+  it('paints the same bytes again from the same field, and anew from a field that differs', async () => {
+    const width = 180, height = 106;
+    const lines = { width, height, data: new Uint8ClampedArray(width * height * 4) } as ImageData;
+    for (let i = 0; i < lines.data.length; i += 4) { lines.data[i] = 255; lines.data[i + 1] = 255; }
+    const base = { grid, box, lines };
+    const file = sheet.cutBy.meta.replace('meta.json', 'cloud.png');
+    const first = new Uint8ClampedArray(lines.data.length), again = new Uint8ClampedArray(lines.data.length), other = new Uint8ClampedArray(lines.data.length);
+    const read = { meta, picture: await decodePng(readFileSync(file)) };
+    expect(paint(base, 'cloud', read, first)).toBe(true);
+    // The same object, then the same file decoded again: the kept bytes.
+    expect(paint(base, 'cloud', read, again)).toBe(true);
+    expect(again.every((v, i) => v === first[i])).toBe(true);
+    again.fill(7);
+    expect(paint(base, 'cloud', { meta, picture: await decodePng(readFileSync(file)) }, again)).toBe(true);
+    expect(again.every((v, i) => v === first[i])).toBe(true);
+    // A field that differs is painted from itself: as a land that never painted before paints it.
+    const changed = await decodePng(readFileSync(file));
+    for (let i = 0; i < changed.data.length; i++) changed.data[i] = changed.data[i] === 40 ? 41 : 40;
+    expect(paint(base, 'cloud', { meta, picture: changed }, other)).toBe(true);
+    const fresh = new Uint8ClampedArray(lines.data.length);
+    expect(paint({ ...base }, 'cloud', { meta, picture: changed }, fresh)).toBe(true);
+    expect(other.every((v, i) => v === fresh[i])).toBe(true);
+    expect(other.some((v, i) => v !== first[i])).toBe(true);
+    // Another layer of the same land, and the bare land between: neither takes the other's picture.
+    const bare = new Uint8ClampedArray(lines.data.length), bareAgain = new Uint8ClampedArray(lines.data.length);
+    expect(paint(base, 'cloud', null, bare)).toBe(false);
+    expect(paint(base, 'wind', null, bareAgain)).toBe(false);
+    expect(bareAgain.every((v, i) => v === bare[i])).toBe(true);
+    expect(bare.some((v, i) => v !== first[i])).toBe(true);
+    expect(paint(base, 'cloud', read, again)).toBe(true);
+    expect(again.every((v, i) => v === first[i])).toBe(true);
+  });
 });
