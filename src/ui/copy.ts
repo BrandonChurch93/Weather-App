@@ -56,7 +56,7 @@ export const copy = {
   },
 
   /** Row 1. Canonical: tab pill; Back pill ("‹ Now", "‹ Map", "‹ Places"). No short form. */
-  tab: { now: 'Now', map: 'Map', places: 'Places' },
+  tab: { now: 'Now', forecast: visitorNavigationCopy.forecast, map: 'Map', places: 'Places' },
   /** Row 1. The Back pill: "‹ Now", "‹ Map", "‹ Places". Takes a word of `copy.tab`. */
   backTo: (tab: string): string => `‹ ${tab}`,
 

@@ -81,9 +81,9 @@ export interface InterfacePanels {
   unsized: string[];
 }
 
-const TABS: readonly Tab[] = ['now', 'map', 'places'];
+const TABS: readonly Tab[] = ['now', 'forecast', 'map', 'places'];
 const TAB_OF: Partial<Record<Route, Tab>> = {
-  now: 'now', tonight: 'now', week: 'now', wind: 'now', humidity: 'now', pressure: 'now', sun: 'now', moon: 'now',
+  now: 'now', tonight: 'forecast', week: 'forecast', wind: 'now', humidity: 'now', pressure: 'now', sun: 'now', moon: 'now',
   map: 'map', storm: 'map', warning: 'map', places: 'places', sources: 'places',
 };
 /** The tab a route belongs to, or null (Search has none of its own). */

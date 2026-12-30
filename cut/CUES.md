@@ -3,7 +3,7 @@
 Made by `npm run cut` from `cut/cues.json` and `cut/MAP.json`. Never edited by hand: change the cue sheet and run the command again.
 
 - The body: 6600 frames, 110 s at 60 frames a second (`film.bodySeconds`, `film.fps`). The music starts on frame 0.
-- 23 shots, 67 cues, 9 parts, 46 bars and the ring-out.
+- 22 shots, 67 cues, 9 parts, 46 bars and the ring-out.
 - A frame is the one that holds the instant of its beat, so a cut stands on the frame of its beat or the frame before, never the frame after.
 - The music there: what the map has on that eighth note. "nothing new" means no drum hit starts there.
 - The part `prompt` is before the music, in the With Prompt cut only, and has no cue here.
@@ -19,7 +19,7 @@ Frames 0 to 548, 9.150 s, bars 1 to 4.
 | `street:rain` | 3.1 | 4.581 | 274 | nothing new | Cut: iPad, the night ahead. The page is whole, as tall as the frame, on the frosted stage. The hour sculptures stand above the ribbon. A hard cut: shot 2 starts. |
 | `street:pocket` | 4.1 | 6.866 | 411 | nothing new | The hour sculptures glint in order from now, one on each half beat of the bar. Fires glint on tonight, hour sculptures. |
 
-## Part 2. Two readings: humidity, then pressure (LAB, product first; was the sea and sky; was the home screen)
+## Part 2. Humidity, then the hurricane close (FILM SHOWCASE R37, Dec 30, 2026 (Brandon's notes relayed by /root, 11:21 AM MT): was humidity then pressure; was the sea and sky; was the home screen)
 
 Frames 549 to 1096, 9.133 s, bars 5 to 8.
 
@@ -27,8 +27,9 @@ Frames 549 to 1096, 9.133 s, bars 5 to 8.
 | --- | --- | --- | --- | --- | --- |
 | `home:phone` | 5.1 | 9.152 | 549 | nothing new | Cut: desktop, Humidity, the whole frame. The glass drop stands over the water with its reading and the hours ahead. A hard cut: shot 3 starts. |
 | `home:wake` | 6.1 | 11.438 | 686 | nothing new | Humidity holds to be read. A gust: a cat's paw crosses the water under the drop. Fires gust on rainbow. |
-| `home:glint` | 7.1 | 13.724 | 823 | nothing new | Cut: desktop, Pressure, the whole frame. The glass barometer stands over the water with its reading and the hours ahead. A hard cut: shot 4 starts. |
-| `home:tap` | 8.3 | 17.152 | 1029 | nothing new | Two beats before the beat enters. Pressure holds to be read. Fixed: it may not be moved. |
+| `home:glint` | 7.1 | 13.724 | 823 | nothing new | Cut: the hurricane, close, no interface: the world's own close view with the close-ups' slow push. (Was Pressure on desktop, the glass barometer: no dial in the film). A hard cut: shot 4 starts. Kind: hurricane. |
+| `home:tear` | 7.2 | 14.295 | 857 | nothing new | A gust tears the rain sideways. Fires gust on hurricane (on the beat: start). |
+| `home:tap` | 8.3 | 17.152 | 1029 | nothing new | Two beats before the beat enters. The hurricane holds. Fixed: it may not be moved. |
 
 ## Part 3. The app opens on Now (LAB, product first: at iPad size, the page whole, on the frosted stage)
 
@@ -54,15 +55,16 @@ Frames 1509 to 2056, 9.133 s, bars 12 to 15.
 | `hand:push` | 15.1 | 32.009 | 1920 | kick | The page holds to be read: the ring of hours, the readings, the week. |
 | `hand:drip` | 15.3 | 33.152 | 1989 | kick | A drop swells under the cloud and lets go on the beat. Fires drip on rainbow (on the beat: the let-go). |
 
-## Part 5. The roll and the drop: Wind (LAB, product first; was three sizes)
+## Part 5. The roll and the drop: the tornado, close (FILM SHOWCASE R37, Dec 30, 2026 (Brandon's notes relayed by /root, 11:21 AM MT): was Wind; was three sizes)
 
 Frames 2057 to 2468, 6.867 s, bars 16 to 18.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
 | `sizes:phone` | 16.1 | 34.295 | 2057 | snare | The snare roll. iPad Now, the page whole, at rest. The sun breaks under the cloud and its light crosses the water through the roll. Fixed: it may not be moved. Fires sunbreak on rainbow (on the beat: start of the rise). |
-| `sizes:desktop` | 17.1 | 36.581 | 2194 | kick and snare | Cut, on the drop: desktop, Wind, the whole frame. The glass compass and its wind. New footage: no screen of bars 1 to 16 is shown again before the desk. A hard cut: shot 6 starts. Fixed: it may not be moved. |
-| `sizes:gust` | 18.1 | 38.866 | 2331 | kick and snare | Wind holds to be read. A gust: a cat's paw crosses the water under the compass. Fires gust on rainbow. |
+| `sizes:desktop` | 17.1 | 36.581 | 2194 | kick and snare | Cut, on the drop: the tornado, close, no interface. The funnel is on its way down. (Was Wind on desktop, the glass compass: no dial in the film). A hard cut: shot 6 starts. Fixed: it may not be moved. Kind: tornado. |
+| `sizes:touchdown` | 17.4 | 38.295 | 2297 | kick and snare | The funnel touches down on the beat. Fires funnel.touch on tornado (on the beat: the touch; it starts on 17.1). |
+| `sizes:gust` | 18.1 | 38.866 | 2331 | kick and snare | The tornado holds, close. |
 
 ## Part 6. The tour: the sun, the moon, the Map (LAB, product first: every screen new)
 
@@ -79,49 +81,47 @@ Frames 2469 to 3290, 13.700 s, bars 19 to 24.
 | `tour:play` | 23.3 | 51.438 | 3086 | kick and snare | The time bar's knob starts to run, one hour on each beat. Each hour label lights as the knob passes it and the country's weather moves with it. Fires time bar, one hour step per beat on map, time bar. |
 | `tour:steps` | 24.1 | 52.581 | 3154 | kick and snare | The knob is on the second hour. It goes on, an hour a beat, to the sixth hour at the cut. Fires time bar, one hour step per beat (steps 2 to 6) on map, time bar. |
 
-## Part 7. The desk
+## Part 7. The desk (FILM SHOWCASE R37, Dec 30, 2026 (Brandon's notes relayed by /root, 11:21 AM MT): the northern lights at rest from the first frame, then a cut to the thunderstorm; no change of kind on the screens)
 
 Frames 3291 to 4388, 18.300 s, bars 25 to 32.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `desk:dark` | 25.1 | 54.866 | 3291 | kick and snare | Cut: the dark room. Three devices, one clear night sky on all three. A hard cut: shot 10 starts. Fixed: it may not be moved. |
-| `desk:stars` | 25.3 | 56.009 | 3360 | nothing new | Stars brighten in turn on all three screens. Fires twinkle on clear_night. |
-| `desk:lights` | 26.1 | 57.152 | 3429 | nothing new | The sky on all three changes to the northern lights over this bar. Fires kind to kind on northern_lights. |
+| `desk:dark` | 25.1 | 54.866 | 3291 | kick and snare | Cut: the dark room. Three devices, the northern lights already at rest on all three, the moon in place and still from the first frame. No clear night and no change of kind into the lights. A hard cut: shot 10 starts. Fixed: it may not be moved. |
+| `desk:stars` | 25.3 | 56.009 | 3360 | nothing new | The northern lights hold on all three screens. |
+| `desk:lights` | 26.1 | 57.152 | 3429 | nothing new | The northern lights hold on all three screens, the moon still. |
 | `desk:surge` | 27.1 | 59.438 | 3566 | nothing new | The northern lights surge on all three screens and colour the desk. Fires aurora.surge on northern_lights. |
-| `desk:gather` | 28.1 | 61.724 | 3703 | nothing new | The storm gathers: all three change to the thunderstorm over this bar. Its lightning is held off. Fires kind to kind on thunderstorm. Held off from here until a cue fires them: lightning.strike, lightning.glow. |
+| `desk:gather` | 28.1 | 61.724 | 3703 | nothing new | Cut: the same three screens on the thunderstorm, at rest. Its lightning is held off. A cut, not a change of kind. A hard cut: shot 11 starts. Held off from here until a cue fires them: lightning.strike, lightning.glow. |
 | `desk:strike` | 29.1 | 64.009 | 3840 | nothing new | Lightning in all three clouds, in the same frame, lights the room. The first lightning of the film. Fixed: it may not be moved. Fires lightning.strike on thunderstorm. |
 | `desk:glow` | 30.1 | 66.295 | 3977 | nothing new | Light flickers deep inside the three clouds. Fires lightning.glow on thunderstorm. |
 | `desk:dive` | 31.1 | 68.581 | 4114 | nothing new | The film camera starts into the monitor: slowly through the near silence, faster with the riser. Fixed: it may not be moved. Film camera: dive. |
 | `desk:glow2` | 31.3 | 69.724 | 4183 | nothing new | The clouds flicker again, nearer. Fires lightning.glow on thunderstorm. |
 | `desk:glow3` | 32.2 | 71.438 | 4286 | nothing new | The clouds flicker a third time as the riser starts; the monitor's cloud fills the frame. Fires lightning.glow on thunderstorm. |
 
-## Part 8. The close-ups
+## Part 8. The close-ups (FILM SHOWCASE R37, Dec 30, 2026 (Brandon's notes relayed by /root, 11:21 AM MT): the tornado and the hurricane moved up to bars 17 and 7; their two bars to Sunny and Snow; the one-beat run stays on bar 40, the bar with the muted downbeat)
 
 Frames 4389 to 6170, 29.700 s, bars 33 to 45.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
 | `closeups:first` | 33.1 | 73.152 | 4389 | kick and snare | The dive ends a hand's width from the storm cloud and the cloud strikes. No interface from here. Not a cut. Fixed: it may not be moved. Fires lightning.strike on thunderstorm. |
-| `closeups:sunny` | 34.1 | 75.438 | 4526 | kick and snare | Cut: sunny. The sun flares through the glass; all its rays are lit by 34.3. A hard cut: shot 11 starts. Kind: sunny. Fires flare on sunny (on the beat: start). |
-| `closeups:full_moon` | 35.1 | 77.724 | 4663 | kick and snare | Cut: full_moon. A hard cut: shot 12 starts. Kind: full_moon. |
-| `closeups:glint` | 35.3 | 78.867 | 4731 | kick and snare | A glint runs the moon's rim. Fires glint on full_moon (on the beat: peak). |
-| `closeups:snow` | 36.1 | 80.009 | 4800 | kick | Cut: snow. Frost starts to grow across the glass and grows through the bar. A hard cut: shot 13 starts. Kind: snow. Fires frost.grow on snow (on the beat: start). |
-| `closeups:hot` | 37.1 | 82.295 | 4937 | kick and snare | Cut: hot. A hard cut: shot 14 starts. Kind: hot. |
-| `closeups:mercury` | 37.2 | 82.867 | 4971 | kick and snare | The mercury runs up, overshoots on the beat and sets. Fires mercury.set on hot (on the beat: the overshoot; it starts on 37.1). |
-| `closeups:showers` | 38.1 | 84.581 | 5074 | kick and snare | Cut: showers. A hard cut: shot 15 starts. Kind: showers. |
-| `closeups:drip` | 38.3 | 85.724 | 5143 | kick and snare | A drop swells under the cloud and lets go on the beat. Fires drip on showers (on the beat: the let-go). |
-| `closeups:blizzard` | 39.1 | 86.867 | 5211 | kick and snare | Cut: blizzard. A hard cut: shot 16 starts. Kind: blizzard. |
-| `closeups:whiteout` | 39.2 | 87.438 | 5246 | kick and snare | A gust drives the snow across the frame. Fires gust on blizzard (on the beat: start). |
-| `closeups:run` | 40.1 | 89.152 | 5349 | nothing new | Cut: smoke. The sun flares red through the smoke. The fast run: four shots on the four beats of the bar. A hard cut: shot 17 starts. Kind: smoke. Fires flare on smoke (on the beat: start). |
-| `closeups:run2` | 40.2 | 89.724 | 5383 | hat | Cut: ice. A drop lets go from the ice. A hard cut: shot 18 starts. Kind: ice. Fires drip on ice (on the beat: the let-go). |
-| `closeups:run3` | 40.3 | 90.295 | 5417 | nothing new | Cut: dust. A gust lifts the dust. A hard cut: shot 19 starts. Kind: dust. Fires gust on dust (on the beat: start). |
-| `closeups:run4` | 40.4 | 90.867 | 5451 | nothing new | Cut: heavy_rain. A sheet of rain crosses. A hard cut: shot 20 starts. Kind: heavy_rain. Fires sheet on heavy_rain (on the beat: start). |
-| `closeups:tornado` | 41.1 | 91.438 | 5486 | kick and snare | Cut: tornado. The funnel is on its way down. A hard cut: shot 21 starts. Kind: tornado. |
-| `closeups:touchdown` | 41.4 | 93.152 | 5589 | kick and snare | The funnel touches down on the beat. Fires funnel.touch on tornado (on the beat: the touch; it starts on 41.1). |
-| `closeups:hurricane` | 42.1 | 93.724 | 5623 | kick and snare | Cut: hurricane. A hard cut: shot 22 starts. Kind: hurricane. |
-| `closeups:tear` | 42.2 | 94.295 | 5657 | kick | A gust tears the rain sideways. Fires gust on hurricane (on the beat: start). |
-| `closeups:back` | 43.1 | 96.009 | 5760 | kick and snare | Cut: the glass cloud in the evening rain of the moment, close. No bow yet. A hard cut: shot 23 starts. Kind: rainbow. Held off from here until a cue fires them: bow.shoot. |
+| `closeups:sunny` | 34.1 | 75.438 | 4526 | kick and snare | Cut: sunny. The sun flares through the glass; all its rays are lit by 34.3. Held two bars. A hard cut: shot 12 starts. Kind: sunny. Fires flare on sunny (on the beat: start). |
+| `closeups:paw` | 35.1 | 77.724 | 4663 | kick and snare | The sun holds, close. A gust: a cat's paw crosses the water under it. Fires gust on sunny (on the beat: start). |
+| `closeups:full_moon` | 36.1 | 80.009 | 4800 | kick | Cut: full_moon. A hard cut: shot 13 starts. Kind: full_moon. |
+| `closeups:glint` | 36.3 | 81.152 | 4869 | kick and snare | A glint runs the moon's rim. Fires glint on full_moon (on the beat: peak). |
+| `closeups:snow` | 37.1 | 82.295 | 4937 | kick and snare | Cut: snow. Frost starts to grow across the glass and grows on. Held two bars. A hard cut: shot 14 starts. Kind: snow. Fires frost.grow on snow (on the beat: start). |
+| `closeups:flurry` | 38.1 | 84.581 | 5074 | kick and snare | Snow holds, close. A gust: a cat's paw crosses the water under the cloud. Fires gust on snow (on the beat: start). |
+| `closeups:hot` | 39.1 | 86.867 | 5211 | kick and snare | Cut: hot. A hard cut: shot 15 starts. Kind: hot. |
+| `closeups:mercury` | 39.2 | 87.438 | 5246 | kick and snare | The mercury runs up, overshoots on the beat and sets. Fires mercury.set on hot (on the beat: the overshoot; it starts on 39.1). |
+| `closeups:run` | 40.1 | 89.152 | 5349 | nothing new | Cut: smoke. The sun flares red through the smoke. The fast run: four shots on the four beats of the bar. A hard cut: shot 16 starts. Kind: smoke. Fires flare on smoke (on the beat: start). |
+| `closeups:run2` | 40.2 | 89.724 | 5383 | hat | Cut: ice. A drop lets go from the ice. A hard cut: shot 17 starts. Kind: ice. Fires drip on ice (on the beat: the let-go). |
+| `closeups:run3` | 40.3 | 90.295 | 5417 | nothing new | Cut: dust. A gust lifts the dust. A hard cut: shot 18 starts. Kind: dust. Fires gust on dust (on the beat: start). |
+| `closeups:run4` | 40.4 | 90.867 | 5451 | nothing new | Cut: heavy_rain. A sheet of rain crosses. A hard cut: shot 19 starts. Kind: heavy_rain. Fires sheet on heavy_rain (on the beat: start). |
+| `closeups:showers` | 41.1 | 91.438 | 5486 | kick and snare | Cut: showers. A hard cut: shot 20 starts. Kind: showers. |
+| `closeups:drip` | 41.3 | 92.581 | 5554 | kick | A drop swells under the cloud and lets go on the beat. Fires drip on showers (on the beat: the let-go). |
+| `closeups:blizzard` | 42.1 | 93.724 | 5623 | kick and snare | Cut: blizzard. A hard cut: shot 21 starts. Kind: blizzard. |
+| `closeups:whiteout` | 42.2 | 94.295 | 5657 | kick | A gust drives the snow across the frame. Fires gust on blizzard (on the beat: start). |
+| `closeups:back` | 43.1 | 96.009 | 5760 | kick and snare | Cut: the glass cloud in the evening rain of the moment, close. No bow yet. A hard cut: shot 22 starts. Kind: rainbow. Held off from here until a cue fires them: bow.shoot. |
 | `closeups:bow` | 43.2 | 96.581 | 5794 | kick | The rainbow shoots out of the cloud, seen close. It lands on 43.3 and is at rest on 43.4. From the landing the frame pulls back. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). Film camera: pull back. |
 | `closeups:desktop` | 44.1 | 98.295 | 5897 | kick and snare | The pull back reaches the framing of desktop Now. The interface arrives round the cloud and the pane starts to narrow. Fires form on now, desktop. |
 | `closeups:ipad` | 44.3 | 99.438 | 5966 | kick and snare | The pane reaches iPad size and keeps narrowing. Fires size to size on now. |
@@ -151,20 +151,19 @@ Frames 6171 to 6599, 7.150 s, bars 46 to 46.
 | 7 | `tour:sun` | tour | 19.1 | 2469 | 2742 | 274 | 4.567 | 8 |
 | 8 | `tour:moon` | tour | 21.1 | 2743 | 3016 | 274 | 4.567 | 8 |
 | 9 | `tour:map` | tour | 23.1 | 3017 | 3290 | 274 | 4.567 | 8 |
-| 10 | `desk:dark` | desk, closeups | 25.1 | 3291 | 4525 | 1235 | 20.583 | 36 |
-| 11 | `closeups:sunny` | closeups | 34.1 | 4526 | 4662 | 137 | 2.283 | 4 |
-| 12 | `closeups:full_moon` | closeups | 35.1 | 4663 | 4799 | 137 | 2.283 | 4 |
-| 13 | `closeups:snow` | closeups | 36.1 | 4800 | 4936 | 137 | 2.283 | 4 |
-| 14 | `closeups:hot` | closeups | 37.1 | 4937 | 5073 | 137 | 2.283 | 4 |
-| 15 | `closeups:showers` | closeups | 38.1 | 5074 | 5210 | 137 | 2.283 | 4 |
-| 16 | `closeups:blizzard` | closeups | 39.1 | 5211 | 5348 | 138 | 2.300 | 4 |
-| 17 | `closeups:run` | closeups | 40.1 | 5349 | 5382 | 34 | 0.567 | 1 |
-| 18 | `closeups:run2` | closeups | 40.2 | 5383 | 5416 | 34 | 0.567 | 1 |
-| 19 | `closeups:run3` | closeups | 40.3 | 5417 | 5450 | 34 | 0.567 | 1 |
-| 20 | `closeups:run4` | closeups | 40.4 | 5451 | 5485 | 35 | 0.583 | 1 |
-| 21 | `closeups:tornado` | closeups | 41.1 | 5486 | 5622 | 137 | 2.283 | 4 |
-| 22 | `closeups:hurricane` | closeups | 42.1 | 5623 | 5759 | 137 | 2.283 | 4 |
-| 23 | `closeups:back` | closeups, return | 43.1 | 5760 | 6599 | 840 | 14.000 | to the end |
+| 10 | `desk:dark` | desk | 25.1 | 3291 | 3702 | 412 | 6.867 | 12 |
+| 11 | `desk:gather` | desk, closeups | 28.1 | 3703 | 4525 | 823 | 13.717 | 24 |
+| 12 | `closeups:sunny` | closeups | 34.1 | 4526 | 4799 | 274 | 4.567 | 8 |
+| 13 | `closeups:full_moon` | closeups | 36.1 | 4800 | 4936 | 137 | 2.283 | 4 |
+| 14 | `closeups:snow` | closeups | 37.1 | 4937 | 5210 | 274 | 4.567 | 8 |
+| 15 | `closeups:hot` | closeups | 39.1 | 5211 | 5348 | 138 | 2.300 | 4 |
+| 16 | `closeups:run` | closeups | 40.1 | 5349 | 5382 | 34 | 0.567 | 1 |
+| 17 | `closeups:run2` | closeups | 40.2 | 5383 | 5416 | 34 | 0.567 | 1 |
+| 18 | `closeups:run3` | closeups | 40.3 | 5417 | 5450 | 34 | 0.567 | 1 |
+| 19 | `closeups:run4` | closeups | 40.4 | 5451 | 5485 | 35 | 0.583 | 1 |
+| 20 | `closeups:showers` | closeups | 41.1 | 5486 | 5622 | 137 | 2.283 | 4 |
+| 21 | `closeups:blizzard` | closeups | 42.1 | 5623 | 5759 | 137 | 2.283 | 4 |
+| 22 | `closeups:back` | closeups, return | 43.1 | 5760 | 6599 | 840 | 14.000 | to the end |
 
 ## The checks
 
@@ -177,14 +176,14 @@ Frames 6171 to 6599, 7.150 s, bars 46 to 46.
 | `parts-known` | pass | every cue's part is one of film.parts and is the part it is written under |
 | `cue-places` | pass | every cue stands on a bar and beat of the map, or in seconds outside the bars, inside the body |
 | `cue-expects` | pass | the map has what every cue expects at its place |
-| `parts-have-cues` | pass | street 4, home 4, opens 3, hand 7, sizes 3, tour 8, desk 10, closeups 25, return 3 |
+| `parts-have-cues` | pass | street 4, home 5, opens 3, hand 7, sizes 4, tour 8, desk 10, closeups 23, return 3 |
 | `parts-in-order` | pass | in time the parts follow film.parts and no two cues share a frame |
 | `fixed-cues` | pass | home:tap 8.3, opens:arrive 9.1, sizes:phone 16.1, sizes:desktop 17.1, desk:dark 25.1, desk:strike 29.1, desk:dive 31.1, closeups:first 33.1, return:hand 46.1 |
 | `fixed-on-hit` | pass | home:tap frame 1029 (no measured onset in the map at 8.3; the grid is the hit); opens:arrive frame 1097, hit frame 1098; sizes:phone frame 2057, hit frame 2057; sizes:desktop frame 2194, hit frame 2194; desk:dark frame 3291, hit frame 3292; desk:strike frame 3840, hit frame 3840; desk:dive frame 4114 (no measured onset in the map at 31.1; the grid is the hit); closeups:first frame 4389, hit frame 4389; return:hand frame 6171, hit frame 6172 |
 | `bar-change` | pass | every bar from 1 to 46 has a cue |
-| `shots-fit` | pass | 23 shots; the shortest is 1 beat(s), in the bar with the muted downbeat (40); elsewhere at least film.minShotBeats 2 |
-| `max-shots` | pass | 23 shots, film.maxShots 23 |
-| `no-gap-no-overlap` | pass | 23 shots cover frames 0 to 6599 once each |
+| `shots-fit` | pass | 22 shots; the shortest is 1 beat(s), in the bar with the muted downbeat (40); elsewhere at least film.minShotBeats 2 |
+| `max-shots` | pass | 22 shots, film.maxShots 23 |
+| `no-gap-no-overlap` | pass | 22 shots cover frames 0 to 6599 once each |
 | `total` | pass | 6600 frames, 110.000 s at 60 frames a second |
 | `parts-tile` | pass | 9 parts cover frames 0 to 6599 once each |
 | `film-text` | pass | tour:dataline: fade from frame 3034, full on 3051, gone on 3291, inside the shot of tour:map |

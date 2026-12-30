@@ -430,8 +430,8 @@ export const PRODUCT_FIRST = {
     'street:open': { route: 'week', size: 'desktop' },
     'street:rain': { route: 'tonight', size: 'ipad' },
     'home:phone': { route: 'humidity', size: 'desktop' },
-    'home:glint': { route: 'pressure', size: 'desktop' },
-    'sizes:desktop': { route: 'wind', size: 'desktop' },
+    // FILM SHOWCASE R37 (Dec 30, 2026): 'home:glint' (Pressure) and 'sizes:desktop' (Wind) are no screens any more:
+    // they are close-ups of one kind (EARLY_CLOSEUPS). No Wind or Pressure dial is in any frame of the film.
     // Preview 27, the lead's word of Dec 19, 2026, 8:31 AM MT: was 'desktop'. The desktop page's own framing cuts the
     // sun's reflection in the water at the page's foot (MEASURED on the stills of frames 2604 and 2740); the iPad
     // page shows it whole. The page's framing is the app's (src/scenes, not the film's) and is left as it is.
@@ -467,6 +467,14 @@ export const OPENING_STARTS = { beat: 2.5, joins: 4 } as const;
  * 0.65, 22 px at 0.55). The close-up's own framing is the app's (src/scenes/closeup.settings.ts, not the film's) and
  * is left as it is.
  */
+/**
+ * FILM SHOWCASE R37 (Dec 30, 2026, Brandon's notes relayed by /root at 11:21 AM MT: "removed the compasses completely and
+ * show off best 3d models"): the shots that start on these cues hold one kind close, as the close-ups of bars 34 to 42
+ * do, with the world's own close view and no interface. The kind is the cue's (`cut/cues.json`, kind): the hurricane on
+ * `home:glint` (bars 7 and 8, was Pressure) and the tornado on `sizes:desktop` (bars 17 and 18, was Wind).
+ */
+export const EARLY_CLOSEUPS: readonly string[] = ['home:glint', 'sizes:desktop'];
+
 export const CLOSE_VIEW_SHARE: Readonly<Record<string, number>> = { tornado: 0.6 };
 
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;

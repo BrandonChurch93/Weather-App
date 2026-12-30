@@ -4,7 +4,7 @@
 // the phone and pulls out of its screen (joins, not cuts).
 
 import { cueFrame, shotAt } from '../timeline';
-import { STAGE, CAMERA, CLOSEUP, CLOSE_VIEW_IN_THE_APP, FILM_PAGE, PHONE_FRAMING } from '../settings';
+import { STAGE, CAMERA, CLOSEUP, CLOSE_VIEW_IN_THE_APP, EARLY_CLOSEUPS, FILM_PAGE, PHONE_FRAMING } from '../settings';
 import { BAR_FRAMES,
   APP_STAND_IN, CENTRE, WHOLE_FRAME, addressOf, beatFrame, emptyLayer, framed, framingThroughSizes, lerp, placed, share, sizeOf, state, stepFall, swell, widening,
   type Rect, type ShotState,
@@ -30,9 +30,13 @@ export function closePane(frame: number, fromFrame: number, startsOn: string | n
 
 /** True on the frames the world's own close view draws (CLOSE_VIEW_IN_THE_APP): the shots of one kind between two cuts. */
 export function closeViewAt(frame: number): boolean {
-  if (!CLOSE_VIEW_IN_THE_APP || frame < cueFrame('closeups:first') || frame >= cueFrame('closeups:back')) return false;
+  if (!CLOSE_VIEW_IN_THE_APP) return false;
   const shot = shotAt(frame);
-  return shot.kind !== undefined && shot.kind !== null;
+  const ofKind = shot.kind !== undefined && shot.kind !== null;
+  // FILM SHOWCASE R37: the close-ups moved up into bars 7 and 17 (EARLY_CLOSEUPS) are drawn by the same close view.
+  if (EARLY_CLOSEUPS.includes(shot.starts_on)) return ofKind;
+  if (frame < cueFrame('closeups:first') || frame >= cueFrame('closeups:back')) return false;
+  return ofKind;
 }
 
 /** The world's own close view on the film frame: whole, with the shot's push from its first frame about the centre. */
@@ -43,6 +47,25 @@ export function ownClosePane(frame: number, fromFrame: number, startsOn: string 
 
 /** The stand-in's name on the frames whose close view is still the Desktop frame enlarged by the film's layer. */
 export const ENLARGED_STAND_IN = 'close view by the Desktop frame enlarged';
+
+/**
+ * FILM SHOWCASE R37 (EARLY_CLOSEUPS): a shot of one kind, close, in a part before the close-ups (`home`, `sizes`). The
+ * same frame as a close-up of bars 34 to 42: the world's own close view, the close-ups' slow push from the shot's
+ * first frame, no interface.
+ */
+export function kindCloseState(frame: number, part: string): ShotState {
+  const shot = shotAt(frame);
+  if (shot.kind === undefined || shot.kind === null) throw new Error(`The shot of ${shot.starts_on} names no kind (frame ${frame}).`);
+  const layer = emptyLayer();
+  layer.standIns = closeViewAt(frame) ? [APP_STAND_IN] : [ENLARGED_STAND_IN, APP_STAND_IN];
+  return state(frame, part, shot.shot, {
+    address: addressOf('now', { kind: shot.kind, size: 'desktop' }),
+    appFrame: sizeOf('desktop'),
+    interface: false,
+    camera: { move: 'close', lensMm: CAMERA.closeup.lensMm, distanceM: CAMERA.closeup.distanceM / closePush(frame, shot.from_frame, shot.starts_on), share: share(frame, shot.from_frame, shot.to_frame - 1), pane: closeViewAt(frame) ? ownClosePane(frame, shot.from_frame, shot.starts_on) : closePane(frame, shot.from_frame, shot.starts_on) },
+    layer,
+  });
+}
 
 export function shotState(frame: number): ShotState {
   const shot = shotAt(frame);

@@ -8,7 +8,9 @@
 import type { AppConfig } from '../core/config';
 import { formatQuery, parseAddress, writeAddress, type Address, type Route, type WriteForm } from './address';
 
-export type Tab = 'now' | 'map' | 'places';
+// FILM SHOWCASE R37 (Dec 30, 2026): the tabs of the current app (src/app/tabTaps.ts, the visitor's bar): Now, Forecast,
+// Map, Places. Tonight and Week are the Forecast tab's two pages, as in the live app; the capture's pill reads the same.
+export type Tab = 'now' | 'forecast' | 'map' | 'places';
 export type AddressChange = Partial<Pick<Address, 'place' | 'layer' | 'view' | 'step' | 'storm' | 'q' | 'page'>>;
 
 /** R08: Back goes up a fixed tree. A route with no entry has no Back pill. */
@@ -19,7 +21,7 @@ export const BACK_TREE: Partial<Record<Route, Route>> = {
 
 /** The tab lit on each route (SCREENS.md 3, the journey). Search takes the tab of the screen underneath. */
 const TAB_OF: Record<Exclude<Route, 'search'>, Tab> = {
-  now: 'now', tonight: 'now', week: 'now', wind: 'now', humidity: 'now', pressure: 'now', sun: 'now', moon: 'now',
+  now: 'now', tonight: 'forecast', week: 'forecast', wind: 'now', humidity: 'now', pressure: 'now', sun: 'now', moon: 'now',
   map: 'map', storm: 'map', warning: 'map', places: 'places', sources: 'places',
 };
 /** The tab a screen belongs to. Search has none of its own: it keeps the tab of the screen under it. */
@@ -254,7 +256,8 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     tab,
     backTo: () => BACK_TREE[address.route] ?? null,
     openTab(wanted) {
-      const root: Route = wanted;
+      // The Forecast tab opens on Tonight, as a visitor's does from Now (src/app/tabTaps.ts, `pageOfTab`).
+      const root: Route = wanted === 'forecast' ? 'tonight' : wanted;
       if (address.route === root) return;
       nav.go(root);
     },

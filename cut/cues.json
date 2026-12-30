@@ -16,11 +16,12 @@
    {"at": "3.1", "id": "street:rain", "do": "Cut: iPad, the night ahead. The page is whole, as tall as the frame, on the frosted stage. The hour sculptures stand above the ribbon", "expect": "quiet", "cut": true},
    {"at": "4.1", "id": "street:pocket", "do": "The hour sculptures glint in order from now, one on each half beat of the bar", "expect": "quiet", "fires": "glint", "on": "tonight, hour sculptures"}
   ]},
-  {"id": "home", "name": "Part 2. Two readings: humidity, then pressure (LAB, product first; was the sea and sky; was the home screen)", "cues": [
+  {"id": "home", "name": "Part 2. Humidity, then the hurricane close (FILM SHOWCASE R37, Dec 30, 2026 (Brandon's notes relayed by /root, 11:21 AM MT): was humidity then pressure; was the sea and sky; was the home screen)", "cues": [
    {"at": "5.1", "id": "home:phone", "do": "Cut: desktop, Humidity, the whole frame. The glass drop stands over the water with its reading and the hours ahead", "expect": "quiet", "cut": true},
    {"at": "6.1", "id": "home:wake", "do": "Humidity holds to be read. A gust: a cat's paw crosses the water under the drop", "expect": "quiet", "fires": "gust", "on": "rainbow"},
-   {"at": "7.1", "id": "home:glint", "do": "Cut: desktop, Pressure, the whole frame. The glass barometer stands over the water with its reading and the hours ahead", "expect": "quiet", "cut": true},
-   {"at": "8.3", "id": "home:tap", "do": "Two beats before the beat enters. Pressure holds to be read", "expect": "quiet", "fixed": true}
+   {"at": "7.1", "id": "home:glint", "do": "Cut: the hurricane, close, no interface: the world's own close view with the close-ups' slow push. (Was Pressure on desktop, the glass barometer: no dial in the film)", "expect": "quiet", "cut": true, "kind": "hurricane"},
+   {"at": "7.2", "id": "home:tear", "do": "A gust tears the rain sideways", "expect": "quiet", "fires": "gust", "on": "hurricane", "instant": "start"},
+   {"at": "8.3", "id": "home:tap", "do": "Two beats before the beat enters. The hurricane holds", "expect": "quiet", "fixed": true}
   ]},
   {"id": "opens", "name": "Part 3. The app opens on Now (LAB, product first: at iPad size, the page whole, on the frosted stage)", "cues": [
    {"at": "9.1", "id": "opens:arrive", "do": "Cut, on the first kick: Now, for the first time in the film. The app opens at iPad size, the page whole and as tall as the frame, on the frosted stage. The first-launch opening runs for bars 9 and 10: the glass cloud, the place and the temperature, then the ring of hours and the week", "expect": "kick", "fixed": true, "cut": true, "fires": "opening, first launch", "on": "now", "hold": ["bow.shoot"]},
@@ -36,10 +37,11 @@
    {"at": "15.1", "id": "hand:push", "do": "The page holds to be read: the ring of hours, the readings, the week", "expect": "kick"},
    {"at": "15.3", "id": "hand:drip", "do": "A drop swells under the cloud and lets go on the beat", "expect": "kick", "fires": "drip", "on": "rainbow", "instant": "the let-go"}
   ]},
-  {"id": "sizes", "name": "Part 5. The roll and the drop: Wind (LAB, product first; was three sizes)", "cues": [
+  {"id": "sizes", "name": "Part 5. The roll and the drop: the tornado, close (FILM SHOWCASE R37, Dec 30, 2026 (Brandon's notes relayed by /root, 11:21 AM MT): was Wind; was three sizes)", "cues": [
    {"at": "16.1", "id": "sizes:phone", "do": "The snare roll. iPad Now, the page whole, at rest. The sun breaks under the cloud and its light crosses the water through the roll", "expect": "snare", "fixed": true, "fires": "sunbreak", "on": "rainbow", "instant": "start of the rise"},
-   {"at": "17.1", "id": "sizes:desktop", "do": "Cut, on the drop: desktop, Wind, the whole frame. The glass compass and its wind. New footage: no screen of bars 1 to 16 is shown again before the desk", "expect": "kick", "fixed": true, "cut": true},
-   {"at": "18.1", "id": "sizes:gust", "do": "Wind holds to be read. A gust: a cat's paw crosses the water under the compass", "expect": "kick", "fires": "gust", "on": "rainbow"}
+   {"at": "17.1", "id": "sizes:desktop", "do": "Cut, on the drop: the tornado, close, no interface. The funnel is on its way down. (Was Wind on desktop, the glass compass: no dial in the film)", "expect": "kick", "fixed": true, "cut": true, "kind": "tornado"},
+   {"at": "17.4", "id": "sizes:touchdown", "do": "The funnel touches down on the beat", "expect": "kick", "fires": "funnel.touch", "on": "tornado", "instant": "the touch; it starts on 17.1"},
+   {"at": "18.1", "id": "sizes:gust", "do": "The tornado holds, close", "expect": "kick"}
   ]},
   {"id": "tour", "name": "Part 6. The tour: the sun, the moon, the Map (LAB, product first: every screen new)", "cues": [
    {"at": "19.1", "id": "tour:sun", "do": "Cut: desktop, Sun, the whole frame. The day's arc of light", "expect": "kick", "cut": true},
@@ -51,38 +53,36 @@
    {"at": "23.3", "id": "tour:play", "do": "The time bar's knob starts to run, one hour on each beat. Each hour label lights as the knob passes it and the country's weather moves with it", "expect": "kick", "fires": "time bar, one hour step per beat", "on": "map, time bar"},
    {"at": "24.1", "id": "tour:steps", "do": "The knob is on the second hour. It goes on, an hour a beat, to the sixth hour at the cut", "expect": "kick", "fires": "time bar, one hour step per beat (steps 2 to 6)", "on": "map, time bar"}
   ]},
-  {"id": "desk", "name": "Part 7. The desk", "cues": [
-   {"at": "25.1", "id": "desk:dark", "do": "Cut: the dark room. Three devices, one clear night sky on all three", "expect": "kick", "fixed": true, "cut": true},
-   {"at": "25.3", "id": "desk:stars", "do": "Stars brighten in turn on all three screens", "expect": "quiet", "fires": "twinkle", "on": "clear_night"},
-   {"at": "26.1", "id": "desk:lights", "do": "The sky on all three changes to the northern lights over this bar", "expect": "quiet", "fires": "kind to kind", "on": "northern_lights"},
+  {"id": "desk", "name": "Part 7. The desk (FILM SHOWCASE R37, Dec 30, 2026 (Brandon's notes relayed by /root, 11:21 AM MT): the northern lights at rest from the first frame, then a cut to the thunderstorm; no change of kind on the screens)", "cues": [
+   {"at": "25.1", "id": "desk:dark", "do": "Cut: the dark room. Three devices, the northern lights already at rest on all three, the moon in place and still from the first frame. No clear night and no change of kind into the lights", "expect": "kick", "fixed": true, "cut": true},
+   {"at": "25.3", "id": "desk:stars", "do": "The northern lights hold on all three screens", "expect": "quiet"},
+   {"at": "26.1", "id": "desk:lights", "do": "The northern lights hold on all three screens, the moon still", "expect": "quiet"},
    {"at": "27.1", "id": "desk:surge", "do": "The northern lights surge on all three screens and colour the desk", "expect": "quiet", "fires": "aurora.surge", "on": "northern_lights"},
-   {"at": "28.1", "id": "desk:gather", "do": "The storm gathers: all three change to the thunderstorm over this bar. Its lightning is held off", "expect": "quiet", "fires": "kind to kind", "on": "thunderstorm", "hold": ["lightning.strike", "lightning.glow"]},
+   {"at": "28.1", "id": "desk:gather", "do": "Cut: the same three screens on the thunderstorm, at rest. Its lightning is held off. A cut, not a change of kind", "expect": "quiet", "cut": true, "hold": ["lightning.strike", "lightning.glow"]},
    {"at": "29.1", "id": "desk:strike", "do": "Lightning in all three clouds, in the same frame, lights the room. The first lightning of the film", "expect": "none", "fixed": true, "fires": "lightning.strike", "on": "thunderstorm"},
    {"at": "30.1", "id": "desk:glow", "do": "Light flickers deep inside the three clouds", "expect": "none", "fires": "lightning.glow", "on": "thunderstorm"},
    {"at": "31.1", "id": "desk:dive", "do": "The film camera starts into the monitor: slowly through the near silence, faster with the riser", "expect": "quiet", "fixed": true, "camera": "dive"},
    {"at": "31.3", "id": "desk:glow2", "do": "The clouds flicker again, nearer", "expect": "quiet", "fires": "lightning.glow", "on": "thunderstorm"},
    {"at": "32.2", "id": "desk:glow3", "do": "The clouds flicker a third time as the riser starts; the monitor's cloud fills the frame", "expect": "none", "fires": "lightning.glow", "on": "thunderstorm"}
   ]},
-  {"id": "closeups", "name": "Part 8. The close-ups", "cues": [
+  {"id": "closeups", "name": "Part 8. The close-ups (FILM SHOWCASE R37, Dec 30, 2026 (Brandon's notes relayed by /root, 11:21 AM MT): the tornado and the hurricane moved up to bars 17 and 7; their two bars to Sunny and Snow; the one-beat run stays on bar 40, the bar with the muted downbeat)", "cues": [
    {"at": "33.1", "id": "closeups:first", "do": "The dive ends a hand's width from the storm cloud and the cloud strikes. No interface from here. Not a cut", "expect": "kick", "fixed": true, "fires": "lightning.strike", "on": "thunderstorm"},
-   {"at": "34.1", "id": "closeups:sunny", "do": "Cut: sunny. The sun flares through the glass; all its rays are lit by 34.3", "expect": "kick", "cut": true, "kind": "sunny", "fires": "flare", "on": "sunny", "instant": "start"},
-   {"at": "35.1", "id": "closeups:full_moon", "do": "Cut: full_moon", "expect": "kick", "cut": true, "kind": "full_moon"},
-   {"at": "35.3", "id": "closeups:glint", "do": "A glint runs the moon's rim", "expect": "kick", "fires": "glint", "on": "full_moon", "instant": "peak"},
-   {"at": "36.1", "id": "closeups:snow", "do": "Cut: snow. Frost starts to grow across the glass and grows through the bar", "expect": "kick", "cut": true, "kind": "snow", "fires": "frost.grow", "on": "snow", "instant": "start"},
-   {"at": "37.1", "id": "closeups:hot", "do": "Cut: hot", "expect": "kick", "cut": true, "kind": "hot"},
-   {"at": "37.2", "id": "closeups:mercury", "do": "The mercury runs up, overshoots on the beat and sets", "expect": "kick", "fires": "mercury.set", "on": "hot", "instant": "the overshoot; it starts on 37.1"},
-   {"at": "38.1", "id": "closeups:showers", "do": "Cut: showers", "expect": "kick", "cut": true, "kind": "showers"},
-   {"at": "38.3", "id": "closeups:drip", "do": "A drop swells under the cloud and lets go on the beat", "expect": "kick", "fires": "drip", "on": "showers", "instant": "the let-go"},
-   {"at": "39.1", "id": "closeups:blizzard", "do": "Cut: blizzard", "expect": "kick", "cut": true, "kind": "blizzard"},
-   {"at": "39.2", "id": "closeups:whiteout", "do": "A gust drives the snow across the frame", "expect": "kick", "fires": "gust", "on": "blizzard", "instant": "start"},
+   {"at": "34.1", "id": "closeups:sunny", "do": "Cut: sunny. The sun flares through the glass; all its rays are lit by 34.3. Held two bars", "expect": "kick", "cut": true, "kind": "sunny", "fires": "flare", "on": "sunny", "instant": "start"},
+   {"at": "35.1", "id": "closeups:paw", "do": "The sun holds, close. A gust: a cat's paw crosses the water under it", "expect": "kick", "fires": "gust", "on": "sunny", "instant": "start"},
+   {"at": "36.1", "id": "closeups:full_moon", "do": "Cut: full_moon", "expect": "kick", "cut": true, "kind": "full_moon"},
+   {"at": "36.3", "id": "closeups:glint", "do": "A glint runs the moon's rim", "expect": "kick", "fires": "glint", "on": "full_moon", "instant": "peak"},
+   {"at": "37.1", "id": "closeups:snow", "do": "Cut: snow. Frost starts to grow across the glass and grows on. Held two bars", "expect": "kick", "cut": true, "kind": "snow", "fires": "frost.grow", "on": "snow", "instant": "start"},
+   {"at": "38.1", "id": "closeups:flurry", "do": "Snow holds, close. A gust: a cat's paw crosses the water under the cloud", "expect": "kick", "fires": "gust", "on": "snow", "instant": "start"},
+   {"at": "39.1", "id": "closeups:hot", "do": "Cut: hot", "expect": "kick", "cut": true, "kind": "hot"},
+   {"at": "39.2", "id": "closeups:mercury", "do": "The mercury runs up, overshoots on the beat and sets", "expect": "kick", "fires": "mercury.set", "on": "hot", "instant": "the overshoot; it starts on 39.1"},
    {"at": "40.1", "id": "closeups:run", "do": "Cut: smoke. The sun flares red through the smoke. The fast run: four shots on the four beats of the bar", "expect": "none", "cut": true, "kind": "smoke", "fires": "flare", "on": "smoke", "instant": "start"},
    {"at": "40.2", "id": "closeups:run2", "do": "Cut: ice. A drop lets go from the ice", "expect": "hat", "cut": true, "kind": "ice", "fires": "drip", "on": "ice", "instant": "the let-go"},
    {"at": "40.3", "id": "closeups:run3", "do": "Cut: dust. A gust lifts the dust", "expect": "none", "cut": true, "kind": "dust", "fires": "gust", "on": "dust", "instant": "start"},
    {"at": "40.4", "id": "closeups:run4", "do": "Cut: heavy_rain. A sheet of rain crosses", "expect": "none", "cut": true, "kind": "heavy_rain", "fires": "sheet", "on": "heavy_rain", "instant": "start"},
-   {"at": "41.1", "id": "closeups:tornado", "do": "Cut: tornado. The funnel is on its way down", "expect": "kick", "cut": true, "kind": "tornado"},
-   {"at": "41.4", "id": "closeups:touchdown", "do": "The funnel touches down on the beat", "expect": "kick", "fires": "funnel.touch", "on": "tornado", "instant": "the touch; it starts on 41.1"},
-   {"at": "42.1", "id": "closeups:hurricane", "do": "Cut: hurricane", "expect": "kick", "cut": true, "kind": "hurricane"},
-   {"at": "42.2", "id": "closeups:tear", "do": "A gust tears the rain sideways", "expect": "kick", "fires": "gust", "on": "hurricane", "instant": "start"},
+   {"at": "41.1", "id": "closeups:showers", "do": "Cut: showers", "expect": "kick", "cut": true, "kind": "showers"},
+   {"at": "41.3", "id": "closeups:drip", "do": "A drop swells under the cloud and lets go on the beat", "expect": "kick", "fires": "drip", "on": "showers", "instant": "the let-go"},
+   {"at": "42.1", "id": "closeups:blizzard", "do": "Cut: blizzard", "expect": "kick", "cut": true, "kind": "blizzard"},
+   {"at": "42.2", "id": "closeups:whiteout", "do": "A gust drives the snow across the frame", "expect": "kick", "fires": "gust", "on": "blizzard", "instant": "start"},
    {"at": "43.1", "id": "closeups:back", "do": "Cut: the glass cloud in the evening rain of the moment, close. No bow yet", "expect": "kick", "cut": true, "kind": "rainbow", "hold": ["bow.shoot"]},
    {"at": "43.2", "id": "closeups:bow", "do": "The rainbow shoots out of the cloud, seen close. It lands on 43.3 and is at rest on 43.4. From the landing the frame pulls back", "expect": "kick", "fires": "bow.shoot", "on": "rainbow", "instant": "launch; the landing is 1 beat later", "camera": "pull back"},
    {"at": "44.1", "id": "closeups:desktop", "do": "The pull back reaches the framing of desktop Now. The interface arrives round the cloud and the pane starts to narrow", "expect": "kick", "fires": "form", "on": "now, desktop"},

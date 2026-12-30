@@ -25,8 +25,9 @@ export const DIST = process.env.WEATHER_DIST ? resolve(process.env.WEATHER_DIST)
  */
 export const LAUNCH_FLAGS = [
   '--use-gl=angle',
-  '--use-angle=swiftshader',
-  '--enable-unsafe-swiftshader',
+  // FILM SHOWCASE R37 (Dec 30, 2026): WEATHER_GL=gpu draws on the rented cloud card (ANGLE on EGL, an NVIDIA T4), as the
+  // Dec 28 film render did; left out, the list is the software one above, unchanged.
+  ...(process.env.WEATHER_GL === 'gpu' ? ['--use-angle=gl-egl', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
   '--ignore-gpu-blocklist',
   '--enable-webgl',
   '--disable-gpu-vsync',

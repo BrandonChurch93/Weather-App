@@ -151,6 +151,7 @@ const FIELD = 'search field';
 
 const TABS: readonly { id: Tab; word: string }[] = [
   { id: 'now', word: copy.tab.now },
+  { id: 'forecast', word: copy.tab.forecast },
   { id: 'map', word: copy.tab.map },
   { id: 'places', word: copy.tab.places },
 ];

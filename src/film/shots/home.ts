@@ -4,11 +4,11 @@
 // `homePane`, `cloudBreathAt` and `iconRect` stay for the files that read them; no shot draws a phone.
 
 import { cueFrame, shotAt } from '../timeline';
-import { APP_FRAMES, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN, HOME_MOTION, OPENING_VIEW, PRODUCT_FIRST } from '../settings';
+import { APP_FRAMES, EARLY_CLOSEUPS, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN, HOME_MOTION, OPENING_VIEW, PRODUCT_FIRST } from '../settings';
 import { screenState } from './screens';
 import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, lerp, paneHeightAt, phonePane, share, sizeOf, state, type Rect, type ShotState } from './common';
 import { walkAt } from '../street';
-import { ENLARGED_STAND_IN } from './closeups';
+import { ENLARGED_STAND_IN, kindCloseState } from './closeups';
 import { openingPane } from './street';
 import { partAt } from '../timeline';
 
@@ -39,8 +39,9 @@ export function iconRect(pane: Rect): Rect {
 
 export function shotState(frame: number): ShotState {
   const part = partAt(frame);
-  // LAB, product first (D3470 film): Humidity on desktop, then Pressure on desktop from `home:glint`.
-  if (PRODUCT_FIRST.on) return screenState(frame, 'home');
+  // LAB, product first (D3470 film): Humidity on desktop; FILM SHOWCASE R37: then the hurricane close from `home:glint`
+  // (EARLY_CLOSEUPS; was Pressure on desktop, its dial).
+  if (PRODUCT_FIRST.on) return EARLY_CLOSEUPS.includes(shotAt(frame).starts_on) ? kindCloseState(frame, 'home') : screenState(frame, 'home');
   // D1851 (3): one even pull back through all of bars 5 to 8, the second half of the opening's one move. It ends
   // with the frame's foot above the week's plates, so no plate is ever in the frame, and is still moving at the cut on 9.1.
   const layer = emptyLayer();

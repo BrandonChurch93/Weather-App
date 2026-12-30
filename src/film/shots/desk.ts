@@ -6,9 +6,14 @@ import { cueFrame, shotAt } from '../timeline';
 import { CAMERA, DESK_ROOM, CLOSEUP, DESK, DIVE_FILLS_AT_CUE, FILM_PAGE } from '../settings';
 import { BAR_FRAMES, APP_STAND_IN, CENTRE, addressOf, emptyLayer, landing, lerp, placed, share, sizeOf, state, type Rect, type ShotState } from './common';
 
-/** The kind on the three screens: one clear night, the northern lights, the thunderstorm. */
+/**
+ * The kind on the three screens: the northern lights, then the thunderstorm. FILM SHOWCASE R37 (Dec 30, 2026, Brandon's
+ * notes relayed by /root at 11:21 AM MT): the desk cuts in on the northern lights already at rest, the moon in place and
+ * still from the first frame, and cuts (`desk:gather` is a cut) to the thunderstorm: no change of kind on any screen.
+ * (Was: a clear night from `desk:dark`, the change of kind into the lights over `desk:lights`, where the moon blinked
+ * out and back, and the change into the storm over `desk:gather`.)
+ */
 export function deskKind(frame: number): string {
-  if (frame < cueFrame('desk:lights')) return 'clear_night';
   return frame < cueFrame('desk:gather') ? 'northern_lights' : 'thunderstorm';
 }
 
@@ -68,15 +73,10 @@ export function deskFlash(frame: number): number {
   return flash;
 }
 
-/** The colour of the screens' light on the desk: the kind's own, mixed over the bar in which the kind changes. */
+/** The colour of the screens' light on the desk: the kind's own. FILM SHOWCASE R37: it changes with the cut on `desk:gather`, not over a bar. */
 export function deskLight(frame: number): string {
   const { colours } = DESK_ROOM.pools;
-  const steps = [['desk:lights', 'clear_night', 'northern_lights'], ['desk:gather', 'northern_lights', 'thunderstorm']] as const;
-  let rgb: readonly number[] = colours.clear_night;
-  for (const [cue, from, to] of steps) {
-    const t = share(frame, cueFrame(cue), cueFrame(cue) + BAR_FRAMES);
-    if (t > 0) rgb = colours[from].map((channel, i) => Math.round(lerp(channel, colours[to][i], t)));
-  }
+  const rgb: readonly number[] = deskKind(frame) === 'thunderstorm' ? colours.thunderstorm : colours.northern_lights;
   return rgb.join(',');
 }
 
