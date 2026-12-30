@@ -5,7 +5,7 @@
 // the same rectangle as the land's pictures: at each texel the share of its own colour the body keeps there (`NIGHT`).
 // The glass multiplies by it (its `slabTop.light`). Nothing here reads a clock: the picture is of the place under the sun
 // it is handed, and of nothing else.
-import { sunAltitudeFromSubsolar, type SubsolarPoint } from '../../data/astro';
+import { latitudeTerms, sunAltitudeFromSubsolar, sunAltitudesFromSubsolar, type SubsolarPoint } from '../../data/astro';
 import { DAY_SUN_ALTITUDE_DEG } from '../../data/astro/settings';
 import type { FieldGrid } from '../../data/fields';
 import { gridOfTexel, landPlace, type GridRectangle } from './projection';
@@ -14,6 +14,9 @@ import { FIELD, NIGHT } from './settings';
 
 // The night side's towns are the land's own (`./towns.ts`): warm specks lit by this file's picture, by the share of its
 // lines' light a place keeps. What the row still lacks is said in parts/PARTS.json (`map-night`).
+
+/** Added to the way between two suns where it bounds what a place's height can differ by (`nightPicture`, `bound`), degrees. */
+const BOUND_SPARE_DEG = 0.001;
 
 /** Beyond this many squared radii a thrown light turns nothing (under 1 part in 8,000 of its most). */
 const GLOW_REACH = 9;
@@ -24,20 +27,37 @@ const WHOLE: readonly [number, number, number] = [1, 1, 1];
 
 const smooth = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
+/** The stops of a set's light, from the night up: beyond the band's end, the line, the day side's pink, the whole day. Made once for a set. */
+type Stops = readonly (readonly [number, readonly number[]])[];
+const stopsMade = new WeakMap<object, Stops>();
+const stopsOf = (set: typeof NIGHT): Stops => {
+  let stops = stopsMade.get(set);
+  if (!stops) { stops = [[set.bandEndDeg, set.night], [DAY_SUN_ALTITUDE_DEG, set.line], [set.pinkDeg, set.pink], [set.dayDeg, set.day]]; stopsMade.set(set, stops); }
+  return stops;
+};
+/** `nightLight` into four numbers of `out` from `at` on: the one formula, with nothing made for a call (the land's light asks it 60,160 times a laying). */
+function lightInto(out: { [index: number]: number }, at: number, sunDeg: number, stops: Stops): void {
+  let from: readonly number[] | null = null;
+  if (sunDeg <= stops[0]![0]) from = stops[0]![1];
+  else {
+    for (let i = 1; i < stops.length; i++) {
+      const highDeg = stops[i]![0];
+      if (sunDeg <= highDeg) {
+        const lowDeg = stops[i - 1]![0], low = stops[i - 1]![1], high = stops[i]![1], t = smooth((sunDeg - lowDeg) / (highDeg - lowDeg));
+        out[at] = low[0]! + (high[0]! - low[0]!) * t; out[at + 1] = low[1]! + (high[1]! - low[1]!) * t; out[at + 2] = low[2]! + (high[2]! - low[2]!) * t; out[at + 3] = low[3]! + (high[3]! - low[3]!) * t;
+        return;
+      }
+    }
+    from = stops[stops.length - 1]![1];
+  }
+  out[at] = from[0]!; out[at + 1] = from[1]!; out[at + 2] = from[2]!; out[at + 3] = from[3]!;
+}
+
 /** What a place keeps with the sun `sunDeg` over its horizon: of its own colour (red, green, blue shares) and, fourth, of its lines' light. */
 export function nightLight(sunDeg: number, set: typeof NIGHT = NIGHT): [number, number, number, number] {
-  // The stops, from the night up: beyond the band's end, the line, the day side's pink, the whole day.
-  const stops: readonly (readonly [number, readonly number[]])[] = [[set.bandEndDeg, set.night], [DAY_SUN_ALTITUDE_DEG, set.line], [set.pinkDeg, set.pink], [set.dayDeg, set.day]];
-  const whole = (at: readonly number[]): [number, number, number, number] => [at[0]!, at[1]!, at[2]!, at[3]!];
-  if (sunDeg <= stops[0]![0]) return whole(stops[0]![1]);
-  for (let i = 1; i < stops.length; i++) {
-    const [lowDeg, low] = stops[i - 1]!, [highDeg, high] = stops[i]!;
-    if (sunDeg <= highDeg) {
-      const t = smooth((sunDeg - lowDeg) / (highDeg - lowDeg));
-      return [low[0]! + (high[0]! - low[0]!) * t, low[1]! + (high[1]! - low[1]!) * t, low[2]! + (high[2]! - low[2]!) * t, low[3]! + (high[3]! - low[3]!) * t];
-    }
-  }
-  return whole(stops[stops.length - 1]![1]);
+  const out: [number, number, number, number] = [0, 0, 0, 0];
+  lightInto(out, 0, sunDeg, stopsOf(set));
+  return out;
 }
 
 /**
@@ -102,6 +122,21 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
     latitudes[v * width + u] = place.latitude; longitudes[v * width + u] = place.longitude;
   }
   const bytes = new Uint8Array(width * height * 4), own = new Float64Array(width * height * 4);
+  // LAID WITHOUT WASTE. A live Map hands a new place under the sun each second of the place's clock, and each laying
+  // asked the sun's height and the light of it place by place: 12 to 14 ms of the page's thread once a second while
+  // the Map stood, and in the first frame of a move to it (MEASURED Dec 29, 2026, software drawing, draws left out,
+  // 390 by 844 at 3). The same numbers are now made with nothing made for a place: what the height reads of a
+  // place's latitude alone is kept (`latitudeTerms`, the data's own form of its own function), and the light is
+  // written where it is kept (`lightInto`). And a sun that changed no place's own light (the whole land in the day,
+  // or in the night beyond the band) with nothing else changed lays nothing: the bytes would be the same bytes.
+  const terms = latitudeTerms(latitudes), heights = new Float64Array(width * height), stops = stopsOf(set), was = new Float64Array(4);
+  // AND A SUN THAT CAN CHANGE NO PLACE'S LIGHT IS NOT ASKED OF ANY PLACE. The sun's height at a place is 90 degrees less
+  // the way from it to the place under the sun, so between two suns no place's height differs by more than the way from
+  // one sun to the other. `bound`: the sun the heights were last worked out for, and the lowest and the highest of them.
+  // Where the highest and that way are still under the first stop (the whole land in the night beyond the band), or
+  // the lowest less that way still over the last (the whole land in the day), every place's own light is the stop's own
+  // as it was: nothing is worked out. `BOUND_SPARE_DEG` is far over what the numbers' last bits can be out by.
+  let bound: { sun: SubsolarPoint; lowest: number; highest: number } | null = null;
   let laid: SubsolarPoint | null | undefined, laidGlows = '';
   // The leaving end's own light, made when a move first asks for it.
   let ownLeft: Float32Array | null = null, laidLeft = '';
@@ -124,18 +159,37 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
       const part = left ? Math.round(Math.min(1, Math.max(0, left.part)) * HELD_STEPS) / HELD_STEPS : 0, leftAt = left && part > 0 ? `${left.point.latDeg} ${left.point.lonDeg}` : '';
       if (left && leftAt !== '' && leftAt !== laidLeft) {
         ownLeft ??= new Float32Array(width * height * 4);
-        for (let i = 0; i < width * height; i++) ownLeft.set(nightLight(sunAltitudeFromSubsolar(left.point, latitudes[i]!, longitudes[i]!), set), i * 4);
+        sunAltitudesFromSubsolar(left.point, terms, longitudes, heights);
+        for (let i = 0; i < width * height; i++) lightInto(ownLeft, i * 4, heights[i]!, stops);
         laidLeft = leftAt;
       }
       const thrown = `${part} ${leftAt}|${tints} ${tintShare.toFixed(4)}|${falls} ${fall ? fallShare.toFixed(4) : ''}|${swellAt === null ? '' : swellAt.toFixed(5)}${swellStill ? 's' : ''}|${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.wide ?? 1} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}`).join('|');
       const sameSun = laid !== undefined && (laid === null ? underSun === null : underSun !== null && laid.latDeg === underSun.latDeg && laid.lonDeg === underSun.lonDeg);
       if (sameSun && thrown === laidGlows) return false;
       if (!sameSun) {
+        // True where a place's own light is another than it was (and at the first laying, which has none before it).
+        let other = laid === undefined;
         laid = underSun ? { latDeg: underSun.latDeg, lonDeg: underSun.lonDeg } : null;
-        for (let i = 0; i < width * height; i++) {
-          const light = laid ? nightLight(sunAltitudeFromSubsolar(laid, latitudes[i]!, longitudes[i]!), set) : set.day;
-          own[i * 4] = light[0]!; own[i * 4 + 1] = light[1]!; own[i * 4 + 2] = light[2]!; own[i * 4 + 3] = light[3]!;
+        const moved = laid && bound ? 90 - sunAltitudeFromSubsolar(bound.sun, laid.latDeg, laid.lonDeg) + BOUND_SPARE_DEG : Number.NaN;
+        const same = !other && bound !== null && (bound.highest + moved <= stops[0]![0] || bound.lowest - moved > stops[stops.length - 1]![0]);
+        if (!same) {
+          let lowest = Infinity, highest = -Infinity, numbers = laid !== null;
+          if (laid) sunAltitudesFromSubsolar(laid, terms, longitudes, heights);
+          for (let i = 0; i < width * height; i++) {
+            const at = i * 4;
+            if (!other) { was[0] = own[at]!; was[1] = own[at + 1]!; was[2] = own[at + 2]!; was[3] = own[at + 3]!; }
+            if (laid) {
+              const high = heights[i]!;
+              if (high < lowest) lowest = high;
+              if (high > highest) highest = high;
+              if (high !== high) numbers = false;
+              lightInto(own, at, high, stops);
+            } else { own[at] = set.day[0]!; own[at + 1] = set.day[1]!; own[at + 2] = set.day[2]!; own[at + 3] = set.day[3]!; }
+            if (!other && (own[at] !== was[0] || own[at + 1] !== was[1] || own[at + 2] !== was[2] || own[at + 3] !== was[3])) other = true;
+          }
+          bound = laid && numbers ? { sun: laid, lowest, highest } : null;
         }
+        if (!other && thrown === laidGlows) return false;
       }
       laidGlows = thrown;
       // The share kept goes by whole steps, so a sun that climbs lays the picture again only when a step is passed.

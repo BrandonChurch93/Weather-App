@@ -408,6 +408,27 @@ export function sunAltitudeFromSubsolar(sub: SubsolarPoint, latDeg: number, lonD
   return Math.asin(Math.min(1, Math.max(-1, sine))) * DEG;
 }
 
+/**
+ * THE SAME HEIGHT FOR MANY PLACES UNDER ONE SUN, for a caller that asks again and again of the same places (the land's
+ * light, src/world/land/night.ts: 60,160 places a second on a live Map). What `sunAltitudeFromSubsolar` works out of a
+ * place's latitude alone is kept (`latitudeTerms`, once for the places) and what it works out of the sun's alone is
+ * worked out once a call: the sum is the same numbers in the same order, so each height is the same to the last bit
+ * (tests/sun-heights.test.ts holds the two together).
+ */
+export function latitudeTerms(latDeg: ArrayLike<number>): { sin: Float64Array; cos: Float64Array } {
+  const sin = new Float64Array(latDeg.length), cos = new Float64Array(latDeg.length);
+  for (let i = 0; i < latDeg.length; i++) { const lat = latDeg[i]! * RAD; sin[i] = Math.sin(lat); cos[i] = Math.cos(lat); }
+  return { sin, cos };
+}
+/** The sun's height in degrees over each place (`terms` of its latitude, `lonDeg` its longitude), into `out`. */
+export function sunAltitudesFromSubsolar(sub: SubsolarPoint, terms: { sin: Float64Array; cos: Float64Array }, lonDeg: ArrayLike<number>, out: Float64Array): void {
+  const dec = sub.latDeg * RAD, sinDec = Math.sin(dec), cosDec = Math.cos(dec), { sin, cos } = terms;
+  for (let i = 0; i < out.length; i++) {
+    const sine = sin[i]! * sinDec + cos[i]! * cosDec * Math.cos((lonDeg[i]! - sub.lonDeg) * RAD);
+    out[i] = Math.asin(Math.min(1, Math.max(-1, sine))) * DEG;
+  }
+}
+
 /** A unit vector toward a point of the sky: [east, north, up]. */
 export function skyDirection(altitudeDeg: number, azimuthDeg: number): [number, number, number] {
   const alt = altitudeDeg * RAD;
