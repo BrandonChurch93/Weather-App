@@ -782,6 +782,8 @@ const source = createSource(config, address, {
     firstCover.progress(0.12);
     watch();
   }
+  /** The longest the check's note of the tabs looks for a tab that takes a finger after the cover's fade (`revealScene`), ms. */
+  const TAB_LOOKS_MOST_MS = 5000;
   /** The cover leaves onto the artwork alone; its readings follow. */
   function revealScene(): void {
     uxNote(`cover leaves (${graphicsState}${visitorFrameReady ? ', canvas' : ', simple picture'})`);
@@ -847,6 +849,26 @@ const source = createSource(config, address, {
       // Whatever wait the readings are in (a place's name may have come meanwhile), it is counted from the fade.
       if (readingsWait) { readingsWait.from = wallMs(); readingsWait.stoodAt = null; readingsWait.alone = Math.max(readingsWait.alone, ARTWORK_AFTER_COVER_MS); }
       firstCover.lift();
+      // A CHECK'S NOTE OF WHEN A TAB TAKES A FINGER (nothing a visitor sees, and nothing is ruled by it): the cover
+      // takes no finger from its lift (index.html, `#boot[data-lift]`), and the tabs are no readings, so the
+      // curtain does not hold them. One look at each tick of the display from the fade: what stands under the
+      // middle of the Forecast tab. MEASURED Dec 29, 2026 (software drawing, 820 by 1180 at 2, return visits, a
+      // look every 8 ms by the check's own tool): the tab took the finger at the first tick of the display after
+      // the fade began, 156 to 190 ms after it, 4 of 4 runs, and before the readings came in. A check's tool that
+      // asks from outside the page counts its own turns on top: this note is the page's own word.
+      const fadedAt = wallMs();
+      let looks = 0;
+      const tabTakes = (): void => {
+        if (disposed || covering) return;
+        looks += 1;
+        const tab = document.querySelector<HTMLElement>('[data-visitor-nav] [data-control="tab:forecast"]');
+        const box = tab?.getBoundingClientRect();
+        const under = tab && box && box.width > 0 && box.height > 0 ? document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) : null;
+        if (tab && under && (under === tab || tab.contains(under))) { uxNote(`the Forecast tab takes a finger: ${Math.round(wallMs() - fadedAt)} ms after the cover's fade began (tick ${looks} of the display after it)`); return; }
+        if (wallMs() - fadedAt < TAB_LOOKS_MOST_MS) appFrame(tabTakes);
+        else uxNote(`the Forecast tab took no finger in ${TAB_LOOKS_MOST_MS} ms after the cover's fade began (${looks} looks): ${tab ? 'something stands over it' : 'no tab on the page'}`);
+      };
+      appFrame(tabTakes);
     };
     coverWaitsPace = true;
     firstCover.thin();
