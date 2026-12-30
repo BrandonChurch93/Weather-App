@@ -89,6 +89,24 @@ test('shader names: each short name is two letters, no word of any text, and no 
   }
 });
 
+test('shader names: a pinned name keeps its two letters where they are still free; any other name takes the next pair no pin holds', () => {
+  const plain = shaderNames(FILES, THREE).names;
+  // The names a past build shipped (tools/lib/shader-names-pin.json): pinned to themselves, nothing moves.
+  assert.deepEqual(shaderNames(FILES, THREE, plain).names, plain);
+  // Pinned the other way round, each word keeps the pin's letters, whatever its rank in this tree.
+  const words = Object.keys(plain);
+  const pin = Object.fromEntries(words.map((word, index) => [word, plain[words[words.length - 1 - index]]]));
+  delete pin[words[0]]; // a name the pin does not hold (a new word)
+  pin.goneWord = 'zq'; // a word no text declares any more is passed over
+  const { names, rows } = shaderNames(FILES, THREE, pin);
+  for (const word of words.slice(1)) assert.equal(names[word], pin[word], `${word} keeps its pinned letters`);
+  // The new word takes the first free pair that no pinned name holds: here the one pair the pin left.
+  assert.equal(names[words[0]], plain[words[words.length - 1]]);
+  assert.equal(new Set(Object.values(names)).size, words.length);
+  assert.equal(rows.length, words.length);
+  assert.ok(!('goneWord' in names));
+});
+
 test('shader names: one name is one short name in every text, and the code round the text is left to the letter', () => {
   const { names } = shaderNames(FILES, THREE);
   const a = namedSource(VERTEX, 'ts', names);

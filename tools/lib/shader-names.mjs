@@ -138,7 +138,7 @@ export function threeWords(root) {
  * `three`: every word of three's source. Gives `names` (an object, word to short name, in the order given),
  * `rows` (`{ word, to, times }`) and `kept`, how many declared names stay by each rule.
  */
-export function shaderNames(files, three) {
+export function shaderNames(files, three, pin = null) {
   const program = new Set(); // every word written outside shader text
   const texts = [];
   for (const file of files) {
@@ -198,10 +198,41 @@ export function shaderNames(files, three) {
       if (!times.has(short) && !program.has(short) && !three.has(short) && !KEPT_SHORT.has(short)) free.push(short);
     }
   }
-  if (free.length < rows.length) rows.length = free.length;
+  // Kept names first (`pin`, word to short name, the names a past build shipped; tools/lib/shader-names-pin.json):
+  // a name still changed takes its two letters again where they are still free, so a shader whose own text did not
+  // change ships the same text as before and a visitor's browser finds its compiled program again. Then every other
+  // name, in the order above, takes the next free two letters that no kept name holds.
+  const taken = new Set();
+  if (pin) {
+    const open = new Set(free);
+    for (const row of rows) {
+      const to = Object.prototype.hasOwnProperty.call(pin, row.word) ? pin[row.word] : null;
+      if (to !== null && open.has(to) && !taken.has(to)) { row.to = to; taken.add(to); }
+    }
+  }
+  const left = free.filter((short) => !taken.has(short));
+  let next = 0;
+  const named = [];
+  for (const row of rows) {
+    if (!row.to) {
+      if (next >= left.length) continue;
+      row.to = left[next];
+      next += 1;
+    }
+    named.push(row);
+  }
   const names = {};
-  rows.forEach((row, index) => { row.to = free[index]; names[row.word] = row.to; });
-  return { names, rows, kept, texts: texts.length };
+  for (const row of named) names[row.word] = row.to;
+  return { names, rows: named, kept, texts: texts.length };
+}
+
+/** The names a past build shipped (tools/lib/shader-names-pin.json, word to short name); null where there is none. */
+export function pinnedNames(root) {
+  try {
+    return JSON.parse(readFileSync(join(root, 'tools/lib/shader-names-pin.json'), 'utf8'));
+  } catch {
+    return null;
+  }
 }
 
 /** A source with its shader text's names short; null where it holds none of them. */
@@ -225,7 +256,7 @@ export function namedSource(source, lang, names) {
 
 /** The names of this tree, read from its files: what the build ships and what tools/compile.mjs counts by. */
 export function treeNames(root, files) {
-  return shaderNames(files, threeWords(root));
+  return shaderNames(files, threeWords(root), pinnedNames(root));
 }
 
 /** The build's step: before the step that makes the shaders' text lean, on the files as written. */
