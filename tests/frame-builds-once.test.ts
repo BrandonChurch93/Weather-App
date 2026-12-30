@@ -28,7 +28,7 @@ const ROOT = join(__dirname, '..'), read = (file: string): string => readFileSyn
 const cloud = (widthM: number, heightM: number): WorldObject => ({ id: 'map.cloud', part: 'map-clouds', unit: 'map', at: { position: [0, 0.6, 0.1], rotation: [0, 0, 0], scale: [1, 1, 1] }, box: [widthM, heightM, widthM / 2], values: {} }) as WorldObject;
 
 describe('the Map\'s cloud in a change of view', () => {
-  it('is built whole once: every width of the move takes that body times the ratio, with its own dress, and is let go when it is no longer asked', () => {
+  it('is built whole at rest and once more for the widths under it: every width of the move takes a body built whole times the ratio, with its own dress, and is let go when it is no longer asked', () => {
     const drawer = mapCloudPart('cloud')({ renderer: {}, config: { motion: { liveBeatSeconds: 1 } }, seed: 1 } as never);
     const info = (): { kept: number; whole: number } => { const { kept, whole } = drawer.info!() as { kept: number; whole: number }; return { kept, whole }; };
     const frame = (widthM: number, heightM: number): void => { for (const name of drawer.passes!) drawer.draw({ name, objects: [cloud(widthM, heightM)], frame: { motionBars: 0, reducedMotion: false } } as never); };
@@ -37,15 +37,19 @@ describe('the Map\'s cloud in a change of view', () => {
     frame(rest, 0.21744);
     expect(info()).toEqual({ kept: 1, whole: 1 });
     let most = 0;
-    for (let n = 1; n <= steps; n++) { frame(rest + ((0.36017 - rest) * n) / steps, 0.21744 + ((0.24036 - 0.21744) * n) / steps); most = Math.max(most, info().kept); expect(info().whole).toBe(1); }
-    // One body built whole and never more than the frame's own and the frame before's beside it.
-    expect(most).toBeLessThanOrEqual(3);
-    expect(made.meshes.length).toBe(1 + steps);
+    // The frame after the body at rest builds the body under it whole (src/world/land/clouds.ts, `UNDER`), and no frame after builds one.
+    for (let n = 1; n <= steps; n++) { frame(rest + ((0.36017 - rest) * n) / steps, 0.21744 + ((0.24036 - 0.21744) * n) / steps); most = Math.max(most, info().kept); expect(info().whole).toBe(2); }
+    // Two bodies built whole and never more than the frame's own and the frame before's beside them.
+    expect(most).toBeLessThanOrEqual(4);
+    expect(made.meshes.length).toBe(2 + steps);
+    // The body under: the widest whose range still meets the range of the body at rest (2% each way).
+    expect(made.widths[1]! / made.widths[0]!).toBeCloseTo((0.98 / 1.02) * 1.0005, 9);
+    expect((made.widths[1]! / made.widths[0]!) * 1.02).toBeGreaterThan(0.98);
     // Each took a dress made for its own width (the dress's own numbers go by the width).
-    expect(made.widths[steps]! / made.widths[0]!).toBeCloseTo(0.36017 / rest, 9);
+    expect(made.widths[1 + steps]! / made.widths[0]!).toBeCloseTo(0.36017 / rest, 9);
     // What it is handed is the body the builder makes at that width: to 10 millionths of the width in its places.
     for (const n of [7, steps]) {
-      const widthM = rest + ((0.36017 - rest) * n) / steps, built = mapCloudMesh('cloud', widthM, 0.23, MAP_CLOUDS.detail), handed = made.meshes[n]!;
+      const widthM = rest + ((0.36017 - rest) * n) / steps, built = mapCloudMesh('cloud', widthM, 0.23, MAP_CLOUDS.detail), handed = made.meshes[1 + n]!;
       expect(handed.positions.length).toBe(built.positions.length);
       let apart = 0, turned = 0;
       for (let i = 0; i < built.positions.length; i++) apart = Math.max(apart, Math.abs(built.positions[i]! - handed.positions[i]!));
@@ -56,12 +60,33 @@ describe('the Map\'s cloud in a change of view', () => {
     // Back at rest: the bodies of the move are let go, the one built whole stands, and nothing new is made.
     const before = made.meshes.length;
     frame(rest, 0.21744); frame(rest, 0.21744); frame(rest, 0.21744);
-    expect(info()).toEqual({ kept: 1, whole: 1 });
+    expect(info()).toEqual({ kept: 2, whole: 2 });
     expect(made.meshes.length).toBe(before);
     expect(made.gone).toBe(steps);
     // A width far from any body built whole is built whole itself, as before.
     frame(0.9, 0.4);
-    expect(info().whole).toBe(2);
+    expect(info().whole).toBe(3);
+  });
+
+  it('asks for no body whole in a move as wide as the live page\'s: 4.8% under the body at rest, there and back', () => {
+    const drawer = mapCloudPart('cloud')({ renderer: {}, config: { motion: { liveBeatSeconds: 1 } }, seed: 1 } as never);
+    const whole = (): number => (drawer.info!() as { whole: number }).whole;
+    const frame = (widthM: number): void => { for (const name of drawer.passes!) drawer.draw({ name, objects: [cloud(widthM, 0.3)], frame: { motionBars: 0, reducedMotion: false } } as never); };
+    // The body at rest (a frame out of sight), then any frame of the part: the body under it.
+    frame(0.501);
+    expect(whole()).toBe(1);
+    frame(0.501);
+    expect(whole()).toBe(2);
+    // The widths a move to the Map and a move from it asked for on the live page (0.47716 to 0.50100).
+    const from = made.meshes.length;
+    for (let n = 0; n <= 24; n++) { frame(0.47716 + ((0.501 - 0.47716) * n) / 24); expect(whole()).toBe(2); }
+    for (let n = 24; n >= 0; n--) { frame(0.47716 + ((0.501 - 0.47716) * n) / 24); expect(whole()).toBe(2); }
+    expect(made.meshes.length).toBeGreaterThan(from);
+    // A width under both is built whole in its frame, as before; it stands just under a whole body, so none is built under it.
+    frame(0.47);
+    expect(whole()).toBe(3);
+    frame(0.47); frame(0.47);
+    expect(whole()).toBe(3);
   });
 
   it('is built whole at every width in capture, so a computed frame never turns on the frames drawn before it', () => {

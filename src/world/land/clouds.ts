@@ -188,23 +188,57 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       for (let i = 0; i < radius.length; i++) radius[i] = base.radius[i]! * k;
       return { positions, normals: base.normals, radius, indices: base.indices, triangles: base.triangles, lobes: base.lobes.map((L): Lobe => [L[0] * k, L[1] * k, L[2] * k, L[3] * k]), sizeM: [base.sizeM[0] * k, base.sizeM[1] * k, base.sizeM[2] * k] };
     };
+    // THE BODY A MOVE WILL ASK FOR IS BUILT WHOLE THE FRAME AFTER THE BODY AT REST (MEASURED Dec 29, 2026, the same page, the
+    // lines of this builder written to the console: a body at rest is 0.501 wide on the phone, the tablet and the desktop,
+    // and a move to or from the Map asks for widths from 0.477 to 0.501 of it, 4.8% under; the body at rest, built whole
+    // behind the simple picture, is similar down to 0.491, so the first move to the Map built two more whole in its
+    // frames in sight, 33 to 36 ms of the page's thread each, 2 of 2 first comings on the phone; on the tablet and the
+    // desktop the changes of view tried behind the simple picture happened to ask for one that covered the rest). So a
+    // body built whole because a frame asked for it (`bodyOf`), with no whole body just over its width (to `OVER`: it
+    // is then a width of a move itself), is followed the next frame of the part by a whole body `UNDER` of its width,
+    // the widest whose range still meets its own: the two are similar to every width from 5.8% under the body at rest
+    // to 2% over. One a frame, so no frame builds two; the frames after the first of a page are the changes of view
+    // tried behind the simple picture. Not in capture: every body is built whole there, as it always was.
+    const UNDER = ((1 - SIMILAR) / (1 + SIMILAR)) * 1.0005, OVER = 1.06;
+    const under: { widthM: number; heightM: number }[] = [];
+    const similarTo = (widthM: number): { whole: ReturnType<typeof mapCloudMesh>; widthM: number } | null => {
+      let near: { whole: ReturnType<typeof mapCloudMesh>; widthM: number } | null = null;
+      for (const other of kept.values()) if (other.whole && Math.abs(widthM / other.widthM - 1) <= SIMILAR && (!near || Math.abs(widthM - other.widthM) < Math.abs(widthM - near.widthM))) near = { whole: other.whole, widthM: other.widthM };
+      return near;
+    };
+    const keyOf = (widthM: number, heightM: number): string => byHeight ? `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}` : `${Math.round(widthM * 1e5)}`;
+    const make = (widthM: number, heightM: number, near: { whole: ReturnType<typeof mapCloudMesh>; widthM: number } | null) => {
+      const mesh = near ? times(near.whole, widthM / near.widthM) : mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
+      const one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2] as const, light: 1, whole: near ? null : mesh, frame: frames };
+      kept.set(keyOf(widthM, heightM), one);
+      return one;
+    };
     const bodyOf = (widthM: number, heightM: number) => {
-      const key = byHeight ? `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}` : `${Math.round(widthM * 1e5)}`;
-      let one = kept.get(key);
+      let one = kept.get(keyOf(widthM, heightM));
       if (!one) {
-        let near: { whole: ReturnType<typeof mapCloudMesh>; widthM: number } | null = null;
-        if (!byHeight && !exact) for (const other of kept.values()) if (other.whole && Math.abs(widthM / other.widthM - 1) <= SIMILAR && (!near || Math.abs(widthM - other.widthM) < Math.abs(widthM - near.widthM))) near = { whole: other.whole, widthM: other.widthM };
-        const mesh = near ? times(near.whole, widthM / near.widthM) : mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
-        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1, whole: near ? null : mesh, frame: frames };
-        kept.set(key, one);
+        const near = !byHeight && !exact ? similarTo(widthM) : null;
+        if (!near && !byHeight && !exact) {
+          let move = false;
+          for (const other of kept.values()) if (other.whole && other.widthM > widthM && other.widthM <= widthM * OVER) move = true;
+          if (!move) under.push({ widthM: widthM * UNDER, heightM });
+        }
+        one = make(widthM, heightM, near);
       }
       one.frame = frames;
       return one;
     };
-    /** A frame of the part begins: the meshes made from another's (`times`) that the frame before did not ask for are let go. */
+    /**
+     * A frame of the part begins: the meshes made from another's (`times`) that the frame before did not ask for are let
+     * go, and the next body under one built whole is built (above), where no whole body is similar to its width yet.
+     */
     const begin = (): void => {
       frames += 1;
       for (const [key, one] of kept) if (!one.whole && one.frame < frames - 1) { one.dress.dispose(); kept.delete(key); }
+      if (exact) { under.length = 0; return; }
+      for (let next = under.shift(); next; next = under.shift()) if (!similarTo(next.widthM)) {
+        make(next.widthM, next.heightM, null);
+        break;
+      }
     };
     return {
       passes,
