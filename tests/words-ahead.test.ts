@@ -24,22 +24,25 @@ describe('the words drawn ahead beneath the cover', () => {
     // Set in one place only, and off wherever the wait ends: a cover asked back, and their few ticks done.
     expect(main.split('wordsAhead = true').length - 1).toBe(1);
     expect(main).toContain('if (covering) { coverWaitsPace = false; if (wordsAhead) { wordsAhead = false; render(); } return; }');
-    const off = main.indexOf('if (wordsAhead && ((aheadTicks += 1) >= WORDS_AHEAD_TICKS || wallMs() - madeAt >= WORDS_AHEAD_MOST_MS)) {');
+    // They stand until the display keeps pace with them (a drawing taken away sooner was not drawn by the display),
+    // by the cover's own judge and no longer than its most (src/app/boot.ts, `evenPace`).
+    const off = main.indexOf('if (wordsAhead && (aheadTicks += 1) > 0 && aheadPaced(wallMs())) {');
     expect(off).toBeGreaterThan(0);
     expect(off).toBeLessThan(thin);
     const wait = main.slice(off, thin);
     // Taken away, then the pace is judged anew from the page's making, and the cover never fades over them.
-    expect(wait).toMatch(/wordsAhead = false;\s+uxNote\([^\n]+\);\s+render\(\);\s+paced = evenPace\(madeAt\);/);
+    expect(wait).toMatch(/\n {8}wordsAhead = false;\s+uxNote\([^\n]+\);\s+render\(\);\s+paced = evenPace\(madeAt\);/);
     expect(wait).toContain('if (wordsAhead || !paced(wallMs())) { appFrame(leave); return; }');
     expect(wait.indexOf('if (wordsAhead || !paced(wallMs()))')).toBeLessThan(wait.indexOf('firstCover.lift();'));
-    expect(main).toMatch(/const WORDS_AHEAD_TICKS = 4, WORDS_AHEAD_MOST_MS = 800;/);
+    expect(main).toContain('let aheadPaced = evenPace(madeAt);');
+    expect(main).not.toContain('WORDS_AHEAD_TICKS');
   });
 
   it('take no finger and no reader, and ask no weather of the Map', () => {
     const at = main.indexOf('ahead: wordsAhead && place && !choosing && at.place === place.id ?');
     expect(at).toBeGreaterThan(0);
     const node = main.slice(at, main.indexOf('lightMap: at.route', at));
-    expect(node).toContain('<div data-words-ahead="" inert aria-hidden="true"');
+    expect(node).toContain('<div data-words-ahead={wordsAheadFaint ? \'faint\' : \'\'} inert aria-hidden="true"');
     expect(node).toContain("key={'ahead:' + place.id}");
     expect(node).toContain('<LightMap ahead ');
     expect(map).toContain('bare: bare || !!ahead,');
@@ -51,7 +54,20 @@ describe('the words drawn ahead beneath the cover', () => {
 
   it('are not hidden from the display by the curtain over the readings', () => {
     const rule = css.slice(css.indexOf("html[data-readings] [data-words-ahead] [data-part='visitor-forecast']"));
-    expect(rule.slice(0, rule.indexOf('}'))).toMatch(/opacity: 0\.99 !important;[\s\S]*pointer-events: none !important;/);
+    expect(rule.slice(0, rule.indexOf('}'))).toMatch(/opacity: 1 !important;[\s\S]*pointer-events: none !important;/);
     expect(rule.slice(0, rule.indexOf('{'))).toContain("[data-words-ahead] [data-part='visitor-map']");
+  });
+
+  it('stand whole, as a page stands once its fade is done; a hundredth less under a check\'s words alone', () => {
+    expect(main).toContain("const wordsFaint = visitor && /[?&]words=faint(?:&|$)/.test(window.location.search);");
+    expect(main).toContain("const wordsBoth = visitor && /[?&]words=both(?:&|$)/.test(window.location.search);");
+    // Faint by those two words only, set where the words are set to stand, and whole after its ticks under `both`.
+    expect(main.split('wordsAheadFaint = ').length - 1).toBe(3);
+    expect(main).toContain('wordsAheadFaint = wordsFaint || wordsBoth;');
+    expect(main).toMatch(/if \(wordsBoth && wordsAheadFaint\) \{\s+wordsAheadFaint = false;/);
+    const faint = css.slice(css.indexOf("html[data-readings] [data-words-ahead='faint'] [data-part='visitor-forecast']"));
+    expect(faint.slice(0, faint.indexOf('}'))).toContain('opacity: 0.99 !important;');
+    // The faint rule is the later of the two, of the same weight: it is the one kept where both hold.
+    expect(css.indexOf("[data-words-ahead='faint']")).toBeGreaterThan(css.indexOf("html[data-readings] [data-words-ahead] [data-part='visitor-forecast']"));
   });
 });

@@ -219,6 +219,11 @@ const address: Address = store.address();
   // A check's word, `?words=late`: the Forecast's and the Map's words are not drawn beneath the cover (`wordsAhead`), so
   // a check can read the cover's wait and a tab's first coming with and without them. No word: as before.
   const wordsLate = visitor && /[?&]words=late(?:&|$)/.test(window.location.search);
+  // Two more checks' words on the same drawing, for a check to tell its strengths apart on a card of its own (nothing
+  // a visitor meets): `?words=faint`, the words stand a hundredth less than whole and never whole (as they stood until
+  // Dec 29, 2026); `?words=both`, they stand so first and whole after, each its own few ticks. No word: whole.
+  const wordsFaint = visitor && /[?&]words=faint(?:&|$)/.test(window.location.search);
+  const wordsBoth = visitor && /[?&]words=both(?:&|$)/.test(window.location.search);
   // The glass's word (../world/glass/word.ts: `share` on a visitor's page, `?glass=light` a check's, `?glass=own` none): written once here, on a visitor's page alone, before any glass is made. A capture and the film: nothing is written.
   const glassWordNow = visitor ? visitorGlassWord(window.location.search) : null;
   if (glassWordNow) (globalThis as { __glassWord?: string }).__glassWord = glassWordNow;
@@ -560,13 +565,32 @@ const source = createSource(config, address, {
    * their next coming as quick as a second one. The lead's Tesla T4 gave a frame of 333 ms at the simple Forecast's
    * first coming with no long task. So while the cover is a thousandth less than opaque and waits for the display's
    * pace (`revealScene`, ./boot.ts `evenPace`), the two pages' words stand beneath it too, inert and unread; they
-   * stand a few ticks of the display (`WORDS_AHEAD_TICKS`, no longer than `WORDS_AHEAD_MOST_MS`) and are taken away
-   * before the pace is judged, so the cover waits for the page it will show and no longer than it did. The Map
-   * stands there with its land and its towns and no weather asked. What a visitor's own card gains is UNKNOWN.
+   * stand until the display keeps pace WITH them (`aheadPaced`, the cover's own judge of the pace and its own most,
+   * ./boot.ts) and are taken away before the pace is judged on the page alone, so the cover waits for the page it
+   * will show. The Map stands there with its land and its towns and no weather asked. What a visitor's own card
+   * gains is UNKNOWN.
+   *
+   * THEY STAND WHOLE, NOT A HUNDREDTH LESS. A page that comes in sight comes by the curtain's fade and then stands
+   * whole, and the display draws the two differently (a group drawn apart and laid in; then each thing straight onto
+   * the picture). MEASURED Dec 29, 2026 (software drawing, draws of the 3D picture left out, a phone's window at 3x,
+   * the first coming of the Map with the 3D picture in sight, gaps between two ticks of the display with nothing of
+   * 50 ms or more on the page's thread): the gap at the fade's end, 1.1 to 1.2 s after the tap, was 104 to 125 ms
+   * in 12 runs of 12 with the words a hundredth less than whole, and 0 to 77 ms in 10 runs of 10 with them whole.
+   * Beneath a cover a thousandth less than opaque no strength of theirs moves a pixel by one step of 255.
+   *
+   * THEY STAND UNTIL THE DISPLAY KEEPS PACE WITH THEM, NOT A COUNT OF TICKS. MEASURED the same day and way, the
+   * words whole and given their time by a check's own build: the gap at the fade's start (0.8 s after the tap) was
+   * 253 to 288 ms where they had stood 2 ticks (3 runs), 184 to 235 ms after 4 (3 runs), 76 to 200 ms after 8 (3
+   * runs) and 77 to 135 ms after 14 (3 runs); a page really visited in the simple tier left 72 to 81 ms. A drawing
+   * taken away before the display had done with it gave little. That rig's display takes 3.5 s and more over the
+   * three pages and never keeps pace beneath the cover, so there the cover's most ends the stand: 4 or 5 ticks, the
+   * gap at the fade's start 243 to 379 ms (4 runs), the cover's fade 4.2 to 4.7 s after the page's start where it
+   * had been 4.1 to 4.6 s. What a display that keeps pace gains is UNKNOWN. Checks' words: `?words=faint`,
+   * `?words=both`, `?words=late`.
    */
   let wordsAhead = false;
-  /** How many ticks of the display the words drawn ahead stand beneath the cover, and the most they stand, ms. */
-  const WORDS_AHEAD_TICKS = 4, WORDS_AHEAD_MOST_MS = 800;
+  /** The words drawn ahead stand a hundredth less than whole (a check's words alone: `?words=faint`, `?words=both`). */
+  let wordsAheadFaint = false;
   // The taps on the tabs (./tabTaps.ts): the readings leave, then the page moves; the last tap in the wait is the one kept.
   const tabTaps = createTabTaps({
     route: () => store.address().route,
@@ -811,6 +835,8 @@ const source = createSource(config, address, {
     // (./boot.ts, `evenPace`), and the readings' wait is counted from then.
     const madeAt = wallMs();
     let paced = evenPace(madeAt), aheadTicks = 0;
+    /** The display's pace with the words drawn ahead beneath the cover: they stand until it is even again. */
+    let aheadPaced = evenPace(madeAt);
     // A CHECK'S NOTE OF THE WAIT ITSELF (nothing a visitor sees, and nothing the wait is ruled by): the display's
     // ticks under the cover, the longest wait between two of them, and what the page's own thread was held for
     // meanwhile, where the browser counts its tasks of 50 ms or more (not Safari). A long wait between two ticks
@@ -834,12 +860,22 @@ const source = createSource(config, address, {
       if (covering) endWaitTasks();
       // A cover raised anew meanwhile (another place chosen) is not this wait's to lift.
       if (covering) { coverWaitsPace = false; if (wordsAhead) { wordsAhead = false; render(); } return; }
-      // The words drawn ahead stand a few ticks of the display and no longer than their most, and are then taken
-      // away: the pace is judged anew on the page alone (the cover's most is still counted from the page's making),
-      // so a slow display is not held under the cover by three pages where it will show one.
-      if (wordsAhead && ((aheadTicks += 1) >= WORDS_AHEAD_TICKS || wallMs() - madeAt >= WORDS_AHEAD_MOST_MS)) {
+      // The words drawn ahead stand until the display keeps pace with them (it has drawn them) and no longer than the
+      // cover's own most, and are then taken away: the pace is judged anew on the page alone (the cover's most is
+      // still counted from the page's making), so the cover fades over the page it shows.
+      if (wordsAhead && (aheadTicks += 1) > 0 && aheadPaced(wallMs())) {
+        // A check's word (`?words=both`): a hundredth less than whole first, then whole, each until the pace is even.
+        if (wordsBoth && wordsAheadFaint) {
+          wordsAheadFaint = false;
+          uxNote(`words ahead stood ${aheadTicks} ticks a hundredth less than whole`);
+          aheadTicks = 0;
+          aheadPaced = evenPace(wallMs());
+          render();
+          appFrame(leave);
+          return;
+        }
         wordsAhead = false;
-        uxNote(`words ahead stood ${aheadTicks} ticks`);
+        uxNote(`words ahead stood ${aheadTicks} ticks in ${Math.round(wallMs() - madeAt)} ms`);
         render();
         paced = evenPace(madeAt);
         appFrame(leave);
@@ -879,6 +915,7 @@ const source = createSource(config, address, {
     firstCover.thin();
     wordsAhead = true;
     if (wordsLate) wordsAhead = false;
+    wordsAheadFaint = wordsFaint || wordsBoth;
     render();
     appFrame(leave);
     watch();
@@ -1563,7 +1600,7 @@ function resetVisitorGraphics() {
           }} />
       ) : undefined,
       ahead: wordsAhead && place && !choosing && at.place === place.id ? (
-        <div data-words-ahead="" inert aria-hidden="true" style={{ display: 'contents' }}>
+        <div data-words-ahead={wordsAheadFaint ? 'faint' : ''} inert aria-hidden="true" style={{ display: 'contents' }}>
           {at.route !== 'tonight' && at.route !== 'week' && values.forecast
             ? <Forecast key={'ahead:' + place.id} data={values.forecast} place={values.get('place.name')?.text ?? place.name ?? undefined} status={values.forecastStatus} frame={frame} onNow={() => undefined} />
             : null}
