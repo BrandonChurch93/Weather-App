@@ -15,7 +15,7 @@ import { createTabTaps, nextTabPage } from './tabTaps';
 import { startGraphicsLoad } from './graphicsRecovery';
 import './visitor.css';
 import { awayItem, awayOf, visitorWarmPlans } from './warm';
-import { bootCover, evenPace, readingsCurtain, AHEAD_MOST_MS, TAP_SETTLE_MS, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, QUIET_BEFORE_CARD_MS, STILL_BEFORE_HANDOVER_MS, SIMPLE_WALK_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
+import { bootCover, evenPace, readingsCurtain, AHEAD_MOST_MS, TAP_SETTLE_MS, ARTWORK_AFTER_COVER_MS, ARTWORK_ALONE_MS, COVER_LOCATING_MOST_MS, COVER_WALK_MOST_SECONDS, handoverLeastFps, JUDGE_MOST_MS, LIGHT_LEAVES_MS, REST_BEFORE_3D_MS, QUIET_BEFORE_CARD_MS, STILL_BEFORE_HANDOVER_MS, SIMPLE_WALK_MOST_SECONDS, VIEW_BUILD_MOST_SECONDS, TRY_SHORT_SIDE_PX, FORECAST_DEADLINE_MS, PROBE_MOST_SECONDS, SLICE_COUNTS_MS, READINGS_MOST_MS, READINGS_OUT_MS, SOON_BUDGET_MS, VIEW_WALK_MOST_SECONDS } from './boot';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
@@ -2289,6 +2289,8 @@ function resetVisitorGraphics() {
     // is drawn by those programs (a draw would hold the page's thread for the card), and the next door is not asked
     // (`doorOf`), so the card is handed one part's programs at a time and the display is drawn between them.
     let fenced = false;
+    /** The card builds programs off the page (`VIEW_BUILD_MOST_SECONDS`). */
+    let offPage = false;
     /** The frame asks the card for its programs before it draws ('card' and 'ask'; `tryFrame`, below). */
     let asksFirst = false;
     const fences: { fence: WebGLSync; upTo: number }[] = [];
@@ -3654,8 +3656,16 @@ function resetVisitorGraphics() {
         heldTicks += 1; queueTick(); return;
       }
       const triedNow = visitor && tryDue;
+      /**
+       * The tries ended in this tick with the walk's time up: the frame links the rest, and is not looked at. A frame
+       * whose tries ended WHOLE is looked at (`drawLooked`): MEASURED Dec 30, 2026 (a rented Tesla T4 with nothing kept by
+       * the driver, the visitor's page, Denver to Thunderstorm): "frame asked for: 3 programs in 3 tries, 324 ms", then
+       * "frame 1 drawn in 15792 ms, programs 53 to 57 ... move kind-to-kind 0.38", four of a body's vapour linked on the
+       * page's thread that no try had met.
+       */
+      let triedLate = false;
       if (visitor && tryDue) {
-        const late = wallMs() - tryFrom >= walkMost() * 1000;
+        const late = wallMs() - tryFrom >= (offPage && visitorFrameReady && !covering ? VIEW_BUILD_MOST_SECONDS : walkMost()) * 1000;
         // In sight (a change of view, the readings out): no frame while the card is at what the try before asked
         // for, and motion time stands, so the view's move begins on the frame that is drawn.
         const unseen = !visitorFrameReady;
@@ -3740,6 +3750,7 @@ function resetVisitorGraphics() {
           heldTicks += 1; queueTick(); return;
         }
         tryDue = false;
+        triedLate = late;
         uxNote(late ? `the card was waited for ${Math.round(wallMs() - tryFrom)} ms (${unlinked()} left): the frame links the rest` : `frame asked for: ${triesAsked} programs in ${tries} tries, ${Math.round(wallMs() - tryFrom)} ms (ticks: ${tryTicks.builds} the card built, ${tryTicks.reads} read)`);
       }
       // The frame the visitor is to see (the place's forecast is in it, and nothing is left to ask the card for): at its own size.
@@ -3766,7 +3777,7 @@ function resetVisitorGraphics() {
       const at = pictureClock!.seconds();
       const drawFrom = visitor ? wallMs() : 0, programsBefore = visitor ? live.renderer.three.info.programs?.length ?? 0 : 0;
       const mostBefore = visitor && fenced ? mostProgram() : -1;
-      if (visitor && fenced && asksFirst && visitorFrameReady && !triedNow) {
+      if (visitor && fenced && asksFirst && visitorFrameReady && (!triedNow || !triedLate)) {
         if (!drawLooked()) {
           cardHanded += 1;
           tryDue = true; tryFrom = wallMs(); tries = 0; triesAsked = 0; tryTicks.builds = tryTicks.reads = 0; arriving = null;
@@ -3952,7 +3963,8 @@ function resetVisitorGraphics() {
       };
       // The live frames are handed to the card and not waited for (src/capture/drawn.ts, `liveUnwaited`); `finish=wait` in the address is a check's word for the way before, to compare the two on one card.
       if (!/[?&]finish=wait(?:&|#|$)/.test(window.location.search)) live.unwaitLive();
-      const way = programsWay(three.extensions.has('KHR_parallel_shader_compile'), window.location.search);
+      offPage = three.extensions.has('KHR_parallel_shader_compile');
+      const way = programsWay(offPage, window.location.search);
       direct = way === 'frame' || way === 'ask';
       kicks = way === 'card' || way === 'ask';
       fenced = way === 'ask';

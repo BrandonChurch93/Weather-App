@@ -84,6 +84,15 @@ export function evenPace(fromMs: number): (nowMs: number) => boolean {
 export const READINGS_MOST_MS = 6_000;
 /** The longest a walk of the doors holds the picture at a change of view once the cover has gone, seconds. */
 export const VIEW_WALK_MOST_SECONDS = 3;
+/**
+ * The longest a change of view in sight waits for a card that builds programs off the page (the browser's word
+ * KHR_parallel_shader_compile) while the frame's tries ask it for them, seconds: the frame drawn at
+ * `VIEW_WALK_MOST_SECONDS` links the rest on the page's thread. MEASURED Dec 30, 2026 (a rented Tesla T4 with nothing
+ * kept by the driver, the visitor's page, Sunny to Thunderstorm): "the card was waited for 3011 ms (1 left): the frame
+ * links the rest", then one task of 11.66 s with seven programs linked in it. A card without the word builds on the
+ * display's own thread, and is waited for as before.
+ */
+export const VIEW_BUILD_MOST_SECONDS = 20;
 /** The longest a walk of the doors holds the first frame behind the cover, seconds. */
 export const COVER_WALK_MOST_SECONDS = 11;
 /**
