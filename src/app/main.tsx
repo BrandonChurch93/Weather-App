@@ -3070,6 +3070,57 @@ function resetVisitorGraphics() {
       }
       return whole;
     };
+    /**
+     * THE MAP'S LAND IS MADE BEHIND THE SIMPLE PICTURE TOO. A tab one tap away is made there by asking the card for
+     * its programs (`visitorWarmPlans`, 'ask'), and a slab one tap away was met for what needs no file alone
+     * (`'empty'`): the land's body, its lighter bodies, its pictures and its buffers were made by the Map's first
+     * frames, in sight. MEASURED Dec 29, 2026 (software drawing, 390 by 844 at 3, the land's files in): the first move
+     * to the Map handed the card 20.2 MB of pictures in 6 calls and 21.4 MB of buffers, and two of its frames took
+     * 50 and 58 ms of the page's thread; with the land made here, 0.9 MB in 4 calls and 15.3 MB, no frame of 50 ms
+     * (the worst 46), for 346 calls of the door and 759 ms of work in 1108 ms before the pictures change places (the
+     * longest call 18 ms). The longest wait of the display in that move is not the land's and did not change. So once
+     * the tabs are made and the moves tried, and before the pictures change places, the slab's whole door is met for the view
+     * it stands in (the world's seam, `PartDrawer.warmBuffers`, no step named: the land's own order, a counted piece a
+     * call), a few ms of it a tick and only while the card is at rest and read. It is never waited for: files that are
+     * not in (`'wait'`) leave the land to the Map's own frames as before, and so does `LAND_BEHIND_MOST_MS`.
+     */
+    const LAND_BEHIND_MOST_MS = 6000;
+    let landOver = false, landOf: { key: string | null; item: string | null } = { key: null, item: null };
+    let landRun: { from: number; calls: number; work: number; longest: number; before: number } | null = null;
+    /** The slab of a view one tap away, as the second list names it (`part@route`); null where none is, or the page in sight draws it. */
+    const landItem = (): string | null => {
+      if (landOf.key !== metKey) landRun = null; // another page in sight: the count begins again with it
+      if (landOf.key !== metKey || metKey === null) {
+        const here = new Set(live.partsOf());
+        landOf = { key: metKey, item: awayParts().find((listed) => { const { part, route } = awayOf(listed); return route !== null && part.endsWith('-slab') && !here.has(part); }) ?? null };
+      }
+      return landOf.item;
+    };
+    /** True: the slab one tap away is still to be made before the pictures change places. */
+    const landDue = (): boolean => visitor && fenced && asksFirst && behindSimple() && afterOver && !tabsMade && !landOver && !movesDue() && landItem() !== null;
+    /** A few ms of the slab's door; ends the making where the door says done, waits for its files, or the time is over. */
+    const landStep = (): void => {
+      const item = landItem();
+      if (item === null) return;
+      const from = wallMs();
+      landRun ??= { from, calls: 0, work: 0, longest: 0, before: three.info.programs?.length ?? 0 };
+      let said: WarmAnswer = 'more';
+      while (said === 'more' && wallMs() - from < MOVES_TICK_MS) {
+        const at = wallMs();
+        cardHanded += 1;
+        try { said = askingDoor(item); } catch { said = 'done'; }
+        const took = wallMs() - at;
+        landRun.calls += 1; landRun.work += took; landRun.longest = Math.max(landRun.longest, took);
+        if (cardBuilds()) break;
+      }
+      const over = wallMs() - landRun.from >= LAND_BEHIND_MOST_MS;
+      if (said === 'more' && !over) return;
+      landOver = true;
+      const programs = three.info.programs?.length ?? 0;
+      uxNote(`the Map's land ${said === 'done' ? 'made' : said === 'wait' ? 'left to the Map, its files are not in,' : 'not all made'} behind the simple picture: ${landRun.calls} calls of its door, ${Math.round(landRun.work)} ms of work in ${Math.round(wallMs() - landRun.from)} ms, the longest ${Math.round(landRun.longest)} ms (programs ${landRun.before} to ${programs})`);
+      landRun = null;
+      steadyAnew(); graphics?.reset(); if (judgedFrom !== null) judgedFrom = wallMs();
+    };
     const meetArriving = (): void => {
       const key = `${live.partsOf().join(' ')}|${graphics?.mode() ?? ''}|${frameWidth()}x${frameHeight()}`;
       if (key === metKey) return;
@@ -3393,6 +3444,17 @@ function resetVisitorGraphics() {
         if (heldWent) flushSync(render);
         heldTicks += 1; queueTick(); return;
       }
+      if (!tryDue && covering === null && readingsWait === null && tabTaps.waiting() === null && landDue()) {
+        // No frame of the page's own while the slab one tap away is made (`landStep`), as while the moves are tried.
+        pointerFrame(); pictureClock!.frame(); live.passLive();
+        if (!cardBuilds() && readBuilt()) { graphics?.answered(); landStep(); }
+        if (runtimeEvents.signal.aborted || disposed) return;
+        takeShown(live); takeTime(live); takeLand(live);
+        const heldWent = heldMoved;
+        heldMoved = false;
+        if (heldWent) flushSync(render);
+        heldTicks += 1; queueTick(); return;
+      }
       const triedNow = visitor && tryDue;
       if (visitor && tryDue) {
         const late = wallMs() - tryFrom >= walkMost() * 1000;
@@ -3580,7 +3642,7 @@ function resetVisitorGraphics() {
       // still through a change of view: a slice may link a program, and nothing but the view asked for is made then.
       const behind = behindSimple();
       if (behind && !tabsMade) {
-        if (afterOver && !movesDue()) { tabsMade = true; uxNote(`every tab made behind the simple picture: ${live.renderer.three.info.programs?.length ?? 0} programs${tabsFrom === null ? '' : `, ${Math.round(wallMs() - tabsFrom)} ms`}`); }
+        if (afterOver && !movesDue() && !landDue()) { tabsMade = true; uxNote(`every tab made behind the simple picture: ${live.renderer.three.info.programs?.length ?? 0} programs${tabsFrom === null ? '' : `, ${Math.round(wallMs() - tabsFrom)} ms`}`); }
         else if (tabsFrom !== null && wallMs() - tabsFrom >= SIMPLE_WALK_MOST_SECONDS * 1000) { tabsMade = true; uxNote(`the other tabs were made for ${Math.round(wallMs() - tabsFrom)} ms behind the simple picture and are not all made: ${live.renderer.three.info.programs?.length ?? 0} programs`); }
       }
       const visitorBusy = visitor && (covering !== null || readingsWait !== null || tabTaps.waiting() !== null || (!visitorFrameReady && !(behind && !tabsMade)) || steady.walking || live.moveNow() !== null);

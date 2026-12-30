@@ -84,7 +84,7 @@ describe('the door of a drawer of few bodies (src/world/small/door.ts, `plainDoo
     const main = readFileSync('src/app/main.tsx', 'utf8'), drawn = readFileSync('src/capture/drawn.ts', 'utf8');
     // The moves are tried before the pictures change places, never in sight, and no frame of the page's own is drawn between them.
     expect(main).toContain("if (!visitor || !fenced || !asksFirst || !behindSimple() || !afterOver || tabsMade) return false;");
-    expect(main).toContain('if (afterOver && !movesDue()) { tabsMade = true;');
+    expect(main).toContain('if (afterOver && !movesDue() && !landDue()) { tabsMade = true;');
     expect(main).toContain('try { whole = tryFrame(() => { live.rehearse(from, to, share); }, `move ${from}>${to}`); } catch { whole = true; }');
     // The tab in sight last, behind the simple picture alone.
     expect(main).toContain('if (tabs > 1) { try { for (const part of live.partsAt(here)) out.push(awayItem(part, here)); }');
